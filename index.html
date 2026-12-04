@@ -541,6 +541,9 @@ const AI_GRIP = 32;
 const aiBoost = () => difficulty === 'Hard' && TRACK && TRACK.aiBoost ? TRACK.aiBoost : 1;           // sideways acceleration the rivals can hold, m/s^2
 const GRAVITY = 9.8;
 const KERB = 1.2;
+// Rally oversteer (Joshua 12-04): sideways acceleration (m/s^2) the dirt holds before the tail steps out,
+// how fast grip then eases down (per second, at full overload) and the lowest it goes
+const DIRT_HOLD = 17, OVERSTEER_RATE = 1.2, OVERSTEER_FLOOR = 0.45;
 const FIELD_BY_DIFF = { Easy: 8, Medium: 16, Hard: 24 };   // total drivers (you included), set by difficulty
 const GRID_GAP = 18;                      // metres from each grid slot to the next (about 4 car lengths)
 // Difficulty only changes how hard rivals push through corners. Their top
@@ -654,7 +657,15 @@ const TRACKS = [
     corners: [[520, -170, 70], [330, -260, 60], [-330, 260, 60], [-560, 160, 55], [-480, -40, 40], [-600, -200, 55],
               [-330, -260, 60], [330, 260, 60], [520, 170, 70]],
     cross: { clear: 10, ramp: 150, span: 50 }, tunnel: { from: [-540, 110], to: [-552, -130], dip: 5 },
-    theme: JUNGLE }
+    theme: JUNGLE },
+  // ---- Rally (Joshua 12-04): dirt stages. def.rally gives random width segments (80-120%), steep
+  // Daytona-style banking, random hills and a few jumps on straights (see rallyShape), no grass,
+  // barriers right at the edge, 20% less grip and oversteer when you hold a turn too long.
+  { id: 'canopy', name: 'Canopy Run', biome: 'Jungle', level: 'Rally', rally: { seed: 4127, jumps: 3 }, music: 'jungleDrums', laps: 3, road: 11, grip: 0.8, grade: 0.1,
+    blurb: 'Rally stage: a red-dirt jungle road with banked bends, blind crests and a few jumps. Hold a turn too long and the tail steps out.',
+    start: [0, 0], scale: 1.1,
+    corners: [[0, 300, 52], [220, 400, 48], [440, 300, 44], [400, 80, 34], [520, -120, 48], [300, -300, 52], [60, -240, 44]],
+    theme: Object.assign({}, JUNGLE, { rally: { dirt: '#8a5a3c', rut: 'rgba(52,30,18,0.3)', light: 'rgba(214,170,120,0.16)' } }) }
 ];
 
 // Turn a corner list into points: each corner becomes a circular arc.
@@ -728,7 +739,7 @@ function computeTrack(def) {
   for (let i = 0; i < n; i++) {
     const a = (i - 1 + n) % n, b = (i + 1) % n;
     const c = ((T.TX[b] - T.TX[a]) * T.NX[i] + (T.TZ[b] - T.TZ[a]) * T.NZ[i]) / (2 * T.seg);   // 1/radius, + bends toward +N
-    raw.push(def.bank === false ? 0 : clamp(-c * 3, -0.08, 0.08));
+    raw.push(def.bank === false ? 0 : def.rally ? clamp(-c * 22, -0.4, 0.4) : clamp(-c * 3, -0.08, 0.08));   // rally: up to about 20 deg
   }
   let B = raw;
   for (let pass = 0; pass < 2; pass++) {
@@ -748,7 +759,51 @@ function computeTrack(def) {
     K = out;
   }
   T.K = K;
+  T.RW = new Float32Array(n).fill(def.road);    // road half-width at each sample (varies on rally stages)
+  if (def.rally) rallyShape(def, T);
   return T;
+}
+// Rally stages (Joshua 12-04). Width: the road holds a random width (80-120% of def.road) for
+// 150-250 m, then blends to the next over 40-60 m; the start straight stays at 100%.
+// Jumps: def.rally.jumps kickers (one medium at most, the rest small), only on straights with
+// at least 200 m of straight after the lip, so you land with time to set up for the next bend.
+function rallyShape(def, T) {
+  const n = T.n, seg = T.seg, R = seededRng(def.rally.seed * 7 + 3), wr = i => ((i % n) + n) % n;
+  const factor = new Float32Array(n);
+  let i = 0, f = 1, first = true;
+  while (i < n) {
+    const hold = Math.round((first ? 120 : 150 + R() * 100) / seg), blend = Math.round((40 + R() * 20) / seg);
+    let next = f;
+    while (Math.abs(next - f) < 0.08) next = 0.8 + R() * 0.4;
+    if (i + hold + blend >= n - Math.round(100 / seg)) next = 1;         // come back to 100% before the start line
+    for (let k = 0; k < hold && i < n; k++, i++) factor[i] = f;
+    for (let k = 0; k < blend && i < n; k++, i++) factor[i] = lerp(f, next, smooth01(k / blend));
+    f = next; first = false;
+  }
+  for (let k = 0; k < n; k++) T.RW[k] = def.road * factor[k];
+  // jumps
+  const straight = k => Math.abs(T.K[wr(k)]) < 1 / 400;
+  const cands = [];
+  for (let k = Math.round(160 / seg); k < n - Math.round(220 / seg); k++) {
+    let ok = true;
+    for (let s = -Math.round(25 / seg); s <= Math.round(150 / seg) && ok; s++) ok = straight(k + s);
+    if (ok) cands.push(k);
+  }
+  const lips = [], want = def.rally.jumps || 0;
+  for (let tries = 0; tries < 400 && lips.length < want && cands.length; tries++) {
+    const k = cands[Math.floor(R() * cands.length)];
+    if (lips.every(l => Math.min(Math.abs(l - k), n - Math.abs(l - k)) * seg > 220)) lips.push(k);
+  }
+  T.jumps = [];
+  lips.forEach((lip, j) => {
+    const h = j === 0 && lips.length > 1 ? 0.8 : 0.5, up = 20, down = 30;   // lip slope 2h/up: 8% medium, 5% small
+    for (let s = -Math.round(up / seg); s <= Math.round(down / seg); s++) {
+      const d = s * seg;
+      T.H[wr(lip + s)] += d <= 0 ? h * (1 + d / up) ** 2 : h * (1 - d / down) ** 2;
+    }
+    T.jumps.push({ i: lip, h });
+  });
+  T.climb = Math.max(...T.H) - Math.min(...T.H);
 }
 // Over and under (12-01). A track that crosses itself (def.cross) finds where, then lifts
 // the later pass and lowers the earlier one with smooth ramps until there is
@@ -793,13 +848,22 @@ function shapeLevels(def, T) {
   const low = Math.min(...T.H);
   for (let i = 0; i < n; i++) T.H[i] += 0.5 - low;
 }
-TRACKS.forEach(def => { def.data = computeTrack(def); });
+// a small seeded random generator (same numbers every load)
+const seededRng = seed => { let s = seed % 2147483647 || 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
+TRACKS.forEach(def => {
+  if (def.rally && !def.hills) {                 // rally: random rolling hills, a different set per stage
+    const R = seededRng(def.rally.seed);
+    def.hills = [];
+    for (let w = 0; w < 6; w++) def.hills.push([1 + Math.floor(R() * (w < 2 ? 3 : 5)), R() * 6.28, w < 2 ? 0.7 + R() * 0.5 : 0.15 + R() * 0.35]);
+  }
+  def.data = computeTrack(def);
+});
 // Reverse: the same road driven the other way. Sample 0 (the start line) stays
 // put; every other sample is mirrored round the loop, and the side vectors flip.
 function reverseData(T) {
   const n = T.n, at = k => (n - k) % n, flip = (arr, sg) => arr.map((_, k) => sg * arr[at(k)]);
   return Object.assign({}, T, { PX: flip(T.PX, 1), PZ: flip(T.PZ, 1), TX: flip(T.TX, -1), TZ: flip(T.TZ, -1), NX: flip(T.NX, -1), NZ: flip(T.NZ, -1),
-    H: flip(T.H, 1), BANK: flip(T.BANK, -1), K: flip(T.K, -1), BR: Uint8Array.from(flip(Array.from(T.BR), 1)), TUN: Uint8Array.from(flip(Array.from(T.TUN), 1)),
+    H: flip(T.H, 1), RW: Float32Array.from(flip(Array.from(T.RW), 1)), BANK: flip(T.BANK, -1), K: flip(T.K, -1), BR: Uint8Array.from(flip(Array.from(T.BR), 1)), TUN: Uint8Array.from(flip(Array.from(T.TUN), 1)),
     cross: T.cross && { up: at(T.cross.up), lo: at(T.cross.lo) }, tun: T.tun && { t0: at((T.tun.t0 + T.tun.len) % n), len: T.tun.len } });
 }
 TRACKS.forEach(def => {
@@ -816,7 +880,7 @@ const ALL_TRACKS = TRACKS.concat(TRACKS.map(d => d.rev));
 let reverseOn = store.get('reverse') === '1';
 
 // the live track: everything below reads these
-let TRACK, LAPS, ROAD_HALF, WALL, GRIP, SAMPLES, TRACK_LEN, SEG, PX, PZ, TX, TZ, NX, NZ, H, BANK, BEND, BR, TUN, WALLS;
+let TRACK, LAPS, ROAD_HALF, WALL, GRIP, SAMPLES, TRACK_LEN, SEG, PX, PZ, TX, TZ, NX, NZ, H, BANK, BEND, BR, TUN, WALLS, RW, RALLY = false;
 // the barrier's distance from the centre line at sample k (closer in on bridges and in tunnels)
 const wallAt = k => WALLS[k];
 // a sideways offset, pulled in on the inside of a bend tighter than the offset
@@ -836,6 +900,11 @@ function useTrackData(def) {
   const T = def.data;
   SAMPLES = T.n; TRACK_LEN = T.len; SEG = T.seg;
   PX = T.PX; PZ = T.PZ; TX = T.TX; TZ = T.TZ; NX = T.NX; NZ = T.NZ; H = T.H; BANK = T.BANK; BEND = T.K; BR = T.BR; TUN = T.TUN;
+  RW = T.RW; RALLY = !!def.rally;
+  if (RALLY) {                     // rally: no grass verge, the barriers sit right at the road edge
+    WALL = Math.max(...RW) + 0.6;
+    if (!T.WALLS) T.WALLS = Float32Array.from(RW, w => w + 0.6);
+  }
   if (!T.WALLS) {
     // bridges and tunnels have no grass verge: the barriers close in to 1.2 m past the kerb,
     // easing in and out over about 30 m either side
@@ -855,7 +924,7 @@ function useTrackData(def) {
 // nudged towards the midpoint of its neighbours, which straightens the path
 // into the classic wide-in, clip-the-apex, wide-out shape.
 function autoLine() {
-  const maxD = ROAD_HALF - 2.2, d = new Float64Array(SAMPLES);
+  const d = new Float64Array(SAMPLES);
   for (const k of [24, 12, 6]) {
     for (let it = 0; it < 120; it++) {
       for (let i = 0; i < SAMPLES; i++) {
@@ -863,7 +932,7 @@ function autoLine() {
         const mx = (PX[a] + NX[a] * d[a] + PX[b] + NX[b] * d[b]) / 2;
         const mz = (PZ[a] + NZ[a] * d[a] + PZ[b] + NZ[b] * d[b]) / 2;
         const target = (mx - PX[i]) * NX[i] + (mz - PZ[i]) * NZ[i];
-        d[i] = clamp(d[i] + (target - d[i]) * 0.6, -maxD, maxD);
+        d[i] = clamp(d[i] + (target - d[i]) * 0.6, -(RW[i] - 2.2), RW[i] - 2.2);
       }
     }
   }
@@ -883,11 +952,12 @@ function speedPlan(line, taught) {
     const ax = LX[i] - LX[a], az = LZ[i] - LZ[a], bx = LX[b] - LX[i], bz = LZ[b] - LZ[i];
     const turn = Math.abs(Math.atan2(ax * bz - az * bx, ax * bx + az * bz));
     const curvature = turn / Math.max(1, (Math.hypot(ax, az) + Math.hypot(bx, bz)) / 2);
-    let v = Math.sqrt(grip / Math.max(curvature, 1e-5));
+    const bankK = 1 + 1.4 * Math.abs(BANK[i]);      // banked bends hold more speed (rally)
+    let v = Math.sqrt(grip * bankK / Math.max(curvature, 1e-5));
     if (taught && taught[i] > v) v = lerp(v, taught[i], 0.85);
     // never faster than the rivals can actually steer (AI_STEER, with a margin),
     // even where your recorded lap was quicker
-    v = Math.min(v, Math.sqrt(AI_STEER * aiBoost() * 0.88 / Math.max(curvature, 1e-5)));
+    v = Math.min(v, Math.sqrt(AI_STEER * aiBoost() * 0.88 * bankK / Math.max(curvature, 1e-5)));
     curve.push(curvature);
     plan.push(Math.min(AI_VMAX * speedScale(), v));
   }
@@ -914,10 +984,10 @@ function buildRacingLine() {
   if (!learned || !learned.d || learned.d.length !== SAMPLES) learned = null;
   const baked = BAKED_LINES[TRACK.id];
   if (!learned && baked && baked.offset.length === SAMPLES) learned = { t: baked.lapTime, d: baked.offset, v: baked.speed };
-  const maxD = ROAD_HALF - 1.7;            // keep the rivals' line 1.7 m inside the road edge (0.5 m more than at first)
   if (learned) {
-    // squeeze the line gently towards the middle near the edges (no sudden kinks)
-    const soft = d => Math.sign(d) * Math.min(maxD, Math.abs(d) <= maxD - 1 ? Math.abs(d) : maxD - 1 + Math.tanh(Math.abs(d) - maxD + 1));
+    // squeeze the line gently towards the middle near the edges (no sudden kinks);
+    // keep the rivals' line 1.7 m inside the road edge (0.5 m more than at first)
+    const soft = (d, i) => { const maxD = RW[i] - 1.7; return Math.sign(d) * Math.min(maxD, Math.abs(d) <= maxD - 1 ? Math.abs(d) : maxD - 1 + Math.tanh(Math.abs(d) - maxD + 1)); };
     LINE = smoothLoop(smoothLoop(learned.d, 3).map(soft), 3);
     LIMIT = speedPlan(LINE, smoothLoop(learned.s ? learned.v.map(x => x * speedScale()) : learned.v, 2));   // s: speeds saved at 1x scale
   } else {
@@ -1151,7 +1221,7 @@ function buildCheckpoints() {
     cpTex.wrapS = cpTex.wrapT = THREE.RepeatWrapping;
   }
   const mat = new THREE.MeshBasicMaterial({ map: cpTex, transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-  for (const i of CP_AT) ribbon(ROAD_HALF, -ROAD_HALF, 0.09, 0.09, mat, null, SAMPLES, false, k => k === i || k === wrap(i + 1));   // two samples (about 6 m) long
+  for (const i of CP_AT) ribbon(k => RW[k], k => -RW[k], 0.09, 0.09, mat, null, SAMPLES, false, k => k === i || k === wrap(i + 1));   // two samples (about 6 m) long
 }
 
 // ---------------------------------------------------------------- crowd
@@ -1404,7 +1474,7 @@ function buildWorldInner() {
   const groundMat = lambert(0xffffff, { map: groundTex });
   buildTerrain(minX, maxX, minZ, maxZ, groundMat);
   // the strip between kerb and barrier, laid exactly on the track's height
-  for (const side of [-1, 1]) ribbon(side * (ROAD_HALF + KERB), k => side * (wallAt(k) + 0.6), 0.03, 0.03,
+  for (const side of [-1, 1]) ribbon(RALLY ? k => side * RW[k] : side * (ROAD_HALF + KERB), k => side * (wallAt(k) + 0.6), 0.03, 0.03,
     lambert(0xffffff, { map: groundTex, side: THREE.DoubleSide }), null, 0, true);
 
   // road surface with painted edge lines and a dashed centre line
@@ -1483,18 +1553,58 @@ function buildWorldInner() {
       }
     }
   });
+  if (RALLY) {
+    // Rally dirt (Joshua 12-04): packed earth, loose gravel, two worn wheel ruts each way,
+    // no paint; darker damp edges with grass tufts creeping in
+    const rt = th.rally, g = roadTex.image.getContext('2d'), w = 512, h = 1024, R = rng;
+    g.fillStyle = rt.dirt; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 70; i++) {
+      const x = R() * w, y = R() * h, r = 30 + R() * 110, gr = g.createRadialGradient(x, y, 0, x, y, r), dark = R() < 0.55;
+      gr.addColorStop(0, dark ? 'rgba(40,22,12,0.18)' : rt.light); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    for (const lx of [0.27, 0.4, 0.6, 0.73]) {                 // wheel ruts
+      const gr = g.createLinearGradient(w * (lx - 0.05), 0, w * (lx + 0.05), 0);
+      gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.5, rt.rut); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(w * (lx - 0.05), 0, w * 0.1, h);
+    }
+    for (let i = 0; i < 30000; i++) {                          // gravel
+      const v = R(), x = R() * w, edge = Math.min(x, w - x) / (w / 2);
+      g.fillStyle = v < 0.5 ? 'rgba(30,16,8,0.28)' : v < 0.9 ? 'rgba(255,230,200,0.12)' : 'rgba(255,240,220,0.22)';
+      const sz = R() < 0.8 ? 1 : R() < 0.8 ? 2 : 3;
+      g.fillRect(x, R() * h, sz, sz * (0.6 + edge * 0.6));
+    }
+    for (let i = 0; i < 14; i++) {                             // small potholes
+      const x = 60 + R() * (w - 120), y = R() * h, rx = 5 + R() * 12, ry = rx * (0.6 + R() * 0.6);
+      g.fillStyle = 'rgba(30,16,8,0.35)'; g.beginPath(); g.ellipse(x, y, rx, ry, R() * 3, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(255,230,200,0.12)'; g.beginPath(); g.ellipse(x - 1, y - 1, rx * 0.7, ry * 0.5, 0, 0, Math.PI * 2); g.fill();
+    }
+    for (const side of [0, 1]) {                               // damp edges + grass tufts
+      const x0 = side ? w : 0, gr = g.createLinearGradient(x0, 0, side ? w - 50 : 50, 0);
+      gr.addColorStop(0, 'rgba(36,26,14,0.55)'); gr.addColorStop(1, 'rgba(36,26,14,0)');
+      g.fillStyle = gr; g.fillRect(side ? w - 50 : 0, 0, 50, h);
+      for (let i = 0; i < 260; i++) {
+        const y = R() * h, d = Math.pow(R(), 2.2) * 34, x = side ? w - d : d;
+        g.strokeStyle = R() < 0.5 ? 'rgba(70,104,40,0.85)' : 'rgba(96,130,52,0.8)'; g.lineWidth = 1.5;
+        for (let b = 0; b < 4; b++) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + (R() - 0.5) * 8, y - 4 - R() * 8); g.stroke(); }
+      }
+    }
+    roadTex.needsUpdate = true;
+  }
   roadTex.wrapT = THREE.RepeatWrapping;
   roadTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());   // keeps the detail sharp at low angles
   const flat = { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
-  ribbon(ROAD_HALF, -ROAD_HALF, 0.06, 0.06, lambert(0xffffff, Object.assign({ map: roadTex }, th.night ? { emissive: 0xffe2b8, emissiveMap: roadTex, emissiveIntensity: 0.55 } : {}, flat)),
+  ribbon(k => RW[k], k => -RW[k], 0.06, 0.06, lambert(0xffffff, Object.assign({ map: roadTex }, th.night ? { emissive: 0xffe2b8, emissiveMap: roadTex, emissiveIntensity: 0.55 } : {}, flat)),
          null, Math.round(TRACK_LEN / ROAD_TILE));
 
   // kerbs, then the barriers
   const stripes = (every, a, b) => i => (Math.floor(i / every) % 2 ? b : a);
   const kerbMat = lambert(0xffffff, Object.assign({ vertexColors: true }, flat));
   const kerbCols = stripes(2, [0.85, 0.16, 0.2], [0.95, 0.93, 0.88]);
-  ribbon(ROAD_HALF + KERB, ROAD_HALF, 0.08, 0.08, kerbMat, kerbCols);
-  ribbon(-ROAD_HALF, -ROAD_HALF - KERB, 0.08, 0.08, kerbMat, kerbCols);
+  if (!RALLY) {                                    // no kerbs on dirt
+    ribbon(ROAD_HALF + KERB, ROAD_HALF, 0.08, 0.08, kerbMat, kerbCols);
+    ribbon(-ROAD_HALF, -ROAD_HALF - KERB, 0.08, 0.08, kerbMat, kerbCols);
+  }
   const wallMat = th.scenery === 'city'
     ? new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })   // glowing neon barriers
     : lambert(0xffffff, { vertexColors: true, side: THREE.DoubleSide });
@@ -4889,7 +4999,7 @@ function updateAudio() {
   // pull at speed also fires the one-shot screech
   {
     const h = player.heading, side = Math.abs((player.vx || 0) * Math.cos(h) - (player.vz || 0) * Math.sin(h));
-    const onRoad = Math.abs(player.d || 0) <= ROAD_HALF + KERB, spd = Math.abs(player.speed || 0);
+    const onRoad = RALLY || Math.abs(player.d || 0) <= ROAD_HALF + KERB, spd = Math.abs(player.speed || 0);
     const ok = live && state !== 'countdown' && onRoad && spd > 8;
     const sq = ok ? clamp((side - 3.5) / 9, 0, 1) : 0;
     const sc = audio.screech;
@@ -5752,7 +5862,7 @@ function backToTrack() {
   const i = player.idx;
   player.x = PX[i]; player.z = PZ[i]; player.y = H[i];
   player.heading = Math.atan2(TX[i], TZ[i]);
-  player.vx = player.vz = 0;
+  player.vx = player.vz = 0; player.air = false; player.gyPrev = null; player.vy = 0;
   if (player.rec && player.rec.clean && mode !== 'race' && player.timing) { toast = 'Lap invalid: track reset used'; toastTime = 2.5; }
   if (player.rec) player.rec.clean = false;      // this lap won't count
 }
@@ -5986,7 +6096,8 @@ function updatePlayer(dt) {
   p.prog += loopDelta(bestI - p.idx);
   p.idx = bestI;
   p.d = (p.x - PX[bestI]) * NX[bestI] + (p.z - PZ[bestI]) * NZ[bestI];
-  const offRoad = Math.abs(p.d) > ROAD_HALF + KERB;
+  const offRoad = !RALLY && Math.abs(p.d) > ROAD_HALF + KERB;   // rally: no grass, the whole width is dirt
+  const air = RALLY && !!p.air;                    // off a jump: no drive, brakes or tyre grip until you land
 
   // split velocity into forward and sideways parts
   let fx = Math.sin(p.heading), fz = Math.cos(p.heading);
@@ -6022,7 +6133,7 @@ function updatePlayer(dt) {
   // hills: climbing slows you a little, going downhill helps
   const slope = (H[wrap(bestI + 1)] - H[wrap(bestI - 1)]) / (2 * SEG), facing = fx * TX[bestI] + fz * TZ[bestI];
   p.grade = slope * facing;
-  vf -= GRAVITY * p.grade * dt;
+  if (!air) vf -= GRAVITY * p.grade * dt;
   const held = state === 'countdown' && !rolling();     // brakes on until the green light (Time Trial rolls instead)
 
   // turning scrubs a little speed: full lock lowers the top speed by up to 5% (Joshua 11-30)
@@ -6042,9 +6153,9 @@ function updatePlayer(dt) {
   // acceleration while sliding is 20% weaker (Joshua 11-30), scaled by how deep the slide is
   const slideNow = clamp((1 - (p.tyreGrip == null ? 1 : p.tyreGrip)) / (1 - DRIFT_SET), 0, 1);
   const driftThrottle = 1 - 0.2 * slideNow;
-  if (gas) vf += (p.nitroOn ? 30.75 : 21) * driftThrottle * gas * carType.accel * speedScale() * Math.max(0, 1 - vf / top) * dt;
+  if (gas && !air) vf += (p.nitroOn ? 30.75 : 21) * driftThrottle * gas * carType.accel * speedScale() * Math.max(0, 1 - vf / top) * dt;
   if (vf > top) vf -= (vf - top) * (offRoad ? 1.32 : 0.6) * dt;   // on road: half the old slowdown after nitro (Joshua 11-30); off road 40% gentler (Joshua 12-04, was 2.2)
-  if (brake) vf = vf > 0.5 ? vf - 38 * GRIP * brake * dt : Math.max(vf - 12 * brake * dt, state === 'finished' ? 0 : -14);
+  if (brake && !air) vf = vf > 0.5 ? vf - 38 * GRIP * brake * dt : Math.max(vf - 12 * brake * dt, state === 'finished' ? 0 : -14);
   if (!gas && !brake) vf -= vf * 0.1 * dt;      // coasting: a quarter of the original engine braking
   // handbrake slows a third as hard as the brake pedal (Joshua 11-30); with the throttle down it
   // becomes a powerslide instead, and the throttle cancels most of that braking
@@ -6086,13 +6197,27 @@ function updatePlayer(dt) {
     p.driftHold = 0;
     p.tyreGrip = Math.min(1, p.tyreGrip + carType.gripBack / 3 * p.driftMult * rdt);
   }
+  // Rally oversteer (Joshua 12-04, rally stages only, not in Track Test): no timer. Corner harder than
+  // the dirt can hold (sideways acceleration over DIRT_HOLD, more on a banked bend) and the tail
+  // steps out, more the harder you push. Counter-steering eases the load so grip comes back as in any
+  // slide; lifting off the throttle brings it back faster.
+  if (RALLY && mode !== 'test' && !air) {
+    const hold = DIRT_HOLD * (1 + 1.4 * Math.abs(BANK[bestI])), over = Math.abs(p.latA || 0) / hold - 1;
+    if (over > 0 && gas > 0.3 && !counter) p.tyreGrip = Math.max(OVERSTEER_FLOOR, p.tyreGrip - OVERSTEER_RATE * Math.min(1, over * 2) * rdt);
+    if (gas < 0.2 && p.tyreGrip < 1) p.tyreGrip = Math.min(1, p.tyreGrip + carType.gripBack / 3 * 1.5 * rdt);
+  }
   const slide = 1 - p.tyreGrip;
   // steering ignores the slipstream bonus speed, so a tow never makes the car turn wider (Joshua 11-30)
   const spSeen = sp / (1 + 0.05 * (p.tow || 0));
   // lifting off the throttle eases in up to 20% extra turn-in (Joshua 11-30), over about a quarter second
   p.liftTurn = (p.liftTurn || 0) + ((1 - gas) - (p.liftTurn || 0)) * Math.min(1, 6 * dt);
   const turnRate = 2.7 * Math.min(1, spSeen / 9) / (1 + spSeen / (24 * carType.hiTurn)) * (1 + carType.slideTurn * slide) * (1 + 0.2 * p.liftTurn);
-  const yawNow = -p.steer * turnRate * (vf < 0 ? -1 : 1);
+  // Daytona banking (rally): turning toward the low side of a banked bend turns up to ~50% harder,
+  // so you carry more speed round it. (Heading up is a turn toward +N; BANK < 0 means +N is low.)
+  let bankAssist = 0;
+  if (RALLY) { const turnN = -p.steer * (vf < 0 ? -1 : 1), facingT = fx * TX[bestI] + fz * TZ[bestI];
+    bankAssist = Math.max(0, -Math.sign(turnN) * BANK[bestI] * Math.sign(facingT)); }
+  const yawNow = -p.steer * turnRate * (1 + 1.4 * bankAssist) * (air ? 0.15 : 1) * (vf < 0 ? -1 : 1);
   p.heading += yawNow * rdt;
   p.latA = lerp(p.latA || 0, yawNow * vf, Math.min(1, 6 * dt));    // sideways acceleration, + when turning toward +x
 
@@ -6108,8 +6233,8 @@ function updatePlayer(dt) {
   // forwards, so the car swings round to head where it faces sooner
   // without losing its momentum.
   const vrBefore = vr;
-  vr *= Math.exp(-lerp(carType.slideFloor * DRIFT_GRIP, (offRoad ? 3.5 : 7.5) * GRIP, p.tyreGrip * p.tyreGrip) * rdt);
-  if (vf > 0 && !offRoad) {
+  if (!air) vr *= Math.exp(-lerp(carType.slideFloor * DRIFT_GRIP, (offRoad ? 3.5 : 7.5) * GRIP * (1 + 2 * bankAssist), p.tyreGrip * p.tyreGrip) * rdt);
+  if (vf > 0 && !offRoad && !air) {
     // never more than the scrubbed speed itself: the car can't gain overall speed by sliding
     // gripping (no handbrake slide): ordinary cornering keeps its speed, the tyres turn the car's
     // travel with the nose (Joshua 11-30). In a handbrake slide only the tier's share carries on.
@@ -6120,7 +6245,7 @@ function updatePlayer(dt) {
   // Powerslide (Joshua 11-30): on the throttle mid-slide, the rear tyres swing the car's
   // direction of travel round toward where the nose points without losing speed (a turn of
   // the velocity, not a speed gain). Stronger on higher tiers.
-  if (gas > 0 && vf > 5 && slide > 0.05 && !offRoad) {
+  if (gas > 0 && vf > 5 && slide > 0.05 && !offRoad && !air) {
     const ang = Math.atan2(vr, vf), spd = Math.hypot(vf, vr);
     const turn = Math.min(Math.abs(ang), POWERSLIDE[carType.tier] * gas * Math.min(1, slide / (1 - DRIFT_SET)) * rdt);
     const a2 = ang - Math.sign(ang) * turn;
@@ -6157,9 +6282,38 @@ function updatePlayer(dt) {
   // height on the hill: blend between the two nearest track points
   const along = clamp(((p.x - PX[bestI]) * TX[bestI] + (p.z - PZ[bestI]) * TZ[bestI]) / SEG, -1, 1);
   const pd = (p.x - PX[bestI]) * NX[bestI] + (p.z - PZ[bestI]) * NZ[bestI];
+  if (RALLY) {
+    // Rally: the bank blends between samples too (steep banks would step), and the car can
+    // leave the ground: when the road drops away faster than gravity can pull you down
+    // (a jump lip or a sharp crest) you fly until you meet the road again.
+    const nb = along >= 0 ? wrap(bestI + 1) : wrap(bestI - 1), a = Math.abs(along);
+    const gy = lerp(H[bestI], H[nb], a) + lerp(BANK[bestI], BANK[nb], a) * pd;
+    const ok = state === 'race' && sp > 12;
+    // the road height a moment ahead (0.15 s), to see if it falls away faster than gravity can follow
+    const groundAhead = tau => { const q = bestI + along + vf * tau / SEG, k0 = Math.floor(q), f = q - k0, i0 = wrap(k0), i1 = wrap(k0 + 1);
+      return lerp(H[i0], H[i1], f) + lerp(BANK[i0], BANK[i1], f) * pd; };
+    if (p.air) {
+      p.vy -= GRAVITY * dt; p.y += p.vy * dt;
+      p.tilt = lerp(p.tilt, -Math.atan2(p.vy, Math.max(8, sp)) * 0.6, Math.min(1, 4 * dt));
+      if (p.y <= gy) {
+        const hit = Math.max(0, -p.vy - Math.max(0, -(gy - p.gyPrev) / dt));
+        p.air = false; p.y = gy; p.land = Math.min(1, hit / 5);
+        shake = Math.max(shake, Math.min(0.8, hit / 8));
+        if (hit > 1.5) for (let k = 0; k < 4; k++) puff(p.x, p.y, p.z, DUST, 1.2);
+      }
+    } else {
+      const tau = 0.15, vyNow = (groundAhead(0.03) - gy) / 0.03;      // the road's climb rate under you
+      if (ok && vyNow > 0.5 && gy + vyNow * tau - 0.5 * GRAVITY * tau * tau - groundAhead(tau) > 0.12) {
+        p.air = true; p.vy = vyNow; p.y = gy;                            // launch: keep the climb you had
+      } else { p.vy = vyNow; p.y = gy; p.tilt = -Math.atan(p.grade); }
+    }
+    p.gyPrev = gy;
+    p.bankRoll = Math.atan(lerp(BANK[bestI], BANK[nb], a) * (Math.cos(p.heading) * NX[bestI] - Math.sin(p.heading) * NZ[bestI]));
+  } else {
   p.y = lerp(H[bestI], H[along >= 0 ? wrap(bestI + 1) : wrap(bestI - 1)], Math.abs(along)) + BANK[bestI] * pd;
   p.tilt = -Math.atan(p.grade);
   p.bankRoll = Math.atan(BANK[bestI] * (Math.cos(p.heading) * NX[bestI] - Math.sin(p.heading) * NZ[bestI]));
+  }
   if (racing && p.rec) { p.rec.d[bestI] = p.d; p.rec.v[bestI] = Math.abs(vf); }
   // Track Test only: the lap is invalid the moment you run onto the grass. Time
   // Trial forgives the grass (Joshua 12-04: students are still learning); an R reset still voids the lap.
@@ -6178,15 +6332,16 @@ function updatePlayer(dt) {
   // Only the body moves; the wheels stay planted.
   const base = m.chassis.userData.baseY ?? (m.chassis.userData.baseY = m.chassis.position.y);
   p.vibT = (p.vibT || 0) + dt;
-  const t = p.vibT, kmh = sp * 3.6, v = clamp((kmh - 100) / 200, 0, 1);
-  const onKerb = Math.abs(p.d) > ROAD_HALF && !offRoad;
-  const surface = offRoad ? 3.2 : onKerb ? 2.2 : 1;
+  const t = p.vibT, kmh = sp * 3.6, v = RALLY ? (air ? 0 : clamp((kmh - 25) / 150, 0, 1)) : clamp((kmh - 100) / 200, 0, 1);
+  const onKerb = !RALLY && Math.abs(p.d) > ROAD_HALF && !offRoad;
+  const surface = offRoad ? 3.2 : onKerb ? 2.2 : RALLY ? 1.9 : 1;      // rally: a constant gravel rattle
   const amp = 0.021 * v * surface;
   const buzz = Math.sin(t * 157) * 0.5 + Math.sin(t * 241 + 1.3) * 0.3 + (Math.random() - 0.5) * 0.6;
   const rumble = onKerb ? Math.sign(Math.sin(t * 2 * Math.PI * Math.max(4, sp / 1.6))) * 0.6 : 0;   // kerb stripes
   // rock nose-against-tail around the middle of the body (a see-saw on the
   // pitch axis); the ends move about as far as the old up-and-down shake
-  m.chassis.position.y = base;
+  p.land = Math.max(0, (p.land || 0) - 3 * dt);   // landing squat after a jump
+  m.chassis.position.y = base + (RALLY ? amp * 1.4 * (Math.sin(t * 61 + 0.7) * 0.6 + (Math.random() - 0.5) * 0.8) - 0.14 * Math.sin(Math.PI * Math.min(1, p.land)) : 0);
   m.chassis.rotation.z = cornerRoll(p.latA);
   m.chassis.rotation.x = -p.pitch + amp * (buzz + rumble) / 2.1;
   m.steerers.forEach(s => { s.rotation.y = -p.steer * 0.42; });
@@ -6199,12 +6354,13 @@ function updatePlayer(dt) {
     if (p.nitroOn) { const k = 0.75 + Math.random() * 0.5; f.scale.set(k, k, 0.7 + Math.random() * 0.7); }
   }
   if (m.rainbow && p.nitroOn) m.flame.color.setHSL((clock * 0.8) % 1, 1, 0.55);
-  if (smokeTimer <= 0 && (p.drifting || (offRoad && sp > 10))) {
-    smokeTimer = offRoad && gfx.dust ? 0.025 : 0.04;
-    const tint = offRoad ? (gfx.dust ? DUST : GRIP < 1 ? 0xffffff : 0xb89a6a) : 0xfff0e6;
-    for (const side of [-0.9, 0.9]) puff(p.x - fx * 1.6 + sx0 * side, p.y, p.z - fz * 1.6 + sz0 * side, tint, offRoad && gfx.dust ? 1.3 : 1);
+  const dirt = offRoad || (RALLY && !air);
+  if (smokeTimer <= 0 && (p.drifting || (dirt && sp > 10))) {
+    smokeTimer = offRoad && gfx.dust ? 0.025 : RALLY ? (p.drifting ? 0.03 : 0.06) : 0.04;
+    const tint = dirt ? (gfx.dust ? DUST : GRIP < 1 ? 0xffffff : 0xb89a6a) : 0xfff0e6;
+    for (const side of [-0.9, 0.9]) puff(p.x - fx * 1.6 + sx0 * side, p.y, p.z - fz * 1.6 + sz0 * side, tint, dirt && gfx.dust ? (RALLY && !p.drifting ? 0.7 : 1.3) : 1);
   }
-  skidMarks(p, !offRoad && (p.drifting || (brake > 0.5 && sp > 14) || (hand && sp > 10)));
+  skidMarks(p, !offRoad && !air && (p.drifting || (brake > 0.5 && sp > 14) || (hand && sp > 10)));
   // Time Trial rolling start: during the countdown the car cruises along the
   // middle of the road towards the line, then you take over at GO
   if (state === 'countdown' && rolling()) {
@@ -6269,7 +6425,7 @@ function updateRival(car, dt) {
   const s = car.prog * SEG, w = car.wander || { a: 0 };
   const wander = w.a ? w.a * (0.6 * Math.sin(s * w.w1 + w.p1) + 0.4 * Math.sin(s * w.w2 + w.p2)) : 0;
   let aimD = LINE[j] + car.spread * straight + wander * (0.4 + 0.6 * straight);   // drifts across the road, less so mid-corner
-  const edge = ROAD_HALF - 1.7;            // passing moves stay 1.7 m inside the edge too
+  const edge = RW[i] - 1.7;            // passing moves stay 1.7 m inside the edge too
   // Traffic. Rivals look at every car near them (you included):
   //  - a car close ahead in my lane: pick a side to pass, but only a side that
   //    is clear; if neither is, sit behind and match its speed
@@ -6362,10 +6518,25 @@ function updateRival(car, dt) {
 
   // height and slope
   const along = clamp(((car.x - PX[i]) * TX[i] + (car.z - PZ[i]) * TZ[i]) / SEG, -1, 1);
+  if (RALLY) {
+    // rally: rivals fly off jumps too (height only; their driving is unchanged)
+    const nb = along >= 0 ? wrap(i + 1) : wrap(i - 1), a = Math.abs(along);
+    const gy = lerp(H[i], H[nb], a) + lerp(BANK[i], BANK[nb], a) * ((car.x - PX[i]) * NX[i] + (car.z - PZ[i]) * NZ[i]);
+    if (car.air) { car.vy -= GRAVITY * dt; car.y += car.vy * dt; if (car.y <= gy) { car.air = false; car.y = gy; } }
+    else {
+      const dd2 = (car.x - PX[i]) * NX[i] + (car.z - PZ[i]) * NZ[i];
+      const ahead = tau => { const q = i + along + car.speed * tau / SEG, k0 = Math.floor(q), f = q - k0, i0 = wrap(k0), i1 = wrap(k0 + 1);
+        return lerp(H[i0], H[i1], f) + lerp(BANK[i0], BANK[i1], f) * dd2; };
+      const vyNow = (ahead(0.03) - gy) / 0.03;
+      if (car.speed > 12 && vyNow > 0.5 && gy + vyNow * 0.15 - 0.5 * GRAVITY * 0.0225 - ahead(0.15) > 0.12) { car.air = true; car.vy = vyNow; car.y = gy; }
+      else { car.vy = vyNow; car.y = gy; }
+    }
+    car.gyPrev = gy;
+  } else
   car.y = lerp(H[i], H[along >= 0 ? wrap(i + 1) : wrap(i - 1)], Math.abs(along)) + BANK[i] * ((car.x - PX[i]) * NX[i] + (car.z - PZ[i]) * NZ[i]);
   car.bankRoll = Math.atan(BANK[i] * (Math.cos(car.heading) * NX[i] - Math.sin(car.heading) * NZ[i]));
   const facing = Math.sin(car.heading) * TX[i] + Math.cos(car.heading) * TZ[i];
-  car.tilt = -Math.atan((H[wrap(i + 1)] - H[wrap(i - 1)]) / (2 * SEG) * facing);
+  car.tilt = car.air ? lerp(car.tilt, -Math.atan2(car.vy, Math.max(8, car.speed)) * 0.6, Math.min(1, 4 * dt)) : -Math.atan((H[wrap(i + 1)] - H[wrap(i - 1)]) / (2 * SEG) * facing);
 
   // looks: front wheels turn, body leans out of the corner, tail steps out a touch
   const m = car.model, lateral = car.yawRate * car.speed;          // sideways acceleration
@@ -6389,7 +6560,11 @@ function updateRival(car, dt) {
   car.slip = lerp(car.slip, clamp(lateral * 0.0035, -0.12, 0.12) + driftAng, Math.min(1, 5 * dt));
   // faint tyre smoke, only near you
   car.smokeT = (car.smokeT || 0) - dt;
-  if (car.drift > 0.5 && car.smokeT <= 0 && (car.x - player.x) ** 2 + (car.z - player.z) ** 2 < 120 * 120) {
+  if (RALLY && gfx.dust && !car.air && car.speed > 12 && car.smokeT <= 0 && (car.x - player.x) ** 2 + (car.z - player.z) ** 2 < 90 * 90) {
+    car.smokeT = car.drift > 0.5 ? 0.06 : 0.1;          // rally: a dust trail behind every rival near you
+    const fx = Math.sin(car.heading), fz = Math.cos(car.heading);
+    puff(car.x - fx * 1.6, car.y || 0, car.z - fz * 1.6, DUST, car.drift > 0.5 ? 1 : 0.6);
+  } else if (car.drift > 0.5 && car.smokeT <= 0 && (car.x - player.x) ** 2 + (car.z - player.z) ** 2 < 120 * 120) {
     car.smokeT = 0.12;
     const fx = Math.sin(car.heading), fz = Math.cos(car.heading);
     puff(car.x - fx * 1.6, car.y || 0, car.z - fz * 1.6, GRIP < 1 ? 0xffffff : 0xfff0e6, 0.3);
@@ -6440,7 +6615,7 @@ function capBump(c) { c.speed = Math.max(c.speed, c.bumpRef * 0.9); }
 // sideways dodge it steers into, plus a twitch of the body. If there's no room
 // (the edge of the road or another car is there) it only shuffles a little.
 function bumpReact(c, dir, hit) {
-  const edge = ROAD_HALF - 1.7;
+  const edge = RW[c.idx] - 1.7;
   const want = clamp(1.2 + hit * 0.35, 1.2, 3);
   const target = c.d + dir * want;
   let room = Math.abs(target) < edge;
