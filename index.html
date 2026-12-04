@@ -806,6 +806,11 @@ TRACKS.forEach(def => {
   const r = Object.create(def);
   Object.assign(r, { id: def.id + '-rev', name: def.name + ' Reverse', base: def, reversed: true, rev: null, autoLine: null, data: reverseData(def.data) });
   def.rev = r; def.base = def;
+  // Reverse at night (Joshua 12-04): Sunset Circuit only for now; lamp posts and a lit road (see buildScenery)
+  if (def.id === 'sunset') r.theme = Object.assign({}, def.theme, { night: true,
+    sky: [['#03030c', 0], ['#0a0b26', 0.35], ['#1a1b46', 0.5], ['#26244f', 0.56], ['#26244f', 1]],
+    fog: [0x1c1c3c, 90, 950], hemi: [0x9aa2e0, 0x2a2440, 0.75], light: [0xb4c2ff, 0.45],
+    sun: [0xeef1ff, 40, -1200, 230, 2000], ground: ['#24402c', 'rgba(10,20,15,0.3)', 'rgba(120,150,200,0.08)'], farColour: 0x2a2048 });
 });
 const ALL_TRACKS = TRACKS.concat(TRACKS.map(d => d.rev));
 let reverseOn = store.get('reverse') === '1';
@@ -1481,7 +1486,7 @@ function buildWorldInner() {
   roadTex.wrapT = THREE.RepeatWrapping;
   roadTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());   // keeps the detail sharp at low angles
   const flat = { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
-  ribbon(ROAD_HALF, -ROAD_HALF, 0.06, 0.06, lambert(0xffffff, Object.assign({ map: roadTex }, flat)),
+  ribbon(ROAD_HALF, -ROAD_HALF, 0.06, 0.06, lambert(0xffffff, Object.assign({ map: roadTex }, th.night ? { emissive: 0xffe2b8, emissiveMap: roadTex, emissiveIntensity: 0.55 } : {}, flat)),
          null, Math.round(TRACK_LEN / ROAD_TILE));
 
   // kerbs, then the barriers
@@ -1520,7 +1525,7 @@ function buildWorldInner() {
   // the crowd paints with its own random numbers, so switching it
   // off never moves the trees, props and ads that are placed after it
   if (crowdOn) buildCrowd((() => { let s = 777; return () => (s = (s * 16807) % 2147483647) / 2147483647; })());
-  NIGHT = th.scenery === 'city';
+  NIGHT = th.scenery === 'city' || !!th.night;
   HOT = th.scenery === 'cactus' || th.scenery === 'beach';
   DUST = new THREE.Color(th.ground[0]).lerp(new THREE.Color(0xffffff), 0.25).getHex();
 
@@ -1721,6 +1726,26 @@ function buildWorldInner() {
   // roadside props, different from one part of the lap to the next
   buildProps(th, rng, instanced, up);
   buildBanners(th, rng, adAtlas());
+  // night lights (reverse at night, Joshua 12-04): lamp posts every ~24 m, alternating sides, each
+  // with an arm over the road, a glowing head and a warm pool of light on the road under it
+  if (th.night) {
+    const lamps = [], STEP = 8;
+    for (let i = 0; i < SAMPLES; i += STEP) {
+      if (TUN[i] || BR[i]) continue;
+      const side = (i / STEP) % 2 ? 1 : -1;
+      lamps.push({ i, side, x: PX[i] + NX[i] * side * (WALL + 0.8), z: PZ[i] + NZ[i] * side * (WALL + 0.8), y: H[i], yaw: Math.atan2(TX[i], TZ[i]) });
+    }
+    const post = lambert(0x2c2a36), e = new THREE.Euler();
+    instanced(new THREE.BoxGeometry(0.28, 8, 0.28), post, lamps, (L, s, v, q) => { s.setScalar(1); v.set(L.x, L.y + 4, L.z); q.identity(); });
+    const armLen = WALL - ROAD_HALF + 3.2;
+    const head = L => [L.x - NX[L.i] * L.side * armLen, L.y + 7.8, L.z - NZ[L.i] * L.side * armLen];
+    instanced(new THREE.BoxGeometry(0.18, 0.18, 1), post, lamps, (L, s, v, q) => {
+      const [hx, , hz] = head(L); s.set(1, 1, armLen); v.set((L.x + hx) / 2, L.y + 7.95, (L.z + hz) / 2);
+      q.setFromEuler(e.set(0, Math.atan2(NX[L.i], NZ[L.i]), 0)); });
+    instanced(new THREE.BoxGeometry(1.1, 0.14, 0.5), new THREE.MeshBasicMaterial({ color: 0xfff0c8 }), lamps, (L, s, v, q) => {
+      const [hx, hy, hz] = head(L); s.setScalar(1); v.set(hx, hy - 0.05, hz); q.setFromEuler(e.set(0, L.yaw, 0)); });
+    glowPoints(lamps.map(L => head(L)), 0xffd79a, 3.5);
+  }
 }
 
 // ---------------------------------------------------------------- bridges and tunnels
