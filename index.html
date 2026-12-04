@@ -387,6 +387,31 @@ body.touch.inmenu.garage #tpreview { display: flex; }
 body.peek #tpreview { background: rgba(255, 178, 62, 0.55); border-color: var(--accent); }
 #panel, #testbtn { transition: opacity 0.15s; }
 body.peek #panel, body.peek #testbtn { opacity: 0; pointer-events: none; }
+/* online leaderboard (Joshua 12-04) */
+#lbview { position: fixed; inset: 0; z-index: 35; display: flex; align-items: center; justify-content: center; padding: 12px;
+  background: rgba(26, 14, 44, 0.55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+#lbview .lbcard { width: min(520px, 100%); max-height: 100%; overflow-y: auto; padding: 20px 24px; border-radius: 14px; background: var(--panel); }
+#lbview h2 { font-family: var(--display); color: var(--accent); margin: 0; font-size: 28px; }
+#lbview .sub { color: var(--dim); margin: 2px 0 6px; }
+table.lbt { width: 100%; border-collapse: collapse; margin: 8px 0 4px; font-variant-numeric: tabular-nums; }
+table.lbt td { padding: 5px 4px; border-bottom: 1px solid rgba(255, 246, 233, 0.14); }
+table.lbt td:first-child { width: 3.2em; color: var(--dim); }
+table.lbt td:last-child { text-align: right; font-family: var(--display); }
+table.lbt td.lbcar { color: var(--dim); font-size: 13px; }
+table.lbt tr.me td { color: var(--accent); font-weight: 600; }
+table.lbt tr.gap td { text-align: center; color: var(--dim); border: 0; }
+.lbname { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+.lbname input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 8px; border: 2px solid rgba(255, 246, 233, 0.3);
+  background: rgba(26, 14, 44, 0.6); color: var(--ink); }
+#lbres { margin-top: 10px; }
+@media (max-height: 500px) { #lbview .lbcard { padding: 12px 16px; } #lbview h2 { font-size: 22px; } table.lbt td { padding: 3px 4px; } }
+/* checkpoint split (Joshua 12-04) */
+#split { top: 31%; left: 0; right: 0; text-align: center; font-size: 34px; font-weight: 900; opacity: 0; color: var(--ink); }
+#split small { display: block; font-family: var(--body); font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); }
+#split.faster { color: #5dff8a; } #split.slower { color: var(--hot); }
+#split.show { animation: splitShow 2.2s ease-out forwards; }
+@keyframes splitShow { 0% { opacity: 0; transform: translateY(6px); } 8% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; } }
+@media (max-height: 500px) { #split { font-size: 26px; top: 30%; } }
 </style>
 </head>
 <body>
@@ -420,6 +445,7 @@ body.peek #panel, body.peek #testbtn { opacity: 0; pointer-events: none; }
 </div>
 <div class="hud" id="mirror"></div>
 <div class="hud" id="notice"></div>
+<div class="hud" id="split"></div>
 <div class="hud" id="flash"></div>
 <div class="lb" id="lbTop"></div><div class="lb" id="lbBot"></div><div id="whiteflash"></div>
 
@@ -437,6 +463,7 @@ body.peek #panel, body.peek #testbtn { opacity: 0; pointer-events: none; }
   <div class="row"><button type="button" id="tmReset">Back to track</button><button type="button" id="tmQuit">Quit to menu</button></div>
 </div>
 <button id="tpreview" type="button" aria-label="Hold to preview the car"><svg viewBox="0 0 24 24"><path d="M2 12 C5 6.5 8.5 4.5 12 4.5 S19 6.5 22 12 C19 17.5 15.5 19.5 12 19.5 S5 17.5 2 12Z"/><circle cx="12" cy="12" r="3.2"/></svg><span>Hold to<br>preview</span></button>
+<div id="lbview" class="hidden"></div>
 <div id="rotate"><svg viewBox="0 0 64 64"><rect x="20" y="6" width="24" height="52" rx="5"/><path d="M29 50 h6"/></svg><b>Turn your phone sideways</b><span>Sunset Circuit 2 plays in landscape.</span></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#c9ccd6"/><stop offset=".55" stop-color="#8a8f9e"/><stop offset="1" stop-color="#e6e8ee"/></linearGradient>
   <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6d58e"/><stop offset="1" stop-color="#c98a3c"/></linearGradient>
@@ -1097,6 +1124,19 @@ function ribbon(off0, off1, y0, y1, material, colourFn, uvRepeat, worldUV, keep)
   return mesh;
 }
 
+// checkpoint stripes across the road: a cyan and white chequer
+let cpTex = null;
+function buildCheckpoints() {
+  if (!cpTex) {
+    cpTex = canvasTexture(128, 16, (g, w, h) => {
+      for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) { g.fillStyle = (i + j) % 2 ? '#4de1ff' : '#fff6e9'; g.fillRect(i * 8, j * 8, 8, 8); }
+    });
+    cpTex.wrapS = cpTex.wrapT = THREE.RepeatWrapping;
+  }
+  const mat = new THREE.MeshBasicMaterial({ map: cpTex, transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+  for (const i of CP_AT) ribbon(ROAD_HALF, -ROAD_HALF, 0.09, 0.09, mat, null, SAMPLES, false, k => k === i || k === wrap(i + 1));   // two samples (about 6 m) long
+}
+
 // ---------------------------------------------------------------- crowd
 // A sloped stand behind each barrier, one textured strip per side (two draw
 // calls for the whole track). Heads are coloured circles painted into the
@@ -1315,6 +1355,7 @@ function worldReceivesShadows() {
 
 function buildWorld() {
   buildWorldInner();
+  buildCheckpoints();
   worldReceivesShadows();
 }
 function buildWorldInner() {
@@ -3861,7 +3902,7 @@ function gridReset() {
     // Time Trial: roll in from far enough back to reach the line just after GO
     if (car.isPlayer && mode === 'test') { car.prog = -(ROLL_SPEED() * 3.2 + 60) / SEG; car.d = 0; car.rollS = car.prog * SEG; }
     if (!car.isPlayer && mode === 'test') { car.prog = SAMPLES * 0.5; car.d = LINE ? LINE[wrap(Math.round(car.prog))] : 0; }   // the test car starts half a lap ahead
-    car.lapsDone = 0;
+    car.lapsDone = 0; car.cpNext = 0; car.splits = [];
     const p = trackPoint(car.prog, car.d);
     car.x = p.x; car.z = p.z; car.y = p.y; car.heading = p.heading; car.tilt = -Math.atan(p.grade);
     car.idx = wrap(Math.round(car.prog));
@@ -4057,6 +4098,159 @@ window.addEventListener('keydown', startAudio, { once: true });
 // 0.x until the game is finished; 1.0 when it ships with Joshua's own soundtrack.
 const SC2_VERSION = { num: '0.9', name: 'Pocket', date: '2026-12-04' };
 document.title = 'Sunset Circuit 2 (v' + SC2_VERSION.num + ')';
+
+// ---------------------------------------------------------------- online leaderboard
+// Time Trial best clean laps, one board per track (+ direction) and difficulty,
+// stored in Joshua's Firebase project (Cloud Firestore) through its REST API, so
+// no extra scripts are loaded. Each copy of the game signs in anonymously and
+// owns one entry per board (its best). Offline: times wait in localStorage and
+// post the next time the game is online. Security rules: see sc2-firebase-rules.txt.
+const LB = {
+  key: 'AIzaSyCun4cbi1HaHyk-dFYFQMgAF70oekCQ43I',      // web API key: a public project id, not a secret
+  project: 'sunset-circuit-2',
+  top: 10
+};
+LB.docs = 'https://firestore.googleapis.com/v1/projects/' + LB.project + '/databases/(default)/documents';
+const lbBoard = (def, diff) => (def || TRACK).id + '_' + (diff || difficulty);
+const lbEsc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const lbJSON = k => { try { return JSON.parse(store.get(k) || 'null'); } catch (err) { return null; } };
+function lbName() { return store.get('lbName') || ''; }
+// Name filter (Joshua 12-04): blocks slurs, Nazi terms and swearing, including
+// l33t spellings (n1gg4, sh1t) and stretched letters (fuuuck). The list is
+// base64 so it doesn't show up as plain text in the page source.
+const LB_BLOCK = atob('bmlnZyxuaWdyLG5pZ2dhLG5pZ2VyLG5lZ3JvLGZhZ2dvdCxmYWcscmV0YXJkLHRyYW5ueSxjaGluayxnb29rLGtpa2UscGFraSxjb29uLHdldGJhY2ssbmF6aSxoaXRsZXIsc2llZ2hlaWwsc3dhc3Rpa2Esa2trLGhvbG9jYXVzdCxyZWljaCxzczg4LDE0ODgsd2hpdGVwb3dlcixnYXNjaGFtYmVyLGZ1Y2ssZmNrLHNoaXQsYml0Y2gsY3VudCxkaWNrLGNvY2sscHVzc3kscGVuaXMsdmFnaW5hLHdob3JlLHNsdXQsYmFzdGFyZCxhc3Nob2xlLGFyc2Vob2xlLHBvcm4sc2V4LHJhcGlzdCx3YW5rLHR3YXQsYm9sbG9jayxqaXp6LGRpbGRvLGJvb2IsdGl0cyxtaWxmLGhvcm55LG51ZGUsbmFrZWQsa2lsbHlvdXJzZWxmLGthbmluYSxjaGliYWksY2hlZWJ5ZSxsYW5qaWFvLGxhbmppbyxwdWtpbWFrLG5hYmVpLGNjYixrYW5uaW5hLGJhYmk=').split(',');
+function lbBad(name) {
+  const raw = String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const leet = raw.replace(/[0134578@$]/g, c => ({ 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', '@': 'a', $: 's' })[c]);
+  const squash = t => t.replace(/(.)\1+/g, '$1');
+  return LB_BLOCK.some(w => raw.includes(w) || leet.includes(w) || (squash(w) === w && squash(leet).includes(w)));
+}
+function lbCleanName(s) { return String(s || '').replace(/[^A-Za-z0-9 ._-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14); }
+async function lbFetch(url, body, token) {
+  const r = await fetch(url, { method: body ? 'POST' : 'GET', headers: Object.assign({ 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {}), body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error((j.error && j.error.message) || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+  return j;
+}
+// anonymous sign-in; the refresh token keeps the same player id on this device
+async function lbToken() {
+  const a = lbJSON('lbAuth');
+  if (a && a.id && a.exp > Date.now() + 60000) return a;
+  let j, uid;
+  if (a && a.refresh) {
+    j = await lbFetch('https://securetoken.googleapis.com/v1/token?key=' + LB.key, { grant_type: 'refresh_token', refresh_token: a.refresh });
+    j = { idToken: j.id_token, refreshToken: j.refresh_token, expiresIn: j.expires_in, localId: j.user_id };
+  } else j = await lbFetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + LB.key, { returnSecureToken: true });
+  uid = j.localId;
+  const auth = { id: j.idToken, refresh: j.refreshToken, uid, exp: Date.now() + (+j.expiresIn || 3600) * 1000 };
+  store.set('lbAuth', JSON.stringify(auth));
+  return auth;
+}
+// post (or improve) this device's entry on one board
+async function lbPost(board, e) {
+  const auth = await lbToken();
+  const doc = 'projects/' + LB.project + '/databases/(default)/documents/boards/' + board + '/times/' + auth.uid;
+  await lbFetch(LB.docs + ':commit', { writes: [{
+    update: { name: doc, fields: { name: { stringValue: e.name }, lap: { doubleValue: e.lap }, car: { stringValue: e.car }, ver: { stringValue: e.ver } } },
+    updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }] }] }, auth.id);
+  const mine = lbJSON('lbMine') || {}; mine[board] = e.lap; store.set('lbMine', JSON.stringify(mine));
+  const cars = lbJSON('lbCars') || {}; cars[board] = e.car; store.set('lbCars', JSON.stringify(cars));
+}
+// keep a time to post; sends everything waiting, returns 'posted', 'offline' or 'noname'
+async function lbSubmit(board, lap, car) {
+  const pend = lbJSON('lbPending') || {};
+  const mine = (lbJSON('lbMine') || {})[board];
+  if (board && lap && (mine == null || lap < mine) && (!pend[board] || lap < pend[board].lap)) pend[board] = { lap, car };
+  store.set('lbPending', JSON.stringify(pend));
+  const name = lbName();
+  if (!Object.keys(pend).length) return 'posted';
+  if (!name) return 'noname';
+  let ok = true;
+  for (const b of Object.keys(pend)) {
+    try { await lbPost(b, { name, lap: pend[b].lap, car: pend[b].car, ver: SC2_VERSION.num }); delete pend[b]; }
+    catch (err) {
+      if (err.status === 400) delete pend[b];   // a malformed time is dropped; anything else waits and retries later
+      else ok = false;
+    }
+  }
+  store.set('lbPending', JSON.stringify(pend));
+  return ok ? 'posted' : 'offline';
+}
+// top N, plus this device's own rank when it is outside them
+async function lbLoad(board) {
+  const parent = LB.docs + '/boards/' + board;
+  const rows = await lbFetch(parent + ':runQuery', { structuredQuery: { from: [{ collectionId: 'times' }], orderBy: [{ field: { fieldPath: 'lap' }, direction: 'ASCENDING' }], limit: LB.top } });
+  const auth = lbJSON('lbAuth'), uid = auth && auth.uid;
+  const list = rows.filter(r => r.document).map(r => {
+    const f = r.document.fields || {};
+    const nm = f.name ? f.name.stringValue : '?';
+    return { name: lbBad(nm) ? 'Driver' : nm, lap: f.lap ? +(f.lap.doubleValue != null ? f.lap.doubleValue : f.lap.integerValue) : null,
+      car: f.car ? f.car.stringValue : '', me: !!uid && r.document.name.endsWith('/' + uid) };
+  });
+  let me = null;
+  const myLap = (lbJSON('lbMine') || {})[board];
+  if (myLap != null && !list.some(r => r.me)) {
+    try {
+      const c = await lbFetch(parent + ':runAggregationQuery', { structuredAggregationQuery: { structuredQuery: { from: [{ collectionId: 'times' }],
+        where: { fieldFilter: { field: { fieldPath: 'lap' }, op: 'LESS_THAN', value: { doubleValue: myLap } } } }, aggregations: [{ alias: 'n', count: {} }] } });
+      const n = c[0] && c[0].result && c[0].result.aggregateFields && c[0].result.aggregateFields.n;
+      if (n) me = { rank: +n.integerValue + 1, name: lbName() || 'You', lap: myLap, me: true };
+    } catch (err) {}
+  }
+  return { list, me };
+}
+function lbTable(res) {
+  if (!res.list.length) return '<p class="lineinfo">No times yet. Set the first one!</p>';
+  const row = (r, i) => '<tr' + (r.me ? ' class="me"' : '') + '><td>' + ordinal(i) + '</td><td>' + lbEsc(r.name) + '</td><td class="lbcar">' + lbEsc(r.car) + '</td><td>' + fmt(r.lap) + '</td></tr>';
+  return '<table class="lbt">' + res.list.map((r, i) => row(r, i + 1)).join('') +
+    (res.me ? '<tr class="gap"><td colspan="4">···</td></tr>' + row(res.me, res.me.rank) : '') + '</table>';
+}
+// fills a box with the board, the name form if needed, and the post status
+async function lbFill(box, board, title, status) {
+  if (!box) return;
+  const nameForm = lbName() ? '<p class="lineinfo">Posting as <b>' + lbEsc(lbName()) + '</b> <button type="button" class="link" data-lbrename>Change name</button></p>' : '';
+  const ask = '<div class="lbname"><input id="lbNameIn" maxlength="14" placeholder="Your driver name" autocomplete="off" value="' + lbEsc(lbName()) + '">' +
+    '<button type="button" class="chip on" data-lbsave>' + (status === 'noname' ? 'Post my time' : 'Save name') + '</button></div>';
+  const msg = status === 'offline' ? '<p class="lineinfo">Couldn\'t reach the leaderboard. Your time will post the next time you play online.</p>'
+    : status === 'noname' ? '<p class="lineinfo">Add a driver name to post your time.</p>' : '';
+  box.innerHTML = '<div class="label">' + title + '</div><p class="lineinfo">Loading…</p>';
+  let body;
+  try { body = lbTable(await lbLoad(board)); }
+  catch (err) { body = '<p class="lineinfo">The leaderboard is offline right now.</p>'; }
+  box.innerHTML = '<div class="label">' + title + '</div>' + body + msg + (status === 'noname' || box.dataset.rename ? ask : nameForm);
+  const save = box.querySelector('[data-lbsave]');
+  if (save) save.addEventListener('click', async () => {
+    const n = lbCleanName($('lbNameIn').value);
+    if (n.length < 2) { $('lbNameIn').focus(); return; }
+    if (lbBad(n)) {
+      $('lbNameIn').value = ''; $('lbNameIn').placeholder = 'Please pick a different name'; $('lbNameIn').focus();
+      return;
+    }
+    const renamed = lbName() && n !== lbName();
+    store.set('lbName', n); delete box.dataset.rename;
+    if (renamed) {                                   // re-post your best everywhere under the new name
+      const mine = lbJSON('lbMine') || {}, cars = lbJSON('lbCars') || {}, pend = lbJSON('lbPending') || {};
+      for (const b in mine) if (!pend[b]) pend[b] = { lap: mine[b], car: cars[b] || '' };
+      store.set('lbPending', JSON.stringify(pend));
+    }
+    lbFill(box, board, title, await lbSubmit());
+  });
+  const ren = box.querySelector('[data-lbrename]');
+  if (ren) ren.addEventListener('click', () => { box.dataset.rename = '1'; lbFill(box, board, title); });
+}
+// Leaderboard card from the Time Trial setup screen
+function lbOpen() {
+  const el = $('lbview');
+  el.innerHTML = '<div class="lbcard"><h2>Leaderboard</h2><p class="sub">' + lbEsc(TRACK.name) + ' · ' + difficulty + ' · best lap</p><div id="lbbox"></div>' +
+    '<div class="nav"><button type="button" id="lbclose">Close</button></div></div>';
+  el.classList.remove('hidden');
+  $('lbclose').addEventListener('click', lbClose);
+  $('lbclose').focus();
+  lbFill($('lbbox'), lbBoard(), 'Top ' + LB.top);
+}
+function lbClose() { $('lbview').classList.add('hidden'); const b = $('lbbtn'); if (b) b.focus(); }
+window.addEventListener('keydown', e => { if (e.code === 'Escape' && !$('lbview').classList.contains('hidden')) { e.stopImmediatePropagation(); lbClose(); } }, true);
+setTimeout(() => { if (Object.keys(lbJSON('lbPending') || {}).length) lbSubmit().catch(() => {}); }, 3000);   // post any times left from an offline session
 
 // ---------------------------------------------------------------- touch (phones)
 // Joshua 12-03: the left half of the screen is two steer buttons (left, right);
@@ -4825,6 +5019,7 @@ function loadTrack(def) {
   def = def.base || def;
   if (reverseOn) def = def.rev;
   useTrackData(def);
+  setCheckpoints();
   buildWorld();
   fitMap();
   const saved = parseFloat(store.get(bestKey(def)));
@@ -4895,7 +5090,7 @@ function showMenu(step, back) {
       '<p class="tagline">Start at the back. Carve through the pack.</p>' + profileStrip() +
       '<div class="modes">' +
       '<button type="button" class="mode" data-mode="race"><b>Race</b><small>2 to 4 laps (by difficulty) against up to 31 rivals, starting from the back of the grid.</small></button>' +
-      '<button type="button" class="mode" data-mode="trial"><b>Time Trial</b><small>' + TRIAL_LAPS + ' laps alone against the clock, in any car on any difficulty. Leave the road and that lap doesn\'t count.</small></button>' +
+      '<button type="button" class="mode" data-mode="trial"><b>Time Trial</b><small>' + TRIAL_LAPS + ' laps alone against the clock, in any car on any difficulty. Using R to get back on the track voids that lap.</small></button>' +
       '</div>' +
       '<button type="button" class="mode garage" id="garage"><b>Garage</b><small>Paint, rims, number decals and nitro colours for ' + carType.makeName + ' ' + carType.name + '.</small></button>' +
       '<div class="files">' +
@@ -4925,11 +5120,11 @@ function showMenu(step, back) {
         (test ? '' : '<div><div class="label">Difficulty</div><div class="chips">' + chips(Object.keys(DIFFICULTY), difficulty, 'diff') + '</div></div>') +
         '<div><div class="label">Direction</div><div class="chips">' + chips(['fwd', 'rev'], reverseOn ? 'rev' : 'fwd', 'dir', ['Normal', 'Reverse']) + '</div></div>' +
         '<div><div class="label">Crowd</div><div class="chips">' + chips(['on', 'off'], crowdOn ? 'on' : 'off', 'crowd', ['On', 'Off']) + '</div></div></div>' +
-      '<p class="lineinfo">' + (test ? 'Track Test: the Pegasus at Hard speed, no nitro, no handbrake, rolling start, lap until you press Esc. Your fastest clean lap (no grass, no R resets) becomes the rivals\' line, and one AI car drives it so you can watch. It can\'t hit you.' : trial ? 'Time Trial: ' + TRIAL_LAPS + ' laps on your own, nitro on, standing start. Best laps are kept per car and difficulty.' : { Easy: 'Easy: 8 drivers, all cars 25% slower.', Medium: 'Medium: 16 drivers, normal speed.', Hard: 'Hard: 24 drivers, all cars 20% faster.' }[difficulty]) + '</p>' +
+      '<p class="lineinfo">' + (test ? 'Track Test: the Pegasus at Hard speed, no nitro, no handbrake, rolling start, lap until you press Esc. Your fastest clean lap (no grass, no R resets) becomes the rivals\' line, and one AI car drives it so you can watch. It can\'t hit you.' : trial ? 'Time Trial: ' + TRIAL_LAPS + ' laps on your own, nitro on, standing start. Running wide onto the grass is fine, but a lap where you press R to reset doesn\'t count. Best laps are kept per car and difficulty.' : { Easy: 'Easy: 8 drivers, all cars 25% slower.', Medium: 'Medium: 16 drivers, normal speed.', Hard: 'Hard: 24 drivers, all cars 20% faster.' }[difficulty]) + '</p>' +
       '<p class="lineinfo">' + lineText + (line ? ' <button type="button" class="link" id="forget">Forget it</button>' : '') + '</p>' +
       '<div class="row"><div><div class="label">Music volume</div><input type="range" class="vol" id="musicvol" min="0" max="100" step="5" value="' + Math.round(music.volume * 100) + '" aria-label="Music volume"></div>' +
       '<div><div class="label">Car sounds</div><input type="range" class="vol" id="sfxvol" min="0" max="100" step="5" value="' + Math.round(sfxVolume * 100) + '" aria-label="Car sounds volume"></div></div>' +
-      '<div class="nav"><button id="go" type="button">' + (test ? 'Start track test' : 'Next: choose car') + '</button><button id="back" class="ghost" type="button">Back</button></div>';
+      '<div class="nav"><button id="go" type="button">' + (test ? 'Start track test' : 'Next: choose car') + '</button>' + (trial ? '<button id="lbbtn" class="ghost" type="button">Leaderboard</button>' : '') + '<button id="back" class="ghost" type="button">Back</button></div>';
   } else if (step === 'car') {
     html =
       steps + '<h1>Your car</h1>' +
@@ -4991,6 +5186,7 @@ function showMenu(step, back) {
   on('[data-preset]', b => { const keys = presetKeys(b.dataset.preset); GFX_OPTS.forEach(([k]) => { if (gfx[k] !== keys.includes(k)) setGfx(k, keys.includes(k)); }); showMenu('settings'); focusSel('[data-preset="' + b.dataset.preset + '"]'); });
   on('#allfx', () => { GFX_OPTS.forEach(([k]) => { if (!gfx[k]) setGfx(k, true); }); showMenu('settings'); focusSel('#allfx'); });
   on('#nofx', () => { GFX_OPTS.forEach(([k]) => { if (gfx[k]) setGfx(k, false); }); showMenu('settings'); focusSel('#nofx'); });
+  on('#lbbtn', () => lbOpen());
   on('#togarage', () => { garageFrom = 'car'; showMenu('garage'); focusSel('[data-part]'); });
   on('[data-buy]', b => {
     const c = CAR_TYPES.find(t => t.id === b.dataset.buy);
@@ -5274,7 +5470,11 @@ function finishRace() {
       (l.clean ? '' : 'invalid')  + '</td><td>' + fmt(l.t) + '</td></tr>').join('');
     $('panel').innerHTML = '<h1>Time trial done</h1><p>' + TRACK.name + ' &nbsp;·&nbsp; best lap ' + fmt(best) +
       ' &nbsp;·&nbsp; your record ' + fmt(bestLap) + ' (' + carType.makeName + ' ' + carType.name + ', ' + difficulty + ')</p>' +
-      '<div class="results"><table>' + rows + '</table></div>' + again;
+      '<div class="results"><table>' + rows + '</table></div><div id="lbres"></div>' + again;
+    // online leaderboard: post the best counted lap (no R reset) of this run, then show the board
+    const board = lbBoard();
+    lbSubmit(best != null ? board : null, best, carType.makeName + ' ' + carType.name).catch(() => 'offline')
+      .then(st => lbFill($('lbres'), board, 'Online leaderboard · ' + difficulty, st));
   } else {
     const order = standings();
     const place = order.indexOf(player) + 1;
@@ -5372,8 +5572,35 @@ function standings() {
   });
 }
 
+// Checkpoints (Joshua 12-04): tracks under 2 km get one, at half distance;
+// 2 km and longer get two, at a third and two thirds. Any new track gets them
+// automatically. In Time Trial and Track Test each one shows your split
+// against the same point on your best lap (green faster, red slower).
+let CP_AT = [];
+function setCheckpoints() { CP_AT = (TRACK_LEN < 2000 ? [1 / 2] : [1 / 3, 2 / 3]).map(f => Math.round(f * SAMPLES)); }
+const cpKey = () => bestKey(TRACK) + '-cp';
+function checkSplits(p) {
+  if (state !== 'race' || mode === 'race' || (mode === 'test' && !p.timing)) return;
+  const within = p.prog - p.lapsDone * SAMPLES, n = p.cpNext || 0;
+  if (n >= CP_AT.length || within < CP_AT[n] || within >= SAMPLES) return;
+  const t = raceTime - p.lapStart;
+  (p.splits = p.splits || [])[n] = t;
+  p.cpNext = n + 1;
+  let best = null;
+  try { best = JSON.parse(store.get(cpKey()) || 'null'); } catch (err) {}
+  const el = $('split'), faster = !!best && best[n] != null && t < best[n];
+  if (best && best[n] != null) {
+    const d = t - best[n];
+    el.innerHTML = '<small>Checkpoint ' + (n + 1) + '</small>' + (d < 0 ? '\u2212' : '+') + Math.abs(d).toFixed(2);
+    el.className = d < 0 ? 'hud faster' : 'hud slower';
+  } else { el.innerHTML = '<small>Checkpoint ' + (n + 1) + '</small>' + fmt(t); el.className = 'hud'; }
+  void el.offsetWidth; el.classList.add('show');
+  beep(faster ? 1180 : 880, 0.07);
+}
+
 // Called for every car after it moves: counts laps and records times.
 function countLaps(car) {
+  if (car.isPlayer) checkSplits(car);
   // rolling start: the clock for lap 1 starts when you cross the line
   if (car.isPlayer && mode === 'test' && !car.timing && state === 'race' && car.prog >= 0) {
     car.timing = true; car.lapStart = raceTime; flash('Timing', 0.8);
@@ -5398,7 +5625,9 @@ function countLaps(car) {
     if ((clean || mode === 'race') && (bestLap == null || lapTime < bestLap)) {   // invalid laps never set a best
       bestLap = lapTime;
       store.set(bestKey(TRACK), bestLap);
+      if (mode !== 'race' && player.splits && player.splits.length === CP_AT.length) store.set(cpKey(), JSON.stringify(player.splits));   // this lap's checkpoint times are the new targets
     }
+    player.cpNext = 0; player.splits = [];
     let taught = false;
     if (mode === 'test') taught = recordLap(lapTime); else startRecording();   // only Track Test teaches the rivals
     player.laps.push({ t: lapTime, clean, taught });
@@ -5613,8 +5842,9 @@ function updatePlayer(dt) {
   p.tilt = -Math.atan(p.grade);
   p.bankRoll = Math.atan(BANK[bestI] * (Math.cos(p.heading) * NX[bestI] - Math.sin(p.heading) * NZ[bestI]));
   if (racing && p.rec) { p.rec.d[bestI] = p.d; p.rec.v[bestI] = Math.abs(vf); }
-  // Time Trial and Track Test: the lap is invalid the moment you run onto the grass
-  if (racing && p.rec && p.rec.clean && offRoad && mode !== 'race' && (mode !== 'test' || p.timing)) {
+  // Track Test only: the lap is invalid the moment you run onto the grass. Time
+  // Trial forgives the grass (Joshua 12-04: students are still learning); an R reset still voids the lap.
+  if (racing && p.rec && p.rec.clean && offRoad && mode === 'test' && p.timing) {
     p.rec.clean = false; toast = 'Lap invalid: off the track'; toastTime = 2.5; beep(330, 0.25);
   }
 
@@ -6176,6 +6406,9 @@ function drawMap() {
     span(Math.max(8, ROAD_HALF * 2 * s + 6), 'rgba(26,14,44,0.95)');
     span(Math.max(5, ROAD_HALF * 2 * s), 'rgba(255,246,233,0.95)');
   }
+  // checkpoints: short cyan bars
+  for (const k of CP_AT) { const w = ROAD_HALF + 1, [ax, ay] = pt(PX[k] + NX[k] * w, PZ[k] + NZ[k] * w), [bx, by] = pt(PX[k] - NX[k] * w, PZ[k] - NZ[k] * w);
+    g.strokeStyle = '#4de1ff'; g.lineWidth = 3; g.lineCap = 'butt'; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); }
   // start / finish line across the road
   { const k = 0, w = ROAD_HALF + 2, [ax, ay] = pt(PX[k] + NX[k] * w, PZ[k] + NZ[k] * w), [bx, by] = pt(PX[k] - NX[k] * w, PZ[k] - NZ[k] * w);
     g.strokeStyle = '#1a0e2c'; g.lineWidth = 4; g.lineCap = 'butt'; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); }
