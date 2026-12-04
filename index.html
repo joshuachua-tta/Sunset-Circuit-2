@@ -407,6 +407,15 @@ table.lbt tr.gap td { text-align: center; color: var(--dim); border: 0; }
 .lbname input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 8px; border: 2px solid rgba(255, 246, 233, 0.3);
   background: rgba(26, 14, 44, 0.6); color: var(--ink); }
 #lbres { margin-top: 10px; }
+/* podium (Joshua 12-04): the top 3 cars in the looks they set their records with */
+.lbpod { position: relative; margin: 6px 0 2px; border-radius: 10px; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 30%, rgba(255, 178, 62, 0.22), rgba(26, 14, 44, 0.0) 70%), rgba(26, 14, 44, 0.45); }
+.lbpod canvas { display: block; width: 100%; height: 190px; }
+.lbpod .pn { display: grid; grid-template-columns: 1fr 1fr 1fr; text-align: center; padding: 0 4px 8px; font-size: 13px; line-height: 1.25; }
+.lbpod .pn b { display: block; font-family: var(--display); font-size: 14px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lbpod .pn span { color: var(--dim); }
+.lbpod .pn .p1 b { color: var(--accent); }
+@media (max-height: 500px) { .lbpod canvas { height: 130px; } }
 @media (max-height: 500px) { #lbview .lbcard { padding: 12px 16px; } #lbview h2 { font-size: 22px; } table.lbt td { padding: 3px 4px; } }
 /* checkpoint split (Joshua 12-04) */
 #split { top: 31%; left: 0; right: 0; text-align: center; font-size: 34px; font-weight: 900; opacity: 0; color: var(--ink); }
@@ -2547,19 +2556,28 @@ function buildProps(th, rng, instanced, up) {
   const boards = along(22, 10, 13, (sc, i) => th.scenery === 'city' ? sc % 2 === 1 : sc === 1 || (sc === 3 && i % 44 === 0));
   if (boards.length) {
     const atlas = adAtlas(), pool = adPool(th);
-    instanced(new THREE.BoxGeometry(0.4, 6, 0.4), lambert(0x3a3550), boards.flatMap(b => [[b, -3], [b, 3]]),
-      ([b, k], s, v, q) => { s.setScalar(1); v.set(b.x + Math.sin(b.h) * k, b.y + 3, b.z + Math.cos(b.h) * k); q.identity(); });
-    // the boards themselves: one merged mesh so each can show a different ad
+    // (Joshua 12-04: flat boards looked sunk into their legs) each board is now a solid
+    // frame between two legs at its ends, with the ad on both faces
+    const frameMat = lambert(0x3a3550);
+    instanced(new THREE.BoxGeometry(0.4, 7.8, 0.4), frameMat, boards.flatMap(b => [[b, -6.85], [b, 6.85]]),
+      ([b, k], s, v, q) => { s.setScalar(1); v.set(b.x + Math.sin(b.h) * k, b.y + 3.9, b.z + Math.cos(b.h) * k); q.identity(); });
+    instanced(new THREE.BoxGeometry(0.36, 3.6, 13.3), frameMat, boards,
+      (b, s, v, q) => { s.setScalar(1); v.set(b.x, b.y + 5.8, b.z); q.setFromAxisAngle(up, b.h); });
+    // the ads themselves: one merged mesh so each can show a different ad
     const pos = [], uv = [], idx = [];
-    boards.forEach((b, n) => {
+    let n = 0;
+    boards.forEach(b => {
       const [v0, v1] = adV(pool[Math.floor(b.r * pool.length)]);
       const tx = Math.sin(b.h), tz = Math.cos(b.h), y0 = b.y + 4.2, y1 = b.y + 7.4, half = 6.4;
-      const L = [b.x - tx * half, b.z - tz * half], R = [b.x + tx * half, b.z + tz * half];
-      // text reads left to right when seen from the road
-      const [P0, P1] = b.side > 0 ? [L, R] : [R, L];
-      pos.push(P0[0], y0, P0[1], P1[0], y0, P1[1], P1[0], y1, P1[1], P0[0], y1, P0[1]);
-      uv.push(0, v0, 1, v0, 1, v1, 0, v1);
-      const a = n * 4; idx.push(a, a + 1, a + 2, a, a + 2, a + 3);
+      const ox = -NX[b.i] * b.side * 0.19, oz = -NZ[b.i] * b.side * 0.19;   // towards the road
+      for (const face of [1, -1]) {
+        const L = [b.x - tx * half + ox * face, b.z - tz * half + oz * face], R = [b.x + tx * half + ox * face, b.z + tz * half + oz * face];
+        // text reads left to right on both faces
+        const [P0, P1] = (b.side > 0) === (face > 0) ? [L, R] : [R, L];
+        pos.push(P0[0], y0, P0[1], P1[0], y0, P1[1], P1[0], y1, P1[1], P0[0], y1, P0[1]);
+        uv.push(0, v0, 1, v0, 1, v1, 0, v1);
+        const a = n++ * 4; idx.push(a, a + 1, a + 2, a, a + 2, a + 3);
+      }
     });
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -4298,6 +4316,30 @@ function lbBad(name) {
   return LB_BLOCK.some(w => raw.includes(w) || leet.includes(w) || (squash(w) === w && squash(leet).includes(w)));
 }
 function lbCleanName(s) { return String(s || '').replace(/[^A-Za-z0-9 ._-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14); }
+// Car looks on the board (Joshua 12-04): each record keeps the car id and its
+// customisation at the moment it was set. Anyone can write to the board, so a
+// look read back is rebuilt from known values only (anything else = default).
+const LB_COLOUR_KEYS = ['body', 'stripe', 'trim', 'chrome', 'rims', 'glass'];
+const LB_PICK_KEYS = { stripes: () => STRIPES, finish: () => FINISHES, rim: () => RIM_STYLES, decal: () => DECALS, nitro: () => NITRO_COLOURS, glow: () => UNDERGLOW };
+function lbLookOut(c) {
+  const out = {};
+  for (const k of LB_COLOUR_KEYS) out[k] = c[k] == null ? null : c[k];
+  for (const k in LB_PICK_KEYS) out[k] = c[k];
+  out.num = c.num;
+  return JSON.stringify(out);
+}
+function lbLookIn(str) {
+  let c = null;
+  try { c = JSON.parse(String(str || '').slice(0, 600)); } catch (err) {}
+  const out = Object.assign({}, DEFAULT_CUSTOM);
+  if (!c || typeof c !== 'object') return out;
+  const okCol = v => Number.isInteger(v) && v >= 0 && v <= 0xffffff;
+  for (const k of LB_COLOUR_KEYS) if (okCol(c[k]) || (c[k] === null && k !== 'body')) out[k] = c[k];
+  for (const k in LB_PICK_KEYS) if (typeof c[k] === 'string' && Object.prototype.hasOwnProperty.call(LB_PICK_KEYS[k](), c[k])) out[k] = c[k];
+  if (Number.isInteger(c.num) && c.num >= 0 && c.num <= 99) out.num = c.num;
+  return out;
+}
+const lbCarId = (cid, name) => (BUILT_CARS.find(t => t.id === cid) || BUILT_CARS.find(t => t.name === name) || BUILT_CARS.find(t => t.id === 'drifter')).id;
 async function lbFetch(url, body, token) {
   const r = await fetch(url, { method: body ? 'POST' : 'GET', headers: Object.assign({ 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {}), body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
@@ -4322,24 +4364,29 @@ async function lbToken() {
 async function lbPost(board, e) {
   const auth = await lbToken();
   const doc = 'projects/' + LB.project + '/databases/(default)/documents/boards/' + board + '/times/' + auth.uid;
-  await lbFetch(LB.docs + ':commit', { writes: [{
-    update: { name: doc, fields: { name: { stringValue: e.name }, lap: { doubleValue: e.lap }, car: { stringValue: e.car }, ver: { stringValue: e.ver } } },
+  const fields = { name: { stringValue: e.name }, lap: { doubleValue: e.lap }, car: { stringValue: e.car }, ver: { stringValue: e.ver } };
+  const write = f => lbFetch(LB.docs + ':commit', { writes: [{ update: { name: doc, fields: f },
     updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }] }] }, auth.id);
+  if (e.cid && e.look) {
+    try { await write(Object.assign({ cid: { stringValue: e.cid }, look: { stringValue: e.look } }, fields)); }
+    catch (err) { if (err.status === 403) await write(fields); else throw err; }   // older rules without car looks: post the time anyway
+  } else await write(fields);
   const mine = lbJSON('lbMine') || {}; mine[board] = e.lap; store.set('lbMine', JSON.stringify(mine));
   const cars = lbJSON('lbCars') || {}; cars[board] = e.car; store.set('lbCars', JSON.stringify(cars));
+  const looks = lbJSON('lbLooks') || {}; looks[board] = { cid: e.cid || '', look: e.look || '' }; store.set('lbLooks', JSON.stringify(looks));
 }
 // keep a time to post; sends everything waiting, returns 'posted', 'offline' or 'noname'
-async function lbSubmit(board, lap, car) {
+async function lbSubmit(board, lap, car, cid, look) {
   const pend = lbJSON('lbPending') || {};
   const mine = (lbJSON('lbMine') || {})[board];
-  if (board && lap && (mine == null || lap < mine) && (!pend[board] || lap < pend[board].lap)) pend[board] = { lap, car };
+  if (board && lap && (mine == null || lap < mine) && (!pend[board] || lap < pend[board].lap)) pend[board] = { lap, car, cid: cid || '', look: look || '' };
   store.set('lbPending', JSON.stringify(pend));
   const name = lbName();
   if (!Object.keys(pend).length) return 'posted';
   if (!name) return 'noname';
   let ok = true;
   for (const b of Object.keys(pend)) {
-    try { await lbPost(b, { name, lap: pend[b].lap, car: pend[b].car, ver: SC2_VERSION.num }); delete pend[b]; }
+    try { await lbPost(b, { name, lap: pend[b].lap, car: pend[b].car, cid: pend[b].cid, look: pend[b].look, ver: SC2_VERSION.num }); delete pend[b]; }
     catch (err) {
       if (err.status === 400) delete pend[b];   // a malformed time is dropped; anything else waits and retries later
       else ok = false;
@@ -4357,7 +4404,8 @@ async function lbLoad(board) {
     const f = r.document.fields || {};
     const nm = f.name ? f.name.stringValue : '?';
     return { name: lbBad(nm) ? 'Driver' : nm, lap: f.lap ? +(f.lap.doubleValue != null ? f.lap.doubleValue : f.lap.integerValue) : null,
-      car: f.car ? f.car.stringValue.replace(new RegExp('^(' + MAKES.map(m => m.name).join('|') + ') '), '') : '', me: !!uid && r.document.name.endsWith('/' + uid) };
+      car: f.car ? f.car.stringValue.replace(new RegExp('^(' + MAKES.map(m => m.name).join('|') + ') '), '') : '', me: !!uid && r.document.name.endsWith('/' + uid),
+      cid: f.cid ? f.cid.stringValue : '', look: f.look ? f.look.stringValue : '' };
   });
   let me = null;
   const myLap = (lbJSON('lbMine') || {})[board];
@@ -4387,9 +4435,14 @@ async function lbFill(box, board, title, status) {
     : status === 'noname' ? '<p class="lineinfo">Add a driver name to post your time.</p>' : '';
   box.innerHTML = '<div class="label">' + title + '</div><p class="lineinfo">Loading…</p>';
   let body;
-  try { body = lbTable(await lbLoad(board)); }
+  let res = null;
+  try { res = await lbLoad(board); body = lbTable(res); }
   catch (err) { body = '<p class="lineinfo">The leaderboard is offline right now.</p>'; }
-  box.innerHTML = '<div class="label">' + title + '</div>' + body + msg + (status === 'noname' || box.dataset.rename ? ask : nameForm);
+  const top3 = res ? res.list.slice(0, 3) : [];
+  const pod = top3.length ? '<div class="lbpod"><div class="pn">' + [1, 0, 2].map(k => top3[k]
+    ? '<div class="p' + (k + 1) + '"><b>' + ordinal(k + 1) + ' ' + lbEsc(top3[k].name) + '</b><span>' + lbEsc(top3[k].car) + '</span></div>' : '<div></div>').join('') + '</div></div>' : '';
+  box.innerHTML = '<div class="label">' + title + '</div>' + pod + body + msg + (status === 'noname' || box.dataset.rename ? ask : nameForm);
+  if (top3.length) lbPodium(box.querySelector('.lbpod'), top3);
   const save = box.querySelector('[data-lbsave]');
   if (save) save.addEventListener('click', async () => {
     const n = lbCleanName($('lbNameIn').value);
@@ -4401,14 +4454,55 @@ async function lbFill(box, board, title, status) {
     const renamed = lbName() && n !== lbName();
     store.set('lbName', n); delete box.dataset.rename;
     if (renamed) {                                   // re-post your best everywhere under the new name
-      const mine = lbJSON('lbMine') || {}, cars = lbJSON('lbCars') || {}, pend = lbJSON('lbPending') || {};
-      for (const b in mine) if (!pend[b]) pend[b] = { lap: mine[b], car: cars[b] || '' };
+      const mine = lbJSON('lbMine') || {}, cars = lbJSON('lbCars') || {}, looks = lbJSON('lbLooks') || {}, pend = lbJSON('lbPending') || {};
+      for (const b in mine) if (!pend[b]) pend[b] = { lap: mine[b], car: cars[b] || '', cid: (looks[b] || {}).cid || '', look: (looks[b] || {}).look || '' };
       store.set('lbPending', JSON.stringify(pend));
     }
     lbFill(box, board, title, await lbSubmit());
   });
   const ren = box.querySelector('[data-lbrename]');
   if (ren) ren.addEventListener('click', () => { box.dataset.rename = '1'; lbFill(box, board, title); });
+}
+// Podium: one small renderer (made once, reused) showing the top 3 cars turning slowly
+// on gold, silver and bronze blocks, each in the look saved with its record.
+const lbPod = { r: null, scene: null, cam: null, cars: [], host: null };
+function lbPodium(host, top3) {
+  if (!lbPod.r) {
+    lbPod.r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    lbPod.r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    lbPod.scene = new THREE.Scene();
+    lbPod.scene.add(new THREE.HemisphereLight(0xfff4e6, 0x3a2850, 1.0));
+    const sun = new THREE.DirectionalLight(0xffe2c0, 0.85); sun.position.set(4, 9, 7); lbPod.scene.add(sun);
+    lbPod.cam = new THREE.PerspectiveCamera(28, 2.5, 0.5, 100);
+    [[0, 0.9, 0xe8b33a], [-4.8, 0.55, 0xc3c7d2], [4.8, 0.3, 0xc07a43]].forEach(([x, h, col]) => {
+      const b = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.45, h, 28), new THREE.MeshLambertMaterial({ color: col }));
+      b.position.set(x, h / 2, 0); lbPod.scene.add(b);
+    });
+    const tick = () => {
+      if (!lbPod.host || !lbPod.host.isConnected || lbPod.host.offsetParent === null) { lbPod.running = false; return; }
+      const w = lbPod.host.clientWidth, h = lbPod.r.domElement.clientHeight || 190;
+      if (lbPod.r.domElement.width !== Math.round(w * lbPod.r.getPixelRatio())) { lbPod.r.setSize(w, h, false); lbPod.cam.aspect = w / h; lbPod.cam.updateProjectionMatrix(); }
+      const t = performance.now() / 1000;
+      lbPod.cars.forEach((m, k) => { m.group.rotation.y = t * 0.45 + k * 2.1; });
+      lbPod.r.render(lbPod.scene, lbPod.cam);
+      requestAnimationFrame(tick);
+    };
+    lbPod.tick = tick;
+  }
+  for (const m of lbPod.cars) lbPod.scene.remove(m.group);
+  lbPod.cars = top3.map((row, k) => {
+    const m = makeCarModel(0xffffff, lbCarId(row.cid, row.car), lbLookIn(row.look));
+    scene.remove(m.group);
+    m.cast.visible = false; m.beam.visible = false;
+    const [x, h] = [[0, 0.9], [-4.8, 0.55], [4.8, 0.3]][k];
+    m.group.position.set(x, h, 0); m.group.scale.setScalar(0.92);
+    lbPod.scene.add(m.group);
+    return m;
+  });
+  lbPod.cam.position.set(0, 3.6, 12); lbPod.cam.lookAt(0, 1.1, 0);
+  host.insertBefore(lbPod.r.domElement, host.firstChild);
+  lbPod.host = host;
+  if (!lbPod.running) { lbPod.running = true; requestAnimationFrame(lbPod.tick); }
 }
 // Leaderboard card from the Time Trial setup screen
 function lbOpen() {
@@ -5654,7 +5748,7 @@ function finishRace() {
       '<div class="results"><table>' + rows + '</table></div><div id="lbres"></div>' + again;
     // online leaderboard: post the best counted lap (no R reset) of this run, then show the board
     const board = lbBoard();
-    lbSubmit(best != null ? board : null, best, carType.name).catch(() => 'offline')
+    lbSubmit(best != null ? board : null, best, carType.name, carType.id, lbLookOut(custom)).catch(() => 'offline')
       .then(st => lbFill($('lbres'), board, 'Online leaderboard · ' + difficulty, st));
   } else {
     const order = standings();
@@ -5821,7 +5915,7 @@ function countLaps(car) {
       if (up.levels) beep(1560, 0.12);
       const okLaps = player.laps.filter(l => l.clean);
       if (clean && okLaps.length && lapTime <= Math.min(...okLaps.map(l => l.t)))   // a new best this session: post it straight away
-        lbSubmit(lbBoard(), lapTime, carType.name).catch(() => {});
+        lbSubmit(lbBoard(), lapTime, carType.name, carType.id, lbLookOut(custom)).catch(() => {});
     }
     if (taught) player.newLine = true;
     if (done < LAPS) {
@@ -6096,6 +6190,17 @@ function ROLL_SPEED() { return 0.6 * VMAX * carType.topSpeed * speedScale(); }  
 // towards a point a little way ahead on the racing line (the "pure pursuit"
 // method). That makes them turn in, clip the apex and run out wide, and get
 // pushed off line by bumps, instead of sliding along a rail.
+// Backmarker help (Joshua 12-04): when you fall more than 50 m behind the last rival in a race,
+// every rival slows 1% for each 20 m past that, down to 50% at most, until you catch up.
+let backmarker = 1;
+function backmarkerFactor() {
+  if (mode !== 'race' || state !== 'race' || player.finish != null) return 1;
+  let last = Infinity;
+  for (const c of cars) if (!c.isPlayer && c.finish == null) last = Math.min(last, c.prog);
+  if (last === Infinity) return 1;
+  const gap = (last - player.prog) * SEG;
+  return gap > 50 ? Math.max(0.5, 1 - 0.01 * (gap - 50) / 20) : 1;
+}
 function updateRival(car, dt) {
   const moving = state === 'race' || state === 'finished';
   if (!moving) { car.speed = 0; return; }                       // parked on the grid until green
@@ -6119,7 +6224,7 @@ function updateRival(car, dt) {
     const push = car.pace + clamp(gapToPlayer / 500, -0.04, 0.04);
     const cap = AI_VMAX * car.pace * speedScale();   // no longer tied to your car's top speed
     const bias = (car.bias || 1) + (car.wander && car.wander.a ? 0.012 * Math.sin(raceTime * 0.11 + car.wander.p3) : 0);   // braver some laps, careful others
-    target = Math.min(cap, LIMIT[wrap(i + 3)] * push * bias) * AI_SPEED[difficulty];
+    target = Math.min(cap, LIMIT[wrap(i + 3)] * push * bias) * AI_SPEED[difficulty] * backmarker;
   }
 
   // where to aim: the racing line ahead. Cars spread across the road on the
@@ -6896,6 +7001,7 @@ function frame(now) {
       // two smaller steps per frame keep fast collisions reliable
       for (let step = 0; step < 2; step++) {
         updatePlayer(gdt / 2);
+        backmarker = backmarkerFactor();
         for (const car of cars) if (!car.isPlayer) updateRival(car, gdt / 2);
         if (state === 'race' || state === 'finished') { collideCars(); cars.forEach(placeModel); }
       }
