@@ -2964,10 +2964,13 @@ const DESIGNS = {
     // strip between the inner pair with a centre badge, plate below
     P.detail.push([boxGeo(0.34, 0.05, 0.03, 0, 0.76, -2.235), COL.lens], [boxGeo(0.07, 0.07, 0.03, 0, 0.76, -2.245), COL.chrome]);
     P.detail.push([boxGeo(0.5, 0.13, 0.03, 0, 0.55, -2.235), COL.plate]);
-    for (const x of [-0.71, -0.41, 0.41, 0.71]) {
-      P.detail.push([cylGeo(0.125, 0.04, x, 0.75, -2.225, 'z', 20), COL.lens]);
-      P.light.push([cylGeo(0.105, 0.04, x, 0.75, -2.24, 'z', 20), COL.red]);
-      P.detail.push([new THREE.TorusGeometry(0.06, 0.008, 4, 18).translate(x, 0, 0).translate(0, 0.75, -2.262), COL.lens]);
+    // (Joshua 12-04: outer lamps full size, inner ones 80% of them, pairs close together, bottoms lined up)
+    for (const [x, k] of [[-0.71, 1], [-0.455, 0.805], [0.455, 0.805], [0.71, 1]]) {
+      const y = 0.625 + 0.125 * k;
+      P.detail.push([cylGeo(0.125 * k, 0.04, x, y, -2.225, 'z', 20), COL.lens]);
+      P.light.push([cylGeo(0.105 * k, 0.04, x, y, -2.24, 'z', 20), COL.red]);
+      if (k < 1) P.light.push([cylGeo(0.058 * k, 0.04, x, y, -2.25, 'z', 18), 0xf08a24]);   // orange centre in the smaller lamps (Joshua 12-04)
+      P.detail.push([new THREE.TorusGeometry(0.06 * k, 0.008, 4, 18).translate(x, y, -2.262), COL.lens]);
     }
     P.detail.push([boxGeo(1.6, 0.14, 0.3, 0, 0.32, -2.15), COL.carbon]);
     for (const x of [-0.6, -0.3, 0.3, 0.6]) P.detail.push([boxGeo(0.03, 0.18, 0.32, x, 0.3, -2.16), COL.trim]);
@@ -5913,7 +5916,7 @@ function updatePlayer(dt) {
   const slideNow = clamp((1 - (p.tyreGrip == null ? 1 : p.tyreGrip)) / (1 - DRIFT_SET), 0, 1);
   const driftThrottle = 1 - 0.2 * slideNow;
   if (gas) vf += (p.nitroOn ? 30.75 : 21) * driftThrottle * gas * carType.accel * speedScale() * Math.max(0, 1 - vf / top) * dt;
-  if (vf > top) vf -= (vf - top) * (offRoad ? 2.2 : 0.6) * dt;   // on road: half the old slowdown after nitro (Joshua 11-30)
+  if (vf > top) vf -= (vf - top) * (offRoad ? 1.32 : 0.6) * dt;   // on road: half the old slowdown after nitro (Joshua 11-30); off road 40% gentler (Joshua 12-04, was 2.2)
   if (brake) vf = vf > 0.5 ? vf - 38 * GRIP * brake * dt : Math.max(vf - 12 * brake * dt, state === 'finished' ? 0 : -14);
   if (!gas && !brake) vf -= vf * 0.1 * dt;      // coasting: a quarter of the original engine braking
   // handbrake slows a third as hard as the brake pedal (Joshua 11-30); with the throttle down it
