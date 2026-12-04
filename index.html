@@ -3117,9 +3117,17 @@ const DESIGNS = {
     // nose: big grille, quad round lamps, chin
     P.detail.push([boxGeo(1.5, 0.3, 0.04, 0, 0.6, 2.16), COL.grille], [boxGeo(1.9, 0.1, 0.14, 0, 0.38, 2.14), COL.carbon]);
     for (const x of [-0.6, -0.36, 0.36, 0.6]) P.light.push([cylGeo(0.09, 0.04, x, 0.62, 2.18, 'z', 14), COL.lamp]);
-    // tail: full-width lamp bar, plate, wide diffuser
-    P.detail.push([boxGeo(1.76, 0.18, 0.03, 0, 0.74, -2.155), COL.lens], [boxGeo(0.48, 0.13, 0.03, 0, 0.52, -2.16), COL.plate], [boxGeo(1.9, 0.1, 0.14, 0, 0.38, -2.14), COL.carbon]);
-    for (const s of [-1, 1]) P.light.push([boxGeo(0.7, 0.1, 0.04, s * 0.5, 0.74, -2.165), COL.red]);
+    // tail (Joshua 12-04, muscle-car style): a dark full-width panel; each side a long red
+    // ring lamp split in two, with a pale strip inside each half; a small badge between
+    P.detail.push([boxGeo(1.8, 0.22, 0.03, 0, 0.74, -2.215), COL.lens], [boxGeo(0.48, 0.13, 0.03, 0, 0.52, -2.22), COL.plate], [boxGeo(1.9, 0.1, 0.14, 0, 0.38, -2.2), COL.carbon]);
+    P.detail.push([boxGeo(0.24, 0.045, 0.03, 0, 0.74, -2.228), 0x6a6e78]);
+    for (const s of [-1, 1]) {
+      const c = s * 0.5, W2 = 0.34, Hh = 0.08, z = -2.232;
+      P.light.push([boxGeo(W2 * 2, 0.032, 0.03, c, 0.74 + Hh, z), COL.red], [boxGeo(W2 * 2, 0.032, 0.03, c, 0.74 - Hh, z), COL.red]);
+      for (const e of [-1, 1]) P.light.push([boxGeo(0.032, Hh * 2 + 0.032, 0.03, c + e * W2, 0.74, z), COL.red]);
+      P.detail.push([boxGeo(0.03, Hh * 2, 0.034, c, 0.74, -2.23), COL.trim]);                    // split in the middle
+      for (const e of [-1, 1]) P.detail.push([boxGeo(W2 - 0.1, 0.034, 0.03, c + e * W2 / 2, 0.74, -2.231), 0xd9d6de]);   // pale inner strips
+    }
     for (const s of [-1, 1]) {
       P.detail.push([cylGeo(0.06, 1.2, s * 0.98, 0.32, -0.1, 'z', 10), COL.chrome]);    // side pipes
       P.paint.push(boxGeo(0.16, 0.1, 0.14, s * 0.86, 1.02, 0.4));
