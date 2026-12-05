@@ -5403,8 +5403,8 @@ function updateSparks(dt) {
 let state = 'menu';            // menu, countdown, race, finished
 let paused = false;
 // C cycles the cameras. Chase cams: how far back and how high, and how far ahead they look.
-const CAMS = [{ name: 'Far chase', back: 5.8, up: 3.1, ahead: 13, aim: 1.6, fov: 68 },
-              { name: 'Close chase', back: 4.4, up: 2.5, ahead: 10, aim: 0.8, fov: 72 },
+const CAMS = [{ name: 'Far chase', tilt: 3, fovFx: 0.5, back: 6.0, up: 2.9, ahead: 13, aim: 1.6, fov: 73 },
+              { name: 'Close chase', tilt: 2, fovFx: 1, back: 4.6, up: 2.2, ahead: 10, aim: 0.8, fov: 72 },
               { name: 'Hood' }];
 let camMode = clamp(+store.get('camera') || 0, 0, CAMS.length - 1);
 let raceTime = 0, countdown = 0, flashTime = 0, shake = 0, clock = 0, smokeTimer = 0;
@@ -6802,8 +6802,30 @@ function cineCamera() {
   camera.lookAt(look);
   camera.fov = fov;
 }
+// Nitro camera (Joshua 12-05). On ignition the view kicks wider fast (NITRO_KICK degrees in about
+// 0.12 s), then eases back to NITRO_HOLD over 2 s while the boost carries on; bloom follows the same shape.
+// The first half second adds a fine engine-vibration shake, and the chase camera falls back up to
+// NITRO_LAG metres for a moment so the car lurches away from you.
+const NITRO_KICK = 13, NITRO_HOLD = 9, NITRO_LAG = 0.1, NITRO_RAMP = 15, CAM_RISE = 0.2;   // 12-05: up to 15 more degrees over 3 s while held (30 was too much); camera rise at speed   // 12-05: kick eases back over 2 s; lag 20 cm
+function nitroPulse(p, dt) {
+  if (paused) return;
+  const on = !!p.nitroOn && state === 'race';
+  if (on && !p.nitroWas) p.ignT = 0;
+  p.nitroWas = on;
+  if (on) p.ignT = (p.ignT || 0) + dt;
+  const t = p.ignT || 0;
+  // kick shape, 0..1: up fast, then back to NITRO_HOLD / NITRO_KICK
+  const want = on ? (t < 0.12 ? smooth01(t / 0.12) : 1 - (1 - NITRO_HOLD / NITRO_KICK) * smooth01((t - 0.12) / 2)) : 0;
+  p.nKick = want > (p.nKick || 0) ? want : Math.max(want, (p.nKick || 0) - 2.2 * dt);   // lets go over about half a second
+  // held (Joshua 12-05): the view keeps widening, NITRO_RAMP degrees more over 3 s; on release it eases back with the kick
+  p.nRamp = on ? Math.min(1, t / 3) : Math.max(0, (p.nRamp || 0) - 2.2 * dt);
+  p.nShake = on && t < 0.5 ? 1 - t / 0.5 : 0;
+  // camera lag (Joshua 12-05): out over 0.1 s, back over 2 s
+  p.nLag = on ? (t < 0.1 ? smooth01(t / 0.1) : 1 - smooth01((t - 0.1) / 2)) : Math.max(0, (p.nLag || 0) - 0.5 * dt);
+}
 function updateCamera(dt) {
   const p = player;
+  nitroPulse(p, dt);
   if (state === 'menu' || state === 'loading') {                 // slow fly-round of your car
     // circle slowly round your car, so you can see its design and paint
     const a = clock * 0.2, c = { x: player.x, y: player.y || 0, z: player.z }, garage = state === 'menu' && menuStep === 'garage';
@@ -6821,7 +6843,8 @@ function updateCamera(dt) {
     const fx = Math.sin(p.heading), fz = Math.cos(p.heading);
     camera.position.set(p.x + fx * 0.2, p.y + 1.75, p.z + fz * 0.2);
     camera.lookAt(p.x + fx * 20, p.y + 1.2, p.z + fz * 20);   // level: no pitch on slopes
-    camera.fov = lerp(camera.fov, 78 + speedFov(p), Math.min(1, 4 * dt));
+    camFovBase = lerp(camFovBase || camera.fov, 78 + speedFov(p), Math.min(1, 4 * dt));
+    camera.fov = camFovBase + NITRO_KICK * (p.nKick || 0) + NITRO_RAMP * (p.nRamp || 0);
   } else {
     // Drift cam: the more the car slides sideways, the more the camera swings
     // round to follow where the car is actually going instead of where its nose
@@ -6841,26 +6864,36 @@ function updateCamera(dt) {
     const cam = CAMS[camMode];
     // The camera rides along with the car: only its offset is smoothed, so it
     // no longer trails further behind as you speed up.
-    const back = cam.back + Math.abs(p.speed) * 0.006;
+    const back = cam.back + Math.abs(p.speed) * 0.001;   // 0.1 cm per m/s: distance barely changes, arcade style (Joshua 12-05)
     // Keep the view level on slopes (no pitching). Going downhill the road behind
     // is higher, so lift the camera and its aim point together to stay above it.
     const lift = Math.max(0, -p.grade) * back;
-    camOff.set(-Math.sin(camHeading) * back, cam.up + lift, -Math.cos(camHeading) * back);
+    // speed rise (Joshua 12-05): up to 20 cm higher at 250 km/h, so you see the road over the car; the aim point stays put
+    const rise = CAM_RISE * clamp(Math.abs(p.speed || 0) * 3.6 / 250, 0, 1);
+    camOff.set(-Math.sin(camHeading) * back, cam.up + lift + rise, -Math.cos(camHeading) * back);
     camOffNow.lerp(camOff, Math.min(1, 14 * dt));
-    camera.position.set(p.x + camOffNow.x, p.y + camOffNow.y, p.z + camOffNow.z);
-    camLook.set(p.x + Math.sin(aimHeading) * cam.ahead, p.y + cam.aim + camOffNow.y - cam.up, p.z + Math.cos(aimHeading) * cam.ahead);
+    const nfx = camMode === 0 ? 0.7 : 1;            // far chase: nitro camera effects 30% softer (Joshua 12-05)
+    const lag = NITRO_LAG * nfx * (p.nLag || 0);         // nitro: the camera trails for a moment, the car lurches away
+    camera.position.set(p.x + camOffNow.x - Math.sin(camHeading) * lag, p.y + camOffNow.y, p.z + camOffNow.z - Math.cos(camHeading) * lag);
+    camLook.set(p.x + Math.sin(aimHeading) * cam.ahead, p.y + cam.aim + camOffNow.y - cam.up - rise, p.z + Math.cos(aimHeading) * cam.ahead);
     camera.lookAt(camLook);
-    // nitro widens the view: +3 at once, then up to 20 more over 2 s while held (Joshua 11-30, was 10);
-    // let go and it shrinks back at the same rate (10 degrees a second)
-    if (!paused) p.nitroFov = clamp((p.nitroFov || 0) + (p.nitroOn ? 10 : -10) * dt, 0, 20);
-    camera.fov = lerp(camera.fov, cam.fov + speedFov(p) + (p.nitroOn ? 3 : 0) + (p.nitroFov || 0), Math.min(1, 4 * dt));
+    camera.rotateX(cam.tilt * Math.PI / 180);       // look a little up the road, less down at the car (Joshua 12-05: close 2, far 3 deg)
+    // nitro: the kick (nitroPulse) sits on top of the smoothed speed FOV, so it lands at once
+    // far chase: every FOV change (speed widening and nitro) at half strength (Joshua 12-05)
+    camFovBase = lerp(camFovBase || camera.fov, cam.fov + speedFov(p) * cam.fovFx, Math.min(1, 4 * dt));
+    camera.fov = camFovBase + cam.fovFx * (NITRO_KICK * (p.nKick || 0) + NITRO_RAMP * (p.nRamp || 0));
   }
   if (cineOn && state === 'countdown') cineCamera();
   updateTunnel(dt);
-  // a very small shake while the nitro burns
+  // a very small shake while the nitro burns, plus a fine engine buzz for the first half second
   if (p.nitroOn && state === 'race' && !paused) {
     camera.position.x += (Math.random() - 0.5) * 0.04;
     camera.position.y += (Math.random() - 0.5) * 0.03;
+    if (p.nShake > 0 && gfx.shake) {
+      const a = 0.05 * p.nShake * (camMode === 0 ? 0.7 : 1);
+      camera.position.x += Math.sin(clock * 97) * a + (Math.random() - 0.5) * a;
+      camera.position.y += Math.sin(clock * 131 + 1.7) * a * 0.8;
+    }
   }
   if (shake > 0.01 && !gfx.shake) shake = 0;
   if (shake > 0.01) {
@@ -6874,6 +6907,7 @@ function updateCamera(dt) {
 // ---------------------------------------------------------------- HUD
 const mapCtx = $('map').getContext('2d');
 let mapScale = 1, mapX = 0, mapZ = 0;
+let camFovBase = 0;
 function fitMap() {
   const minX = Math.min(...PX), maxX = Math.max(...PX), minZ = Math.min(...PZ), maxZ = Math.max(...PZ);
   mapScale = 250 / Math.max(maxX - minX, maxZ - minZ);
@@ -7119,10 +7153,12 @@ flareEl.insertAdjacentHTML('beforeend', '<i style="width:700px;height:10px;margi
 FLARE_GHOSTS.push([0]);
 const flareDots = [...flareEl.children];
 const sunNdc = new THREE.Vector3();
+let glowSoft = null, glowSoftCtx = null;
 function updateBloom(dt) {
   if (!paused) {
-    if (player.nitroOn && state === 'race') bloom += (1 - bloom) * dt * 0.45;
-    else bloom = Math.max(0, bloom - dt * 0.3);
+    // nitro bloom follows the FOV kick: a flash on ignition, settling while the boost holds
+    const want = player.nitroOn && state === 'race' ? (player.nKick || 0) : 0;
+    bloom = want > bloom ? bloom + (want - bloom) * Math.min(1, dt * 12) : Math.max(want, bloom - dt * 0.8);
   }
   const racing = state === 'race' || state === 'countdown' || state === 'finished';
   const kmh = Math.abs(player.speed || 0) * 3.6;
@@ -7134,7 +7170,22 @@ function updateBloom(dt) {
   if (bloom > 0.01 || gfx.bloom) {
     glowCtx.globalCompositeOperation = 'copy';
     glowCtx.drawImage(fxBlur, 0, 0);
-    if (gfx.bloom) { glowCtx.globalCompositeOperation = 'multiply'; for (let k = 0; k < 4; k++) glowCtx.drawImage(glow, 0, 0); }   // x^16: only near-white survives
+    if (gfx.bloom) {
+      // nitro (Joshua 12-05): keep a softer glow (x^2: mid-bright parts too) to add on top, so the
+      // flash shows; the normal bloom alone is only near-white pixels and barely changed
+      const nb = bloom > 0.01;
+      glowCtx.globalCompositeOperation = 'multiply';
+      glowCtx.drawImage(glow, 0, 0);                                       // x^2
+      if (nb) {
+        if (!glowSoft || glowSoft.width !== glow.width || glowSoft.height !== glow.height) { glowSoft = document.createElement('canvas'); glowSoft.width = glow.width; glowSoft.height = glow.height; glowSoftCtx = glowSoft.getContext('2d'); }
+        glowSoftCtx.globalCompositeOperation = 'copy'; glowSoftCtx.drawImage(glow, 0, 0);
+      }
+      for (let k = 0; k < 3; k++) glowCtx.drawImage(glow, 0, 0);          // x^16: only near-white survives
+      if (nb) {
+        glowCtx.globalCompositeOperation = 'lighter'; glowCtx.globalAlpha = Math.min(1, bloom * 0.7);
+        glowCtx.drawImage(glowSoft, 0, 0); glowCtx.globalAlpha = 1;
+      }
+    }
     glowCtx.globalCompositeOperation = 'source-over';
     glow.style.opacity = (gfx.bloom ? 0.6 + bloom * 0.4 : bloom * 0.5).toFixed(3);
   } else if (glow.style.opacity !== '0') glow.style.opacity = '0';
