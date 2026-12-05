@@ -555,9 +555,9 @@ const DIFFICULTY = { Easy: 0.97, Medium: 1.15, Hard: 1.67 };    // rivals' corne
 // rivals' extra handicap: Easy 10% slower, Medium 5%, Hard none
 const AI_SPEED = { Easy: 0.9, Medium: 0.95, Hard: 1.0 };
 // Car speed by difficulty: top speed and acceleration of every car (you and
-// the rivals) are 25% lower on Easy and 20% higher on Hard. Grip and steering
+// the rivals) are 20% lower on Easy and 20% higher on Hard. Grip and steering
 // are the same on all three; the clock always runs in real time.
-const GAME_SPEED = { Easy: 0.75, Medium: 1.0, Hard: 1.2 };
+const GAME_SPEED = { Easy: 0.8, Medium: 1.0, Hard: 1.2 };   // Easy 0.75 -> 0.8 (Joshua 12-05: veterans found Easy laps slow)
 const speedScale = () => GAME_SPEED[difficulty];
 
 const $ = id => document.getElementById(id);
@@ -1839,6 +1839,7 @@ function buildWorldInner() {
   // roadside props, different from one part of the lap to the next
   buildProps(th, rng, instanced, up);
   buildBanners(th, rng, adAtlas());
+  buildChevrons(th);
   // night lights (reverse at night, Joshua 12-04): lamp posts every ~24 m, alternating sides, each
   // with an arm over the road, a glowing head and a warm pool of light on the road under it
   if (th.night) {
@@ -2650,6 +2651,64 @@ function buildBanners(th, rng, atlas) {
   g.setIndex(idx); g.computeVertexNormals();
   const opts = { map: atlas, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
   world.add(new THREE.Mesh(g, th.scenery === 'city' ? new THREE.MeshBasicMaterial(opts) : lambert(0xffffff, Object.assign({ emissive: 0x222222 }, opts))));
+}
+// Corner chevrons (Joshua 12-05): raised red boards with white arrows on posts just behind the
+// outside barrier of every real corner (radius under ~150 m), across the part of the bend that is
+// at least 55% as tight as its apex. Arrows point the way the road goes. One draw call for the
+// boards and one for the posts; boards glow on night tracks.
+function buildChevrons(th) {
+  const tex = canvasTexture(256, 128, (g, w, h) => {
+    g.fillStyle = '#d8232a'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#ffffff';
+    for (const x0 of [40, 136]) {                 // two chevrons per board, pointing toward u = 1 (along the road)
+      g.beginPath(); g.moveTo(x0, 14); g.lineTo(x0 + 34, 14); g.lineTo(x0 + 84, h / 2); g.lineTo(x0 + 34, h - 14);
+      g.lineTo(x0, h - 14); g.lineTo(x0 + 50, h / 2); g.closePath(); g.fill();
+    }
+    g.strokeStyle = '#ffffff'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6);
+  });
+  const LEN = 3, GAP = 0.6, Y0 = 1.5, HGT = 1.2, BACK = 0.5;
+  const df = LEN / SEG, step = (LEN + GAP) / SEG, pos = [], uv = [], idx = [], posts = [];
+  const post = new THREE.BoxGeometry(0.14, Y0 + HGT, 0.14);
+  const at = (f, side) => {
+    const i = Math.floor(f), t = f - i, a = wrap(i), b = wrap(i + 1);
+    const oa = side * (wallAt(a) + BACK), ob = side * (wallAt(b) + BACK);
+    return [lerp(PX[a] + NX[a] * oa, PX[b] + NX[b] * ob, t), lerp(H[a] + BANK[a] * side * wallAt(a), H[b] + BANK[b] * side * wallAt(b), t), lerp(PZ[a] + NZ[a] * oa, PZ[b] + NZ[b] * ob, t)];
+  };
+  const board = (f0, side) => {
+    for (let k = Math.floor(f0); k <= Math.ceil(f0 + df); k++) { const w = wrap(k); if (BR[w] || TUN[w]) return; }
+    const base = pos.length / 3;
+    for (let p = 0; p <= 2; p++) {
+      const [x, y, z] = at(f0 + df * p / 2, side), u = p / 2;
+      pos.push(x, y + Y0, z, x, y + Y0 + HGT, z); uv.push(u, 0, u, 1);
+      if (p !== 1) posts.push([post, x, y + (Y0 + HGT) / 2 - 0.05, z]);
+    }
+    for (let p = 0; p < 2; p++) { const q = base + p * 2; idx.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); }
+  };
+  // apexes of real corners
+  const apex = [];
+  for (let i = 0; i < SAMPLES; i++) {
+    const k = Math.abs(BEND[i]);
+    if (k < 1 / 150) continue;
+    let top = true;
+    for (let d = -12; d <= 12 && top; d++) if (Math.abs(BEND[wrap(i + d)]) > k) top = false;
+    if (top && !apex.some(a => Math.abs(loopDelta(a - i)) < 25)) apex.push(i);
+  }
+  for (const i of apex) {
+    const k = Math.abs(BEND[i]), side = -Math.sign(BEND[i]);
+    let a = i, b = i;
+    while (Math.abs(BEND[wrap(a - 1)]) > k * 0.55 && i - a < 80) a--;
+    while (Math.abs(BEND[wrap(b + 1)]) > k * 0.55 && b - i < 80) b++;
+    for (let f = a; f + df <= b + 1; f += step) board(f, side);
+  }
+  if (!idx.length) return;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  const glow = th.scenery === 'city' || th.night;
+  const opts = { map: tex, side: THREE.DoubleSide };
+  world.add(new THREE.Mesh(g, glow ? new THREE.MeshBasicMaterial(opts) : lambert(0xffffff, Object.assign({ emissive: 0x331111 }, opts))));
+  world.add(new THREE.Mesh(mergeGeos(posts), lambert(0x3a3d44)));
 }
 // Palm trees: a leaning trunk and a crown of fronds, two draw calls for all of them.
 // Each spot is { x, y, z, r } (r: 0..1, sets size and lean).
@@ -4068,9 +4127,9 @@ function applyCustom(m, c) {
   }
 }
 
-// Joshua's driver list (12-01). Every race shuffles who drives and which car (paint and model) they get.
+// The driver list (12-01; the owner's own name removed 12-05). Every race shuffles who drives and which car (paint and model) they get.
 const NAMES = ['Helena', 'Jesse', 'Owen', 'Ocean', 'John', 'Zach', 'Caleb', 'Barack', 'Orsay', 'Hanlin', 'Jairus', 'David',
-               'Z.Rong', 'Henry', 'Laura', 'Mingrui', 'Andy', 'Richard', 'Cyllee', 'Joshua', 'Michelle', 'Rafa', 'Jovian', 'Amelia',
+               'Z.Rong', 'Henry', 'Laura', 'Mingrui', 'Andy', 'Richard', 'Cyllee', 'Michelle', 'Rafa', 'Jovian', 'Amelia',
                'Eyres', 'Xavier', 'Arjun', 'Agrim', 'Arissa', 'Dhruv', 'Jolie', 'Daryl', 'Kayley'];
 const FIRST_COLOURS = [0x4de1ff, 0xff4d6d, 0x9be564, 0xf4ecdc, 0xb07cff];
 const allRivals = NAMES.map((name, i) => {
@@ -4292,6 +4351,14 @@ function cornerRoll(lat) {
 const keys = {};
 const NITRO_MIN = 0.1;      // the tank must hold at least 10% to fire the nitro
 const DRIVE_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'];
+// Developer tools (12-05): Track Test, the rivals' line info and Save/Load lines stay hidden until
+// you type "test" on the keyboard in the menus. Only for this visit: a reload hides them again.
+let devTools = false, devTyped = '';
+window.addEventListener('keydown', e => {
+  if (devTools || state !== 'menu' || !/^Key[A-Z]$/.test(e.code) || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) return;
+  devTyped = (devTyped + e.code.slice(3).toLowerCase()).slice(-4);
+  if (devTyped === 'test') { devTools = true; toast = 'Track Test unlocked'; toastTime = 1.5; showMenu(menuStep); }
+});
 window.addEventListener('keydown', e => {
   const onButton = e.target && e.target.tagName === 'BUTTON';
   if (DRIVE_KEYS.includes(e.code) && !onButton) e.preventDefault();
@@ -5489,7 +5556,7 @@ function showMenu(step, back) {
   chooseField();
   gridReset();
   const trial = mode === 'trial', test = mode === 'test';
-  $('testbtn').classList.toggle('hidden', step !== 'title');
+  $('testbtn').classList.toggle('hidden', step !== 'title' || !devTools);
   const chips = (list, current, attr, labels) => list.map((v, k) =>
     '<button type="button" class="chip' + (String(v) === String(current) ? ' on' : '') + '" data-' + attr + '="' + v + '" aria-pressed="' + (String(v) === String(current)) + '">' + (labels ? labels[k] : v) + '</button>').join('');
   const steps = '<div class="steps">' + (test ? [['setup', 'Track']] : [['setup', trial ? 'Trial setup' : 'Race setup'], ['car', 'Car']]).map(([id, label], k) =>
@@ -5506,8 +5573,8 @@ function showMenu(step, back) {
       '</div>' +
       '<button type="button" class="mode garage" id="garage"><b>Garage</b><small>Paint, rims, number decals and nitro colours for ' + carType.makeName + ' ' + carType.name + '.</small></button>' +
       '<div class="files">' +
-      (anyLine ? '<button id="export" class="ghost small" type="button">Save my lines (.json)</button>' : '') +
-      '<button id="import" class="ghost small" type="button">Load lines (.json)</button>' +
+      (devTools && anyLine ? '<button id="export" class="ghost small" type="button">Save my lines (.json)</button>' : '') +
+      (devTools ? '<button id="import" class="ghost small" type="button">Load lines (.json)</button>' : '') +
       '<button id="settings" class="ghost small" type="button">Settings</button></div>';
   } else if (step === 'setup') {
     const trackButtons = TRACKS.map((def, i) => {
@@ -5522,7 +5589,7 @@ function showMenu(step, back) {
     const lineText = line
       ? 'Rivals follow <b>your</b> line from a ' + fmt(line.t) + ' lap here.'
       : BAKED_LINES[TRACK.id]
-        ? 'Rivals follow Joshua\'s recorded line (a ' + fmt(BAKED_LINES[TRACK.id].lapTime) + ' lap). Drive a clean lap in Track Test and they copy yours.'
+        ? 'Rivals follow the recorded line (a ' + fmt(BAKED_LINES[TRACK.id].lapTime) + ' lap). Drive a clean lap in Track Test and they copy yours.'
         : 'Rivals use the built-in racing line. Drive a clean lap in Track Test and they copy yours.';
     html =
       steps + '<h1>' + (test ? 'Track Test' : trial ? 'Time Trial' : 'Race') + '</h1>' +
@@ -5532,8 +5599,8 @@ function showMenu(step, back) {
         (test ? '' : '<div><div class="label">Difficulty</div><div class="chips">' + chips(Object.keys(DIFFICULTY), difficulty, 'diff') + '</div></div>') +
         '<div><div class="label">Direction</div><div class="chips">' + chips(['fwd', 'rev'], reverseOn ? 'rev' : 'fwd', 'dir', ['Normal', 'Reverse']) + '</div></div>' +
         '<div><div class="label">Crowd</div><div class="chips">' + chips(['on', 'off'], crowdOn ? 'on' : 'off', 'crowd', ['On', 'Off']) + '</div></div></div>' +
-      '<p class="lineinfo">' + (test ? 'Track Test: the Pegasus at Hard speed, no nitro, no handbrake, rolling start, lap until you press Esc. Your fastest clean lap (no grass, no R resets) becomes the rivals\' line, and one AI car drives it so you can watch. It can\'t hit you.' : trial ? 'Time Trial: endless laps on your own from a rolling start, until you quit from the pause menu. Each lap pays ' + (TRIAL_PAY[difficulty] || 1000).toLocaleString('en-US') + ' cr on ' + difficulty + ' (Easy 750, Medium 1,000, Hard 1,250) and refills your nitro at the line. Running wide onto the grass is fine, but a lap where you press R doesn\'t count for your best time or the leaderboard.' : { Easy: 'Easy: 8 drivers, all cars 25% slower.', Medium: 'Medium: 16 drivers, normal speed.', Hard: 'Hard: 24 drivers, all cars 20% faster.' }[difficulty]) + '</p>' +
-      '<p class="lineinfo">' + lineText + (line ? ' <button type="button" class="link" id="forget">Forget it</button>' : '') + '</p>' +
+      '<p class="lineinfo">' + (test ? 'Track Test: the Pegasus at Hard speed, no nitro, no handbrake, rolling start, lap until you press Esc. Your fastest clean lap (no grass, no R resets) becomes the rivals\' line, and one AI car drives it so you can watch. It can\'t hit you.' : trial ? 'Time Trial: endless laps on your own from a rolling start, until you quit from the pause menu. Each lap pays ' + (TRIAL_PAY[difficulty] || 1000).toLocaleString('en-US') + ' cr on ' + difficulty + ' (Easy 750, Medium 1,000, Hard 1,250) and refills your nitro at the line. Running wide onto the grass is fine, but a lap where you press R doesn\'t count for your best time or the leaderboard.' : { Easy: 'Easy: 8 drivers, all cars 20% slower.', Medium: 'Medium: 16 drivers, normal speed.', Hard: 'Hard: 24 drivers, all cars 20% faster.' }[difficulty]) + '</p>' +
+      (devTools ? '<p class="lineinfo">' + lineText + (line ? ' <button type="button" class="link" id="forget">Forget it</button>' : '') + '</p>' : '') +
       '<div class="row"><div><div class="label">Music volume</div><input type="range" class="vol" id="musicvol" min="0" max="100" step="5" value="' + Math.round(music.volume * 100) + '" aria-label="Music volume"></div>' +
       '<div><div class="label">Car sounds</div><input type="range" class="vol" id="sfxvol" min="0" max="100" step="5" value="' + Math.round(sfxVolume * 100) + '" aria-label="Car sounds volume"></div></div>' +
       '<div class="nav"><button id="go" type="button">' + (test ? 'Start track test' : 'Next: choose car') + '</button>' + (trial ? '<button id="lbbtn" class="ghost" type="button">Leaderboard</button>' : '') + '<button id="back" class="ghost" type="button">Back</button></div>';
@@ -5879,7 +5946,7 @@ function finishRace() {
   state = 'finished'; resultStep = 0;
   const again = '<button id="go" type="button">' + (mode === 'trial' ? 'Go again' : 'Race again') + '</button> ' +
     '<button id="menu" class="ghost" type="button">Menu</button>' +
-    ' <button id="export" class="ghost" type="button">Save my lines (.json)</button>';
+    (devTools ? ' <button id="export" class="ghost" type="button">Save my lines (.json)</button>' : '');
   const learnt = player.newLine ? '<p class="lineinfo">The rivals learned a new racing line from you.</p>' : '';
   $('panel').className = '';
   if (mode === 'trial') {
@@ -5906,7 +5973,7 @@ function finishRace() {
   }
   $('go').addEventListener('click', () => { startRace(); canvas.focus(); });
   $('menu').addEventListener('click', () => showMenu('title'));
-  $('export').addEventListener('click', exportLines);
+  if ($('export')) $('export').addEventListener('click', exportLines);
   $('go').focus();
 }
 
