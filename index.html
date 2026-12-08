@@ -680,12 +680,13 @@ const TRACKS = [
     theme: ISLAND },
   // Volcano Ridge v2 (Joshua's own layout, 12-05, Hard): a chicane, a spiral that winds in twice and
   // leaves on a long viaduct over both windings (crosses with the same span merge into one bridge),
-  // then into the volcano (def.volcano: centre, crater radius, rim radius) through a gorge in the rim,
-  // a horseshoe above the lava, out through the south side, and a teardrop loop under its own bridge.
+  // then into the volcano (def.volcano: centre, crater radius, rim radius, base radius, peak height over
+  // the crater road) through a tunnel in its side (Joshua 12-08: a tall cone, in and out by tunnels),
+  // a horseshoe above the lava in the crater, out by a second tunnel, and a teardrop loop under its own bridge.
   { id: 'volcano2', name: 'Volcano Ridge', biome: 'Island', level: 'Hard', music: 'islandSteel', laps: 3, road: 11, grip: 1, grade: 0.08,
     hills: [[1, 2.6, 1], [3, 0.5, 0.25]],
     blurb: 'Spiral in, fly out over the viaduct, then right through the crater above the lava.',
-    start: [-39, 212], volcano: { at: [111, 70], r: 84, R: 119 },
+    start: [-39, 212], volcano: { at: [111, 70], r: 80, rim: 95, R: 185, top: 88 },
     crosses: [{ at: [-82, -70], gap: 60 }, { at: [-117, -97], gap: 60 }, { at: [111, -129], gap: 60, ramp: 80, span: 30 }],
     corners: [[-101, 212, 31], [-164, 164, 31], [-312, 158, 27], [-320, 31, 14], [-287, 2, 12], [-320, -28, 14], [-316, -97, 31], [-222, -218, 35],
               [-72, -218, 66], [-72, -30, 70], [-236, -30, 70], [-236, -178, 62], [-111, -178, 43], [-111, -64, 39], [-198, -64, 35], [-198, -140, 27],
@@ -919,6 +920,23 @@ function shapeLevels(def, T) {
   }
   const low = Math.min(...T.H), lift = def.lake ? 9 : 0;      // a lake needs room below the road for the water
   for (let i = 0; i < n; i++) T.H[i] += 0.5 + lift - low;
+  // the volcano (12-08): its size and heights, and the road is a tunnel wherever the cone stands more
+  // than 11 m over it (runs shorter than 6 samples are dropped)
+  if (def.volcano) {
+    const sc = def.scale || 1, v = def.volcano, x = v.at[0] * sc, z = v.at[1] * sc;
+    let sum = 0, cnt = 0;
+    for (let i = 0; i < n; i++) if (Math.hypot(T.PX[i] - x, T.PZ[i] - z) < v.r * sc) { sum += T.H[i]; cnt++; }
+    const road = sum / Math.max(1, cnt);
+    const V = T.volc = { x, z, r: v.r * sc, rim: v.rim * sc, R: v.R * sc, lava: road - 2, top: road + v.top, base: road - 16 };
+    for (let i = 0; i < n; i++) {
+      const q = Math.hypot(T.PX[i] - x, T.PZ[i] - z);
+      if (q > V.r - 6 && q < V.R && !T.BR[i] && volcanoY(V, T.PX[i], T.PZ[i]) - T.H[i] > 11) T.TUN[i] = 1;
+    }
+    for (let i = 0; i < n; i++) if (T.TUN[i] && !T.TUN[wr(i - 1)]) {
+      let L = 0; while (L < n && T.TUN[wr(i + L)]) L++;
+      if (L < 6) for (let k = 0; k < L; k++) T.TUN[wr(i + k)] = 0;
+    }
+  }
   // A lake (12-05, Frostpeak): the road between two points crosses it on a bridge (bridge id 9);
   // the water sits 6 m under the lowest bit of that deck.
   if (def.lake && def.lake.shore) {
@@ -1504,28 +1522,27 @@ function terrainHeight(x, z, waterX) {
   }
   const V = volcanoInfo();
   if (V) {
-    // the volcano (12-05): a rocky rim round a lava crater. The road keeps its own ground: through the rim
-    // the cap above cuts a gorge, and inside the crater it stands on a rock causeway that falls to the lava.
-    const r = Math.hypot(x - V.x, z - V.z), rm = V.r + 0.4 * (V.R - V.r), foot = V.R + 120;
-    if (r < foot) {
-      const causeway = nearH - 0.45 - 4 * Math.max(0, d - WALL - 1);
-      if (r <= V.r) h = Math.max(V.lava - 3, causeway);
-      else if (r < rm) h = Math.min(Math.max(lerp(V.lava - 3, V.rim, smooth01((r - V.r) / (rm - V.r))), causeway), cap, gorge);
-      else h = Math.min(Math.max(h, lerp(V.rim, h, smooth01((r - rm) / (foot - rm)) ** 0.7)), cap, gorge);
-    }
+    // the volcano (12-08): the cone is its own mesh (buildVolcano). The ground here only makes the crater
+    // floor (a rock causeway under the road falling to the lava) and stays under the crater walls.
+    const r = Math.hypot(x - V.x, z - V.z);
+    if (r <= V.r) h = Math.max(V.lava - 3, nearH - 0.45 - 4 * Math.max(0, d - WALL - 1));
+    else if (r < V.rim) h = Math.min(h, cap, gorge, volcanoY(V, x, z) - 1);
+    else if (r < V.R) h = Math.min(h, cap, gorge);
   }
   return h - 0.05 * (1 - fade);
 }
-// the volcano's centre, crater and rim radii, lava level and rim height (cached per track)
-function volcanoInfo() {
-  const v = TRACK && TRACK.volcano;
-  if (!v) return null;
-  const D = TRACK.data;
-  if (D.volc) return D.volc;
-  const sc = TRACK.scale || 1, x = v.at[0] * sc, z = v.at[1] * sc, r = v.r * sc, R = v.R * sc;
-  let lo = 1e9, hi = -1e9;
-  for (let i = 0; i < D.n; i++) { const q = Math.hypot(D.PX[i] - x, D.PZ[i] - z); if (q < r) lo = Math.min(lo, D.H[i]); if (q < R + 30) hi = Math.max(hi, D.H[i]); }
-  return (D.volc = { x, z, r, R, lava: lo - 2, rim: hi + 22 });
+// the volcano's centre, radii and heights (worked out with the track, see shapeLevels)
+function volcanoInfo() { return (TRACK && TRACK.data.volc) || null; }
+// height of the volcano's surface at x, z (no cuttings): a steep inner wall from below the lava up to a
+// ragged rim, then a long slope that steepens towards the top, with gullies down it
+function volcanoY(V, x, z) {
+  const dx = x - V.x, dz = z - V.z, r = Math.hypot(dx, dz), a = Math.atan2(dz, dx);
+  const rr = V.rim + 3 * Math.sin(3 * a) + 2 * Math.sin(7 * a + 1);
+  const top = V.top + 5 * Math.sin(2 * a + 0.5) + 3 * Math.sin(5 * a + 2) + 1.5 * Math.sin(13 * a);
+  if (r <= V.r) return V.lava - 3;
+  if (r < rr) return V.lava - 3 + (top - V.lava + 3) * Math.pow(Math.sin(clamp((r - V.r) / (rr - V.r), 0, 1) * Math.PI / 2), 0.8);
+  const t = clamp((V.R - r) / (V.R - rr), 0, 1);
+  return V.base + (top - V.base) * Math.pow(t, 1.5) + 1.6 * Math.sin(a * 29 + r * 0.15) * t * (1 - t) * 4;
 }
 function buildTerrain(minX, maxX, minZ, maxZ, material) {
   const step = 10, pad = 520;
@@ -2340,18 +2357,18 @@ function buildVolcano() {
   crust.wrapS = crust.wrapT = THREE.RepeatWrapping;
   crust.repeat.set(V.r / 22, V.r / 22);
   const mat = new THREE.MeshBasicMaterial({ map: crust, color: 0xffffff, fog: true });
-  const pool = new THREE.Mesh(new THREE.CircleGeometry(V.r + 22, 48), mat);
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(V.r + 6, 48), mat);
   pool.rotation.x = -Math.PI / 2;
   pool.position.set(V.x, V.lava, V.z);
   world.add(pool);
   // a hot haze over the lava and glowing spots along its edge
-  const halo = new THREE.Mesh(new THREE.CircleGeometry(V.r + 10, 40), new THREE.MeshBasicMaterial({ map: softDot, color: 0xff5a10,
+  const halo = new THREE.Mesh(new THREE.CircleGeometry(V.r, 40), new THREE.MeshBasicMaterial({ map: softDot, color: 0xff5a10,
     transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
   halo.rotation.x = -Math.PI / 2;
   halo.position.set(V.x, V.lava + 0.25, V.z);
   world.add(halo);
   const spots = [];
-  for (let a = 0; a < 26; a++) { const t = a / 26 * Math.PI * 2, q = V.r * (0.55 + 0.4 * ((a * 7) % 5) / 5); spots.push([V.x + Math.cos(t) * q, V.lava + 0.5, V.z + Math.sin(t) * q]); }
+  for (let a = 0; a < 26; a++) { const t = a / 26 * Math.PI * 2, q = V.r * (0.5 + 0.42 * ((a * 7) % 5) / 5); spots.push([V.x + Math.cos(t) * q, V.lava + 0.5, V.z + Math.sin(t) * q]); }
   glowPoints(spots, 0xffa040, 9);
   // smoke: soft grey puffs that rise out of the crater and fade
   const puffs = [], smokeMat = new THREE.SpriteMaterial({ alphaMap: softDot, color: 0x5a5250, transparent: true, opacity: 0.35, depthWrite: false });
@@ -2362,6 +2379,96 @@ function buildVolcano() {
   }
   lava = { tex: crust, V, puffs };
   updateLava(0);
+  buildCone(V);
+}
+// dark volcanic rock: speckled basalt with a few rusty streaks
+function rockTexture() {
+  const tex = canvasTexture(128, 128, (g, w, h) => {
+    let s = 5151; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    g.fillStyle = '#6b5f5a'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1400; i++) { const c = 60 + R() * 70; g.fillStyle = `rgba(${c},${c * 0.88},${c * 0.82},0.6)`; g.fillRect(R() * w, R() * h, 1 + R() * 3, 1 + R() * 3); }
+    for (let i = 0; i < 10; i++) { g.fillStyle = 'rgba(140,70,40,0.18)'; g.fillRect(R() * w, 0, 2 + R() * 5, h); }
+  });
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+// The cone (Joshua 12-08): a polar mesh from inside the crater out to the foot. Next to the road it is cut
+// down into a cutting (by the nearest stretch of road), and where the road is a tunnel it is left open
+// over the tunnel, which gets its own rock roof, portal faces, lava-lit walls and floor.
+function buildCone(V) {
+  const near = [];
+  for (let i = 0; i < SAMPLES; i++) if (Math.hypot(PX[i] - V.x, PZ[i] - V.z) < V.R + WALL + 60) near.push(i);
+  const rIn = V.r - 4, rOut = V.R + 4, dr = 2.5, nr = Math.ceil((rOut - rIn) / dr) + 1, na = 300;
+  const pos = [], uv = [], col = [], hole = [], idx = [];
+  for (let j = 0; j < nr; j++) for (let a = 0; a < na; a++) {
+    const r = rIn + j * dr, t = a / na * Math.PI * 2, x = V.x + Math.cos(t) * r, z = V.z + Math.sin(t) * r;
+    let y = volcanoY(V, x, z), best = 1e18, k = -1;
+    for (const i of near) { const d = (x - PX[i]) ** 2 + (z - PZ[i]) ** 2; if (d < best) { best = d; k = i; } }
+    let out = false;
+    if (k >= 0 && !BR[k]) {
+      const lat = Math.abs((x - PX[k]) * NX[k] + (z - PZ[k]) * NZ[k]);
+      if (TUN[k]) out = lat < wallAt(k) + 2.2;
+      else if (best < (WALL + 90) ** 2) y = Math.min(y, H[k] - 2 + 1.25 * Math.max(0, lat - WALL - 3));
+    }
+    if (r > V.rim + 4) y = Math.max(y, Math.min(groundAt(x, z) - 1.5, volcanoY(V, x, z)));
+    pos.push(x, y, z); uv.push(x / 12, (z + y) / 12); hole.push(out);
+    const hot = smooth01(1 - (y - V.lava) / 14) * smooth01((V.rim - r) / 8), ash = 0.85 + 0.15 * Math.sin(t * 17 + r * 0.3);
+    col.push(lerp(0.62 * ash, 1.0, hot), lerp(0.55 * ash, 0.45, hot), lerp(0.52 * ash, 0.25, hot));
+  }
+  for (let j = 0; j < nr - 1; j++) for (let a = 0; a < na; a++) {
+    const p = j * na + a, q = j * na + (a + 1) % na, p2 = p + na, q2 = q + na;
+    if (hole[p] || hole[q] || hole[p2] || hole[q2]) continue;
+    idx.push(p, p2, q, q, p2, q2);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  const rock = rockTexture(), rockMat = lambert(0xffffff, { map: rock, vertexColors: true, side: THREE.DoubleSide });
+  world.add(new THREE.Mesh(g, rockMat));
+  // the tunnels: each run of TUN samples
+  for (let i = 0; i < SAMPLES; i++) if (TUN[i] && !TUN[wrap(i - 1)]) {
+    let len = 0; while (TUN[wrap(i + len + 1)] && len < SAMPLES) len++;
+    buildLavaTunnel(V, i, len, rock);
+  }
+}
+function buildLavaTunnel(V, t0, len, rock) {
+  const t1 = wrap(t0 + len), W = wallAt(t0) + 0.7, inRun = i => wrap(i - t0) <= len, inT = i => inRun(i) && inRun(wrap(i + 1)) && i !== t1;
+  const inner = [[W, -1], [W, 4.6], [W * 0.75, 7.0], [W * 0.4, 8.2], [0, 8.6], [-W * 0.4, 8.2], [-W * 0.75, 7.0], [-W, 4.6], [-W, -1]];
+  sweep(inner, inT, lambert(0x8a7268, { map: rock, side: THREE.DoubleSide, emissive: 0x3a1206 }), null, 6);
+  const floor = lambert(0x5a4c46, { map: rock, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  for (const sd of [1, -1]) sweep([[sd * (ROAD_HALF + KERB), 0.04], [sd * W, 0.04]], inT, floor, null, 6);
+  // the mountain over the tunnel, following the cone's surface
+  const roof = [], RW = W + 8;
+  for (let o = RW; o >= -RW - 0.01; o -= RW / 7) roof.push([o, 0]);
+  const roofY = (k, x, z) => Math.max(volcanoY(V, x, z) + 0.3, H[k] + 9.6);
+  const roofMat = lambert(0x9e9088, { map: rock, side: THREE.DoubleSide });
+  sweep(roof, inT, roofMat, (k, p, x, z) => roofY(k, x, z), 12);
+  // portal faces: the roof's outline down below the road, with the arch cut out, and a glowing lip
+  const glows = [];
+  for (const [k, out] of [[t0, -1], [t1, 1]]) {
+    const outer = roof.map(([o]) => { const x = PX[k] + NX[k] * o, z = PZ[k] + NZ[k] * o; return new THREE.Vector2(o, roofY(k, x, z) - H[k]); });
+    outer.push(new THREE.Vector2(-RW, -3), new THREE.Vector2(RW, -3));
+    const shape = new THREE.Shape(outer);
+    shape.holes.push(new THREE.Path(inner.map(([o, y]) => new THREE.Vector2(o, y))));
+    const g = new THREE.ShapeGeometry(shape), p = g.attributes.position, uv = g.attributes.uv;
+    for (let v = 0; v < p.count; v++) {
+      const o = p.getX(v), y = p.getY(v);
+      uv.setXY(v, o / 12, y / 12);
+      p.setXYZ(v, PX[k] + NX[k] * o, H[k] + y, PZ[k] + NZ[k] * o);
+    }
+    g.computeVertexNormals();
+    world.add(new THREE.Mesh(g, roofMat));
+    for (let n = 0; n < 7; n++) { const o = -W * 0.8 + n * W * 1.6 / 6, d = out * 0.4; glows.push([PX[k] + NX[k] * o + TX[k] * d, H[k] + 7.6 + 0.5 * Math.cos(o / W * 1.5), PZ[k] + NZ[k] * o + TZ[k] * d]); }
+  }
+  // lava seams low along both walls inside
+  for (let s = 2; s < len - 1; s += 3) {
+    const k = wrap(t0 + s);
+    for (const sd of [1, -1]) { const o = safeOff(k, sd * (W - 0.3)); glows.push([PX[k] + NX[k] * o, H[k] + 0.4 + (s % 2) * 0.5, PZ[k] + NZ[k] * o]); }
+  }
+  glowPoints(glows, 0xff6a1a, 3.2);
 }
 function updateLava(dt) {
   lava.tex.offset.x += dt * 0.006; lava.tex.offset.y += dt * 0.004;
@@ -7234,10 +7341,18 @@ function updateTunnel(dt) {
   if (!paused) updateTrains(dt);
   if (lava && !paused) updateLava(dt);
   const tun = TRACK && TRACK.data.tun;
-  if (!tun) { tunnelK = 0; return; }
+  if (!tun && !(TRACK && TRACK.data.volc)) { tunnelK = 0; return; }
   let want = 0;
-  const s = wrap(player.idx - tun.t0);
-  if (s <= tun.len && state !== 'menu') want = clamp(Math.min(s, tun.len - s) * SEG / 30, 0, 1);
+  if (tun) {
+    const s = wrap(player.idx - tun.t0);
+    if (s <= tun.len && state !== 'menu') want = clamp(Math.min(s, tun.len - s) * SEG / 30, 0, 1);
+  } else if (TUN[player.idx] && state !== 'menu') {
+    // the volcano's tunnels: how far in from the nearer mouth
+    let a = 0, b = 0;
+    while (a < 80 && TUN[wrap(player.idx - a - 1)]) a++;
+    while (b < 80 && TUN[wrap(player.idx + b + 1)]) b++;
+    want = clamp(Math.min(a, b) * SEG / 25, 0, 1);
+  }
   tunnelK += (want - tunnelK) * Math.min(1, 3 * dt);
   const th = TRACK.theme;
   const ice = TRACK.tunnel && TRACK.tunnel.style === 'ice';      // ice glows: a lighter cave
