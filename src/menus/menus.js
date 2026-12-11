@@ -71,6 +71,20 @@ function toggleFull() {
   else touch.goFull();
 }
 ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (state === 'menu' && menuStep === 'title') { showMenu('title'); focusSel('#fullbtn'); } }));
+// Track medals on the Race track cards (Joshua 12-11): one difficulty at a time (normal + reverse),
+// fading to the next every 2.5 s. 1st-3rd = gold/silver/bronze, otherwise the place, '-' = not raced.
+const MEDAL_CYCLE = 2500;
+function medalChip(id, diff, night) {
+  const p = medalPos(id, diff), cls = p === 1 ? 'gold' : p === 2 ? 'silver' : p === 3 ? 'bronze' : p ? 'place' : 'none';
+  return '<span class="mmd ' + cls + '">' + mi(night ? 'moon' : 'sun') + '<b>' + (p ? (p <= 3 ? p : ordinal(p)) : '&ndash;') + '</b></span>';
+}
+function medalBoard(def) {
+  const off = performance.now() % (MEDAL_CYCLE * 3);       // all cards fade together, even after a redraw
+  return '<span class="mmedals">' + MEDAL_DIFFS.map((d, k) => '<span class="mmset" style="animation-delay:-' + Math.round(((off - k * MEDAL_CYCLE) % (MEDAL_CYCLE * 3) + MEDAL_CYCLE * 3) % (MEDAL_CYCLE * 3)) + 'ms">' +
+    '<i class="mdot ' + d + '"></i><small>' + d.toUpperCase() + '</small>' + medalChip(def.id, d, nightOf(def, false)) + medalChip(def.id + '-rev', d, nightOf(def, true)) + '</span>').join('') + '</span>';
+}
+// track layouts are Beginner/Advanced/Expert on screen (Joshua 12-11), so they don't read as the race difficulty
+const TRACK_LEVEL_NAMES = { Easy: 'Beginner', Medium: 'Advanced', Hard: 'Expert' };
 let prestigeSure = false;              // the Prestige button asks for a second tap
 // Milestones screen: one card per line, with the next goal and its reward
 function milesHTML() {
@@ -205,8 +219,8 @@ function showMenu(step, back) {
       const here = def === TRACK.base;
       const lv = def.level || 'Medium';
       return '<button type="button" class="mtc mpop' + (here ? ' on' : '') + '" style="--d:' + (k++ * 40) + 'ms" data-track="' + i + '" aria-pressed="' + here + '">' +
-        '<span class="art" style="background:linear-gradient(160deg,' + (BIOME_ART[openF] || BIOME_ART.forest) + ')"><span class="mlv ' + lv + '">' + lv.toUpperCase() + '</span>' +
-        (best > 0 ? '<span class="mbest">' + mi('watch') + fmt(best) + '</span>' : '') + '<img src="' + MINI[i] + '" alt=""></span>' +
+        '<span class="art" style="background:linear-gradient(160deg,' + (BIOME_ART[openF] || BIOME_ART.forest) + ')"><span class="mlv ' + lv + '">' + (TRACK_LEVEL_NAMES[lv] || lv).toUpperCase() + '</span>' +
+        (best > 0 ? '<span class="mbest">' + mi('watch') + fmt(best) + '</span>' : '') + '<img src="' + MINI[i] + '" alt="">' + (mode === 'race' ? medalBoard(def) : '') + '</span>' +
         '<span class="meta"><b>' + def.name + '</b><small>' + (def.data.len / 1000).toFixed(1) + ' km · ' + laps + (def.grip < 1 ? ' · low grip' : '') + '</small></span></button>';
     }).join('');
     const line = savedLine(TRACK);

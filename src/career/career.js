@@ -96,6 +96,17 @@ for (const c of CAR_TYPES) if (c.tier === 1 && !profile.owned.includes(c.id)) pr
 profile.stats = Object.assign({ races: 0, wins: 0, podiums: 0, overtakes: 0, distance: 0, trialLaps: 0, topSpeed: 0, time: 0,
   byTrack: {}, byCar: {}, hardWins: {}, streak: 0, bestStreak: 0 }, profile.stats || {});
 profile.ach = profile.ach || {};
+// Track medals (Joshua 12-11): best Race finish per layout ('trackId|Difficulty', reverse ids end in -rev).
+// Old saves only know Hard wins, so those count as Hard golds.
+if (!profile.stats.best) { profile.stats.best = {}; for (const id in profile.stats.hardWins) profile.stats.best[id + '|Hard'] = 1; }
+const MEDAL_DIFFS = ['Easy', 'Medium', 'Hard'];
+// the place to show: your own best, lifted by any podium on a harder difficulty of the same layout
+function medalPos(id, diff) {
+  const b = profile.stats.best;
+  let p = b[id + '|' + diff];
+  for (const d of MEDAL_DIFFS.slice(MEDAL_DIFFS.indexOf(diff) + 1)) { const q = b[id + '|' + d]; if (q <= 3 && (p == null || q < p)) p = q; }
+  return p;
+}
 if (Array.isArray(profile.cos)) profile.cos = profile.cos.map(k => /^stripes:/.test(k) && !RIBBONS[k.slice(8)] ? 'vinyl:' + k.slice(8) : k);
 if (!Array.isArray(profile.cos)) {               // first run of the 12-11 garage: keep every look this driver had already unlocked
   profile.cos = OLD_UNLOCKS.filter(u => u[0] <= profile.level).map(u => u[1] + ':' + u[2]);

@@ -746,6 +746,18 @@ svg.mi.gold { color: var(--accent); }
 .mml s u { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #ffb23e, #ffd36b); }
 .mdots { display: flex; gap: 4px; } .mdots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); } .mdots i.on { background: #ffd36b; }
 .mml.done { box-shadow: inset 0 0 0 1px rgba(255, 211, 107, 0.6); } .mml.done > svg.mi { color: #ffd36b; }
+/* 12-11 track medals on the Race track cards */
+.mmedals { position: absolute; left: 10px; right: 10px; bottom: 8px; height: 30px; pointer-events: none; }
+.mmset { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px; opacity: 0; animation: mmcycle 7.5s linear infinite both; }
+.mmset > small { font: 800 10px var(--display); letter-spacing: 0.1em; margin-right: 2px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); }
+@keyframes mmcycle { 0% { opacity: 0; } 4% { opacity: 1; } 30% { opacity: 1; } 34% { opacity: 0; } 100% { opacity: 0; } }
+.mmd { display: inline-flex; align-items: center; gap: 3px; height: 26px; min-width: 50px; justify-content: center; padding: 0 8px 0 6px; border-radius: 999px; background: rgba(0, 0, 0, 0.5); font: 900 13px var(--display); }
+.mmd svg.mi { font-size: 13px; opacity: 0.85; }
+.mmd.gold { background: radial-gradient(circle at 30% 30%, #fff6c2, #ffcc33 45%, #b8860b); color: #3a2600; box-shadow: 0 0 10px rgba(255, 204, 51, 0.6); }
+.mmd.silver { background: radial-gradient(circle at 30% 30%, #ffffff, #c9d3de 45%, #7c8895); color: #1f2730; box-shadow: 0 0 8px rgba(220, 230, 240, 0.45); }
+.mmd.bronze { background: radial-gradient(circle at 30% 30%, #ffd9b0, #d08a4c 45%, #7a4520); color: #2a1404; box-shadow: 0 0 8px rgba(208, 138, 76, 0.5); }
+.mmd.none { color: var(--dim); }
+@media (max-height: 500px) { .mmedals { height: 22px; bottom: 4px; } .mmd { height: 20px; min-width: 40px; font-size: 10px; } .mmset > small { font-size: 8px; } }
 </style>
 </head>
 <body>
@@ -5911,6 +5923,17 @@ for (const c of CAR_TYPES) if (c.tier === 1 && !profile.owned.includes(c.id)) pr
 profile.stats = Object.assign({ races: 0, wins: 0, podiums: 0, overtakes: 0, distance: 0, trialLaps: 0, topSpeed: 0, time: 0,
   byTrack: {}, byCar: {}, hardWins: {}, streak: 0, bestStreak: 0 }, profile.stats || {});
 profile.ach = profile.ach || {};
+// Track medals (Joshua 12-11): best Race finish per layout ('trackId|Difficulty', reverse ids end in -rev).
+// Old saves only know Hard wins, so those count as Hard golds.
+if (!profile.stats.best) { profile.stats.best = {}; for (const id in profile.stats.hardWins) profile.stats.best[id + '|Hard'] = 1; }
+const MEDAL_DIFFS = ['Easy', 'Medium', 'Hard'];
+// the place to show: your own best, lifted by any podium on a harder difficulty of the same layout
+function medalPos(id, diff) {
+  const b = profile.stats.best;
+  let p = b[id + '|' + diff];
+  for (const d of MEDAL_DIFFS.slice(MEDAL_DIFFS.indexOf(diff) + 1)) { const q = b[id + '|' + d]; if (q <= 3 && (p == null || q < p)) p = q; }
+  return p;
+}
 if (Array.isArray(profile.cos)) profile.cos = profile.cos.map(k => /^stripes:/.test(k) && !RIBBONS[k.slice(8)] ? 'vinyl:' + k.slice(8) : k);
 if (!Array.isArray(profile.cos)) {               // first run of the 12-11 garage: keep every look this driver had already unlocked
   profile.cos = OLD_UNLOCKS.filter(u => u[0] <= profile.level).map(u => u[1] + ':' + u[2]);
@@ -7476,6 +7499,20 @@ function toggleFull() {
   else touch.goFull();
 }
 ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (state === 'menu' && menuStep === 'title') { showMenu('title'); focusSel('#fullbtn'); } }));
+// Track medals on the Race track cards (Joshua 12-11): one difficulty at a time (normal + reverse),
+// fading to the next every 2.5 s. 1st-3rd = gold/silver/bronze, otherwise the place, '-' = not raced.
+const MEDAL_CYCLE = 2500;
+function medalChip(id, diff, night) {
+  const p = medalPos(id, diff), cls = p === 1 ? 'gold' : p === 2 ? 'silver' : p === 3 ? 'bronze' : p ? 'place' : 'none';
+  return '<span class="mmd ' + cls + '">' + mi(night ? 'moon' : 'sun') + '<b>' + (p ? (p <= 3 ? p : ordinal(p)) : '&ndash;') + '</b></span>';
+}
+function medalBoard(def) {
+  const off = performance.now() % (MEDAL_CYCLE * 3);       // all cards fade together, even after a redraw
+  return '<span class="mmedals">' + MEDAL_DIFFS.map((d, k) => '<span class="mmset" style="animation-delay:-' + Math.round(((off - k * MEDAL_CYCLE) % (MEDAL_CYCLE * 3) + MEDAL_CYCLE * 3) % (MEDAL_CYCLE * 3)) + 'ms">' +
+    '<i class="mdot ' + d + '"></i><small>' + d.toUpperCase() + '</small>' + medalChip(def.id, d, nightOf(def, false)) + medalChip(def.id + '-rev', d, nightOf(def, true)) + '</span>').join('') + '</span>';
+}
+// track layouts are Beginner/Advanced/Expert on screen (Joshua 12-11), so they don't read as the race difficulty
+const TRACK_LEVEL_NAMES = { Easy: 'Beginner', Medium: 'Advanced', Hard: 'Expert' };
 let prestigeSure = false;              // the Prestige button asks for a second tap
 // Milestones screen: one card per line, with the next goal and its reward
 function milesHTML() {
@@ -7610,8 +7647,8 @@ function showMenu(step, back) {
       const here = def === TRACK.base;
       const lv = def.level || 'Medium';
       return '<button type="button" class="mtc mpop' + (here ? ' on' : '') + '" style="--d:' + (k++ * 40) + 'ms" data-track="' + i + '" aria-pressed="' + here + '">' +
-        '<span class="art" style="background:linear-gradient(160deg,' + (BIOME_ART[openF] || BIOME_ART.forest) + ')"><span class="mlv ' + lv + '">' + lv.toUpperCase() + '</span>' +
-        (best > 0 ? '<span class="mbest">' + mi('watch') + fmt(best) + '</span>' : '') + '<img src="' + MINI[i] + '" alt=""></span>' +
+        '<span class="art" style="background:linear-gradient(160deg,' + (BIOME_ART[openF] || BIOME_ART.forest) + ')"><span class="mlv ' + lv + '">' + (TRACK_LEVEL_NAMES[lv] || lv).toUpperCase() + '</span>' +
+        (best > 0 ? '<span class="mbest">' + mi('watch') + fmt(best) + '</span>' : '') + '<img src="' + MINI[i] + '" alt="">' + (mode === 'race' ? medalBoard(def) : '') + '</span>' +
         '<span class="meta"><b>' + def.name + '</b><small>' + (def.data.len / 1000).toFixed(1) + ' km · ' + laps + (def.grip < 1 ? ' · low grip' : '') + '</small></span></button>';
     }).join('');
     const line = savedLine(TRACK);
@@ -8154,6 +8191,7 @@ function finishRace() {
     const st = profile.stats, tid = TRACK.id;
     st.races++; st.overtakes += Math.max(0, cars.length - place);
     if (place === 1) st.wins++;
+    const bk = tid + '|' + difficulty; if (!(st.best[bk] <= place)) st.best[bk] = place;   // track medals
     if (place <= 3) st.podiums++;
     st.byTrack[tid] = (st.byTrack[tid] || 0) + 1; st.byCar[carType.id] = (st.byCar[carType.id] || 0) + 1;
     if (difficulty === 'Hard' && place === 1) { st.hardWins[tid] = (st.hardWins[tid] || 0) + 1; st.streak++; st.bestStreak = Math.max(st.bestStreak, st.streak); }

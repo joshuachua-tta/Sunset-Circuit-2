@@ -271,6 +271,7 @@ function finishRace() {
     const st = profile.stats, tid = TRACK.id;
     st.races++; st.overtakes += Math.max(0, cars.length - place);
     if (place === 1) st.wins++;
+    const bk = tid + '|' + difficulty; if (!(st.best[bk] <= place)) st.best[bk] = place;   // track medals
     if (place <= 3) st.podiums++;
     st.byTrack[tid] = (st.byTrack[tid] || 0) + 1; st.byCar[carType.id] = (st.byCar[carType.id] || 0) + 1;
     if (difficulty === 'Hard' && place === 1) { st.hardWins[tid] = (st.hardWins[tid] || 0) + 1; st.streak++; st.bestStreak = Math.max(st.bestStreak, st.streak); }

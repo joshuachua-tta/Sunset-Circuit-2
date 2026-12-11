@@ -276,3 +276,15 @@ svg.mi.gold { color: var(--accent); }
 .mml s u { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #ffb23e, #ffd36b); }
 .mdots { display: flex; gap: 4px; } .mdots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); } .mdots i.on { background: #ffd36b; }
 .mml.done { box-shadow: inset 0 0 0 1px rgba(255, 211, 107, 0.6); } .mml.done > svg.mi { color: #ffd36b; }
+/* 12-11 track medals on the Race track cards */
+.mmedals { position: absolute; left: 10px; right: 10px; bottom: 8px; height: 30px; pointer-events: none; }
+.mmset { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px; opacity: 0; animation: mmcycle 7.5s linear infinite both; }
+.mmset > small { font: 800 10px var(--display); letter-spacing: 0.1em; margin-right: 2px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); }
+@keyframes mmcycle { 0% { opacity: 0; } 4% { opacity: 1; } 30% { opacity: 1; } 34% { opacity: 0; } 100% { opacity: 0; } }
+.mmd { display: inline-flex; align-items: center; gap: 3px; height: 26px; min-width: 50px; justify-content: center; padding: 0 8px 0 6px; border-radius: 999px; background: rgba(0, 0, 0, 0.5); font: 900 13px var(--display); }
+.mmd svg.mi { font-size: 13px; opacity: 0.85; }
+.mmd.gold { background: radial-gradient(circle at 30% 30%, #fff6c2, #ffcc33 45%, #b8860b); color: #3a2600; box-shadow: 0 0 10px rgba(255, 204, 51, 0.6); }
+.mmd.silver { background: radial-gradient(circle at 30% 30%, #ffffff, #c9d3de 45%, #7c8895); color: #1f2730; box-shadow: 0 0 8px rgba(220, 230, 240, 0.45); }
+.mmd.bronze { background: radial-gradient(circle at 30% 30%, #ffd9b0, #d08a4c 45%, #7a4520); color: #2a1404; box-shadow: 0 0 8px rgba(208, 138, 76, 0.5); }
+.mmd.none { color: var(--dim); }
+@media (max-height: 500px) { .mmedals { height: 22px; bottom: 4px; } .mmd { height: 20px; min-width: 40px; font-size: 10px; } .mmset > small { font-size: 8px; } }
