@@ -38,21 +38,21 @@ node build.js --check   # fails if index.html is stale or was hand-edited
 
 | Area | Files |
 |---|---|
-| Skeleton + HTML markup | `src/index.html` |
+| Skeleton + HTML markup | `src/index.html` (page skeleton, include order), `ui/hud.html` (race HUD: position, times, minimap, speedo, notices), `ui/touch.html` (phone buttons, pause button + menu, preview button), `ui/make-logos.html` (car make logo symbols `#logo-<make>` + their gradients) |
 | CSS | `styles/fonts.css` (@font-face, base64 via @asset), `base.css` (layout, HUD, plates, TV start), `menus.css` (biome folders, step menus, loading), `touch.css` (phone controls, portrait, short screens), `extras.css` (version tag, garage preview, leaderboard, podium, checkpoint split), `home.css` (12-11 mobile-style menus: top bar, PLAY, track cards, car screen, settings sheet, profile; all classes start with `m`) |
 | Settings / tuning constants | `core/settings.js` (VMAX, physics constants), `core/version.js` (SC2_VERSION) |
-| Tracks | `tracks/track-defs.js` (themes ISLAND/JUNGLE..., TRACKS list, rally stages, computeTrack), `tracks/track-helpers.js` (reverseData, safeOff), `tracks/baked-lines.js` (BAKED_LINES: Joshua's recorded lines, one long line), `tracks/track-load.js` (useTrackData) |
+| Tracks | `tracks/track-defs.js` (themes ISLAND/JUNGLE..., TRACKS list incl. rally stages), `tracks/track-geometry.js` (roundCorners, computeTrack, plank bridges, rallyShape, shapeLevels over/under), `tracks/track-themes.js` (night/day themes for reverse, NEON), `tracks/track-init.js` (seededRng; computes every track's data at load), `tracks/track-helpers.js` (reverseData, safeOff), `tracks/baked-lines.js` (BAKED_LINES: Joshua's recorded lines, one long line), `tracks/track-load.js` (useTrackData) |
 | AI | `ai/racing-line.js` (built-in line), `ai/rivals.js` (rival driving, pace, rubberband) |
-| Rendering core | `render/renderer.js`, `render/world.js` (per-track rebuild), `render/effects.js` (tyre smoke, skid marks, sparks), `render/post-fx.js` (bloom, lens flare, setGfx) |
-| Scenery | `scenery/crowd.js`, `terrain.js`, `bridges.js`, `lake.js`, `volcano.js` (+ lighthouse), `tunnels.js` (hills, ice/temple caves), `railway.js` (canyon train), `backdrops.js`, `props-and-ads.js` (props, ADS_LIB, banners, billboards, chevrons) |
-| Cars | `cars/car-types.js` (MAKES, CAR_TYPES stats, tiers, drift constants), `cars/car-parts.js` (materials, geometry helpers, rims), `cars/car-designs.js` (DESIGNS: every car's body), `cars/car-build.js` (flames, brake lights, stripes) |
+| Rendering core | `render/renderer.js`, `render/world.js` (disposeWorld, ribbon, checkpoints), `render/effects.js` (tyre smoke, skid marks, sparks), `render/post-fx.js` (bloom, lens flare, setGfx) |
+| Scenery | `scenery/crowd.js`, `terrain.js` (height grid, groundAt, applyTheme), `world-build.js` (buildWorld: per-track rebuild of road, kerbs, barriers, grandstand, scenery, night lights), `bridges.js`, `lake.js`, `volcano.js` (+ lighthouse), `tunnels.js` (hills, ice/temple caves), `railway.js` (canyon train), `backdrops.js`, `ads-lib.js` (ADS_LIB: the made-up brand ads), `props-and-ads.js` (ad atlas, banners, chevrons, palms, roadside props) |
+| Cars | `cars/car-types.js` (MAKES, CAR_TYPES stats, tiers, drift constants), `cars/car-parts.js` (materials, geometry helpers, rims), `cars/car-designs.js` (DESIGNS: every car's body), `cars/car-build.js` (flames, brake lights, stripes), `cars/car-model.js` (makeCarModel, decal spots, snapToBody) |
 | Garage | `garage/vinyls.js` (vinyl atlas), `garage/looks.js` (finishes, underglow, applyCustom), `garage/garage-menu.js` |
 | Career | `career/career.js` (prices, UNLOCK_ORDER, achievements, earn, rewards) |
 | Race setup | `game/race-setup.js` (biome FOLDERS, setCarType, setMode, chooseField, gridReset, placeModel), `game/state.js` |
 | Input | `input/keyboard.js`, `input/gamepad.js`, `input/touch.js` |
 | Online | `online/leaderboard.js` (Firestore REST, name filter, podium) |
 | Audio | `audio/sound.js` (engine, screech, beeps), `audio/music.js` (step-sequencer songs) |
-| Menus | `menus/menus.js` (showMenu, menuBack, topBar, ranksOpen leaderboard card, profile screen, minimap previews), `ui/sc2-logo.html` (Sundown logo symbols `#sc2-logo`, `#sc2-icon`), `ui/favicon.html` (tab icon from `assets/icons/sc2-icon.png`), `menus/paint-picker.js`, `menus/results.js` (placement + XP screens) |
+| Menus | `menus/minimap-preview.js` (miniMap, MINI), `menus/menus.js` (savedLine, menu state, icons, topBar, crumbs, menuBack), `menus/ranks.js` (ranksOpen leaderboard card), `menus/show-menu.js` (showMenu: home, setup, car, garage, settings and profile screens), `menus/race-launch.js` (loading cards, touchHelp, beginRace, restartMusic), `ui/sc2-logo.html` (Sundown logo symbols `#sc2-logo`, `#sc2-icon`), `ui/favicon.html` (tab icon from `assets/icons/sc2-icon.png`), `menus/paint-picker.js`, `menus/results.js` (placement + XP screens) |
 | Physics | `physics/player.js` (updatePlayer: grip, drift, nitro, rally), `physics/contact.js` (car hitboxes, bumps) |
 | Camera | `camera/camera.js` (CAMS), `camera/race-start.js` (TV grid pan + countdown) |
 | HUD | `hud/hud.js` (minimap, speed, position), `hud/mirror-and-plates.js` |
