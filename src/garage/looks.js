@@ -27,7 +27,10 @@ const FINISHES = {
   holo:     { name: 'Holographic', spec: 0xffffff, shine: 140, env: 0.15, mix: 0.3, fx: 'holo' },
   neon:     { name: 'Neon',        spec: 0x606060, shine: 60,  mix: 0.1, fx: 'neon' },
   rust:     { name: 'Barn Find',   spec: 0x080808, shine: 4,   mix: 0.02, fx: 'rust' },
-  magma:    { name: 'Magma',       spec: 0x303030, shine: 30,  mix: 0.05, fx: 'magma' }
+  magma:    { name: 'Magma',       spec: 0x303030, shine: 30,  mix: 0.05, fx: 'magma' },
+  // prestige finishes (12-11): hidden until prestige 2 / 4
+  gilded:   { name: 'Gold Leaf',   spec: 0xffe0a0, shine: 120, env: 0.2, mix: 0.3, fx: 'gilded' },
+  opal:     { name: 'Opal',        spec: 0xffffff, shine: 140, env: 0.15, mix: 0.25, fx: 'opal' }
 };
 const FX_GLSL = {
   common: `
@@ -50,9 +53,17 @@ vec3 rainbow(float t){ return 0.5 + 0.5*cos(6.2832*(t + vec3(0.0, 0.33, 0.67)));
       float r = smoothstep(0.52, 0.6, m); vec3 rust = mix(vec3(0.42, 0.18, 0.07), vec3(0.62, 0.32, 0.12), n2(p * 50.0));
       diffuseColor.rgb = mix(diffuseColor.rgb * (0.75 + 0.25 * n2(p * 20.0)), rust, r); }`,
     magma: `{ vec2 p = plane() * 2.2; float m = abs(n2(p) - 0.5) + abs(n2(p * 2.3 + 7.0) - 0.5) * 0.5;
-      diffuseColor.rgb = mix(vec3(0.05, 0.04, 0.045), diffuseColor.rgb * 0.15, 0.4); }`
+      diffuseColor.rgb = mix(vec3(0.05, 0.04, 0.045), diffuseColor.rgb * 0.15, 0.4); }`,
+    gilded: `{ vec2 p = plane() * 6.0; float h = h21(floor(p)); vec2 f = fract(p);
+      float edge = smoothstep(0.0, 0.07, min(min(f.x, f.y), min(1.0 - f.x, 1.0 - f.y)));
+      diffuseColor.rgb = vec3(0.95, 0.68, 0.2) * (0.78 + 0.3 * h) * (0.72 + 0.28 * edge); }`
   },
   final: {
+    gilded: `{ vec3 c = floor(vObj * 120.0); float h = h21(c.xy + c.z * 3.1);
+      float tw = pow(max(0.0, sin(h * 80.0 + dot(normalize(vViewPosition), vec3(9.0, 13.0, 7.0)))), 30.0);
+      gl_FragColor.rgb += vec3(1.0, 0.9, 0.6) * step(0.8, h) * tw; }`,
+    opal: `{ float fr = 1.0 - abs(dot(normalize(vViewPosition), normal)); vec3 rb = rainbow(fr * 1.2 + n2(plane() * 3.0) * 0.9);
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(vec3(0.95), rb, 0.55) * (0.6 + 0.5 * dot(gl_FragColor.rgb, vec3(0.33))), 0.4 + 0.3 * fr); }`,
     satin: `{ float fr = 1.0 - abs(dot(normalize(vViewPosition), normal)); gl_FragColor.rgb *= 0.92 + 0.18 * fr; }`,
     candy: `{ float fr = 1.0 - abs(dot(normalize(vViewPosition), normal)); gl_FragColor.rgb += diffuse * 0.35 * pow(fr, 2.0); }`,
     flake: `{ vec3 c = floor(vObj * 160.0); float h = h21(c.xy + c.z * 3.1);
@@ -99,7 +110,9 @@ const NITRO_COLOURS = {
   pink:    { name: 'Pink',    outer: 0xff3aa8, core: 0xffe0f2 },
   white:   { name: 'White hot', outer: 0xd8e8ff, core: 0xffffff },
   gold:    { name: 'Gold',    outer: 0xffc030, core: 0xfff4c0 },
-  rainbow: { name: 'Rainbow', outer: 0xff4040, core: 0xffffff }
+  rainbow: { name: 'Rainbow', outer: 0xff4040, core: 0xffffff },
+  starfire: { name: 'Starfire', outer: 0xff4fd8, core: 0xfff2a0 },     // prestige 2
+  eclipse:  { name: 'Eclipse',  outer: 0x5a22ff, core: 0xffd890 }      // prestige 4
 };
 // Neon underglow (Joshua 12-01): a coloured pool on the road under the nose and the tail,
 // plus a thin glowing strip under each bumper. Level rewards; Rainbow cycles.
@@ -117,7 +130,11 @@ const UNDERGLOW = {
   police: { name: 'Police', c: 0xff2030, anim: 'police', css: 'linear-gradient(90deg,#ff2030 50%,#2050ff 50%)' },
   fire:   { name: 'Fire', c: 0xff6a00, anim: 'fire', css: 'linear-gradient(90deg,#ff3a00,#ffc020)' },
   aurora: { name: 'Aurora', c: 0x30ff90, anim: 'aurora', css: 'linear-gradient(90deg,#30ff90,#9040ff)' },
-  ocean:  { name: 'Ocean', c: 0x00e0ff, anim: 'ocean', css: 'linear-gradient(90deg,#00e0ff,#2040ff)' }
+  ocean:  { name: 'Ocean', c: 0x00e0ff, anim: 'ocean', css: 'linear-gradient(90deg,#00e0ff,#2040ff)' },
+  // prestige glows (12-11): hidden until prestige 1 / 3 / 5
+  halo:   { name: 'Halo', c: 0xfff0c0, anim: 'halo', css: 'radial-gradient(#fffbe8,#ffc93a)' },
+  prism:  { name: 'Prism', c: 0xff4040, anim: 'prism', css: 'conic-gradient(#f44,#fd4,#4f6,#4cf,#a4f,#f44)' },
+  legend: { name: 'Legend', c: 0xffc93a, anim: 'legend', css: 'linear-gradient(90deg,#ffe066,#ff4f9a,#5a2bd6)' }
 };
 const _ga = new THREE.Color(), _gb = new THREE.Color();
 // animated underglow: sets the pool and strip colours (and pool brightness) for this moment
@@ -127,6 +144,10 @@ function animGlow(m, t, base) {
   if (a === 'pulse') { const k = 0.5 + 0.5 * Math.sin(t * 3.2); pool.color.setHex(0xff2d95); strip.color.setHex(0xff2d95); pool.opacity = base * (0.25 + 0.75 * k); return; }
   if (a === 'police') { const red = Math.floor(t * 3) % 2 === 0; pool.color.setHex(red ? 0xff2030 : 0x2050ff); strip.color.setHex(red ? 0x2050ff : 0xff2030); return; }
   if (a === 'fire') { const f = 0.5 + 0.25 * Math.sin(t * 17) + 0.25 * Math.sin(t * 29 + 1.3); pool.color.copy(_ga.setHex(0xff3a00).lerp(_gb.setHex(0xffc020), f)); strip.color.copy(pool.color); pool.opacity = base * (0.75 + 0.25 * f); return; }
+  if (a === 'halo') { const k = 0.5 + 0.5 * Math.sin(t * 1.4); pool.color.copy(_ga.setHex(0xffc93a).lerp(_gb.setHex(0xfffbe8), k)); strip.color.setHex(0xfffbe8); pool.opacity = base * (0.7 + 0.3 * k); return; }
+  if (a === 'prism') { pool.color.setHSL((t * 0.25) % 1, 1, 0.55); strip.color.setHSL((t * 0.25 + 0.5) % 1, 1, 0.55); return; }
+  if (a === 'legend') { const k = (t * 0.2) % 1, c = k < 1 / 3 ? [0xffe066, 0xff4f9a, k * 3] : k < 2 / 3 ? [0xff4f9a, 0x5a2bd6, k * 3 - 1] : [0x5a2bd6, 0xffe066, k * 3 - 2];
+    pool.color.copy(_ga.setHex(c[0]).lerp(_gb.setHex(c[1]), c[2])); strip.color.setHex(0xfff3b8); pool.opacity = base * (0.85 + 0.15 * Math.sin(t * 9)); return; }
   const [x, y] = a === 'aurora' ? [0x30ff90, 0x9040ff] : [0x00e0ff, 0x2040ff];
   pool.color.copy(_ga.setHex(x).lerp(_gb.setHex(y), 0.5 + 0.5 * Math.sin(t * 0.9))); strip.color.copy(pool.color);
 }

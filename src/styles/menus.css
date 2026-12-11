@@ -162,3 +162,12 @@ body.inmenu #topleft, body.inmenu #times, body.inmenu #map, body.inmenu #speedo,
   #topleft .value.pos { font-size: 34px; }
   #topleft .value.pos small { font-size: 18px; }
 }
+/* Performance section (12-11): PI, skill points, +/- per stat */
+.perf { max-width: 560px; }
+.perfhead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 2px 0 6px; font-size: 13px; color: var(--dim); }
+.perfhead .pi { font-family: var(--display); color: var(--ink); } .perfhead .pi b { font-size: 20px; color: #ffb23e; } .perfhead .sp b { color: #5dff8a; font-size: 16px; }
+.prow { display: grid; grid-template-columns: 1fr 38px 30px 30px; gap: 6px; align-items: center; }
+.prow .mst { margin: 3px 0; } .prow > small { color: var(--dim); font-size: 11px; text-align: right; }
+.pbtn { width: 30px; height: 26px; padding: 0; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.3); color: var(--ink); font: 900 16px var(--display); cursor: pointer; }
+.pbtn.plus:not(:disabled) { border-color: #3ddc6a; color: #5dff8a; } .pbtn:disabled { opacity: 0.3; cursor: default; }
+.pbuy { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 8px; } .pbuy .poor { opacity: 0.6; }

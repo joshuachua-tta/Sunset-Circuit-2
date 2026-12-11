@@ -15,6 +15,20 @@ const JUNGLE = {
   road: '#45403c', walls: [[0.62, 0.58, 0.5], [0.3, 0.42, 0.22]], scenery: 'jungle', far: 'jungle', farColour: 0x24502f,
   dirt: [104, 78, 48], grains: ['rgba(92,68,42,0.55)', 'rgba(70,96,46,0.5)']
 };
+// Desert (Red Rock Canyon, Rattlesnake Rails): clear blue sky over red rock and sand
+const DESERT = {
+  sky: [['#3d6fb0', 0], ['#7fb2d9', 0.3], ['#f2c48d', 0.5], ['#eebb93', 0.56], ['#eebb93', 1]],
+  fog: [0xeebb93, 150, 1400], hemi: [0xfff1d6, 0x8a5a3a, 1.0], light: [0xfff0d0, 0.95],
+  sun: [0xfffbe6, 90, 800, 520, 2100], ground: ['#d3a062', 'rgba(140,80,40,0.2)', 'rgba(255,230,180,0.2)'],
+  road: '#46404a', walls: [[0.92, 0.45, 0.15], [0.95, 0.93, 0.88]], scenery: 'cactus', far: 'mesas', farColour: 0xb45a3c
+};
+// City at night (Midnight Docks, Skyway Loop): neon barriers, lit towers, the harbour off to one side
+const CITY = {
+  sky: [['#05040f', 0], ['#130c33', 0.35], ['#3a1650', 0.5], ['#5a1f5e', 0.56], ['#5a1f5e', 1]],
+  fog: [0x2a1240, 90, 900], hemi: [0x9b98ff, 0x301a40, 0.8], light: [0xb0c0ff, 0.45],
+  sun: [0xe8ecff, 55, 900, 420, 1800], ground: ['#24212c', 'rgba(0,0,0,0.25)', 'rgba(255,255,255,0.05)'],
+  road: '#34313c', walls: [[0.3, 0.88, 1.0], [1.0, 0.3, 0.43]], scenery: 'city', far: 'towers', farColour: 0x1b1430
+};
 const TRACKS = [
   { id: 'sunset', name: 'Sunset Circuit', biome: 'Forest', level: 'Easy', music: 'synthwave', laps: 3, road: 11, grip: 1, grade: 0.06, hills: [[2, 0.4, 1], [3, 2.1, 0.6], [5, 0.9, 0.25]],
     blurb: 'The original. Flowing sweepers at golden hour.',
@@ -41,28 +55,59 @@ const TRACKS = [
       sun: [0xfff0b8, 110, -1200, 230, 2000], ground: ['#4c8a55', 'rgba(30,70,40,0.22)', 'rgba(150,200,120,0.16)'],
       road: '#3a3742', walls: [[0.85, 0.16, 0.2], [0.95, 0.93, 0.88]], scenery: 'pines', far: 'mountains', farColour: 0x8b4f8c
     } },
+  // Hillzone Scramble (Joshua's own layout, 12-11; Forest, Hard): a long uphill start straight to the
+  // little loop at the top of the hill, then down through the S-bends and hairpins. The road climbing out of
+  // the bottom-left hairpin crosses OVER the start straight on a bridge (cross over 'first').
+  // Scaled to 90% (Joshua 12-11, 2.9 km), road width kept. About 50 m from the lowest point (top-left loop) to the highest (the loop at the east end).
+  { id: 'hillzone', name: 'Hillzone Scramble', biome: 'Forest', level: 'Hard', music: 'synthwave', laps: 3, road: 11, grip: 1, grade: 0.08,
+    hills: [[1, 0, 1], [2, 1, 0.4]],
+    blurb: 'Up the long drag to the hilltop loop, down through the hairpins and back over the bridge. 50 m of climb.',
+    start: [0, 52], scale: 0.9, cross: { at: [-247, 52], clear: 10, ramp: 150, span: 50, over: 'first' },
+    corners: [[339, 52, 26], [345, 101, 31], [403, 96, 31], [399, 39, 26], [364, 33, 21], [364, -32, 26], [277, -36, 26], [273, -159, 59],
+              [87, -253, 31], [72, -200, 31], [189, -136, 39], [189, -39, 29], [130, -39, 29], [130, -136, 29], [-22, -136, 29],
+              [-64, -47, 29], [-100, -55, 29], [-136, -172, 31], [-199, -146, 39], [-355, -127, 39], [-407, -5, 34], [-332, -5, 34],
+              [-329, -60, 39], [-247, -60, 31], [-247, 137, 39], [-123, 179, 26], [-139, 234, 26], [-253, 221, 52], [-347, 140, 52], [-337, 52, 42]],
+    // golden hour like the other Forest tracks (Joshua 12-11)
+    theme: {
+      sky: [['#2b1b5e', 0], ['#7a3f86', 0.3], ['#ff8a6a', 0.47], ['#ffb38a', 0.56], ['#ffb38a', 1]],
+      fog: [0xffb38a, 115, 1150], hemi: [0xffd9c2, 0x4a3a5e, 0.95], light: [0xffc58a, 0.9],
+      sun: [0xfff0b8, 110, -1200, 230, 2000], ground: ['#4c8a55', 'rgba(30,70,40,0.22)', 'rgba(150,200,120,0.16)'],
+      road: '#3a3742', walls: [[0.85, 0.16, 0.2], [0.95, 0.93, 0.88]], scenery: 'pines', far: 'mountains', farColour: 0x8b4f8c
+    } },
   { id: 'canyon', n: 810, name: 'Red Rock Canyon', biome: 'Desert', level: 'Medium', rail: { at: [555, -190] }, music: 'desertRock', laps: 3, road: 12.5, grip: 1, grade: 0.06, hills: [[3, 1.3, 1], [4, 0.2, 0.5], [7, 2.5, 0.2]],
     blurb: 'Huge desert straights and wide, fast bends. Save nitro for the long run home.',
     start: [0, 0],
     corners: [[0, 330, 80], [210, 450, 70], [430, 340, 70], [370, 130, 60], [570, -40, 70],
               [540, -330, 80], [270, -400, 60], [150, -200, 55], [0, -330, 70]],
-    theme: {
-      sky: [['#3d6fb0', 0], ['#7fb2d9', 0.3], ['#f2c48d', 0.5], ['#eebb93', 0.56], ['#eebb93', 1]],
-      fog: [0xeebb93, 150, 1400], hemi: [0xfff1d6, 0x8a5a3a, 1.0], light: [0xfff0d0, 0.95],
-      sun: [0xfffbe6, 90, 800, 520, 2100], ground: ['#d3a062', 'rgba(140,80,40,0.2)', 'rgba(255,230,180,0.2)'],
-      road: '#46404a', walls: [[0.92, 0.45, 0.15], [0.95, 0.93, 0.88]], scenery: 'cactus', far: 'mesas', farColour: 0xb45a3c
-    } },
+    theme: DESERT },
+  // Rattlesnake Rails (Joshua's own layout + name, 12-11; Desert, Easy): three loops strung on one long
+  // north-south straight that runs up on a railway viaduct (def.viaduct: bridge id 8, 10% narrower,
+  // a sleepers-and-rails deck) over both roads that cross it.
+  { id: 'rattlesnake', name: 'Rattlesnake Rails', biome: 'Desert', level: 'Easy', music: 'desertRock', laps: 3, road: 12, grip: 1, grade: 0.035,
+    hills: [[1, 1.57, 1], [3, 0.5, 0.3]],
+    blurb: 'Up the old railway viaduct, round three desert loops and back underneath it twice.',
+    start: [2, 8], viaduct: { from: [28, -210], to: [49, 169] },
+    crosses: [{ at: [15, 108], over: 'first', clear: 9, ramp: 140 }, { at: [1, -103], over: 'second', clear: 9, ramp: 140 }],
+    corners: [[8, 83, 225], [64, 206, 68], [65, 306, 53], [-137, 303, 60], [-134, 108, 45], [176, 105, 71], [176, -111, 64], [79, -118, 113],
+              [-64, -87, 113], [-172, -90, 45], [-169, -298, 56], [46, -298, 28], [-2, -105, 195]],
+    theme: DESERT },
   { id: 'docks', n: 780, name: 'Midnight Docks', biome: 'City', level: 'Medium', bank: false, aiBoost: 1.24, music: 'darkTechno', laps: 3, road: 10.5, grip: 1, grade: 0.04, hills: [[2, 1.0, 1], [5, 0.3, 0.3]],
     blurb: 'A night street circuit of square corners and hairpins. Brake early.',
     start: [0, -50],
     corners: [[0, 180, 26], [150, 180, 26], [150, 330, 26], [360, 330, 30], [360, -330, 30],
               [170, -330, 28], [170, -70, 28], [60, -70, 28], [60, -280, 28], [0, -280, 28]],
-    theme: {
-      sky: [['#05040f', 0], ['#130c33', 0.35], ['#3a1650', 0.5], ['#5a1f5e', 0.56], ['#5a1f5e', 1]],
-      fog: [0x2a1240, 90, 900], hemi: [0x9b98ff, 0x301a40, 0.8], light: [0xb0c0ff, 0.45],
-      sun: [0xe8ecff, 55, 900, 420, 1800], ground: ['#24212c', 'rgba(0,0,0,0.25)', 'rgba(255,255,255,0.05)'],
-      road: '#34313c', walls: [[0.3, 0.88, 1.0], [1.0, 0.3, 0.43]], scenery: 'city', far: 'towers', farColour: 0x1b1430
-    } },
+    theme: CITY },
+  // Skyway Loop (Joshua's own layout, 12-11; City, Easy): the whole lap is an elevated highway (def.highway):
+  // the road sits on a concrete deck on piers with the city below, 10% narrower (road 9.9 = 11 x 0.9),
+  // no grass or kerbs (the road runs to the walls, so the walls are the track limits), tall grey
+  // concrete walls and the usual slight banking in the bends.
+  { id: 'skyway', name: 'Skyway Loop', biome: 'City', level: 'Easy', music: 'darkTechno', laps: 3, road: 9.9, grip: 1, grade: 0.025,
+    hills: [[1, 0.5, 1], [2, 1.3, 0.4]], highway: { lift: 10 },
+    blurb: 'A night run on the elevated highway, high above the city lights.',
+    start: [-59, -181],
+    corners: [[113, -181, 102], [350, -19, 43], [330, 85, 47], [128, -9, 77], [49, -10, 30], [48, 47, 34], [92, 194, 47],
+              [-81, 191, 47], [-85, 60, 34], [-353, 49, 38], [-357, -183, 43]],
+    theme: CITY },
   // Frostpeak Pass v2 (Joshua's own layout, 12-05): the start straight crosses a frozen lake on a long,
   // gently rising bridge (def.lake, the lowest part of the lap), the two spiky hairpins at the top are the
   // peaks (the highest part), and the little loop on the right comes back over the climbing road (cross).
@@ -191,8 +236,10 @@ function computeTrack(def) {
   for (let i = 0; i < n; i++) steepest = Math.max(steepest, Math.abs(T.H[(i + 1) % n] - T.H[i]) / T.seg);
   const k = def.grade / steepest, low = Math.min(...T.H) * k;
   for (let i = 0; i < n; i++) T.H[i] = T.H[i] * k - low + 0.5;
+  // an elevated highway (Joshua 12-11, Skyway Loop): the whole lap is lifted onto a deck, the city ground stays at 0
+  if (def.highway) { for (let i = 0; i < n; i++) T.H[i] += def.highway.lift; T.highway = { lift: def.highway.lift }; }
   T.BR = new Uint8Array(n); T.TUN = new Uint8Array(n);      // samples on a bridge span / inside a tunnel
-  if (def.cross || def.crosses || def.tunnel || def.lake || def.volcano) shapeLevels(def, T);
+  if (def.cross || def.crosses || def.tunnel || def.lake || def.volcano || def.viaduct) shapeLevels(def, T);
   T.climb = Math.max(...T.H) - Math.min(...T.H);
   // Banking: corners tilt the road a little, outside edge higher. BANK is the
   // rise per metre across the road (+ means the +N side is higher). It follows
@@ -224,22 +271,24 @@ function computeTrack(def) {
   T.K = K;
   T.RW = new Float32Array(n).fill(def.road);    // road half-width at each sample (varies on rally stages)
   if (def.rally) rallyShape(def, T);
-  if (T.lake && T.lake.shore) plankNarrow(def, T);
+  if (T.lake && T.lake.shore) plankNarrow(def, T, 9);
+  if (T.viaduct) plankNarrow(def, T, 8);            // the rail viaduct is 10% narrower too
   return T;
 }
 // Lakeside plank bridges (Joshua 12-11): the road over the lake is 10% narrower (PLANK_NARROW),
 // easing in on the land over PLANK_EASE m before each bridge and back out after it.
+// The same goes for a rail viaduct (bridge id 8, Joshua 12-11).
 // The barriers follow (useTrackData scales the bridge barriers by RW), so do the rivals' lines.
 const PLANK_NARROW = 0.9, PLANK_EASE = 40;
-function plankNarrow(def, T) {
+function plankNarrow(def, T, id) {
   const n = T.n, gap = new Float32Array(n).fill(1e9);
-  for (let i = 0; i < n; i++) if (T.BR[i] === 9) gap[i] = 0;
+  for (let i = 0; i < n; i++) if (T.BR[i] === id) gap[i] = 0;
   for (let pass = 0; pass < 2; pass++) for (let i = 0; i < 2 * n; i++) {
     const a = i % n, b = (i + n - 1) % n, c = n - 1 - (i % n), d = (c + 1) % n;
     gap[a] = Math.min(gap[a], gap[b] + 1); gap[c] = Math.min(gap[c], gap[d] + 1);
   }
   const ease = PLANK_EASE / T.seg;
-  for (let i = 0; i < n; i++) T.RW[i] = def.road * lerp(1, PLANK_NARROW, 1 - smooth01(gap[i] / ease));
+  for (let i = 0; i < n; i++) T.RW[i] = Math.min(T.RW[i], def.road * lerp(1, PLANK_NARROW, 1 - smooth01(gap[i] / ease)));
   return T;
 }
 // Rally stages (Joshua 12-04). Width: the road holds a random width (80-120% of def.road) for
@@ -337,6 +386,25 @@ function shapeLevels(def, T) {
     T.crosses.push({ up, lo, id });
   });
   T.cross = T.crosses[0];
+  // A rail viaduct (Joshua 12-11, Desert Easy): the road between two points runs up on a railway
+  // viaduct (bridge id 8) over the roads it crosses. Between those crossings the deck stays up
+  // (smooth from one crossing's height to the next) instead of dipping back to the ground.
+  if (def.viaduct) {
+    const sc = def.scale || 1, near = ([x, z]) => {
+      let b = 1e18, bi = 0;
+      for (let i = 0; i < n; i++) { const d = (T.PX[i] - x * sc) ** 2 + (T.PZ[i] - z * sc) ** 2; if (d < b) { b = d; bi = i; } }
+      return bi;
+    };
+    const t0 = near(def.viaduct.from), len = wr(near(def.viaduct.to) - t0), off = i => wr(i - t0);
+    const ups = T.crosses.filter(c => off(c.up) <= len).sort((a, b) => off(a.up) - off(b.up));
+    for (let a = 0; a + 1 < ups.length; a++) {
+      const A = ups[a].up, L = wr(ups[a + 1].up - A), hA = T.H[A], hB = T.H[ups[a + 1].up];
+      for (let s = 1; s < L; s++) T.H[wr(A + s)] = Math.max(T.H[wr(A + s)], lerp(hA, hB, smooth01(s / L)));
+    }
+    for (let s = 0; s <= len; s++) T.BR[wr(t0 + s)] = 8;
+    ups.forEach(c => { c.id = 8; });
+    T.viaduct = { t0, len };
+  }
   if (def.tunnel) {
     const sc = def.scale || 1, near = ([x, z]) => {
       let b = 1e18, bi = 0;

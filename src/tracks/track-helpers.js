@@ -5,7 +5,8 @@ function reverseData(T) {
   return Object.assign({}, T, { PX: flip(T.PX, 1), PZ: flip(T.PZ, 1), TX: flip(T.TX, -1), TZ: flip(T.TZ, -1), NX: flip(T.NX, -1), NZ: flip(T.NZ, -1),
     H: flip(T.H, 1), RW: Float32Array.from(flip(Array.from(T.RW), 1)), BANK: flip(T.BANK, -1), K: flip(T.K, -1), BR: Uint8Array.from(flip(Array.from(T.BR), 1)), TUN: Uint8Array.from(flip(Array.from(T.TUN), 1)),
     cross: T.cross && { up: at(T.cross.up), lo: at(T.cross.lo), id: T.cross.id }, crosses: (T.crosses || []).map(c => ({ up: at(c.up), lo: at(c.lo), id: c.id })),
-    lake: T.lake && Object.assign({}, T.lake, { t0: at((T.lake.t0 + T.lake.len) % n) }), tun: T.tun && { t0: at((T.tun.t0 + T.tun.len) % n), len: T.tun.len } });
+    lake: T.lake && Object.assign({}, T.lake, { t0: at((T.lake.t0 + T.lake.len) % n) }), tun: T.tun && { t0: at((T.tun.t0 + T.tun.len) % n), len: T.tun.len },
+    viaduct: T.viaduct && { t0: at((T.viaduct.t0 + T.viaduct.len) % n), len: T.viaduct.len } });
 }
 TRACKS.forEach(def => {
   const r = Object.create(def);
@@ -24,8 +25,11 @@ let TRACK, LAPS, ROAD_HALF, WALL, GRIP, SAMPLES, TRACK_LEN, SEG, PX, PZ, TX, TZ,
 // the barrier's distance from the centre line at sample k (closer in on bridges and in tunnels)
 const wallAt = k => WALLS[k];
 // Lakeside's bridges over the lake are wooden planks with low stone walls (Joshua 12-11)
-let PLANKS = false;
-const onPlanks = k => PLANKS && BR[k] === 9;
+let PLANKS = false, VIADUCT = false, HIGHWAY = false;
+const HW_SHOULDER = 0.6, HW_WALL_H = 1.5;   // highway: tarmac from the road edge out to the wall; wall height (others ~1.1 m)
+// (also the rail viaduct deck, bridge id 8: sleepers and rails barrier to barrier, no kerbs, its own railings;
+// and an elevated highway (Skyway Loop, 12-11): road from wall to wall all the way round, no grass or kerbs)
+const onPlanks = k => HIGHWAY || (PLANKS && BR[k] === 9) || (VIADUCT && BR[k] === 8);
 // a sideways offset, pulled in on the inside of a bend tighter than the offset
 const safeOff = (k, off) => (off * BEND[k] > 0 ? Math.sign(off) * Math.min(Math.abs(off), 0.85 / Math.abs(BEND[k])) : off);
 let LINE, LIMIT, CURVE, learned = null;   // CURVE: how sharply the rivals' line bends at each sample (1 / radius)

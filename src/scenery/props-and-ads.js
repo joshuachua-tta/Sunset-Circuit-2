@@ -278,7 +278,7 @@ function buildChevrons(th) {
     }
     g.strokeStyle = '#ffffff'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6);
   });
-  const LEN = 3, GAP = 0.6, Y0 = 1.5, HGT = 1.2, BACK = 0.5;
+  const LEN = 3, GAP = 0.6, Y0 = 1.5, HGT = 1.2, BACK = HIGHWAY ? 0.22 : 0.5;   // (highway: on top of the wall)
   const df = LEN / SEG, step = (LEN + GAP) / SEG, pos = [], uv = [], idx = [], posts = [];
   const post = new THREE.BoxGeometry(0.14, Y0 + HGT, 0.14);
   const at = (f, side) => {
@@ -373,21 +373,23 @@ function buildProps(th, rng, instanced, up) {
   };
   // billboards facing the road, on two legs (used on every track)
   const boards = along(22, 10, 13, (sc, i) => th.scenery === 'city' ? sc % 2 === 1 : sc === 1 || (sc === 3 && i % 44 === 0));
+  // (highway, 12-11: the boards stand on tall legs from the street so they face the drivers up on the deck)
+  boards.forEach(b => { b.lift = HIGHWAY ? Math.max(0, H[b.i] - 3 - b.y) : 0; });
   if (boards.length) {
     const atlas = adAtlas(), pool = adPool(th);
     // (Joshua 12-04: flat boards looked sunk into their legs) each board is now a solid
     // frame between two legs at its ends, with the ad on both faces
     const frameMat = lambert(0x3a3550);
     instanced(new THREE.BoxGeometry(0.4, 7.8, 0.4), frameMat, boards.flatMap(b => [[b, -6.85], [b, 6.85]]),
-      ([b, k], s, v, q) => { s.setScalar(1); v.set(b.x + Math.sin(b.h) * k, b.y + 3.9, b.z + Math.cos(b.h) * k); q.identity(); });
+      ([b, k], s, v, q) => { s.set(1, (7.8 + b.lift) / 7.8, 1); v.set(b.x + Math.sin(b.h) * k, b.y + (7.8 + b.lift) / 2, b.z + Math.cos(b.h) * k); q.identity(); });
     instanced(new THREE.BoxGeometry(0.36, 3.6, 13.3), frameMat, boards,
-      (b, s, v, q) => { s.setScalar(1); v.set(b.x, b.y + 5.8, b.z); q.setFromAxisAngle(up, b.h); });
+      (b, s, v, q) => { s.setScalar(1); v.set(b.x, b.y + b.lift + 5.8, b.z); q.setFromAxisAngle(up, b.h); });
     // the ads themselves: one merged mesh so each can show a different ad
     const pos = [], uv = [], idx = [];
     let n = 0;
     boards.forEach(b => {
       const [v0, v1] = adV(pool[Math.floor(b.r * pool.length)]);
-      const tx = Math.sin(b.h), tz = Math.cos(b.h), y0 = b.y + 4.2, y1 = b.y + 7.4, half = 6.4;
+      const tx = Math.sin(b.h), tz = Math.cos(b.h), y0 = b.y + b.lift + 4.2, y1 = b.y + b.lift + 7.4, half = 6.4;
       const ox = -NX[b.i] * b.side * 0.19, oz = -NZ[b.i] * b.side * 0.19;   // towards the road
       for (const face of [1, -1]) {
         const L = [b.x - tx * half + ox * face, b.z - tz * half + oz * face], R = [b.x + tx * half + ox * face, b.z + tz * half + oz * face];

@@ -321,6 +321,15 @@ body.inmenu #topleft, body.inmenu #times, body.inmenu #map, body.inmenu #speedo,
   #topleft .value.pos { font-size: 34px; }
   #topleft .value.pos small { font-size: 18px; }
 }
+/* Performance section (12-11): PI, skill points, +/- per stat */
+.perf { max-width: 560px; }
+.perfhead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 2px 0 6px; font-size: 13px; color: var(--dim); }
+.perfhead .pi { font-family: var(--display); color: var(--ink); } .perfhead .pi b { font-size: 20px; color: #ffb23e; } .perfhead .sp b { color: #5dff8a; font-size: 16px; }
+.prow { display: grid; grid-template-columns: 1fr 38px 30px 30px; gap: 6px; align-items: center; }
+.prow .mst { margin: 3px 0; } .prow > small { color: var(--dim); font-size: 11px; text-align: right; }
+.pbtn { width: 30px; height: 26px; padding: 0; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.3); color: var(--ink); font: 900 16px var(--display); cursor: pointer; }
+.pbtn.plus:not(:disabled) { border-color: #3ddc6a; color: #5dff8a; } .pbtn:disabled { opacity: 0.3; cursor: default; }
+.pbuy { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 8px; } .pbuy .poor { opacity: 0.6; }
 /* ---- phone touch controls (Joshua 12-03): left half steers, right side Accel + Brake ---- */
 #touch, #tpause, #tmenu, #rotate { display: none; }
 body.touch #touch { display: block; position: fixed; inset: 0; z-index: 16; pointer-events: none;
@@ -588,6 +597,10 @@ svg.mi.gold { color: var(--accent); }
 .mst s { display: block; height: 12px; border-radius: 6px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
 .mst u { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--cool), #9ef0ff); transition: width 0.25s var(--mease); }
 .mst em { font: 900 14px var(--display); font-style: normal; text-align: right; }
+.mst s { display: flex; } .mst u { flex: none; border-radius: 6px 0 0 6px; } .mst u:last-child { border-radius: 6px; }
+.mst i { flex: none; display: block; height: 100%; border-radius: 0 6px 6px 0; background: linear-gradient(90deg, #3ddc6a, #8dffa8); transition: width 0.25s var(--mease); }   /* upgrades (Joshua 12-11: green) */
+.mst em.up { color: #5dff8a; }
+.mpi { background: #ffb23e; }
 .mbuy { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.1); }
 .mprice { display: inline-flex; align-items: center; gap: 6px; font: 800 15px var(--display); color: var(--accent); }
 .mwhy { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--dim); }
@@ -713,6 +726,26 @@ svg.mi.gold { color: var(--accent); }
   .mstats { width: calc(100% - 170px); } .mcarrow { right: 20px; bottom: 100px; } .mprof { grid-template-columns: 1fr; overflow-y: auto; } .mgrid { grid-template-columns: repeat(2, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { #panel.scr *, #panel.scr > .step { animation: none !important; } }
+/* 12-11 prestige stars + milestones */
+.mstars { display: block; font-style: normal; color: #ffd36b; letter-spacing: 1px; text-shadow: 0 0 6px rgba(255, 200, 60, 0.7); }
+.mring .mstars { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); font-size: 10px; white-space: nowrap; }
+.mme > .mstars { font-size: 22px; margin-top: -4px; }
+.profile .mstars { display: inline; margin-left: 6px; font-size: 13px; }
+.mbtn.sure { animation: mpulse 0.6s ease-in-out infinite alternate; }
+@keyframes mpulse { to { filter: brightness(1.3); transform: scale(1.04); } }
+.mme #milesbtn, .mme #prestige { align-self: stretch; justify-content: center; }
+.mmiles { position: absolute; left: calc(20px + env(safe-area-inset-left)); right: calc(20px + env(safe-area-inset-right)); top: 84px; bottom: calc(20px + env(safe-area-inset-bottom)); overflow-y: auto; padding: 4px 2px 20px; }
+.mmiles > .msub { margin: 0 0 6px; }
+.mmgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.mml { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 18px; background: var(--glass); }
+.mml > svg.mi { flex: none; font-size: 26px; color: var(--cool); margin-top: 2px; }
+.mml > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.mml b { font: 800 13px var(--display); letter-spacing: 0.03em; }
+.mml small { color: var(--dim); font-size: 12px; } .mml small .mcoin { transform: scale(0.8); }
+.mml s { display: block; height: 7px; border-radius: 4px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+.mml s u { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #ffb23e, #ffd36b); }
+.mdots { display: flex; gap: 4px; } .mdots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); } .mdots i.on { background: #ffd36b; }
+.mml.done { box-shadow: inset 0 0 0 1px rgba(255, 211, 107, 0.6); } .mml.done > svg.mi { color: #ffd36b; }
 </style>
 </head>
 <body>
@@ -849,7 +882,7 @@ svg.mi.gold { color: var(--accent); }
 // ---------------------------------------------------------------- settings
 const VMAX = 60;              // top speed, m/s (216 km/h)
 const VMAX_NITRO = 72;    // nitro 25% weaker (Joshua 11-30): +12 m/s over VMAX instead of +16
-const AI_VMAX = VMAX * 1.01 * 0.97;   // rivals' base top speed = a top-speed-7 car (58.8 m/s), whatever you drive (Joshua, 11-30)
+const AI_VMAX = VMAX * 1.01 * 0.955;   // rivals' base top speed = a Speed-7 car on the 12-11 scale (Joshua 12-11; was 0.97 = old top-speed 7), whatever you drive
 // Rivals' steering limit (sideways m/s^2): Pony-level grip, more than the
 // cars really have, so they can carry speed through tight corners.
 const AI_STEER = 68;            // rivals' corner traction (was 60): they carry more speed and brake only where they must
@@ -903,6 +936,20 @@ const JUNGLE = {
   road: '#45403c', walls: [[0.62, 0.58, 0.5], [0.3, 0.42, 0.22]], scenery: 'jungle', far: 'jungle', farColour: 0x24502f,
   dirt: [104, 78, 48], grains: ['rgba(92,68,42,0.55)', 'rgba(70,96,46,0.5)']
 };
+// Desert (Red Rock Canyon, Rattlesnake Rails): clear blue sky over red rock and sand
+const DESERT = {
+  sky: [['#3d6fb0', 0], ['#7fb2d9', 0.3], ['#f2c48d', 0.5], ['#eebb93', 0.56], ['#eebb93', 1]],
+  fog: [0xeebb93, 150, 1400], hemi: [0xfff1d6, 0x8a5a3a, 1.0], light: [0xfff0d0, 0.95],
+  sun: [0xfffbe6, 90, 800, 520, 2100], ground: ['#d3a062', 'rgba(140,80,40,0.2)', 'rgba(255,230,180,0.2)'],
+  road: '#46404a', walls: [[0.92, 0.45, 0.15], [0.95, 0.93, 0.88]], scenery: 'cactus', far: 'mesas', farColour: 0xb45a3c
+};
+// City at night (Midnight Docks, Skyway Loop): neon barriers, lit towers, the harbour off to one side
+const CITY = {
+  sky: [['#05040f', 0], ['#130c33', 0.35], ['#3a1650', 0.5], ['#5a1f5e', 0.56], ['#5a1f5e', 1]],
+  fog: [0x2a1240, 90, 900], hemi: [0x9b98ff, 0x301a40, 0.8], light: [0xb0c0ff, 0.45],
+  sun: [0xe8ecff, 55, 900, 420, 1800], ground: ['#24212c', 'rgba(0,0,0,0.25)', 'rgba(255,255,255,0.05)'],
+  road: '#34313c', walls: [[0.3, 0.88, 1.0], [1.0, 0.3, 0.43]], scenery: 'city', far: 'towers', farColour: 0x1b1430
+};
 const TRACKS = [
   { id: 'sunset', name: 'Sunset Circuit', biome: 'Forest', level: 'Easy', music: 'synthwave', laps: 3, road: 11, grip: 1, grade: 0.06, hills: [[2, 0.4, 1], [3, 2.1, 0.6], [5, 0.9, 0.25]],
     blurb: 'The original. Flowing sweepers at golden hour.',
@@ -929,28 +976,59 @@ const TRACKS = [
       sun: [0xfff0b8, 110, -1200, 230, 2000], ground: ['#4c8a55', 'rgba(30,70,40,0.22)', 'rgba(150,200,120,0.16)'],
       road: '#3a3742', walls: [[0.85, 0.16, 0.2], [0.95, 0.93, 0.88]], scenery: 'pines', far: 'mountains', farColour: 0x8b4f8c
     } },
+  // Hillzone Scramble (Joshua's own layout, 12-11; Forest, Hard): a long uphill start straight to the
+  // little loop at the top of the hill, then down through the S-bends and hairpins. The road climbing out of
+  // the bottom-left hairpin crosses OVER the start straight on a bridge (cross over 'first').
+  // Scaled to 90% (Joshua 12-11, 2.9 km), road width kept. About 50 m from the lowest point (top-left loop) to the highest (the loop at the east end).
+  { id: 'hillzone', name: 'Hillzone Scramble', biome: 'Forest', level: 'Hard', music: 'synthwave', laps: 3, road: 11, grip: 1, grade: 0.08,
+    hills: [[1, 0, 1], [2, 1, 0.4]],
+    blurb: 'Up the long drag to the hilltop loop, down through the hairpins and back over the bridge. 50 m of climb.',
+    start: [0, 52], scale: 0.9, cross: { at: [-247, 52], clear: 10, ramp: 150, span: 50, over: 'first' },
+    corners: [[339, 52, 26], [345, 101, 31], [403, 96, 31], [399, 39, 26], [364, 33, 21], [364, -32, 26], [277, -36, 26], [273, -159, 59],
+              [87, -253, 31], [72, -200, 31], [189, -136, 39], [189, -39, 29], [130, -39, 29], [130, -136, 29], [-22, -136, 29],
+              [-64, -47, 29], [-100, -55, 29], [-136, -172, 31], [-199, -146, 39], [-355, -127, 39], [-407, -5, 34], [-332, -5, 34],
+              [-329, -60, 39], [-247, -60, 31], [-247, 137, 39], [-123, 179, 26], [-139, 234, 26], [-253, 221, 52], [-347, 140, 52], [-337, 52, 42]],
+    // golden hour like the other Forest tracks (Joshua 12-11)
+    theme: {
+      sky: [['#2b1b5e', 0], ['#7a3f86', 0.3], ['#ff8a6a', 0.47], ['#ffb38a', 0.56], ['#ffb38a', 1]],
+      fog: [0xffb38a, 115, 1150], hemi: [0xffd9c2, 0x4a3a5e, 0.95], light: [0xffc58a, 0.9],
+      sun: [0xfff0b8, 110, -1200, 230, 2000], ground: ['#4c8a55', 'rgba(30,70,40,0.22)', 'rgba(150,200,120,0.16)'],
+      road: '#3a3742', walls: [[0.85, 0.16, 0.2], [0.95, 0.93, 0.88]], scenery: 'pines', far: 'mountains', farColour: 0x8b4f8c
+    } },
   { id: 'canyon', n: 810, name: 'Red Rock Canyon', biome: 'Desert', level: 'Medium', rail: { at: [555, -190] }, music: 'desertRock', laps: 3, road: 12.5, grip: 1, grade: 0.06, hills: [[3, 1.3, 1], [4, 0.2, 0.5], [7, 2.5, 0.2]],
     blurb: 'Huge desert straights and wide, fast bends. Save nitro for the long run home.',
     start: [0, 0],
     corners: [[0, 330, 80], [210, 450, 70], [430, 340, 70], [370, 130, 60], [570, -40, 70],
               [540, -330, 80], [270, -400, 60], [150, -200, 55], [0, -330, 70]],
-    theme: {
-      sky: [['#3d6fb0', 0], ['#7fb2d9', 0.3], ['#f2c48d', 0.5], ['#eebb93', 0.56], ['#eebb93', 1]],
-      fog: [0xeebb93, 150, 1400], hemi: [0xfff1d6, 0x8a5a3a, 1.0], light: [0xfff0d0, 0.95],
-      sun: [0xfffbe6, 90, 800, 520, 2100], ground: ['#d3a062', 'rgba(140,80,40,0.2)', 'rgba(255,230,180,0.2)'],
-      road: '#46404a', walls: [[0.92, 0.45, 0.15], [0.95, 0.93, 0.88]], scenery: 'cactus', far: 'mesas', farColour: 0xb45a3c
-    } },
+    theme: DESERT },
+  // Rattlesnake Rails (Joshua's own layout + name, 12-11; Desert, Easy): three loops strung on one long
+  // north-south straight that runs up on a railway viaduct (def.viaduct: bridge id 8, 10% narrower,
+  // a sleepers-and-rails deck) over both roads that cross it.
+  { id: 'rattlesnake', name: 'Rattlesnake Rails', biome: 'Desert', level: 'Easy', music: 'desertRock', laps: 3, road: 12, grip: 1, grade: 0.035,
+    hills: [[1, 1.57, 1], [3, 0.5, 0.3]],
+    blurb: 'Up the old railway viaduct, round three desert loops and back underneath it twice.',
+    start: [2, 8], viaduct: { from: [28, -210], to: [49, 169] },
+    crosses: [{ at: [15, 108], over: 'first', clear: 9, ramp: 140 }, { at: [1, -103], over: 'second', clear: 9, ramp: 140 }],
+    corners: [[8, 83, 225], [64, 206, 68], [65, 306, 53], [-137, 303, 60], [-134, 108, 45], [176, 105, 71], [176, -111, 64], [79, -118, 113],
+              [-64, -87, 113], [-172, -90, 45], [-169, -298, 56], [46, -298, 28], [-2, -105, 195]],
+    theme: DESERT },
   { id: 'docks', n: 780, name: 'Midnight Docks', biome: 'City', level: 'Medium', bank: false, aiBoost: 1.24, music: 'darkTechno', laps: 3, road: 10.5, grip: 1, grade: 0.04, hills: [[2, 1.0, 1], [5, 0.3, 0.3]],
     blurb: 'A night street circuit of square corners and hairpins. Brake early.',
     start: [0, -50],
     corners: [[0, 180, 26], [150, 180, 26], [150, 330, 26], [360, 330, 30], [360, -330, 30],
               [170, -330, 28], [170, -70, 28], [60, -70, 28], [60, -280, 28], [0, -280, 28]],
-    theme: {
-      sky: [['#05040f', 0], ['#130c33', 0.35], ['#3a1650', 0.5], ['#5a1f5e', 0.56], ['#5a1f5e', 1]],
-      fog: [0x2a1240, 90, 900], hemi: [0x9b98ff, 0x301a40, 0.8], light: [0xb0c0ff, 0.45],
-      sun: [0xe8ecff, 55, 900, 420, 1800], ground: ['#24212c', 'rgba(0,0,0,0.25)', 'rgba(255,255,255,0.05)'],
-      road: '#34313c', walls: [[0.3, 0.88, 1.0], [1.0, 0.3, 0.43]], scenery: 'city', far: 'towers', farColour: 0x1b1430
-    } },
+    theme: CITY },
+  // Skyway Loop (Joshua's own layout, 12-11; City, Easy): the whole lap is an elevated highway (def.highway):
+  // the road sits on a concrete deck on piers with the city below, 10% narrower (road 9.9 = 11 x 0.9),
+  // no grass or kerbs (the road runs to the walls, so the walls are the track limits), tall grey
+  // concrete walls and the usual slight banking in the bends.
+  { id: 'skyway', name: 'Skyway Loop', biome: 'City', level: 'Easy', music: 'darkTechno', laps: 3, road: 9.9, grip: 1, grade: 0.025,
+    hills: [[1, 0.5, 1], [2, 1.3, 0.4]], highway: { lift: 10 },
+    blurb: 'A night run on the elevated highway, high above the city lights.',
+    start: [-59, -181],
+    corners: [[113, -181, 102], [350, -19, 43], [330, 85, 47], [128, -9, 77], [49, -10, 30], [48, 47, 34], [92, 194, 47],
+              [-81, 191, 47], [-85, 60, 34], [-353, 49, 38], [-357, -183, 43]],
+    theme: CITY },
   // Frostpeak Pass v2 (Joshua's own layout, 12-05): the start straight crosses a frozen lake on a long,
   // gently rising bridge (def.lake, the lowest part of the lap), the two spiky hairpins at the top are the
   // peaks (the highest part), and the little loop on the right comes back over the climbing road (cross).
@@ -1079,8 +1157,10 @@ function computeTrack(def) {
   for (let i = 0; i < n; i++) steepest = Math.max(steepest, Math.abs(T.H[(i + 1) % n] - T.H[i]) / T.seg);
   const k = def.grade / steepest, low = Math.min(...T.H) * k;
   for (let i = 0; i < n; i++) T.H[i] = T.H[i] * k - low + 0.5;
+  // an elevated highway (Joshua 12-11, Skyway Loop): the whole lap is lifted onto a deck, the city ground stays at 0
+  if (def.highway) { for (let i = 0; i < n; i++) T.H[i] += def.highway.lift; T.highway = { lift: def.highway.lift }; }
   T.BR = new Uint8Array(n); T.TUN = new Uint8Array(n);      // samples on a bridge span / inside a tunnel
-  if (def.cross || def.crosses || def.tunnel || def.lake || def.volcano) shapeLevels(def, T);
+  if (def.cross || def.crosses || def.tunnel || def.lake || def.volcano || def.viaduct) shapeLevels(def, T);
   T.climb = Math.max(...T.H) - Math.min(...T.H);
   // Banking: corners tilt the road a little, outside edge higher. BANK is the
   // rise per metre across the road (+ means the +N side is higher). It follows
@@ -1112,22 +1192,24 @@ function computeTrack(def) {
   T.K = K;
   T.RW = new Float32Array(n).fill(def.road);    // road half-width at each sample (varies on rally stages)
   if (def.rally) rallyShape(def, T);
-  if (T.lake && T.lake.shore) plankNarrow(def, T);
+  if (T.lake && T.lake.shore) plankNarrow(def, T, 9);
+  if (T.viaduct) plankNarrow(def, T, 8);            // the rail viaduct is 10% narrower too
   return T;
 }
 // Lakeside plank bridges (Joshua 12-11): the road over the lake is 10% narrower (PLANK_NARROW),
 // easing in on the land over PLANK_EASE m before each bridge and back out after it.
+// The same goes for a rail viaduct (bridge id 8, Joshua 12-11).
 // The barriers follow (useTrackData scales the bridge barriers by RW), so do the rivals' lines.
 const PLANK_NARROW = 0.9, PLANK_EASE = 40;
-function plankNarrow(def, T) {
+function plankNarrow(def, T, id) {
   const n = T.n, gap = new Float32Array(n).fill(1e9);
-  for (let i = 0; i < n; i++) if (T.BR[i] === 9) gap[i] = 0;
+  for (let i = 0; i < n; i++) if (T.BR[i] === id) gap[i] = 0;
   for (let pass = 0; pass < 2; pass++) for (let i = 0; i < 2 * n; i++) {
     const a = i % n, b = (i + n - 1) % n, c = n - 1 - (i % n), d = (c + 1) % n;
     gap[a] = Math.min(gap[a], gap[b] + 1); gap[c] = Math.min(gap[c], gap[d] + 1);
   }
   const ease = PLANK_EASE / T.seg;
-  for (let i = 0; i < n; i++) T.RW[i] = def.road * lerp(1, PLANK_NARROW, 1 - smooth01(gap[i] / ease));
+  for (let i = 0; i < n; i++) T.RW[i] = Math.min(T.RW[i], def.road * lerp(1, PLANK_NARROW, 1 - smooth01(gap[i] / ease)));
   return T;
 }
 // Rally stages (Joshua 12-04). Width: the road holds a random width (80-120% of def.road) for
@@ -1225,6 +1307,25 @@ function shapeLevels(def, T) {
     T.crosses.push({ up, lo, id });
   });
   T.cross = T.crosses[0];
+  // A rail viaduct (Joshua 12-11, Desert Easy): the road between two points runs up on a railway
+  // viaduct (bridge id 8) over the roads it crosses. Between those crossings the deck stays up
+  // (smooth from one crossing's height to the next) instead of dipping back to the ground.
+  if (def.viaduct) {
+    const sc = def.scale || 1, near = ([x, z]) => {
+      let b = 1e18, bi = 0;
+      for (let i = 0; i < n; i++) { const d = (T.PX[i] - x * sc) ** 2 + (T.PZ[i] - z * sc) ** 2; if (d < b) { b = d; bi = i; } }
+      return bi;
+    };
+    const t0 = near(def.viaduct.from), len = wr(near(def.viaduct.to) - t0), off = i => wr(i - t0);
+    const ups = T.crosses.filter(c => off(c.up) <= len).sort((a, b) => off(a.up) - off(b.up));
+    for (let a = 0; a + 1 < ups.length; a++) {
+      const A = ups[a].up, L = wr(ups[a + 1].up - A), hA = T.H[A], hB = T.H[ups[a + 1].up];
+      for (let s = 1; s < L; s++) T.H[wr(A + s)] = Math.max(T.H[wr(A + s)], lerp(hA, hB, smooth01(s / L)));
+    }
+    for (let s = 0; s <= len; s++) T.BR[wr(t0 + s)] = 8;
+    ups.forEach(c => { c.id = 8; });
+    T.viaduct = { t0, len };
+  }
   if (def.tunnel) {
     const sc = def.scale || 1, near = ([x, z]) => {
       let b = 1e18, bi = 0;
@@ -1336,7 +1437,8 @@ function reverseData(T) {
   return Object.assign({}, T, { PX: flip(T.PX, 1), PZ: flip(T.PZ, 1), TX: flip(T.TX, -1), TZ: flip(T.TZ, -1), NX: flip(T.NX, -1), NZ: flip(T.NZ, -1),
     H: flip(T.H, 1), RW: Float32Array.from(flip(Array.from(T.RW), 1)), BANK: flip(T.BANK, -1), K: flip(T.K, -1), BR: Uint8Array.from(flip(Array.from(T.BR), 1)), TUN: Uint8Array.from(flip(Array.from(T.TUN), 1)),
     cross: T.cross && { up: at(T.cross.up), lo: at(T.cross.lo), id: T.cross.id }, crosses: (T.crosses || []).map(c => ({ up: at(c.up), lo: at(c.lo), id: c.id })),
-    lake: T.lake && Object.assign({}, T.lake, { t0: at((T.lake.t0 + T.lake.len) % n) }), tun: T.tun && { t0: at((T.tun.t0 + T.tun.len) % n), len: T.tun.len } });
+    lake: T.lake && Object.assign({}, T.lake, { t0: at((T.lake.t0 + T.lake.len) % n) }), tun: T.tun && { t0: at((T.tun.t0 + T.tun.len) % n), len: T.tun.len },
+    viaduct: T.viaduct && { t0: at((T.viaduct.t0 + T.viaduct.len) % n), len: T.viaduct.len } });
 }
 TRACKS.forEach(def => {
   const r = Object.create(def);
@@ -1355,8 +1457,11 @@ let TRACK, LAPS, ROAD_HALF, WALL, GRIP, SAMPLES, TRACK_LEN, SEG, PX, PZ, TX, TZ,
 // the barrier's distance from the centre line at sample k (closer in on bridges and in tunnels)
 const wallAt = k => WALLS[k];
 // Lakeside's bridges over the lake are wooden planks with low stone walls (Joshua 12-11)
-let PLANKS = false;
-const onPlanks = k => PLANKS && BR[k] === 9;
+let PLANKS = false, VIADUCT = false, HIGHWAY = false;
+const HW_SHOULDER = 0.6, HW_WALL_H = 1.5;   // highway: tarmac from the road edge out to the wall; wall height (others ~1.1 m)
+// (also the rail viaduct deck, bridge id 8: sleepers and rails barrier to barrier, no kerbs, its own railings;
+// and an elevated highway (Skyway Loop, 12-11): road from wall to wall all the way round, no grass or kerbs)
+const onPlanks = k => HIGHWAY || (PLANKS && BR[k] === 9) || (VIADUCT && BR[k] === 8);
 // a sideways offset, pulled in on the inside of a bend tighter than the offset
 const safeOff = (k, off) => (off * BEND[k] > 0 ? Math.sign(off) * Math.min(Math.abs(off), 0.85 / Math.abs(BEND[k])) : off);
 let LINE, LIMIT, CURVE, learned = null;   // CURVE: how sharply the rivals' line bends at each sample (1 / radius)
@@ -1374,11 +1479,12 @@ function useTrackData(def) {
   const T = def.data;
   SAMPLES = T.n; TRACK_LEN = T.len; SEG = T.seg;
   PX = T.PX; PZ = T.PZ; TX = T.TX; TZ = T.TZ; NX = T.NX; NZ = T.NZ; H = T.H; BANK = T.BANK; BEND = T.K; BR = T.BR; TUN = T.TUN;
-  RW = T.RW; RALLY = !!def.rally; PLANKS = !!(T.lake && T.lake.shore);
+  RW = T.RW; RALLY = !!def.rally; PLANKS = !!(T.lake && T.lake.shore); VIADUCT = !!T.viaduct; HIGHWAY = !!T.highway;
   if (RALLY) {                     // rally: no grass verge, the barriers sit right at the road edge
     WALL = Math.max(...RW) + 0.6;
     if (!T.WALLS) T.WALLS = Float32Array.from(RW, w => w + 0.6);
   }
+  if (HIGHWAY && !T.WALLS) T.WALLS = Float32Array.from(RW, w => w + HW_SHOULDER);   // highway: the walls stand at the road's edge
   if (!T.WALLS) {
     // bridges and tunnels have no grass verge: the barriers close in to 1.2 m past the kerb,
     // easing in and out over about 30 m either side
@@ -1735,7 +1841,7 @@ function buildCrowd(rng) {
     for (let i = 0; i < SAMPLES; i++) {
       const x = PX[i] + NX[i] * side * (out0 + 2), z = PZ[i] + NZ[i] * side * (out0 + 2);
       let fine = side * BEND[i] <= 0 || (out0 + 3) * Math.abs(BEND[i]) < 0.85;   // no stand folding inside a hairpin
-      if (BR[i] || TUN[wrap(i - 10)] || TUN[wrap(i + 10)] || TUN[i]) fine = false;   // no stands on a bridge or by the cave
+      if (HIGHWAY || BR[i] || TUN[wrap(i - 10)] || TUN[wrap(i + 10)] || TUN[i]) fine = false;   // no stands on a bridge or by the cave
       const V = volcanoInfo();
       if (V && Math.hypot(x - V.x, z - V.z) < V.R + 15) fine = false;               // nor in the volcano
       for (let k = 0; k < SAMPLES && fine; k += 2) {
@@ -1838,6 +1944,7 @@ function distToTrack(x, z) {
 // nearby hills, then flattens to 0 at the edges (and before the harbour water).
 let TER = null;
 function terrainHeight(x, z, waterX) {
+  if (HIGHWAY) return 0;                 // an elevated highway: flat city streets under the deck
   let nearest = 1e9, nearH = 0, wsum = 0, hsum = 0, cap = 1e9, gorge = 1e9;
   const vol = TRACK.volcano;
   for (let i = 0; i < SAMPLES; i += 3) {
@@ -2120,9 +2227,16 @@ function buildWorldInner() {
   const flat = { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
   ribbon(k => RW[k], k => -RW[k], 0.06, 0.06, lambert(0xffffff, Object.assign({ map: roadTex }, th.night ? { emissive: 0xffe2b8, emissiveMap: roadTex, emissiveIntensity: 0.55 } : {}, flat)),
          null, Math.round(TRACK_LEN / ROAD_TILE), false, k => !onPlanks(k));
+  if (HIGHWAY) ribbon(k => wallAt(k), k => -wallAt(k), 0.06, 0.06, lambert(0xffffff, Object.assign({ map: roadTex }, th.night || NEON(th) ? { emissive: 0xffe2b8, emissiveMap: roadTex, emissiveIntensity: 0.55 } : {}, flat)),
+         null, Math.round(TRACK_LEN / ROAD_TILE), false);   // highway: tarmac wall to wall, the edge lines just inside the walls
   const plankMap = PLANKS ? plankTexture() : null;
   if (PLANKS) ribbon(k => wallAt(k), k => -wallAt(k), 0.06, 0.06, lambert(0xffffff, Object.assign({ map: plankMap }, th.night ? { emissive: 0xffe2b8, emissiveMap: plankMap, emissiveIntensity: 0.55 } : {}, flat)),
-         null, Math.round(TRACK_LEN / PLANK_TILE), false, onPlanks);   // wooden deck, barrier to barrier
+         null, Math.round(TRACK_LEN / PLANK_TILE), false, k => onPlanks(k) && BR[k] === 9);   // wooden deck, barrier to barrier
+  if (VIADUCT) {                                   // rail viaduct deck (Joshua 12-11): sleepers and rails, barrier to barrier
+    const vk = TRACK.data.viaduct.t0 + 5, railMap = railDeckTexture(wallAt(wrap(vk)), RW[wrap(vk)] / 2);
+    ribbon(k => wallAt(k), k => -wallAt(k), 0.06, 0.06, lambert(0xffffff, Object.assign({ map: railMap }, th.night ? { emissive: 0xffe2b8, emissiveMap: railMap, emissiveIntensity: 0.55 } : {}, flat)),
+           null, Math.round(TRACK_LEN / RAIL_TILE), false, k => onPlanks(k) && BR[k] === 8);
+  }
 
   // kerbs, then the barriers
   const stripes = (every, a, b) => i => (Math.floor(i / every) % 2 ? b : a);
@@ -2152,6 +2266,7 @@ function buildWorldInner() {
     }
   }
 
+  if (HIGHWAY) buildHighway(th);
   trains.length = 0;
   if (TRACK.rail) buildRailway(TRACK.rail);
   if (TRACK.data.cross || TRACK.data.tun || TRACK.data.lake) {
@@ -2188,7 +2303,7 @@ function buildWorldInner() {
   const postMat = lambert(0x2a2238);
   for (const side of [-1, 1]) {
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.7, 8, 0.7), postMat);
-    post.position.set(side * (RW[0] + 2.2), 4, 0);
+    post.position.set(side * (HIGHWAY ? wallAt(0) + 0.22 : RW[0] + 2.2), 4, 0);   // (highway: on the walls)
     startGroup.add(post);
   }
   const beam = new THREE.Mesh(new THREE.BoxGeometry(RW[0] * 2 + 5.1, 1.6, 0.8),
@@ -2209,7 +2324,7 @@ function buildWorldInner() {
     const room = j => {
       const k0 = wrap(j);
       if (BEND[k0] > 0 && reach * BEND[k0] > 0.85) return false;       // don't fold up inside a tight bend
-      if (BR[k0]) return false;                                         // nor on a bridge
+      if (BR[k0] || HIGHWAY) return false;                              // nor on a bridge or a highway
       const x = PX[k0] + NX[k0] * reach, z = PZ[k0] + NZ[k0] * reach;
       const V = volcanoInfo();
       if (V && Math.hypot(x - V.x, z - V.z) < V.R + 15) return false;  // nor in the volcano
@@ -2352,7 +2467,9 @@ function buildWorldInner() {
     // street lamps along both barriers
     const lamps = [];
     for (let i = 0; i < SAMPLES; i += 14) for (const side of [-1, 1]) {
-      if ((i / 14) % 2 === (side > 0 ? 0 : 1)) lamps.push([PX[i] + NX[i] * side * (WALL + 1.5), PZ[i] + NZ[i] * side * (WALL + 1.5), H[i]]);
+      if (HIGHWAY && !th.day) break;                          // (highway at night: the overhead lights below instead)
+      const off = HIGHWAY ? wallAt(i) + 0.22 : WALL + 1.5;   // (highway: standing on the walls, from the wall top)
+      if ((i / 14) % 2 === (side > 0 ? 0 : 1)) lamps.push([PX[i] + NX[i] * side * off, PZ[i] + NZ[i] * side * off, H[i] + (HIGHWAY ? BANK[i] * side * wallAt(i) + HW_WALL_H : 0)]);
     }
     instanced(new THREE.BoxGeometry(0.3, 7, 0.3), lambert(0x3a3550), lamps,
       ([x, z, y], s, v, q) => { s.setScalar(1); v.set(x, y + 3.2, z); q.identity(); });
@@ -2375,8 +2492,9 @@ function buildWorldInner() {
   buildChevrons(th);
   // night lights (reverse at night, Joshua 12-04): lamp posts every ~24 m, alternating sides, each
   // with an arm over the road, a glowing head and a warm pool of light on the road under it
-  if (th.night) {
-    const lamps = [], tunLights = [], STEP = 8;
+  // (Joshua 12-11: the highway at night gets them too, closer together, so the deck is well lit)
+  if (th.night || (HIGHWAY && !th.day)) {
+    const lamps = [], tunLights = [], STEP = HIGHWAY ? 5 : 8;
     // (12-11, every reverse at night) bridges get lamps too, standing on the parapet line; none on a
     // road that runs under a bridge (they would poke through the deck)
     const under = new Uint8Array(SAMPLES);
@@ -2388,7 +2506,7 @@ function buildWorldInner() {
         continue;
       }
       if (under[i]) continue;
-      const off = BR[i] ? wallAt(i) + 0.45 : wallAt(i) + 0.8 + (WALL - wallAt(i) > 0 && !RALLY ? WALL - wallAt(i) : 0);
+      const off = HIGHWAY ? wallAt(i) + 0.22 : BR[i] ? wallAt(i) + 0.45 : wallAt(i) + 0.8 + (WALL - wallAt(i) > 0 && !RALLY ? WALL - wallAt(i) : 0);
       lamps.push({ i, side, x: PX[i] + NX[i] * side * off, z: PZ[i] + NZ[i] * side * off, y: H[i] + BANK[i] * side * Math.min(off, WALL), yaw: Math.atan2(TX[i], TZ[i]), off });
     }
     glowPoints(tunLights, 0xffc070, 2.6);
@@ -2448,6 +2566,102 @@ function plankTexture() {
   plankTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   return plankTex;
 }
+// Rail viaduct deck (Rattlesnake Rails, Joshua 12-11): each lane is a railway track set flush in the
+// deck, timber sleepers in grey ballast with two steel rails, steel plate down the middle and edges.
+// The texture spans barrier to barrier (half width hw m); lanes are centred lane m either side.
+const RAIL_TILE = 8;
+let railTex = null;
+function railDeckTexture(hw, lane) {
+  if (railTex) return railTex;
+  railTex = canvasTexture(512, 1024, (g, w, h) => {
+    let s = 9127; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const X = off => (hw - off) / (2 * hw) * w, mPx = h / RAIL_TILE;   // sideways offset (m) -> px; px per metre along the road
+    // steel deck plate with a faint tread pattern
+    g.fillStyle = '#5a5650'; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 10) for (let x = (y / 10) % 2 * 6; x < w; x += 12) { g.fillStyle = 'rgba(255,255,255,0.05)'; g.fillRect(x, y, 6, 2); }
+    for (const c of [-lane, lane]) {
+      const x0 = X(c + 1.7), x1 = X(c - 1.7);              // ballast bed, 3.4 m wide
+      g.fillStyle = '#7d7062'; g.fillRect(x0, 0, x1 - x0, h);
+      for (let i = 0; i < 2600; i++) {                     // stones
+        const l = 30 + R() * 35;
+        g.fillStyle = 'hsl(30,' + (6 + R() * 10) + '%,' + l + '%)'; g.fillRect(x0 + R() * (x1 - x0), R() * h, 2 + R() * 3, 2 + R() * 3);
+      }
+      const sl = 12, sh = h / sl;                          // 12 sleepers per 8 m tile
+      for (let k = 0; k < sl; k++) {
+        const y = k * sh + sh * 0.3, a = X(c + 1.35), b = X(c - 1.35);
+        g.fillStyle = 'hsl(' + (22 + R() * 8) + ',' + (22 + R() * 10) + '%,' + (22 + R() * 8) + '%)'; g.fillRect(a, y, b - a, sh * 0.4);
+        g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(a, y + sh * 0.36, b - a, sh * 0.06);
+        for (let gr = 0; gr < 4; gr++) { g.fillStyle = 'rgba(255,220,180,0.07)'; g.fillRect(a, y + 2 + R() * sh * 0.34, b - a, 1); }
+      }
+      for (const r of [-0.72, 0.72]) {                     // rails: dark web, shiny head
+        const x = X(c + r);
+        g.fillStyle = '#2c2a28'; g.fillRect(x - 5, 0, 10, h);
+        g.fillStyle = '#9d9991'; g.fillRect(x - 2.5, 0, 5, h);
+        g.fillStyle = 'rgba(255,255,255,0.2)'; g.fillRect(x - 1, 0, 2, h);
+        for (let k = 0; k < sl; k++) { g.fillStyle = '#1e1c1a'; g.fillRect(x - 7, k * sh + sh * 0.42, 14, sh * 0.16); }   // tie plates
+      }
+    }
+    for (const sd of [-1, 1]) {                            // painted edge line just inside each wall
+      const x = X(sd * (hw - 1.0)); g.fillStyle = 'rgba(240,200,80,0.75)'; g.fillRect(x - 3, 0, 6, h);
+    }
+    for (let y = 0; y < h; y += mPx * 2) { g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(0, y, w, 2); }   // deck plate joints every 2 m
+    for (let i = 0; i < 20; i++) {                         // dust and wear
+      const x = R() * w, y = R() * h, rr = 30 + R() * 70, gr = g.createRadialGradient(x, y, 0, x, y, rr);
+      gr.addColorStop(0, R() < 0.6 ? 'rgba(210,160,110,0.16)' : 'rgba(0,0,0,0.14)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+    }
+  });
+  railTex.wrapT = THREE.RepeatWrapping;
+  railTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  return railTex;
+}
+// riveted rusty steel (girders) and the open lattice of the viaduct railings
+function girderTexture() {
+  const tex = canvasTexture(256, 128, (g, w, h) => {
+    let s = 321; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    g.fillStyle = '#6e3b26'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 40; i++) {
+      const x = R() * w, y = R() * h, rr = 10 + R() * 40, gr = g.createRadialGradient(x, y, 0, x, y, rr);
+      gr.addColorStop(0, R() < 0.5 ? 'rgba(150,80,40,0.5)' : 'rgba(40,20,14,0.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+    }
+    for (const x of [0, w / 2]) { g.fillStyle = 'rgba(20,10,6,0.6)'; g.fillRect(x, 0, 6, h); g.fillStyle = 'rgba(255,200,150,0.15)'; g.fillRect(x + 6, 0, 3, h); }   // stiffeners
+    for (const y of [8, h - 10]) for (let x = 4; x < w; x += 12) { g.fillStyle = 'rgba(30,14,8,0.8)'; g.beginPath(); g.arc(x, y, 2.2, 0, 7); g.fill(); }   // rivets
+  });
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+function latticeTexture() {
+  const tex = canvasTexture(256, 64, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    g.strokeStyle = '#fff'; g.lineCap = 'square';
+    g.lineWidth = 8; g.beginPath(); g.moveTo(0, 4); g.lineTo(w, 4); g.moveTo(0, h - 4); g.lineTo(w, h - 4); g.stroke();   // chords
+    g.lineWidth = 5; g.beginPath();
+    for (let x = 0; x < w; x += 64) { g.moveTo(x, 4); g.lineTo(x + 64, h - 4); g.moveTo(x + 64, 4); g.lineTo(x, h - 4); g.moveTo(x, 0); g.lineTo(x, h); }
+    g.stroke();
+  });
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+// desert sandstone blocks (viaduct piers and abutments)
+function sandstoneTexture() {
+  const tex = canvasTexture(256, 256, (g, w, h) => {
+    let s = 555; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    g.fillStyle = '#8a5a3a'; g.fillRect(0, 0, w, h);
+    const rows = 6, bh = h / rows;
+    for (let r = 0; r < rows; r++) {
+      let x = r % 2 ? -40 : 0;
+      while (x < w) {
+        const bw = 64 + R() * 40;
+        g.fillStyle = 'hsl(' + (20 + R() * 10) + ',' + (38 + R() * 14) + '%,' + (48 + R() * 12) + '%)'; g.fillRect(x + 2, r * bh + 2, bw - 4, bh - 4);
+        x += bw;
+      }
+    }
+    for (let i = 0; i < 3000; i++) { g.fillStyle = R() < 0.5 ? 'rgba(0,0,0,0.1)' : 'rgba(255,240,210,0.08)'; g.fillRect(R() * w, R() * h, 2, 2); }
+  });
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
 function stoneTexture(th) {
   const tex = canvasTexture(256, 256, (g, w, h) => {
     let s = 777; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -2506,6 +2720,66 @@ function glowPoints(list, colour, size) {
   world.add(new THREE.Points(g, new THREE.PointsMaterial({ map: softDot, color: colour, size, transparent: true, depthWrite: false,
     blending: THREE.AdditiveBlending, sizeAttenuation: true })));
 }
+// Elevated highway (Joshua 12-11, Skyway Loop): the whole lap runs on a concrete deck. Tall grey
+// concrete walls (HW_WALL_H, a sloped safety-barrier foot, flat top), the deck slab's edge below
+// them, a dark underside, and a T-shaped pier (column + crosshead) every 10 samples (~30 m)
+// down to the city streets. The walls are the collision barriers (wallAt), as on every track.
+let concreteTex = null;
+function concreteTexture() {
+  if (concreteTex) return concreteTex;
+  concreteTex = canvasTexture(256, 256, (g, w, h) => {
+    let s = 9091; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    g.fillStyle = '#a3a5aa'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 40; i++) {                       // soft blotches: weathering
+      const x = R() * w, y = R() * h, r = 20 + R() * 60, gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, R() < 0.6 ? 'rgba(60,60,66,0.12)' : 'rgba(255,255,255,0.08)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    for (let i = 0; i < 9000; i++) { g.fillStyle = R() < 0.55 ? 'rgba(0,0,0,0.1)' : 'rgba(255,255,255,0.08)'; g.fillRect(R() * w, R() * h, 1 + (R() < 0.2), 1); }
+    for (let i = 0; i < 6; i++) {                        // rain streaks
+      const x = R() * w, gr = g.createLinearGradient(0, 0, 0, h);
+      gr.addColorStop(0, 'rgba(40,40,46,0.0)'); gr.addColorStop(1, 'rgba(40,40,46,0.14)');
+      g.fillStyle = gr; g.fillRect(x, 0, 3 + R() * 6, h);
+    }
+    g.fillStyle = 'rgba(30,30,36,0.45)'; g.fillRect(0, 0, 2, h);   // panel joint (one per tile along the road)
+  });
+  concreteTex.wrapS = concreteTex.wrapT = THREE.RepeatWrapping;
+  concreteTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  return concreteTex;
+}
+function buildHighway(th) {
+  const WB = wallAt(0), W = WB + 0.45, D = 1.6, all = () => true;
+  const night = th.night || NEON(th);
+  const mat = lambert(0xffffff, Object.assign({ map: concreteTexture(), side: THREE.DoubleSide }, night ? { emissive: 0x2a2a34 } : {}));
+  const under = lambert(0x5a5c63, { side: THREE.DoubleSide });
+  for (const sd of [1, -1]) {
+    // wall: sloped foot, tall face, flat top, then the outer face runs down past the slab edge
+    sweep([[sd * (WB - 0.22), -0.03], [sd * (WB - 0.12), 0.28], [sd * WB, 0.62], [sd * WB, HW_WALL_H], [sd * W, HW_WALL_H], [sd * W, -D]], all, mat, null, 4);
+    sweep([[sd * (WB - 0.005), HW_WALL_H - 0.32], [sd * (WB - 0.005), HW_WALL_H - 0.24]], all,
+      night ? new THREE.MeshBasicMaterial({ color: 0xffc46a, side: THREE.DoubleSide }) : lambert(0x6b6d74, { side: THREE.DoubleSide }), null, 4);   // a line along the wall (night: a glowing amber light strip)
+  }
+  sweep([[W, -D], [-W, -D]], all, under, null, 6);       // the deck's underside
+  // piers: a column from the street up to a crosshead that tilts with the deck's banking
+  const cols = [], heads = [], m = new THREE.Matrix4(), xa = new THREE.Vector3(), ya = new THREE.Vector3(), za = new THREE.Vector3();
+  for (let i = 0; i < SAMPLES; i += 10) {
+    const top = H[i] - D, yaw = Math.atan2(TX[i], TZ[i]);
+    cols.push([PX[i], PZ[i], top - 1.3, yaw]);
+    za.set(TX[i], 0, TZ[i]).normalize(); xa.set(NX[i], BANK[i], NZ[i]).normalize(); ya.crossVectors(za, xa).normalize();
+    if (ya.y < 0) ya.negate();
+    heads.push(new THREE.Matrix4().makeBasis(xa.clone(), ya.clone(), za.clone()).setPosition(PX[i], top - 0.65, PZ[i]));
+  }
+  const colGeo = new THREE.CylinderGeometry(1, 1, 1, 12).scale(1.3, 1, 0.95).translate(0, 0.5, 0);
+  const ci = new THREE.InstancedMesh(colGeo, mat, cols.length), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3(), upv = new THREE.Vector3(0, 1, 0);
+  cols.forEach(([x, z, t, yaw], k) => { const b = groundAt(x, z) - 0.3; q.setFromAxisAngle(upv, yaw); m.compose(v.set(x, b, z), q, sc.set(1, t - b, 1)); ci.setMatrixAt(k, m); });
+  world.add(ci);
+  // the crosshead: wide under the deck, tapering down at both ends
+  const hg = new THREE.BoxGeometry(1, 1.3, 2.2, 4, 1, 1), hp = hg.attributes.position;
+  for (let k = 0; k < hp.count; k++) { const x = hp.getX(k), y = hp.getY(k); hp.setX(k, x * (W * 2 - 2.4) * (y < 0 ? 1 - 0.5 * Math.abs(x * 2) ** 2 * 0.5 : 1)); }
+  hg.computeVertexNormals();
+  const hi = new THREE.InstancedMesh(hg, mat, heads.length);
+  heads.forEach((M, k) => hi.setMatrixAt(k, M));
+  world.add(hi);
+}
 // The stone bridge where the figure eight crosses itself: a deck with parapets,
 // pillars standing clear of the road below, solid ends, and a shadow on the road under it.
 function buildBridge(stone, c) {
@@ -2513,14 +2787,53 @@ function buildBridge(stone, c) {
   const all = (TRACK.data.crosses || []).filter(o => o.id === id);
   if (all[0] !== c) return;                       // a merged viaduct is built once, by its first crossing
   const lows = all.map(o => o.lo);
-  const mat = lambert(0xffffff, { map: stone, side: THREE.DoubleSide });
+  const rail = id === 8 && !!TRACK.data.viaduct;  // the rail viaduct (Rattlesnake Rails): steel girders, lattice railings, sandstone piers
+  const mat = lambert(0xffffff, { map: rail ? sandstoneTexture() : stone, side: THREE.DoubleSide });
   const span = i => BR[i] === id && BR[wrap(i + 1)] === id;
+  if (rail) {
+    const steel = lambert(0xffffff, { map: girderTexture(), side: THREE.DoubleSide }), dark = lambert(0x3a2e28, { side: THREE.DoubleSide });
+    sweep([[W, 0.02], [W, -2.6], [-W, -2.6], [-W, 0.02]], span, steel, null, 6);          // box girder under the deck
+    const lat = latticeTexture(); lat.repeat.set(1, 4 / 1.25);
+    const latMat = lambert(0x5b3424, { map: lat, alphaTest: 0.5, transparent: false, side: THREE.DoubleSide });
+    for (const sd of [1, -1]) {
+      sweep([[sd * WB, 0], [sd * WB, 1.25]], span, latMat, null, 4);                         // open truss railing on the barrier line
+      sweep([[sd * WB, 0], [sd * WB, 0.3], [sd * W, 0.3], [sd * W, 0.02]], span, dark, null, 4);   // kick plate + deck edge
+      sweep([[sd * (WB - 0.08), 1.2], [sd * (WB - 0.08), 1.34], [sd * (WB + 0.14), 1.34], [sd * (WB + 0.14), 1.2]], span, steel, null, 4);   // top rail
+    }
+  } else {
   sweep([[W, 1.35], [W, -1.8], [-W, -1.8], [-W, 1.35]], span, mat, null, 6);
   for (const sd of [1, -1]) sweep([[sd * WB, 0.95], [sd * WB, 1.35], [sd * W, 1.35]], span, mat, null, 6);
+  }
   // the lower road, to keep pillars off it
   const lowerDist = (x, z) => { let b = 1e9; for (const L of lows) for (let m = -40; m <= 40; m++) { const k = wrap(L + m); b = Math.min(b, Math.hypot(x - PX[k], z - PZ[k])); } return b; };
   const pillars = [];
+  if (rail) {
+    // a sandstone pier right across the deck every 8 samples (about 24 m), tapering to the girder,
+    // skipped wherever it would stand on or next to a road below
+    const piers = [];
+    for (let i = 0; i < SAMPLES; i++) {
+      if (!span(i) || !span(wrap(i - 2)) || !span(wrap(i + 2)) || loopDelta(i - up) % 8 !== 0) continue;
+      let clear = true;
+      for (let o = -W; o <= W && clear; o += 2) if (lowerDist(PX[i] + NX[i] * o, PZ[i] + NZ[i] * o) < WALL + 3.5) clear = false;
+      if (!clear) continue;
+      const base = Math.min(groundAt(PX[i] + NX[i] * W, PZ[i] + NZ[i] * W), groundAt(PX[i] - NX[i] * W, PZ[i] - NZ[i] * W), groundAt(PX[i], PZ[i])) - 1;
+      const top = H[i] - 2.6 - Math.abs(BANK[i]) * W;
+      if (top - base > 0.5) piers.push([PX[i], PZ[i], base, top, Math.atan2(TX[i], TZ[i])]);
+    }
+    if (piers.length) {
+      const pg = new THREE.CylinderGeometry(0.5, 0.5, 1, 4, 1).rotateY(Math.PI / 4);   // a box that tapers: wider at the foot
+      pg.translate(0, 0.5, 0);
+      const p = pg.attributes.position;
+      for (let v = 0; v < p.count; v++) { const f = p.getY(v) > 0.5 ? 1 : 1.18; p.setX(v, p.getX(v) * Math.SQRT2 * (W * 2 - 1.2) * f); p.setZ(v, p.getZ(v) * Math.SQRT2 * 2.4 * f); }
+      pg.computeVertexNormals();
+      const im = new THREE.InstancedMesh(pg, mat, piers.length);
+      const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3(), upv = new THREE.Vector3(0, 1, 0);
+      piers.forEach(([x, z, b, t, h], k) => { q.setFromAxisAngle(upv, h); m.compose(v.set(x, b, z), q, sc.set(1, t - b, 1)); im.setMatrixAt(k, m); });
+      world.add(im);
+    }
+  }
   for (let i = 0; i < SAMPLES; i++) {
+    if (rail) break;
     if (!span(i) || loopDelta(i - up) % 4 !== 0) continue;
     for (const sd of [1, -1]) {
       const x = PX[i] + NX[i] * sd * (WB - 1.5), z = PZ[i] + NZ[i] * sd * (WB - 1.5);
@@ -3613,7 +3926,7 @@ function buildChevrons(th) {
     }
     g.strokeStyle = '#ffffff'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6);
   });
-  const LEN = 3, GAP = 0.6, Y0 = 1.5, HGT = 1.2, BACK = 0.5;
+  const LEN = 3, GAP = 0.6, Y0 = 1.5, HGT = 1.2, BACK = HIGHWAY ? 0.22 : 0.5;   // (highway: on top of the wall)
   const df = LEN / SEG, step = (LEN + GAP) / SEG, pos = [], uv = [], idx = [], posts = [];
   const post = new THREE.BoxGeometry(0.14, Y0 + HGT, 0.14);
   const at = (f, side) => {
@@ -3708,21 +4021,23 @@ function buildProps(th, rng, instanced, up) {
   };
   // billboards facing the road, on two legs (used on every track)
   const boards = along(22, 10, 13, (sc, i) => th.scenery === 'city' ? sc % 2 === 1 : sc === 1 || (sc === 3 && i % 44 === 0));
+  // (highway, 12-11: the boards stand on tall legs from the street so they face the drivers up on the deck)
+  boards.forEach(b => { b.lift = HIGHWAY ? Math.max(0, H[b.i] - 3 - b.y) : 0; });
   if (boards.length) {
     const atlas = adAtlas(), pool = adPool(th);
     // (Joshua 12-04: flat boards looked sunk into their legs) each board is now a solid
     // frame between two legs at its ends, with the ad on both faces
     const frameMat = lambert(0x3a3550);
     instanced(new THREE.BoxGeometry(0.4, 7.8, 0.4), frameMat, boards.flatMap(b => [[b, -6.85], [b, 6.85]]),
-      ([b, k], s, v, q) => { s.setScalar(1); v.set(b.x + Math.sin(b.h) * k, b.y + 3.9, b.z + Math.cos(b.h) * k); q.identity(); });
+      ([b, k], s, v, q) => { s.set(1, (7.8 + b.lift) / 7.8, 1); v.set(b.x + Math.sin(b.h) * k, b.y + (7.8 + b.lift) / 2, b.z + Math.cos(b.h) * k); q.identity(); });
     instanced(new THREE.BoxGeometry(0.36, 3.6, 13.3), frameMat, boards,
-      (b, s, v, q) => { s.setScalar(1); v.set(b.x, b.y + 5.8, b.z); q.setFromAxisAngle(up, b.h); });
+      (b, s, v, q) => { s.setScalar(1); v.set(b.x, b.y + b.lift + 5.8, b.z); q.setFromAxisAngle(up, b.h); });
     // the ads themselves: one merged mesh so each can show a different ad
     const pos = [], uv = [], idx = [];
     let n = 0;
     boards.forEach(b => {
       const [v0, v1] = adV(pool[Math.floor(b.r * pool.length)]);
-      const tx = Math.sin(b.h), tz = Math.cos(b.h), y0 = b.y + 4.2, y1 = b.y + 7.4, half = 6.4;
+      const tx = Math.sin(b.h), tz = Math.cos(b.h), y0 = b.y + b.lift + 4.2, y1 = b.y + b.lift + 7.4, half = 6.4;
       const ox = -NX[b.i] * b.side * 0.19, oz = -NZ[b.i] * b.side * 0.19;   // towards the road
       for (const face of [1, -1]) {
         const L = [b.x - tx * half + ox * face, b.z - tz * half + oz * face], R = [b.x + tx * half + ox * face, b.z + tz * half + oz * face];
@@ -3834,17 +4149,18 @@ const softDot = canvasTexture(64, 64, (g, w, h) => {
   g.fillStyle = r; g.fillRect(0, 0, w, h);
 });
 // ---------------------------------------------------------------- car types
-// Four makes, three cars each, in three tiers (Joshua 11-30): tier 1 (starter)
-// cars share out 30 points over five stats with top speed 3-4, tier 2 cars 33
-// with top speed 5-7, and tier 3 cars 36 with top speed 7-10. Tier 4 (Joshua 12-04):
-// one flagship per make with 38 points, stats still capped at 10 (no faster than the Pegasus)
-// (1 to 10 each), using Joshua's rules:
-//   top    10 = Pegasus's top speed; each point less is 1% slower
+// Four makes, three cars each, in four tiers. Performance Index (Joshua 12-11): every stat
+// point costs PI points (Speed 3, Accel 2, Handling 2, Drift 1, Nitro 2, Braking 1) and each
+// tier's base cars spend exactly their tier's PI, under per-tier caps (TIER_RULES). Players then
+// buy skill points per car (SKILL_PRICE) and spend them on stats up to 10, at the same PI cost.
+// Stat meanings (1 to 10 each):
+//   top    Speed: 10 = Pegasus's old top speed; each point less is 1.5% slower (Joshua 12-11, was 1%)
 //   accel  10 = Pegasus's acceleration; each point less is 2% weaker
-//   handle 10 = Mesa's high-speed steering, 1 = Pegasus's (hiTurn 1.7 .. 1.0)
+//   handle 10 = Mesa's old high-speed steering, 1 = Pegasus's old (hiTurn 1.7 .. 1.0)
 //   drift  10 = Pegasus's slides, 1 = Mesa's (can barely drift). It also sets
 //          nitro refill: 5 is the base rate, each point either side is 6%
 //   nitro  10 = the full-size nitro tank; each point less is 5% smaller
+//   brake  Braking (Joshua 12-11): 6 = the old brake pedal; each point is 6% stronger or weaker
 // Drift blends these tyre settings between Mesa (1) and Pegasus (10):
 //     gripDrop  how fast grip drains while the handbrake is held (per second)
 //     gripBack  how fast it returns after you let go (per second)
@@ -3856,58 +4172,72 @@ const MAKES = [
   { id: 'sand', name: 'Sand Lover', blurb: 'Off-roaders. Quick off the line and sure-footed, but not fast flat out.' },
   { id: 'patriot', name: 'Patriot', blurb: 'American muscle. Big shove off the line, and happy to slide.' }
 ];
-const STAT_KEYS = [['top', 'Top speed'], ['accel', 'Accel'], ['handle', 'Handling'], ['drift', 'Drift'], ['nitro', 'Nitro']];
+const STAT_KEYS = [['top', 'Speed'], ['accel', 'Accel'], ['handle', 'Handling'], ['drift', 'Drift'], ['nitro', 'Nitro'], ['brake', 'Braking']];
+const PI_COST = { top: 3, accel: 2, handle: 2, drift: 1, nitro: 2, brake: 1 };   // PI points (and skill points) per stat point
+const STAT_MAX = 10;
+// base-car rules per tier: total PI, the Speed/Accel cap (fast) and the cap on every stat
+const TIER_RULES = { 1: { pi: 50, fast: 5, cap: 7 }, 2: { pi: 60, fast: 6, cap: 8 }, 3: { pi: 70, fast: 8, cap: 9 }, 4: { pi: 80, fast: 9, cap: 9 } };
+// skill point prices per car: the first costs `first`, each one after costs `step` more, up to `max` per car
+const SKILL_PRICE = { 1: { first: 2000, step: 500, max: 25 }, 2: { first: 3000, step: 500, max: 20 }, 3: { first: 5000, step: 1000, max: 15 }, 4: { first: 8000, step: 1500, max: 10 } };
+const piOf = k => STAT_KEYS.reduce((a, [key]) => a + k[key] * PI_COST[key], 0);
 const DRIFT_SET = 0.12;
 const POWERSLIDE = { 1: 0.3, 2: 0.45, 3: 0.6, 4: 0.65 };   // radians per second the throttle swings a slide's travel toward the nose, by tier   // the tyre grip a handbrake pull drops to
 const DRIFT_GRIP = 1.8, DRIFT_CARRY = { 1: 0.12, 2: 0.22, 3: 0.35, 4: 0.4 };   // by tier (Joshua 11-30: lower-tier drift cars shouldn't carry as much)   // see the player's sideways grip
 const DRIFT_ENDS = { gripDrop: [2.6, 5], gripBack: [1.3, 0.585], slideFloor: [1.7, 0.6], slideTurn: [0.3, 0.45], handDrag: [0.35, 0.1375] };
-const TIER_POINTS = { 1: 30, 2: 33, 3: 36, 4: 38 };
 const CAR_TYPES = [
-  { id: 'minos', make: 'shinobi', name: 'Minos', tier: 1, stats: { top: 3, accel: 6, handle: 6, drift: 8, nitro: 7 },
+  { id: 'minos', make: 'shinobi', name: 'Minos', tier: 1, stats: { top: 5, accel: 4, handle: 4, drift: 7, nitro: 4, brake: 4 },
     blurb: 'A light 80s hatchback with pop-up lamps. Easy to slide and easy to catch: a great first drifter.' },
-  { id: 'kuruma', make: 'shinobi', name: 'Kuruma', tier: 2, stats: { top: 6, accel: 9, handle: 4, drift: 7, nitro: 7 },
+  { id: 'kuruma', make: 'shinobi', name: 'Kuruma', tier: 2, stats: { top: 6, accel: 6, handle: 4, drift: 8, nitro: 5, brake: 4 },
     blurb: 'A boxy, high-powered coupe with a mini spoiler. Brutal pace, but it fights you at speed.' },
-  { id: 'drifter', make: 'shinobi', name: 'Pegasus', tier: 3, stats: { top: 10, accel: 10, handle: 1, drift: 10, nitro: 5 },
+  { id: 'drifter', make: 'shinobi', name: 'Pegasus', tier: 3, stats: { top: 8, accel: 8, handle: 3, drift: 9, nitro: 5, brake: 5 },
     blurb: 'The original winged drift car. Fastest off the line and huge slides, but it takes skill to hold.' },
-  { id: 'raijin', make: 'shinobi', name: 'Raijin', tier: 4, stats: { top: 10, accel: 9, handle: 6, drift: 8, nitro: 5 },
+  { id: 'raijin', make: 'shinobi', name: 'Raijin', tier: 4, stats: { top: 9, accel: 9, handle: 5, drift: 8, nitro: 5, brake: 7 },
     blurb: 'A time-attack coupe with a swan-neck wing. Pegasus pace, but you can actually steer it.' },
-  { id: 'mallardo', make: 'tempo', name: 'Mallardo', tier: 1, stats: { top: 4, accel: 6, handle: 5, drift: 5, nitro: 10 },
+  { id: 'mallardo', make: 'tempo', name: 'Mallardo', tier: 1, stats: { top: 5, accel: 4, handle: 4, drift: 4, nitro: 5, brake: 5 },
     blurb: 'A sharp-edged wedge with a louvred engine cover. The most balanced Tempo.' },
-  { id: 'zeno', make: 'tempo', name: 'Zeno', tier: 2, stats: { top: 7, accel: 6, handle: 5, drift: 5, nitro: 10 },
+  { id: 'zeno', make: 'tempo', name: 'Zeno', tier: 2, stats: { top: 6, accel: 5, handle: 4, drift: 5, nitro: 7, brake: 5 },
     blurb: 'A wind-tunnel hypercar with a race-car nose. Untouchable flat out, less happy in tight turns.' },
-  { id: 'donza', make: 'tempo', name: 'Donza', tier: 3, stats: { top: 10, accel: 9, handle: 4, drift: 3, nitro: 10 },
+  { id: 'donza', make: 'tempo', name: 'Donza', tier: 3, stats: { top: 8, accel: 7, handle: 4, drift: 5, nitro: 7, brake: 5 },
     blurb: 'A bubble-canopy brute with a giant wing and a quad-pipe roar. Fast, wild and a handful.' },
-  { id: 'volta', make: 'tempo', name: 'Volta', tier: 4, stats: { top: 10, accel: 8, handle: 6, drift: 5, nitro: 9 },
+  { id: 'volta', make: 'tempo', name: 'Volta', tier: 4, stats: { top: 9, accel: 8, handle: 5, drift: 5, nitro: 7, brake: 8 },
     blurb: 'A mid-engine hypercar with a split rear wing. Flat out it is untouchable, and it finally turns in.' },
-  { id: 'oasis', make: 'sand', name: 'Oasis', tier: 1, stats: { top: 3, accel: 9, handle: 9, drift: 4, nitro: 5 },
+  { id: 'oasis', make: 'sand', name: 'Oasis', tier: 1, stats: { top: 4, accel: 5, handle: 6, drift: 3, nitro: 4, brake: 5 },
     blurb: 'An open dune buggy. Explodes off the line and turns on a coin, but tops out early.' },
-  { id: 'dune', make: 'sand', name: 'Dune', tier: 2, stats: { top: 5, accel: 9, handle: 9, drift: 5, nitro: 5 },
+  { id: 'dune', make: 'sand', name: 'Dune', tier: 2, stats: { top: 5, accel: 6, handle: 7, drift: 4, nitro: 5, brake: 5 },
     blurb: 'A raised rally hatch with a roof scoop, light pod and big wing. Quick and grippy, a little sideways.' },
-  { id: 'rally', make: 'sand', name: 'Mesa', tier: 3, stats: { top: 7, accel: 8, handle: 10, drift: 1, nitro: 10 },
+  { id: 'rally', make: 'sand', name: 'Mesa', tier: 3, stats: { top: 7, accel: 8, handle: 8, drift: 2, nitro: 5, brake: 5 },
     blurb: 'A chunky rally off-roader. Grips hard and turns in at any speed, with a big nitro tank, but it will not drift.' },
-  { id: 'scorpion', make: 'sand', name: 'Scorpion', tier: 4, stats: { top: 9, accel: 10, handle: 10, drift: 2, nitro: 7 },
+  { id: 'scorpion', make: 'sand', name: 'Scorpion', tier: 4, stats: { top: 8, accel: 9, handle: 9, drift: 2, nitro: 6, brake: 6 },
     blurb: 'A desert-raid prototype on giant tyres. Grips anywhere and launches hard, but it will not slide.' },
-  { id: 'buck', make: 'patriot', name: 'Buck', tier: 1, stats: { top: 3, accel: 9, handle: 5, drift: 8, nitro: 5 },
+  { id: 'buck', make: 'patriot', name: 'Buck', tier: 1, stats: { top: 4, accel: 5, handle: 4, drift: 6, nitro: 4, brake: 6 },
     blurb: 'A 60s fastback with chrome bumpers and side pipes. Low top speed, but loves to slide.' },
-  { id: 'gt', make: 'patriot', name: 'Stallion', tier: 2, stats: { top: 6, accel: 8, handle: 6, drift: 7, nitro: 6 },
+  { id: 'gt', make: 'patriot', name: 'Stallion', tier: 2, stats: { top: 5, accel: 6, handle: 5, drift: 7, nitro: 5, brake: 6 },
     blurb: 'A long, low muscle grand tourer. Quick, with drifts that are easy to catch.' },
-  { id: 'eagle', make: 'patriot', name: 'Eagle', tier: 3, stats: { top: 8, accel: 10, handle: 7, drift: 5, nitro: 6 },
+  { id: 'eagle', make: 'patriot', name: 'Eagle', tier: 3, stats: { top: 7, accel: 8, handle: 6, drift: 6, nitro: 5, brake: 5 },
     blurb: 'A low, wide endurance racer with twin stripes. Patriot\'s quickest launch.' },
-  { id: 'rocket', make: 'patriot', name: 'Rocket', tier: 4, stats: { top: 9, accel: 10, handle: 6, drift: 7, nitro: 6 },
+  { id: 'rocket', make: 'patriot', name: 'Rocket', tier: 4, stats: { top: 8, accel: 9, handle: 6, drift: 8, nitro: 6, brake: 6 },
     blurb: 'Widebody drag muscle with a supercharger through the hood. A brutal launch and long, lazy slides.' }
 ];
-for (const c of CAR_TYPES) {
-  const k = c.stats, t = (k.drift - 1) / 9;
-  const total = Object.values(k).reduce((a, b) => a + b, 0);
-  const budget = TIER_POINTS[c.tier];
-  if (total !== budget) console.warn(c.name + ' has ' + total + ' stat points, not ' + budget);
+// physics settings from a set of stats (base, or base + the player's upgrades)
+function deriveCar(c, k) {
+  const t = (k.drift - 1) / 9;
   Object.assign(c, {
-    topSpeed: 1.01 * (1 - 0.01 * (10 - k.top)), accel: 1 - 0.02 * (10 - k.accel), hiTurn: 1 + 0.7 * (k.handle - 1) / 9,
-    nitroGain: 1 + 0.06 * (k.drift - 5), nitroTank: 1 - 0.05 * (10 - k.nitro),
-    driftHold: 0.2 + 0.08 * (k.drift - 1),     // seconds a handbrake slide holds before it starts to recover
-    design: c.id, makeName: MAKES.find(m => m.id === c.make).name });
+    topSpeed: 1.01 * (1 - 0.015 * (10 - k.top)), accel: 1 - 0.02 * (10 - k.accel), hiTurn: 1 + 0.7 * (k.handle - 1) / 9,
+    nitroGain: 1 + 0.06 * (k.drift - 5), nitroTank: 1 - 0.05 * (10 - k.nitro), brakePower: 1 + 0.06 * (k.brake - 6),
+    driftHold: 0.2 + 0.08 * (k.drift - 1) });    // seconds a handbrake slide holds before it starts to recover
   for (const [key, [mesa, peg]] of Object.entries(DRIFT_ENDS)) c[key] = mesa + (peg - mesa) * t;
 }
+for (const c of CAR_TYPES) {
+  const k = c.stats, r = TIER_RULES[c.tier];
+  if (piOf(k) !== r.pi) console.warn(c.name + ' has PI ' + piOf(k) + ', not ' + r.pi);
+  for (const [key] of STAT_KEYS) if (k[key] > (key === 'top' || key === 'accel' ? r.fast : r.cap) || k[key] < 1) console.warn(c.name + ' ' + key + ' breaks the tier ' + c.tier + ' caps');
+  c.base = Object.assign({}, k);              // factory stats; c.stats becomes base + upgrades (applyUpgrades)
+  Object.assign(c, { design: c.id, makeName: MAKES.find(m => m.id === c.make).name });
+  deriveCar(c, k);
+}
+// Track Test always drives the old Pegasus (Speed 10, Accel 10, Handling 1, Drift 10, Nitro 5,
+// stock brakes), so recorded lines and the Hard AI target stay comparable with earlier laps.
+const TEST_STATS = { top: 10, accel: 10, handle: 1, drift: 10, nitro: 5, brake: 6 };
 const BUILT_CARS = CAR_TYPES.filter(c => !c.soon);
 
 // Each design is built from side profiles (extruded across the car, with
@@ -5002,6 +5332,40 @@ function vCamo(g, h, seed) {
     if (v > 0.9) { g.fillStyle = cols[0]; g.fillRect(x, y, 16, 16); } else if (v < -1.1) { g.fillStyle = cols[1]; g.fillRect(x, y, 16, 16); } else if (v > 0.2 && v < 0.45) { g.fillStyle = cols[2]; g.fillRect(x, y, 16, 16); }
   }
 }
+// Prestige vinyls (12-11): hidden until a prestige (PRESTIGE_LOOKS), full colour
+const GOLD = g => { const gr = g.createLinearGradient(0, 230, 0, 450); gr.addColorStop(0, '#fff3b8'); gr.addColorStop(0.45, '#ffc93a'); gr.addColorStop(1, '#a8670f'); return gr; };
+function vStar(g, cx, cy, R) { g.beginPath(); for (let j = 0; j < 10; j++) { const a = -Math.PI / 2 + j * Math.PI / 5, r = j % 2 ? R * 0.42 : R; g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } g.closePath(); }
+Object.assign(VINYLS, {
+  laurel: { name: 'Laurel', fixed: true, side: g => {
+    const P0 = [990, 420], P1 = [560, 440], P2 = [250, 320], at = t => [0, 1].map(k => (1 - t) * (1 - t) * P0[k] + 2 * (1 - t) * t * P1[k] + t * t * P2[k]);
+    g.lineCap = 'round'; g.strokeStyle = V_OUT; g.lineWidth = 14; g.beginPath(); g.moveTo(...P0); g.quadraticCurveTo(...P1, ...P2); g.stroke();
+    g.strokeStyle = GOLD(g); g.lineWidth = 7; g.stroke();
+    for (let k = 0; k < 14; k++) {
+      const t = 0.04 + k * 0.068, [x, y] = at(t), [x2, y2] = at(t + 0.01), ang = Math.atan2(y2 - y, x2 - x), side = k % 2 ? 1 : -1, s = 1 - t * 0.45;
+      g.save(); g.translate(x, y); g.rotate(ang + side * 0.75); g.translate(42 * s, 0);
+      g.beginPath(); g.ellipse(0, 0, 48 * s, 17 * s, 0, 0, Math.PI * 2);
+      g.lineWidth = 6; g.strokeStyle = V_OUT; g.stroke(); g.fillStyle = GOLD(g); g.fill(); g.restore();
+    }
+    for (const [x, y, r] of [[200, 300, 22], [150, 260, 14], [140, 330, 11]]) { vStar(g, x, y, r); g.lineWidth = 5; g.strokeStyle = V_OUT; g.stroke(); g.fillStyle = '#fff3b8'; g.fill(); }
+  }, top: g => { g.fillStyle = '#ffc93a'; g.fillRect(40, 210, 944, 10); g.fillRect(40, 272, 944, 10); } },
+  crown: { name: 'Royal Crown', fixed: true, side: g => {
+    for (let k = 0; k < 4; k++) { const x = 600 + k * 95;
+      vPoly(g, [[x, 240], [x + 52, 240], [x + 112, 340], [x + 52, 440], [x, 440], [x + 60, 340]]);
+      g.lineJoin = 'round'; g.lineWidth = 8; g.strokeStyle = V_OUT; g.stroke(); g.fillStyle = k % 2 ? GOLD(g) : '#5b2a9a'; g.fill(); }
+    vPoly(g, [[330, 400], [330, 310], [378, 350], [420, 286], [462, 350], [510, 310], [510, 400]]);
+    g.lineWidth = 10; g.strokeStyle = V_OUT; g.stroke(); g.fillStyle = GOLD(g); g.fill();
+    g.fillStyle = '#5b2a9a'; g.fillRect(330, 380, 180, 20);
+    for (const [x, c] of [[372, '#e0203a'], [420, '#2a6bff'], [468, '#e0203a']]) { g.beginPath(); g.arc(x, 365, 9, 0, 7); g.fillStyle = c; g.fill(); }
+  }, top: g => { g.fillStyle = '#5b2a9a'; g.fillRect(40, 190, 944, 112); g.fillStyle = '#ffc93a'; g.fillRect(40, 180, 944, 10); g.fillRect(40, 302, 944, 10); } },
+  legend: { name: 'Legend', fixed: true, side: g => {
+    const gr = g.createLinearGradient(0, 0, 1024, 0); gr.addColorStop(0, '#ffe066'); gr.addColorStop(0.5, '#ff4f9a'); gr.addColorStop(1, '#5a2bd6');
+    g.beginPath(); g.moveTo(-10, 440); g.bezierCurveTo(300, 440, 600, 300, 1034, 250); g.lineTo(1034, 340); g.bezierCurveTo(620, 370, 340, 460, -10, 460); g.closePath();
+    g.lineWidth = 10; g.strokeStyle = V_OUT; g.stroke(); g.fillStyle = gr; g.fill();
+    const r = vRng(55);
+    for (let k = 0; k < 5; k++) { const x = 260 + k * 150, y = 300 - k * 12 + (r() - 0.5) * 30, R = 30 - k * 3; vStar(g, x, y, R); g.lineWidth = 6; g.strokeStyle = V_OUT; g.stroke(); g.fillStyle = k ? '#fff3b8' : '#ffffff'; g.fill(); }
+    g.fillStyle = 'rgba(255,240,200,0.8)'; for (let k = 0; k < 40; k++) g.fillRect(r() * 1024, 240 + r() * 60, 30 + r() * 60, 3);
+  } }
+});
 const vinylTex = {};
 function vinylTexture(id) {
   if (vinylTex[id]) return vinylTex[id];
@@ -5204,7 +5568,10 @@ const FINISHES = {
   holo:     { name: 'Holographic', spec: 0xffffff, shine: 140, env: 0.15, mix: 0.3, fx: 'holo' },
   neon:     { name: 'Neon',        spec: 0x606060, shine: 60,  mix: 0.1, fx: 'neon' },
   rust:     { name: 'Barn Find',   spec: 0x080808, shine: 4,   mix: 0.02, fx: 'rust' },
-  magma:    { name: 'Magma',       spec: 0x303030, shine: 30,  mix: 0.05, fx: 'magma' }
+  magma:    { name: 'Magma',       spec: 0x303030, shine: 30,  mix: 0.05, fx: 'magma' },
+  // prestige finishes (12-11): hidden until prestige 2 / 4
+  gilded:   { name: 'Gold Leaf',   spec: 0xffe0a0, shine: 120, env: 0.2, mix: 0.3, fx: 'gilded' },
+  opal:     { name: 'Opal',        spec: 0xffffff, shine: 140, env: 0.15, mix: 0.25, fx: 'opal' }
 };
 const FX_GLSL = {
   common: `
@@ -5227,9 +5594,17 @@ vec3 rainbow(float t){ return 0.5 + 0.5*cos(6.2832*(t + vec3(0.0, 0.33, 0.67)));
       float r = smoothstep(0.52, 0.6, m); vec3 rust = mix(vec3(0.42, 0.18, 0.07), vec3(0.62, 0.32, 0.12), n2(p * 50.0));
       diffuseColor.rgb = mix(diffuseColor.rgb * (0.75 + 0.25 * n2(p * 20.0)), rust, r); }`,
     magma: `{ vec2 p = plane() * 2.2; float m = abs(n2(p) - 0.5) + abs(n2(p * 2.3 + 7.0) - 0.5) * 0.5;
-      diffuseColor.rgb = mix(vec3(0.05, 0.04, 0.045), diffuseColor.rgb * 0.15, 0.4); }`
+      diffuseColor.rgb = mix(vec3(0.05, 0.04, 0.045), diffuseColor.rgb * 0.15, 0.4); }`,
+    gilded: `{ vec2 p = plane() * 6.0; float h = h21(floor(p)); vec2 f = fract(p);
+      float edge = smoothstep(0.0, 0.07, min(min(f.x, f.y), min(1.0 - f.x, 1.0 - f.y)));
+      diffuseColor.rgb = vec3(0.95, 0.68, 0.2) * (0.78 + 0.3 * h) * (0.72 + 0.28 * edge); }`
   },
   final: {
+    gilded: `{ vec3 c = floor(vObj * 120.0); float h = h21(c.xy + c.z * 3.1);
+      float tw = pow(max(0.0, sin(h * 80.0 + dot(normalize(vViewPosition), vec3(9.0, 13.0, 7.0)))), 30.0);
+      gl_FragColor.rgb += vec3(1.0, 0.9, 0.6) * step(0.8, h) * tw; }`,
+    opal: `{ float fr = 1.0 - abs(dot(normalize(vViewPosition), normal)); vec3 rb = rainbow(fr * 1.2 + n2(plane() * 3.0) * 0.9);
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(vec3(0.95), rb, 0.55) * (0.6 + 0.5 * dot(gl_FragColor.rgb, vec3(0.33))), 0.4 + 0.3 * fr); }`,
     satin: `{ float fr = 1.0 - abs(dot(normalize(vViewPosition), normal)); gl_FragColor.rgb *= 0.92 + 0.18 * fr; }`,
     candy: `{ float fr = 1.0 - abs(dot(normalize(vViewPosition), normal)); gl_FragColor.rgb += diffuse * 0.35 * pow(fr, 2.0); }`,
     flake: `{ vec3 c = floor(vObj * 160.0); float h = h21(c.xy + c.z * 3.1);
@@ -5276,7 +5651,9 @@ const NITRO_COLOURS = {
   pink:    { name: 'Pink',    outer: 0xff3aa8, core: 0xffe0f2 },
   white:   { name: 'White hot', outer: 0xd8e8ff, core: 0xffffff },
   gold:    { name: 'Gold',    outer: 0xffc030, core: 0xfff4c0 },
-  rainbow: { name: 'Rainbow', outer: 0xff4040, core: 0xffffff }
+  rainbow: { name: 'Rainbow', outer: 0xff4040, core: 0xffffff },
+  starfire: { name: 'Starfire', outer: 0xff4fd8, core: 0xfff2a0 },     // prestige 2
+  eclipse:  { name: 'Eclipse',  outer: 0x5a22ff, core: 0xffd890 }      // prestige 4
 };
 // Neon underglow (Joshua 12-01): a coloured pool on the road under the nose and the tail,
 // plus a thin glowing strip under each bumper. Level rewards; Rainbow cycles.
@@ -5294,7 +5671,11 @@ const UNDERGLOW = {
   police: { name: 'Police', c: 0xff2030, anim: 'police', css: 'linear-gradient(90deg,#ff2030 50%,#2050ff 50%)' },
   fire:   { name: 'Fire', c: 0xff6a00, anim: 'fire', css: 'linear-gradient(90deg,#ff3a00,#ffc020)' },
   aurora: { name: 'Aurora', c: 0x30ff90, anim: 'aurora', css: 'linear-gradient(90deg,#30ff90,#9040ff)' },
-  ocean:  { name: 'Ocean', c: 0x00e0ff, anim: 'ocean', css: 'linear-gradient(90deg,#00e0ff,#2040ff)' }
+  ocean:  { name: 'Ocean', c: 0x00e0ff, anim: 'ocean', css: 'linear-gradient(90deg,#00e0ff,#2040ff)' },
+  // prestige glows (12-11): hidden until prestige 1 / 3 / 5
+  halo:   { name: 'Halo', c: 0xfff0c0, anim: 'halo', css: 'radial-gradient(#fffbe8,#ffc93a)' },
+  prism:  { name: 'Prism', c: 0xff4040, anim: 'prism', css: 'conic-gradient(#f44,#fd4,#4f6,#4cf,#a4f,#f44)' },
+  legend: { name: 'Legend', c: 0xffc93a, anim: 'legend', css: 'linear-gradient(90deg,#ffe066,#ff4f9a,#5a2bd6)' }
 };
 const _ga = new THREE.Color(), _gb = new THREE.Color();
 // animated underglow: sets the pool and strip colours (and pool brightness) for this moment
@@ -5304,6 +5685,10 @@ function animGlow(m, t, base) {
   if (a === 'pulse') { const k = 0.5 + 0.5 * Math.sin(t * 3.2); pool.color.setHex(0xff2d95); strip.color.setHex(0xff2d95); pool.opacity = base * (0.25 + 0.75 * k); return; }
   if (a === 'police') { const red = Math.floor(t * 3) % 2 === 0; pool.color.setHex(red ? 0xff2030 : 0x2050ff); strip.color.setHex(red ? 0x2050ff : 0xff2030); return; }
   if (a === 'fire') { const f = 0.5 + 0.25 * Math.sin(t * 17) + 0.25 * Math.sin(t * 29 + 1.3); pool.color.copy(_ga.setHex(0xff3a00).lerp(_gb.setHex(0xffc020), f)); strip.color.copy(pool.color); pool.opacity = base * (0.75 + 0.25 * f); return; }
+  if (a === 'halo') { const k = 0.5 + 0.5 * Math.sin(t * 1.4); pool.color.copy(_ga.setHex(0xffc93a).lerp(_gb.setHex(0xfffbe8), k)); strip.color.setHex(0xfffbe8); pool.opacity = base * (0.7 + 0.3 * k); return; }
+  if (a === 'prism') { pool.color.setHSL((t * 0.25) % 1, 1, 0.55); strip.color.setHSL((t * 0.25 + 0.5) % 1, 1, 0.55); return; }
+  if (a === 'legend') { const k = (t * 0.2) % 1, c = k < 1 / 3 ? [0xffe066, 0xff4f9a, k * 3] : k < 2 / 3 ? [0xff4f9a, 0x5a2bd6, k * 3 - 1] : [0x5a2bd6, 0xffe066, k * 3 - 2];
+    pool.color.copy(_ga.setHex(c[0]).lerp(_gb.setHex(c[1]), c[2])); strip.color.setHex(0xfff3b8); pool.opacity = base * (0.85 + 0.15 * Math.sin(t * 9)); return; }
   const [x, y] = a === 'aurora' ? [0x30ff90, 0x9040ff] : [0x00e0ff, 0x2040ff];
   pool.color.copy(_ga.setHex(x).lerp(_gb.setHex(y), 0.5 + 0.5 * Math.sin(t * 0.9))); strip.color.copy(pool.color);
 }
@@ -5492,18 +5877,32 @@ function checkAch() {
   return got;
 }
 const achFor = (kind, id) => ACHIEVEMENTS.find(a => a.kind === kind && a.item === id);
+// Prestige (Joshua 12-11): at level 100 you can go back to level 1 for 100,000 cr and a star on your badge.
+// These looks are hidden until your first prestige and free once you have enough stars.
+const LEVEL_MAX = 100, PRESTIGE_PAY = 100000;
+const PRESTIGE_LOOKS = [
+  { kind: 'vinyl', id: 'laurel', need: 1 }, { kind: 'glow', id: 'halo', need: 1 },
+  { kind: 'finish', id: 'gilded', need: 2 }, { kind: 'nitro', id: 'starfire', need: 2 },
+  { kind: 'vinyl', id: 'crown', need: 3 }, { kind: 'glow', id: 'prism', need: 3 },
+  { kind: 'finish', id: 'opal', need: 4 }, { kind: 'nitro', id: 'eclipse', need: 4 },
+  { kind: 'vinyl', id: 'legend', need: 5 }, { kind: 'glow', id: 'legend', need: 5 }
+];
+const presFor = (kind, id) => PRESTIGE_LOOKS.find(p => p.kind === kind && p.id === id);
+const prestiged = () => (profile.prestige || 0) > 0;
+const unlockLv = () => prestiged() ? LEVEL_MAX : profile.level;     // after a prestige nothing locks again
 // can this driver use the look? (level 1 looks are free; level looks are bought; achievement looks are earned)
 function hasCos(kind, id) {
-  const a = achFor(kind, id);
+  const a = achFor(kind, id), pr = presFor(kind, id);
   if (a) return !!profile.ach[a.id];
+  if (pr) return (profile.prestige || 0) >= pr.need;
   return unlockLevel(kind, id) <= 1 || profile.cos.includes(kind + ':' + id);
 }
 const KIND_NAMES = { finish: 'paint finish', decal: 'number decal', nitro: 'nitro colour', rim: 'rims', glow: 'underglow', vinyl: 'vinyl', stripes: 'stripes' };
 function itemName(kind, id) {
   return kind === 'finish' ? FINISHES[id].name : kind === 'nitro' ? NITRO_COLOURS[id].name : kind === 'decal' ? DECALS[id] : kind === 'rim' ? (RIM_NAMES[id] || id) : kind === 'glow' ? (UNDERGLOW[id] ? UNDERGLOW[id].name : id) : kind === 'vinyl' ? (VINYL_NAMES[id] || id) : kind === 'stripes' ? (STRIPES[id] || id) : id[0].toUpperCase() + id.slice(1);
 }
-function unlockLevel(kind, id) { const u = UNLOCKS.find(x => x[1] === kind && x[2] === id); return u ? u[0] : achFor(kind, id) ? 0 : 1; }
-const xpToNext = level => 1000 + (level - 1) * 200;
+function unlockLevel(kind, id) { const u = UNLOCKS.find(x => x[1] === kind && x[2] === id); return u ? u[0] : achFor(kind, id) || presFor(kind, id) ? 0 : 1; }
+const xpToNext = level => 1000 + 500 * Math.floor((Math.min(level, LEVEL_MAX) - 1) / 10);   // Joshua 12-11: 1,000 XP a level for levels 1-10, 1,500 for 11-20, +500 every 10 levels (was 1,000 + 200 per level)
 let profile = null;
 try { profile = JSON.parse(store.get('profile')); } catch (err) {}
 if (!profile || typeof profile.credits !== 'number') profile = { credits: 0, xp: 0, level: 1, owned: [] };
@@ -5516,7 +5915,52 @@ if (Array.isArray(profile.cos)) profile.cos = profile.cos.map(k => /^stripes:/.t
 if (!Array.isArray(profile.cos)) {               // first run of the 12-11 garage: keep every look this driver had already unlocked
   profile.cos = OLD_UNLOCKS.filter(u => u[0] <= profile.level).map(u => u[1] + ':' + u[2]);
 }
+// the 12-11 XP curve is never steeper than the old one: drivers keep their level, and spare XP rolls into new levels
+while (profile.level < LEVEL_MAX && profile.xp >= xpToNext(profile.level)) { profile.xp -= xpToNext(profile.level); profile.level++; }
+if (profile.level >= LEVEL_MAX) { profile.level = LEVEL_MAX; profile.xp = 0; }
+profile.prestige = Math.max(0, Math.floor(+profile.prestige) || 0);
 function saveProfile() { store.set('profile', JSON.stringify(profile)); }
+// Car upgrades (Joshua 12-11): skill points are bought per car (SKILL_PRICE by tier, dearer each
+// time) and are extra PI points to spend on that car's stats, at each stat's PI cost, up to 10.
+// profile.up = { carId: { sp: skill points bought, s: { stat: points added } } }
+if (!profile.up || typeof profile.up !== 'object') profile.up = {};
+for (const c of CAR_TYPES) {
+  const u = profile.up[c.id];
+  if (!u) continue;
+  const r = SKILL_PRICE[c.tier];
+  u.sp = Math.max(0, Math.min(r.max, Math.floor(+u.sp) || 0));
+  const s = {};
+  for (const [key] of STAT_KEYS) { const n = Math.max(0, Math.min(STAT_MAX - c.base[key], Math.floor(+(u.s || {})[key]) || 0)); if (n) s[key] = n; }
+  u.s = s;
+  while (spSpent(c) > u.sp) { const key = STAT_KEYS.map(x => x[0]).reverse().find(k => u.s[k]); u.s[key]--; }   // a broken save never keeps more than it paid for
+}
+function upOf(c) { return profile.up[c.id] || { sp: 0, s: {} }; }
+function spSpent(c) { const s = upOf(c).s; return STAT_KEYS.reduce((a, [key]) => a + (s[key] || 0) * PI_COST[key], 0); }
+const spFree = c => upOf(c).sp - spSpent(c);
+const spPrice = c => { const r = SKILL_PRICE[c.tier], n = upOf(c).sp; return n >= r.max ? 0 : r.first + r.step * n; };
+// c.stats = factory stats + upgrades (max 10), and the physics follow them
+function applyUpgrades(c) {
+  const s = upOf(c).s, k = {};
+  for (const [key] of STAT_KEYS) k[key] = Math.min(STAT_MAX, c.base[key] + (s[key] || 0));
+  c.stats = k; deriveCar(c, k);
+}
+for (const c of CAR_TYPES) applyUpgrades(c);
+function buySkillPoint(c) {
+  const price = spPrice(c);
+  if (!owns(c) || !price || profile.credits < price) return false;
+  profile.credits -= price;
+  const u = profile.up[c.id] = upOf(c); u.sp++;
+  saveProfile(); return price;
+}
+// add (+1) or take back (-1) one stat point; taking back refunds its skill points
+function tuneStat(c, key, dir) {
+  const u = profile.up[c.id] = upOf(c), now = u.s[key] || 0;
+  if (dir > 0 && (c.stats[key] >= STAT_MAX || spFree(c) < PI_COST[key])) return false;
+  if (dir < 0 && !now) return false;
+  if (now + dir) u.s[key] = now + dir; else delete u.s[key];
+  applyUpgrades(c); saveProfile(); return true;
+}
+
 saveProfile();
 const owns = c => profile.owned.includes(c.id);
 function canBuy(c) {
@@ -5526,13 +5970,63 @@ function canBuy(c) {
   if (profile.credits < CAR_PRICES[c.id]) return { ok: false, why: 'Need ' + money(CAR_PRICES[c.id] - profile.credits) + ' more' };
   return { ok: true, why: '' };
 }
+// ---- Milestones (Joshua 12-11): small credit rewards (no XP) for everything you do, counted from your
+// saved stats so they are retroactive. Each line pays once per goal reached: PAY[step] x its scale.
+// Joshua 12-11 v2: each line has its own goals and pays from lo to hi credits, rising evenly
+// (geometric, rounded to 500) step by step.
+const MAIN_PAY = [2000, 75000], MAKE_PAY = [2000, 40000], CAR_PAY = [1000, 15000];
+const makeRaces = id => CAR_TYPES.filter(c => c.make === id).reduce((a, c) => a + (profile.stats.byCar[c.id] || 0), 0);
+const MILESTONES = [
+  { id: 'races', name: 'Races finished', icon: 'flag', count: () => profile.stats.races, goals: [1, 3, 5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 90, 100, 125, 150, 175, 200, 225, 250] },
+  { id: 'wins', name: 'Wins', icon: 'medal', count: () => profile.stats.wins, goals: [1, 2, 3, 5, 7, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100, 115, 130, 150] },
+  { id: 'podiums', name: 'Podium finishes', icon: 'podium', count: () => profile.stats.podiums, goals: [1, 3, 5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 90, 100, 125, 150, 175, 200] },
+  { id: 'overtakes', name: 'Cars overtaken', icon: 'pass', count: () => profile.stats.overtakes, goals: [10, 25, 50, 100, 150, 200, 300, 400, 500, 750, 1000, 1250, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000] },
+  { id: 'km', name: 'Kilometres driven', icon: 'road', count: () => Math.floor((profile.stats.distance || 0) / 1000), goals: [10, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 3000] },
+  { id: 'laps', name: 'Laps completed', icon: 'watch', count: () => profile.stats.laps, goals: [10, 20, 30, 50, 75, 100, 150, 200, 250, 300, 400, 500, 600, 700, 800, 900, 950, 1000] },
+  { id: 'hours', name: 'Hours behind the wheel', icon: 'clock', count: () => Math.floor((profile.stats.time || 0) / 3600), goals: [1, 2, 3, 4, 5, 7, 10, 15, 20, 25, 35, 50, 75, 100] },
+  { id: 'owned', name: 'Cars owned', icon: 'car', count: () => profile.owned.length, goals: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16] },
+  { id: 'hardtracks', name: 'Tracks won on Hard', icon: 'medal', count: () => Object.keys(profile.stats.hardWins).length, goals: [1, 2, 3, 4, 5, 7, 10, 13, 16, 20, 25, 30, 40, 50] }
+].concat(MAKES.map(m => ({ id: 'make-' + m.id, name: m.name + ' races', icon: 'flag', make: m.id, count: () => makeRaces(m.id), goals: [2, 5, 8, 10, 15, 20, 25, 30, 40, 50, 75, 100], pay: MAKE_PAY })))
+ .concat(CAR_TYPES.map(c => ({ id: 'car-' + c.id, name: 'Races in the ' + c.name, icon: 'car', car: c.id, count: () => profile.stats.byCar[c.id] || 0, goals: [1, 2, 3, 4, 5, 7, 10, 13, 16, 20], pay: CAR_PAY })));
+function milePay(m, i) {
+  const [lo, hi] = m.pay || MAIN_PAY, n = m.goals.length;
+  return Math.round(lo * Math.pow(hi / lo, n > 1 ? i / (n - 1) : 0) / 500) * 500;
+}
+const mileStep = m => m.goals.filter(g => (m.count() || 0) >= g).length;
+// pay every newly reached goal; returns [{ m, goal, cr }]
+function checkMiles() {
+  const got = [];
+  for (const m of MILESTONES) {
+    const done = mileStep(m), paid = profile.miles[m.id] || 0;
+    for (let i = paid; i < done; i++) { const cr = milePay(m, i); profile.credits += cr; got.push({ m, goal: m.goals[i], cr }); }
+    if (done > paid) profile.miles[m.id] = done;
+  }
+  if (got.length) saveProfile();
+  return got;
+}
+const milesCr = got => got.reduce((a, g) => a + g.cr, 0);
+const milesText = got => got.length === 1 ? got[0].m.name + ' ' + got[0].goal.toLocaleString('en-US') : got.length + ' milestones';
+if (profile.stats.laps == null) profile.stats.laps = (profile.stats.trialLaps || 0) + 3 * (profile.stats.races || 0);   // 12-11: new stat; old saves get an estimate
+let milesBoot = null;
+if (!profile.miles) { profile.miles = {}; const got = checkMiles(); if (got.length) milesBoot = got; }   // first run: pay what this driver already did
+else checkMiles();
+setTimeout(() => { if (milesBoot) { toast = 'Milestones for what you have already done: +' + money(milesCr(milesBoot)) + '!'; toastTime = 5; } }, 1500);
+// Prestige: level 100 -> level 1, +100,000 cr (no XP), one more star; bought looks stay, nothing locks again
+function doPrestige() {
+  if (profile.level < LEVEL_MAX) return false;
+  profile.prestige++; profile.level = 1; profile.xp = 0; profile.credits += PRESTIGE_PAY;
+  saveProfile(); return true;
+}
+// the stars on the level badge
+const starsHTML = () => { const p = profile.prestige || 0; return p ? '<i class="mstars" title="Prestige ' + p + '">' + (p <= 5 ? '&#9733;'.repeat(p) : '&#9733;' + p) + '</i>' : ''; };
 function money(n) { return Math.round(n).toLocaleString('en-US') + ' cr'; }
 // add credits (and credits / 5 XP); returns what was unlocked on the way up
 function earn(credits) {
   profile.credits += credits;
   profile.xp += Math.round(credits / 5);
   const unlocked = [], from = profile.level;
-  while (profile.xp >= xpToNext(profile.level)) { profile.xp -= xpToNext(profile.level); profile.level++; UNLOCKS.filter(u => u[0] === profile.level).forEach(u => unlocked.push(u)); }
+  while (profile.level < LEVEL_MAX && profile.xp >= xpToNext(profile.level)) { profile.xp -= xpToNext(profile.level); profile.level++; if (!prestiged()) UNLOCKS.filter(u => u[0] === profile.level).forEach(u => unlocked.push(u)); }
+  if (profile.level >= LEVEL_MAX) profile.xp = 0;      // level 100 is the top: prestige from the profile screen
   saveProfile();
   return { levels: profile.level - from, unlocked };
 }
@@ -5553,14 +6047,14 @@ function loadCustom(id) {
   if (!(out.rim in RIM_STYLES)) out.rim = 'stock';     // Turbine, Dish and Mesh were removed (12-01)
   if (!RIBBONS[out.stripes]) { if (VINYLS[out.stripes] && out.vinyl === 'none') { out.vinyl = out.stripes; if (out.vinylc == null) out.vinylc = out.stripe; } out.stripes = 'none'; }
   if (!VINYL_NAMES[out.vinyl]) out.vinyl = 'none';
-  out.num = Math.max(1, Math.min(Math.max(1, Math.min(99, profile.level)), out.num | 0 || 1));
+  out.num = Math.max(1, Math.min(maxNum(), out.num | 0 || 1));
   for (const [k, def] of [['stripes', 'none'], ['vinyl', 'none'], ['finish', 'gloss'], ['rim', 'stock'], ['decal', 'none'], ['nitro', 'orange'], ['glow', 'none']])
     if (!hasCos(k, out[k])) out[k] = def;              // only looks you have
   return out;
 }
 function saveCustom() { store.set('custom-' + carType.id, JSON.stringify(custom)); }
 // Joshua 12-11: the number on your car can go up to your driver level (max 99)
-const maxNum = () => Math.max(1, Math.min(99, profile.level));
+function maxNum() { return Math.max(1, Math.min(99, unlockLv())); }
 
 // your car: type and looks are remembered between visits
 let carType = BUILT_CARS.find(c => c.id === store.get('car') && owns(c)) || CAR_TYPES.find(c => c.id === 'minos');
@@ -5578,7 +6072,7 @@ const FOLDERS = [
   ['desert', 'Desert', 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJAAAABsCAQAAAAvH/NRAAAGcUlEQVR42u2d63HiMBDH/8mkgW1BLSgliBJ8JTglQAlOCVCCKQGXgEvAJaAS9j5gCAZk6xk/7sRkMnPnCPvHane1D/HGWMSQUFAQEHf/1qBBhQp1yMRvswdEyJBBGf9fo8YOFbTn/DznF/GaT2wzTpz7vcec8Sg+sss4svyXAK3ZfZzd5WiuS6tk31EsHxDxgUNGsXRAJYeOYsmACo4xrHXR3PygDGWUeTRWdg7kvAARjh1fOWRUWNlc9j4r+VlHwwMoZEuTIMIJFHG+Gp/LkqA8Kp7LBndBgAh5AuQLAiQj6p8fPURTAEQQEMHLQyW5Mzl0yUdyvyWDBLVxmT32ARKURi6r8eJB4sWeySvkwGCyjPu4jnLond8T6ozji2UhcfBaLBTZgv3MO5IOEigNb04oPZaLWBqgosfmEIoJOQ80BiA54MarJDYpyUgDaPjxM8cZdaLn10MzjwVIOeoUnQiRHkOCbCyOq1Vq0CQB1IyzxEZ5FM8d/SiAaIxH8Vpg9XIkqEoilQsCVCdAZLEznFPAbB99gS0OUFxFvbOZb06ANL6jzrYbz5NONXYR9dC3nTzOCxDwFcmjrmyl8WNiABQkCNposxp8RcitNviyvjZJ9cXJolJHPP2d7EQgDy+u8K8M6r63Q1TTR4IEFCQEGtTYR9tEqocQm8IBq5d64hsIiChp/HHyyp3lI+dzp/ZPeUnQ6UE+nv/m3Bsx9pWik2tMPEbxSR4BkOmBVU+F4skjRE9pS/AywxvLYB108Ch1It6mrU90zWqYY8nhMWbyiAtofOHTSgtqfOPTzjEMMfPKGIi/qOxxtrB/IJFBGTIl13SltylxA2T+/OVIgC6QagASEvIuPdSgQY069L4+IiyDqYRDUoTUZrfV+PUxFiD9rwGi/xK0SPn4PUB6qRL3X0nPHBAtExA5X09T1WbTMPPCuIlZKCDtKG35dO3h++j6QCPrAVQvRYLIW8ryniC8Hh/QR6KFMwxUQreBCvOoxl9isdI+whnQweKqPbCUJaYSaKt6boD6Qk8SeXQ1vgPmBahfYRYQN40RQ3NUcwSkB7SKavGES5JLcnhCS6weUNQHHJBH6cv5GjHG3R3Jz8vwGdl0+vTdmnpjt9WaFleFyQw3M6+TK84KqynhcW8Lj9na/2wEvqfg+YQBupSlxN+wVkHtmpMCBKyj9Hs1AHSs/Oe09mJhBUxXPKtkHTwT2It9R3Dj9DySQ76b1Z3t8TJzH/67+QorbAJ0By0d0LUsabNsSYpzPI5s617tm7cbQwXrIqzYKxevbpfNJcNVJnMmH7fHoi2aumbWNBrUaAYiD78O6NEy6eRgrjJrTjjWqKL0B41UaX8y1tEPnQeSc9mp1O6vbC17ColHOyYwDSDizAFN90CVbH6Azk6ABBeBp78cfCXpY/JmRCG3OoZAQ0PfqevHWRR2tj1iU9BBNhJEnFmc2nrkLecsmZgYrHoX4UROA44BSFgcpX3i4qEJQlnoqNJN+00RkI3GOXD21JiSpejamBogNWipzrx9qXAzR6Ut5gaIOB/UOGfeGh7MPd9ytjP+0wAkrcx4+bIZjgLSUdvh/rGxHUVh6f71+TEh2brTkH+UJt1mA4jaBs9ToCccfgB38RuAiAULlqxYWTVL3m81+hbY0PdhxMn19qhs/3gQgSAgbweRklOU8DEeRG21mXgIyO16IwMF1tHiEBtDUtRDVhSvuQzcG51eqkdixQUfmfnMxaAh3nLc8dKFdJEgAdVGYeIkmStUaFoJoU4cSWK4vnWb4PjkBpun9GXiUMOwJG1ZuTdrR5ceo+kfvhXJ20QHzfpjKhPfjbIFpBLfyvPmcxhT6PeyOJp+sw5SWI9yoGjTaidt1IRZ29+cuhBng9qU9pFYOx8mGh/Tvic3QW0beBpQujUbG+yeARHW0byLcEx1a+vM3ph46piPCeoJUB71yz1i3WbdcQnMqK4vMoZeh4O2Gs3tp+kuMYHtpI8xvn6lo01cmVpP/wfV9ecnc6fvoOg2p6fNqecM217mTWcabShfud5M9xVbnmpUyY6/fQmIUDz5pRcRa1owjWc9D912bXTbtcXRFhdQyavT3hiQt1z6D5Qm4SdEN00hI+DStyK+JHf8xhm2t0+jGaHi4l65iqAF+aNa9e13BEBqFCx9IRRqjbYvLt1+R+8+DqDpWq2uJRIde9R16u7NcyTJuY6/GIcRo4r270QAAAAASUVORK5CYII='],
   ['city', 'City', 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJAAAABWCAQAAACK/teaAAAD4ElEQVR42u1b3XmjMBDc+KOBaYEWaIGU4CvBLsFXgl2CXUJcglPCuYSjhNsScg9xPpBkZAn0C9JTMESgYTW7MxJvX+S9HehAPKsHEBET6J3uFLhVAe4BAsFBL+SgF+u2odKiA4QCUImgWY0LQAtuVfA7shJRteYsYjNYmDQ/bCe6CMcN3QZH79QpNdTqI0g8lxhjhSXpDOk6LEmjAJSsZMgrzXMBaBwY1kw5MaljDQCJEwovIknMYUnEWRV8Mm2FwlAsE6E4R+0aKml5yLpB72bfbUuN8bV3usYGCMEnysECoIs7gGo6PqFUHoXlSqdIPMJxphhoa9VvF400HOe+jac3k7UHNI2D4Og9dtQ9Vil+Jm8t0GYPL4ils6tQ85cHO/VZbWh3/JIm53F9doeO3t1PTKaTUH7iSbJJKM3z45hnwWgLkNjn0VcEsYD8XVnjbAzqD1gOzsULglb9eYugi2ScjhVo7DsNpyxWMXnQK/GDfFupC7M7YAHruKnh2u6Y3Uf4NC+rbdHuOEtDaka1YTN4LTz4W+85cfoAtS/gM2sNfRjG9VnJaskB5ItL2KBnzHWYct68EITEN84GuRj9Hj6CVmJ3uGp3Sa9DoO1PKRJrCwN1MXbHRcpq7WCa7hW7ozGY0FfpeDvgJ925oABh4nUYVfHmav4kSedeODPtJbFqZx1HXll9Tu5sQPtQjmB8ZcIAISDwjrJryrs74OQ1IDeAzN8qe+09OEAc4/GXmOblKQaNmHRveExQ8+eXM5UdfY7y3Q6SfBTB+pDubLYqVmtYqBFAqe0B2gWPIFgM1ax9aO52m8tBeYrMYE+9Sf0Bl6PmsUyAquBwsBSB0+gfqQM0vZ3oIsjQ1tBd1rVOMUlgdG4CQCyZEUw7xxtQ2MNe1j19DkAH3QZq/l3YbgP6Oy+COvot/dIaAhSTtnX7r3nes220w4RjVoif+xzbHbkmc4e6MLwfhMDwYF5MbaKkT+QTbVWUsOZgd9Nf2UoL00/+uwrOOjtpdR5OIhKao/G7vd4VpwDUdw5LwEwH2jhZ6RLvdh71BFQ1b7kNsFIe/4/UTQ4aq3ZuoGg4yG3djNx1v+80n70t4kusDlfc3cVkr7Dq3AFqvXwrePQS49+r931y2sa1O1JrHe2V2Mc4QHdFzR8N03KubAPh2yMla6uF4ufSaHZeZR9Hi5U0XwBKW6F7BIhLzOhJGhZCYWiT5wss9PuJ9HYHG3J/znFXD/T+k689KuXy7SMefuwOjFTKIuYc++tkT14AvX39K6ldV2eXNF/qoAJQAagAVAAqAC1YanQLrING7a+Rmr9fA5RXA7v/AVPu+uKFOJgAAAAASUVORK5CYII=']
 ];
-const FOLDER_OF = { sunset: 'forest', lakeside: 'forest', serpent: 'jungle', canopy: 'jungle', frostpeak: 'mountain', cove2: 'island', lagoon2: 'island', volcano2: 'island',
+const FOLDER_OF = { sunset: 'forest', lakeside: 'forest', hillzone: 'forest', rattlesnake: 'desert', skyway: 'city', serpent: 'jungle', canopy: 'jungle', frostpeak: 'mountain', cove2: 'island', lagoon2: 'island', volcano2: 'island',
   canyon: 'desert', docks: 'city' };
 const folderOf = def => FOLDER_OF[(def.base || def).id] || 'forest';
 let menuFolder = null;                 // the open folder on the track screen (null: the current track's)
@@ -5592,6 +6086,8 @@ function setCarType(type, keepSaved) {
   player.model = makeCarModel(player.colour, type.id, custom);
   if (player.x != null) placeModel(player);
 }
+// Track Test's car: the Pegasus body with the fixed old-Pegasus stats (TEST_STATS), whatever its tier or upgrades
+function testCar() { const c = Object.create(CAR_TYPES.find(t => t.id === 'drifter')); c.stats = Object.assign({}, TEST_STATS); deriveCar(c, c.stats); return c; }
 function setCustom(changes) {
   Object.assign(custom, changes);
   player.colour = custom.body;
@@ -5617,7 +6113,7 @@ function setMode(m) {
   if (m === mode) return;
   if (m === 'trial' && !TRIAL_DIFFS.includes(difficulty)) { diffBeforeTrial = difficulty; difficulty = 'Medium'; }
   else if (mode === 'trial' && diffBeforeTrial) { if (difficulty === 'Medium') difficulty = diffBeforeTrial; diffBeforeTrial = null; }
-  if (m === 'test') { savedCar = carType; raceDifficulty = difficulty; difficulty = 'Hard'; setCarType(CAR_TYPES.find(c => c.id === 'drifter'), true); }
+  if (m === 'test') { savedCar = carType; raceDifficulty = difficulty; difficulty = 'Hard'; setCarType(testCar(), true); }
   else if (mode === 'test') { if (savedCar) setCarType(savedCar, true); if (raceDifficulty) difficulty = raceDifficulty; }
   mode = m;
   document.body.classList.toggle('test', m === 'test');
@@ -5880,7 +6376,7 @@ window.addEventListener('keydown', startAudio, { once: true });
 // ---------------------------------------------------------------- version
 // Bump the number and give each update a one-word name (Joshua 12-04).
 // 0.x until the game is finished; 1.0 when it ships with Joshua's own soundtrack.
-const SC2_VERSION = { num: '0.9', name: 'Pocket', date: '2026-12-04' };
+const SC2_VERSION = { num: '0.11', name: 'Progression', date: '2026-12-11' };
 document.title = 'Sunset Circuit 2 (v' + SC2_VERSION.num + ')';
 
 // ---------------------------------------------------------------- online leaderboard
@@ -6141,6 +6637,7 @@ const touch = { on: false, steer: 0, gas: 0, brake: 0, hand: false, nitro: false
     if (touch.on) return;
     touch.on = true; document.body.classList.add('touch');
     if (state === 'loading') showLoading();    // swap the keyboard help for touch help
+    else if (state === 'menu') showMenu(menuStep);   // phone-only menu buttons (full screen)
   }
   setTimeout(() => { if (window.matchMedia && matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0) enableTouch(); }, 0);
   window.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') enableTouch(); }, true);
@@ -6964,20 +7461,46 @@ const MI = {                           // menu icons (24x24 line drawings)
   road: '<path d="M8 3L4 21M16 3l4 18M12 4v3M12 10.5v3M12 17v3"/>',
   bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   pass: '<path d="M4 17l6-6 4 4 6-6M14 9h6v6"/>', pen: '<path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/>',
-  sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>'
+  sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
+  full: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>', unfull: '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>'
 };
 const mi = (n, cls) => '<svg class="mi' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + MI[n] + '</svg>';
 const BIOME_ART = { forest: '#2d6a3e,#163824', jungle: '#2f7a4b,#0f3a2a', mountain: '#7fa7d6,#2b4c7a', island: '#2bb3c8,#145b80', desert: '#d98a4a,#7a3a22', city: '#3a2f7a,#120d33' };
 const coin = '<i class="mcoin" aria-hidden="true">c</i>';
 const nightOf = (def, rev) => (def.base || def).id === 'docks' ? !rev : rev;    // reverse flips the time of day
+// full screen button on phones (Joshua 12-11): the first tap already goes full screen; this brings it back after leaving it
+const canFull = () => !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function toggleFull() {
+  if (isFull()) { const ex = document.exitFullscreen || document.webkitExitFullscreen; if (ex) try { const p = ex.call(document); if (p && p.catch) p.catch(() => {}); } catch (err) {} }
+  else touch.goFull();
+}
+['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (state === 'menu' && menuStep === 'title') { showMenu('title'); focusSel('#fullbtn'); } }));
+let prestigeSure = false;              // the Prestige button asks for a second tap
+// Milestones screen: one card per line, with the next goal and its reward
+function milesHTML() {
+  const card = m => {
+    const n = m.count() || 0, i = mileStep(m), next = m.goals[i], prev = i ? m.goals[i - 1] : 0;
+    const pct = next == null ? 100 : Math.round(100 * Math.max(0, n - prev) / (next - prev));
+    return '<div class="mml' + (next == null ? ' done' : '') + '">' + mi(m.icon) + '<div><b>' + m.name + '</b>' +
+      '<small>' + Math.floor(n).toLocaleString('en-US') + (next == null ? ' · all ' + m.goals.length + ' done' : ' / ' + next.toLocaleString('en-US') + ' · next ' + coin + milePay(m, i).toLocaleString('en-US')) + '</small>' +
+      '<s><u style="width:' + pct + '%"></u></s><span class="mdots">' + m.goals.map((g, k) => '<i class="' + (k < i ? 'on' : '') + '"></i>').join('') + '</span></div></div>';
+  };
+  const group = (title, list) => '<div class="mlab">' + title + '</div><div class="mmgrid">' + list.map(card).join('') + '</div>';
+  return '<div class="mmiles mpop"><p class="msub">Credits for everything you do (no XP). Goals you had already reached were paid when this update arrived.</p>' +
+    group('Driving', MILESTONES.filter(m => !m.make && !m.car)) +
+    group('Makes', MILESTONES.filter(m => m.make)) +
+    group('Cars', MILESTONES.filter(m => m.car && BUILT_CARS.some(c => c.id === m.car))) + '</div>';
+}
 function topBar(step, title, crumb) {
   const need = xpToNext(profile.level), pct = Math.round(100 * profile.xp / need);
   const left = step === 'title'
-    ? '<button type="button" class="mchip mprofile" id="profilebtn" aria-label="Your profile"><span class="mring" style="--p:' + pct + '%"><b>' + profile.level + '</b></span>' +
+    ? '<button type="button" class="mchip mprofile" id="profilebtn" aria-label="Your profile"><span class="mring" style="--p:' + pct + '%"><b>' + profile.level + '</b>' + starsHTML() + '</span>' +
       '<span class="mxp">' + lbEsc(lbName() || 'Driver') + ' <em>VIEW &#8250;</em><small>' + profile.xp.toLocaleString('en-US') + ' / ' + need.toLocaleString('en-US') + ' XP</small></span></button>'
     : '<button type="button" class="mround" id="back" aria-label="Back">' + mi('back') + '</button><div class="mttl"><h1>' + title + '</h1>' + (crumb || '') + '</div>';
   return '<div class="mtop">' + left + '<span class="mchip mcred">' + coin + Math.round(profile.credits).toLocaleString('en-US') + '</span><span class="msp"></span>' +
     '<button type="button" class="mround" id="lbbtn" aria-label="Leaderboard">' + mi('trophy', 'gold') + '<span class="mtip">RANKS</span></button>' +
+    (step === 'title' && touch.on && canFull() ? '<button type="button" class="mround" id="fullbtn" aria-label="' + (isFull() ? 'Leave full screen' : 'Full screen') + '">' + mi(isFull() ? 'unfull' : 'full') + '<span class="mtip">' + (isFull() ? 'EXIT FULL' : 'FULL SCREEN') + '</span></button>' : '') +
     (step === 'settings' ? '' : '<button type="button" class="mround" id="settings" aria-label="Settings">' + mi('gear') + '<span class="mtip">SETTINGS</span></button>') + '</div>';
 }
 function crumbs(step) {
@@ -7009,6 +7532,7 @@ function menuBack() {
   const step = menuStep;
   if (step === 'title') return;
   if (step === 'garage') { showMenu(garageFrom, true); focusSel(garageFrom === 'car' ? '#togarage' : '#garage'); return; }
+  if (step === 'miles') { showMenu('profile', true); focusSel('#milesbtn'); return; }
   if (step === 'car') { showMenu(carFrom, true); focusSel(carFrom === 'title' ? '#changecar' : '#go'); return; }
   showMenu('title', true);
   focusSel(step === 'settings' ? '#settings' : step === 'profile' ? '#profilebtn' : '[data-mode="' + (mode === 'trial' ? 'trial' : 'race') + '"]');
@@ -7041,6 +7565,7 @@ function showMenu(step, back) {
   const moved = step !== menuStep || state !== 'menu' || back !== undefined;
   if (step !== 'car') carPeek = null;
   if (step !== 'profile') profileRename = false;
+  if (step !== 'profile') prestigeSure = false;
   menuStep = step;
   state = 'menu'; paused = false;
   document.body.classList.add('inmenu');
@@ -7066,7 +7591,7 @@ function showMenu(step, back) {
         '<button type="button" class="mbtn mplay mpop" data-mode="race">' + mi('play', 'fill') + 'PLAY</button>' +
         '<div class="mtwo">' +
           '<button type="button" class="mtile mpop" data-mode="trial">' + mi('watch') + 'TIME TRIAL<small>Beat the clock</small></button>' +
-          '<button type="button" class="mtile hot mpop" id="garage">' + mi('wrench') + 'GARAGE<small>Paint &amp; rims</small></button>' +
+          '<button type="button" class="mtile hot mpop" id="garage">' + mi('wrench') + 'GARAGE<small>Tune &amp; paint</small></button>' +
         '</div></div>' +
       (devTools ? '<div class="mfiles">' + (anyLine ? '<button id="export" class="ghost small" type="button">Save my lines (.json)</button>' : '') +
         '<button id="import" class="ghost small" type="button">Load lines (.json)</button></div>' : '');
@@ -7121,9 +7646,9 @@ function showMenu(step, back) {
     html = topBar('car', 'YOUR CAR', carFrom === 'title' ? '' : crumbs('car')) +
       '<div class="mmakes">' + MAKES.map(m => '<button type="button" class="mmake' + (m.id === menuMake ? ' on' : '') + '" data-make="' + m.id + '" aria-pressed="' + (m.id === menuMake) + '" aria-label="' + m.name + '">' +
         '<svg viewBox="0 0 260 150" aria-hidden="true"><use href="#logo-' + m.id + '"/></svg></button>').join('') + '</div>' +
-      '<div class="mstats mpop"><h2>' + show.name + '<span class="mtier">TIER ' + show.tier + '</span></h2>' +
+      '<div class="mstats mpop"><h2>' + show.name + '<span class="mtier">TIER ' + show.tier + '</span><span class="mtier mpi">PI ' + piOf(show.stats) + '</span></h2>' +
         '<p class="msub">' + (show.blurb || mk.blurb) + '</p>' +
-        STAT_KEYS.map(([key, label]) => '<div class="mst"><span>' + label + '</span><s><u style="width:' + show.stats[key] * 10 + '%"></u></s><em>' + show.stats[key] + '</em></div>').join('') +
+        STAT_KEYS.map(([key, label]) => statRow(show, key, label)).join('') +
         buy + '</div>' +
       '<div class="mcarrow">' + list.map(c => {
         const own = owns(c), on = c === show;
@@ -7155,7 +7680,8 @@ function showMenu(step, back) {
       '</div>';
   } else if (step === 'profile') {
     const st = profile.stats, need = xpToNext(profile.level), pct = Math.round(100 * profile.xp / need);
-    const nu = UNLOCKS.find(u => u[0] > profile.level);
+    const nu = prestiged() ? null : UNLOCKS.find(u => u[0] > profile.level), top = profile.level >= LEVEL_MAX;
+    const mDone = MILESTONES.reduce((a, m) => a + mileStep(m), 0), mAll = MILESTONES.reduce((a, m) => a + m.goals.length, 0);
     const ft = favOf(st.byTrack, k => k.replace(/-rev$/, '')), fc = favOf(st.byCar);
     const fti = ft ? TRACKS.findIndex(d => d.id === ft[0]) : -1, fcar = fc ? CAR_TYPES.find(c => c.id === fc[0]) : null;
     const tile = (icon, val, label, c) => '<div class="msx mpop' + (c ? ' ' + c : '') + '">' + mi(icon) + '<b>' + val + '</b><span>' + label + '</span></div>';
@@ -7163,11 +7689,14 @@ function showMenu(step, back) {
     const hrs = Math.floor((st.time || 0) / 3600), mins = Math.floor((st.time || 0) % 3600 / 60);
     html = topBar('profile', 'YOUR PROFILE') +
       '<div class="mprof"><div class="mme mpop">' +
-        '<div class="mbigring" style="--p:' + pct + '%"><div><small>LEVEL</small>' + profile.level + '</div></div>' +
+        '<div class="mbigring" style="--p:' + (top ? 100 : pct) + '%"><div><small>LEVEL</small>' + profile.level + '</div></div>' + starsHTML() +
         (profileRename
           ? '<div class="mname"><input id="pname" maxlength="14" placeholder="Your driver name" autocomplete="off" value="' + lbEsc(lbName()) + '"><button type="button" class="mbtn small" id="psave">SAVE</button></div><small class="mhint" id="phint">2 to 14 letters. This name shows on the leaderboard.</small>'
           : '<h2>' + lbEsc(lbName() || 'Driver') + '</h2><button type="button" class="mlink" id="prename">' + mi('pen') + (lbName() ? 'CHANGE NAME' : 'PICK A NAME') + '</button>') +
-        '<div class="mxpbar"><u style="width:' + pct + '%"></u></div><div class="msub">' + n(profile.xp) + ' / ' + n(need) + ' XP to level ' + (profile.level + 1) + '</div>' +
+        (top ? '<div class="mxpbar"><u style="width:100%"></u></div><div class="msub">MAX LEVEL. Prestige to start again at level 1 with ' + money(PRESTIGE_PAY) + ' and a new star. You keep your cars, upgrades and looks.</div>' +
+            '<button type="button" class="mbtn hot small' + (prestigeSure ? ' sure' : '') + '" id="prestige">&#9733; ' + (prestigeSure ? 'TAP AGAIN TO PRESTIGE' : 'PRESTIGE') + '</button>'
+          : '<div class="mxpbar"><u style="width:' + pct + '%"></u></div><div class="msub">' + n(profile.xp) + ' / ' + n(need) + ' XP to level ' + (profile.level + 1) + '</div>') +
+        '<button type="button" class="mbtn cool small" id="milesbtn">' + mi('medal') + 'MILESTONES · ' + mDone + ' / ' + mAll + '</button>' +
         (nu ? '<div class="mnext">' + mi('wrench') + '<div><b>NEXT LOOK · LEVEL ' + nu[0] + '</b>' + itemName(nu[1], nu[2]) + ' ' + KIND_NAMES[nu[1]] + '</div></div>' : '') +
       '</div><div class="mgrid">' +
         tile('flag', n(st.races), 'Races finished') + tile('medal', n(st.wins), 'First places', 'gold') + tile('podium', n(st.podiums), 'Podiums') + tile('pass', n(st.overtakes), 'Cars overtaken', 'hot') +
@@ -7179,8 +7708,9 @@ function showMenu(step, back) {
           '<div><span>Favourite car</span><b>' + (fcar ? fcar.makeName + ' ' + fcar.name : 'Not yet') + '</b><small>' + (fc ? n(fc[1]) + (fc[1] === 1 ? ' race' : ' races') : 'Finish a race to find out') + '</small></div></div>' +
       '</div></div>';
   }
+  else if (step === 'miles') html = topBar('miles', 'MILESTONES') + milesHTML();
   $('panel').className = cls;
-  document.body.classList.toggle('mblur', step === 'setup' || step === 'settings' || step === 'profile');
+  document.body.classList.toggle('mblur', step === 'setup' || step === 'settings' || step === 'profile' || step === 'miles');
   $('panel').innerHTML = '<div class="step' + (moved ? '' : ' still') + (back ? ' back' : '') + '">' + html + '</div>';
   if (!moved) $('panel').firstChild.style.animation = 'none';
   const on = (sel, fn) => $('panel').querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
@@ -7201,11 +7731,19 @@ function showMenu(step, back) {
   if ($('sfxvol')) $('sfxvol').addEventListener('input', e => { startAudio(); setSfxVolume(e.target.value / 100); });
   if (step === 'garage') setupGarage();
   on('#garage', () => { garageFrom = 'title'; garageSec = 'vinyl'; garagePart = 'vinylc'; showMenu('garage'); focusSel('[data-part]'); });
+  on('#fullbtn', toggleFull);
   on('#settings', () => { startAudio(); showMenu('settings'); focusSel('#musicvol'); });
   on('#profilebtn', () => { showMenu('profile'); focusSel('#back'); });
   on('#lbbtn', () => { ranks = null; ranksOpen(); });
   on('#changecar', () => { carFrom = 'title'; menuMake = carType.make; showMenu('car'); focusSel('#done'); });
   on('#done', menuBack);
+  on('#milesbtn', () => { showMenu('miles'); focusSel('#back'); });
+  on('#prestige', () => {
+    if (!prestigeSure) { prestigeSure = true; showMenu('profile'); focusSel('#prestige'); return; }
+    prestigeSure = false;
+    if (doPrestige()) { toast = 'Prestige ' + profile.prestige + '! +' + money(PRESTIGE_PAY) + (PRESTIGE_LOOKS.some(p => p.need === profile.prestige) ? ' and new prestige looks in the Garage' : ''); toastTime = 5; levelChime(); }
+    showMenu('profile'); focusSel('#milesbtn');
+  });
   on('#prename', () => { profileRename = true; showMenu('profile'); focusSel('#pname'); });
   on('#psave', () => {
     const v = lbCleanName($('pname').value);
@@ -7224,8 +7762,8 @@ function showMenu(step, back) {
     const c = CAR_TYPES.find(t => t.id === b.dataset.buy);
     if (!canBuy(c).ok) return;
     profile.credits -= CAR_PRICES[c.id]; profile.owned.push(c.id); saveProfile();
-    const na = checkAch();
-    setCarType(c); carPeek = null; refreshBest(); toast = c.makeName + ' ' + c.name + ' is yours!' + (na.length ? ' Achievement: ' + na.map(a => a.name).join(', ') + '!' : ''); toastTime = na.length ? 4 : 2.5;
+    const na = checkAch(), ml = checkMiles();
+    setCarType(c); carPeek = null; refreshBest(); toast = c.makeName + ' ' + c.name + ' is yours!' + (na.length ? ' Achievement: ' + na.map(a => a.name).join(', ') + '!' : '') + (ml.length ? ' Milestone: +' + money(milesCr(ml)) : ''); toastTime = na.length || ml.length ? 4 : 2.5;
     showMenu('car'); focusSel('[data-car="' + c.id + '"]');
   });
   on('#go', () => { startAudio(); if (step === 'setup' && !test) { carFrom = 'setup'; menuMake = carType.make; showMenu('car'); focusSel('#go'); } else showLoading(); });
@@ -7348,7 +7886,7 @@ let garageFrom = 'title', garagePart = 'body';
 const GARAGE_PARTS = [['body', 'Body'], ['vinylc', 'Vinyl'], ['stripe', 'Stripes'], ['trim', 'Trim'], ['chrome', 'Chrome'], ['rims', 'Rims'], ['glass', 'Windows']];
 function profileStrip() {
   const need = xpToNext(profile.level);
-  return '<div class="profile"><span><b>Driver level ' + profile.level + '</b> · ' + profile.xp.toLocaleString('en-US') + ' / ' + need.toLocaleString('en-US') + ' XP</span>' +
+  return '<div class="profile"><span><b>Driver level ' + profile.level + starsHTML() + '</b> · ' + profile.xp.toLocaleString('en-US') + ' / ' + need.toLocaleString('en-US') + ' XP</span>' +
     '<span class="credits">' + money(profile.credits) + '</span><s><u style="width:' + Math.round(100 * profile.xp / need) + '%"></u></s></div>';
 }
 const hexCss = h => '#' + ('00000' + h.toString(16)).slice(-6);
@@ -7365,24 +7903,47 @@ function lockedChip(kind, id, attr, label, swatch) {
   let cls = '', tip = '', tag = '';
   if (!have) {
     if (a) { const [d, t] = achProgress(a); cls = ' lockedchip achchip'; tip = a.name + ': ' + a.desc + ' (' + d + '/' + t + ')'; tag = ' <small>&#9733; ' + d + '/' + t + '</small>'; }
-    else if (profile.level < lv) { cls = ' lockedchip'; tip = 'Unlocks at driver level ' + lv; tag = ' <small>Lv ' + lv + '</small>'; }
+    else if (presFor(kind, id)) { const pr = presFor(kind, id); cls = ' lockedchip achchip'; tip = 'Prestige ' + pr.need + ' look'; tag = ' <small>&#9733;' + pr.need + '</small>'; }
+    else if (unlockLv() < lv) { cls = ' lockedchip'; tip = 'Unlocks at driver level ' + lv; tag = ' <small>Lv ' + lv + '</small>'; }
     else {
       const price = cosPrice(lv), sure = buyPending === kind + ':' + id;
       cls = ' buychip' + (sure ? ' sure' : '') + (profile.credits < price ? ' poor' : '');
       tip = 'Buy for ' + money(price);
       tag = ' <small>' + (sure ? 'Tap again: ' : '') + price.toLocaleString('en-US') + ' cr</small>';
     }
-  } else if (a) tag = ' <small>&#9733;</small>';
-  const dis = !have && (a || profile.level < lv);
+  } else if (a || presFor(kind, id)) tag = ' <small>&#9733;</small>';
+  const dis = !have && (a || presFor(kind, id) || unlockLv() < lv);
   return '<button type="button" class="chip' + (on ? ' on' : '') + cls + '" data-' + attr + '="' + id + '"' + (dis ? ' aria-disabled="true"' : '') + (tip ? ' title="' + tip + '"' : '') + ' aria-pressed="' + on + '">' +
     (swatch ? '<i class="dot" style="background:' + swatch + '"></i>' : '') + label + tag + '</button>';
+}
+// a stat bar: factory part in blue, upgrades in green (Joshua 12-11)
+function statRow(c, key, label) {
+  const b = c.base[key], v = c.stats[key];
+  return '<div class="mst"><span>' + label + '</span><s><u style="width:' + b * 10 + '%"></u>' + (v > b ? '<i style="width:' + (v - b) * 10 + '%"></i>' : '') + '</s><em' + (v > b ? ' class="up"' : '') + '>' + v + '</em></div>';
+}
+// Performance section: buy skill points for this car and spend them on its stats
+function perfHTML() {
+  const c = carType, u = upOf(c), r = SKILL_PRICE[c.tier], price = spPrice(c), free = spFree(c);
+  return '<div class="perf"><div class="perfhead"><span class="pi">PI <b>' + piOf(c.stats) + '</b>' + (piOf(c.stats) > TIER_RULES[c.tier].pi ? ' <small>(' + TIER_RULES[c.tier].pi + ' + ' + (piOf(c.stats) - TIER_RULES[c.tier].pi) + ')</small>' : '') + '</span>' +
+    '<span class="sp">Skill points <b>' + free + '</b> free · ' + u.sp + ' / ' + r.max + ' bought</span></div>' +
+    STAT_KEYS.map(([key, label]) => {
+      const add = u.s[key] || 0, can = c.stats[key] < STAT_MAX && free >= PI_COST[key];
+      return '<div class="prow">' + statRow(c, key, label) + '<small>' + PI_COST[key] + ' SP</small>' +
+        '<button type="button" class="pbtn" data-tune="' + key + '" data-dir="-1"' + (add ? '' : ' disabled') + ' aria-label="Take back one ' + label + ' point">&minus;</button>' +
+        '<button type="button" class="pbtn plus" data-tune="' + key + '" data-dir="1"' + (can ? '' : ' disabled') + ' aria-label="Add one ' + label + ' point">+</button></div>';
+    }).join('') +
+    '<div class="pbuy">' + (price ? '<button type="button" class="mbtn small' + (profile.credits < price ? ' poor' : '') + '" id="buysp">BUY SKILL POINT · ' + price.toLocaleString('en-US') + ' cr</button>'
+      : '<span class="lineinfo">All ' + r.max + ' skill points bought for this car.</span>') +
+    '<span class="lineinfo">Skill points are extra PI for this car only. Speed costs 3, Accel, Handling and Nitro 2, Drift and Braking 1, up to 10. Take a point back with &minus; to move it.</span></div></div>';
 }
 // Garage sections (Joshua 12-11): one open at a time, Vinyl first; the others show only a header with what you have on
 let garageSec = 'vinyl';
 const SEC_PART = { vinyl: 'vinylc', stripes: 'stripe', rim: 'rims', finish: 'body' };        // opening these points the colour bars at their part
 // chips in level order (free first), achievement looks last (Joshua 12-11)
-const byLevel = (kind, ids) => ids.map((id, i) => [id, i]).sort((a, b) => {
-  const la = achFor(kind, a[0]) ? 1e3 : unlockLevel(kind, a[0]), lb = achFor(kind, b[0]) ? 1e3 : unlockLevel(kind, b[0]);
+// prestige looks come after those, and stay hidden until your first prestige
+const sortKey = (kind, id) => presFor(kind, id) ? 2e3 + presFor(kind, id).need : achFor(kind, id) ? 1e3 : unlockLevel(kind, id);
+const byLevel = (kind, ids) => ids.filter(id => !presFor(kind, id) || prestiged()).map((id, i) => [id, i]).sort((a, b) => {
+  const la = sortKey(kind, a[0]), lb = sortKey(kind, b[0]);
   return la - lb || a[1] - b[1];
 }).map(x => x[0]);
 function gsec(id, title, now, body) {
@@ -7404,6 +7965,7 @@ function garageHTML() {
       '<label><span>Shade</span><input type="range" id="c_l" min="0" max="100" value="' + Math.round(l * 100) + '" class="cbar" aria-label="Shade, dark to light"></label>' +
       (garagePart === 'body' ? '' : '<button type="button" class="ghost small" id="factory"' + (factory ? '' : ' disabled') + '>Factory colour</button>') +
     '</div>') +
+    gsec('perf', 'Performance', 'PI ' + piOf(carType.stats) + (spFree(carType) ? ' · ' + spFree(carType) + ' SP free' : ''), perfHTML) +
     gsec('vinyl', 'Vinyl', VINYL_NAMES[custom.vinyl], () => '<div class="chips wrap">' + byLevel('vinyl', Object.keys(VINYL_NAMES)).map(id => lockedChip('vinyl', id, 'vinyl', VINYL_NAMES[id] + (VINYLS[id] && VINYLS[id].fixed ? ' &#127912;' : ''))).join('') + '</div>') +
     gsec('stripes', 'Stripes', STRIPES[custom.stripes], () => '<div class="chips wrap">' + byLevel('stripes', Object.keys(STRIPES)).map(id => lockedChip('stripes', id, 'stripes', STRIPES[id])).join('') + '</div>') +
     gsec('finish', 'Paint finish', FINISHES[custom.finish].name, () => '<div class="chips wrap">' + byLevel('finish', Object.keys(FINISHES)).map(id => lockedChip('finish', id, 'finish', FINISHES[id].name)).join('') + '</div>') +
@@ -7418,7 +7980,7 @@ function garageHTML() {
       ACHIEVEMENTS.map(a => { const [d, t] = achProgress(a), done = !!profile.ach[a.id];
         return '<div class="ach' + (done ? ' done' : '') + '"><b>' + (done ? '&#9733; ' : '') + a.name + '</b><span>' + a.desc + '</span><em>' + itemName(a.kind, a.item) + ' ' + KIND_NAMES[a.kind] +
           (done ? ' · earned' : ' · ' + d + ' / ' + t) + '</em><s><u style="width:' + Math.round(100 * Math.min(1, d / Math.max(1, t))) + '%"></u></s></div>'; }).join('') + '</div>') +
-    '<div class="nav"><button id="back" type="button">Done</button><span class="lineinfo">Race to earn XP: driver levels open new looks to buy with credits (tap twice to buy). &#9733; looks are earned through achievements. Looks are saved per car.</span></div>';
+    '<div class="nav"><button id="back" type="button">Done</button><span class="lineinfo">Race to earn XP: driver levels open new looks to buy with credits (tap twice to buy). &#9733; looks are earned through achievements. Looks and upgrades are saved per car.</span></div>';
 }
 // the Vinyl part, when the vinyl is one of the full-colour ones, gets a single Hue slider instead
 const fixedVinyl = () => garagePart === 'vinylc' && VINYLS[custom.vinyl] && VINYLS[custom.vinyl].fixed;
@@ -7455,7 +8017,8 @@ function setupGarage() {
     if (!hasCos(kind, id)) {
       const lv = unlockLevel(kind, id), a = achFor(kind, id);
       if (a) { toast = a.name + ': ' + a.desc; toastTime = 3; return; }
-      if (profile.level < lv) { toast = 'Unlocks at driver level ' + lv; toastTime = 2; return; }
+      if (presFor(kind, id)) { toast = 'Reach prestige ' + presFor(kind, id).need + ' to wear this'; toastTime = 2.5; return; }
+      if (unlockLv() < lv) { toast = 'Unlocks at driver level ' + lv; toastTime = 2; return; }
       const price = cosPrice(lv);
       if (profile.credits < price) { buyPending = null; toast = 'Needs ' + money(price) + ' (you have ' + money(profile.credits) + ')'; toastTime = 2.5; redo(sel); return; }
       if (buyPending !== key) { buyPending = key; redo(sel); return; }
@@ -7472,6 +8035,13 @@ function setupGarage() {
   on('[data-decal]', b => pick('decal', b.dataset.decal));
   on('[data-glow]', b => pick('glow', b.dataset.glow));
   on('[data-nitro]', b => pick('nitro', b.dataset.nitro, () => { nitroPreview = 2.5; }));
+  on('[data-tune]', b => { if (tuneStat(carType, b.dataset.tune, +b.dataset.dir)) beep(+b.dataset.dir > 0 ? 1100 : 700, 0.05); redo('[data-tune="' + b.dataset.tune + '"][data-dir="' + b.dataset.dir + '"]'); });
+  on('#buysp', () => {
+    const price = spPrice(carType);
+    if (profile.credits < price) { toast = 'Needs ' + money(price) + ' (you have ' + money(profile.credits) + ')'; toastTime = 2.5; return; }
+    if (buySkillPoint(carType)) { toast = '+1 skill point for the ' + carType.name + ' (' + money(price) + ')'; toastTime = 2; beep(1320, 0.08); }
+    redo('#buysp');
+  });
   if ($('c_num')) $('c_num').addEventListener('change', e => { const n = Math.max(1, Math.min(maxNum(), Math.round(+e.target.value) || 1)); e.target.value = n; setCustom({ num: n }); });
 }
 
@@ -7589,9 +8159,9 @@ function finishRace() {
     if (difficulty === 'Hard' && place === 1) { st.hardWins[tid] = (st.hardWins[tid] || 0) + 1; st.streak++; st.bestStreak = Math.max(st.bestStreak, st.streak); }
     else if (difficulty === 'Hard') st.streak = 0;
     saveProfile();
-    const newAch = checkAch();
+    const newAch = checkAch(), newMiles = checkMiles();
     if (newAch.length) setTimeout(levelChime, 300);
-    showPlacement(order, place, () => showXpScreen(before, r, up, newAch));
+    showPlacement(order, place, () => showXpScreen(before, r, up, newAch, newMiles));
     return;
   }
   $('go').addEventListener('click', () => { startRace(); canvas.focus(); });
@@ -7629,7 +8199,7 @@ function showPlacement(order, place, next) {
   panel.addEventListener('click', resultNext0);
   $('cont').focus();
 }
-function showXpScreen(before, r, up, newAch) {
+function showXpScreen(before, r, up, newAch, miles) {
   resultStep = 2;
   const gained = Math.round(r.total / 5);
   $('panel').className = 'endscreen';
@@ -7644,9 +8214,10 @@ function showXpScreen(before, r, up, newAch) {
   const fill = $('xpFill'), num = $('lvlNum'), text = $('xpText'), gain = $('xpGain');
   const draw = g => {                  // the bar after g of the gained XP
     let lvl = before.level, xp = before.xp + g;
-    while (xp >= xpToNext(lvl)) { xp -= xpToNext(lvl); lvl++; }
+    while (lvl < LEVEL_MAX && xp >= xpToNext(lvl)) { xp -= xpToNext(lvl); lvl++; }
+    if (lvl >= LEVEL_MAX) xp = xpToNext(lvl);      // the top level: a full bar (prestige from the profile screen)
     fill.style.width = (100 * xp / xpToNext(lvl)).toFixed(2) + '%';
-    text.textContent = Math.floor(xp).toLocaleString('en-US') + ' / ' + xpToNext(lvl).toLocaleString('en-US') + ' XP';
+    text.textContent = lvl >= LEVEL_MAX ? 'MAX LEVEL · prestige from your profile' : Math.floor(xp).toLocaleString('en-US') + ' / ' + xpToNext(lvl).toLocaleString('en-US') + ' XP';
     gain.textContent = '+' + Math.floor(g).toLocaleString('en-US') + ' XP';
     return { lvl, frac: xp / xpToNext(lvl) };
   };
@@ -7659,6 +8230,7 @@ function showXpScreen(before, r, up, newAch) {
     $('endBtns').classList.add('shown'); $('go').focus();      // the buttons only come in once the bar is done
     const lines = [];
     if (up.unlocked.length) lines.push('New in the Garage shop: ' + up.unlocked.map(u => itemName(u[1], u[2]) + ' ' + KIND_NAMES[u[1]]).join(', ') + '.');
+    if (miles && miles.length) lines.push('Milestone' + (miles.length > 1 ? 's' : '') + ': ' + miles.map(g => g.m.name + ' ' + g.goal.toLocaleString('en-US')).join(', ') + ' (+' + money(milesCr(miles)) + ').');
     if (newAch && newAch.length) lines.push('Achievement' + (newAch.length > 1 ? 's' : '') + ': ' + newAch.map(a => a.name + ' (' + itemName(a.kind, a.item) + ' ' + KIND_NAMES[a.kind] + ')').join(', ') + '!');
     if (lines.length) $('unlockLine').textContent = lines.join(' ');
   };
@@ -7746,13 +8318,15 @@ function countLaps(car) {
     let taught = false;
     if (mode === 'test') taught = recordLap(lapTime); else startRecording();   // only Track Test teaches the rivals
     player.laps.push({ t: lapTime, clean, taught });
+    if (mode !== 'test') { profile.stats.laps++; saveProfile(); }
     if (mode === 'trial') {
       player.nitro = 1;                              // full nitro at the line
       const cr = TRIAL_PAY[difficulty] || 1000, up = earn(cr);
       player.trialCr += cr; player.trialLaps++;
       profile.stats.trialLaps++; saveProfile();
-      const na = checkAch();
-      toast = '+' + cr.toLocaleString('en-US') + ' cr · +' + Math.round(cr / 5) + ' XP' + (up.levels ? ' · Driver level ' + profile.level + '!' : '') + (na.length ? ' · Achievement: ' + na[0].name + '!' : ''); toastTime = na.length ? 4 : 2.5;
+      const na = checkAch(), ml = checkMiles();
+      toast = '+' + cr.toLocaleString('en-US') + ' cr · +' + Math.round(cr / 5) + ' XP' + (up.levels ? ' · Driver level ' + profile.level + '!' : '') + (na.length ? ' · Achievement: ' + na[0].name + '!' : '') +
+        (ml.length ? ' · ' + milesText(ml) + ' +' + money(milesCr(ml)) : ''); toastTime = na.length || ml.length ? 4 : 2.5;
       if (up.levels) beep(1560, 0.12);
       const okLaps = player.laps.filter(l => l.clean);
       if (clean && okLaps.length && lapTime <= Math.min(...okLaps.map(l => l.t)))   // a new best this session: post it straight away
@@ -7877,8 +8451,8 @@ function updatePlayer(dt) {
   const slideNow = clamp((1 - (p.tyreGrip == null ? 1 : p.tyreGrip)) / (1 - DRIFT_SET), 0, 1);
   const driftThrottle = 1 - 0.2 * slideNow;
   if (gas && !air) vf += (p.nitroOn ? 30.75 : 21) * driftThrottle * gas * carType.accel * speedScale() * Math.max(0, 1 - vf / top) * dt;
-  if (vf > top) vf -= (vf - top) * (offRoad ? 1.32 : 0.6) * dt;   // on road: half the old slowdown after nitro (Joshua 11-30); off road 40% gentler (Joshua 12-04, was 2.2)
-  if (brake && !air) vf = vf > 0.5 ? vf - 38 * GRIP * brake * dt : Math.max(vf - 12 * brake * dt, state === 'finished' ? 0 : -14);
+  if (vf > top) vf -= (vf - top) * (offRoad ? 1.32 : 0.42) * dt;   // on road: another 30% gentler after nitro (Joshua 12-11, was 0.6; 11-30 halved it); off road 40% gentler (Joshua 12-04, was 2.2)
+  if (brake && !air) vf = vf > 0.5 ? vf - 38 * GRIP * carType.brakePower * brake * dt : Math.max(vf - 12 * brake * dt, state === 'finished' ? 0 : -14);
   if (!gas && !brake) vf -= vf * 0.1 * dt;      // coasting: a quarter of the original engine braking
   // handbrake slows a third as hard as the brake pedal (Joshua 11-30); with the throttle down it
   // becomes a powerslide instead, and the throttle cancels most of that braking
@@ -8064,8 +8638,8 @@ function updatePlayer(dt) {
   const base = m.chassis.userData.baseY ?? (m.chassis.userData.baseY = m.chassis.position.y);
   p.vibT = (p.vibT || 0) + dt;
   const t = p.vibT, kmh = sp * 3.6, v = air ? 0 : clamp((kmh - 100) / 200, 0, 1);
-  const planks = onPlanks(p.idx);
-  const onKerb = !RALLY && !planks && Math.abs(p.d) > RW[p.idx] && !offRoad;
+  const deck = onPlanks(p.idx), planks = deck && !HIGHWAY;   // (highway: smooth tarmac wall to wall, no kerbs, no rattle)
+  const onKerb = !RALLY && !deck && Math.abs(p.d) > RW[p.idx] && !offRoad;
   const surface = offRoad ? 3.2 : onKerb ? 2.2 : planks ? 1.5 : 1;   // plank bridges: a light board rattle     // rally: no extra rattle (Joshua 12-04: disorientating)
   const amp = 0.021 * v * surface;
   const buzz = Math.sin(t * 157) * 0.5 + Math.sin(t * 241 + 1.3) * 0.3 + (Math.random() - 0.5) * 0.6;

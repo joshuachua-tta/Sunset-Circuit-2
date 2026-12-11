@@ -186,6 +186,40 @@ function vCamo(g, h, seed) {
     if (v > 0.9) { g.fillStyle = cols[0]; g.fillRect(x, y, 16, 16); } else if (v < -1.1) { g.fillStyle = cols[1]; g.fillRect(x, y, 16, 16); } else if (v > 0.2 && v < 0.45) { g.fillStyle = cols[2]; g.fillRect(x, y, 16, 16); }
   }
 }
+// Prestige vinyls (12-11): hidden until a prestige (PRESTIGE_LOOKS), full colour
+const GOLD = g => { const gr = g.createLinearGradient(0, 230, 0, 450); gr.addColorStop(0, '#fff3b8'); gr.addColorStop(0.45, '#ffc93a'); gr.addColorStop(1, '#a8670f'); return gr; };
+function vStar(g, cx, cy, R) { g.beginPath(); for (let j = 0; j < 10; j++) { const a = -Math.PI / 2 + j * Math.PI / 5, r = j % 2 ? R * 0.42 : R; g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } g.closePath(); }
+Object.assign(VINYLS, {
+  laurel: { name: 'Laurel', fixed: true, side: g => {
+    const P0 = [990, 420], P1 = [560, 440], P2 = [250, 320], at = t => [0, 1].map(k => (1 - t) * (1 - t) * P0[k] + 2 * (1 - t) * t * P1[k] + t * t * P2[k]);
+    g.lineCap = 'round'; g.strokeStyle = V_OUT; g.lineWidth = 14; g.beginPath(); g.moveTo(...P0); g.quadraticCurveTo(...P1, ...P2); g.stroke();
+    g.strokeStyle = GOLD(g); g.lineWidth = 7; g.stroke();
+    for (let k = 0; k < 14; k++) {
+      const t = 0.04 + k * 0.068, [x, y] = at(t), [x2, y2] = at(t + 0.01), ang = Math.atan2(y2 - y, x2 - x), side = k % 2 ? 1 : -1, s = 1 - t * 0.45;
+      g.save(); g.translate(x, y); g.rotate(ang + side * 0.75); g.translate(42 * s, 0);
+      g.beginPath(); g.ellipse(0, 0, 48 * s, 17 * s, 0, 0, Math.PI * 2);
+      g.lineWidth = 6; g.strokeStyle = V_OUT; g.stroke(); g.fillStyle = GOLD(g); g.fill(); g.restore();
+    }
+    for (const [x, y, r] of [[200, 300, 22], [150, 260, 14], [140, 330, 11]]) { vStar(g, x, y, r); g.lineWidth = 5; g.strokeStyle = V_OUT; g.stroke(); g.fillStyle = '#fff3b8'; g.fill(); }
+  }, top: g => { g.fillStyle = '#ffc93a'; g.fillRect(40, 210, 944, 10); g.fillRect(40, 272, 944, 10); } },
+  crown: { name: 'Royal Crown', fixed: true, side: g => {
+    for (let k = 0; k < 4; k++) { const x = 600 + k * 95;
+      vPoly(g, [[x, 240], [x + 52, 240], [x + 112, 340], [x + 52, 440], [x, 440], [x + 60, 340]]);
+      g.lineJoin = 'round'; g.lineWidth = 8; g.strokeStyle = V_OUT; g.stroke(); g.fillStyle = k % 2 ? GOLD(g) : '#5b2a9a'; g.fill(); }
+    vPoly(g, [[330, 400], [330, 310], [378, 350], [420, 286], [462, 350], [510, 310], [510, 400]]);
+    g.lineWidth = 10; g.strokeStyle = V_OUT; g.stroke(); g.fillStyle = GOLD(g); g.fill();
+    g.fillStyle = '#5b2a9a'; g.fillRect(330, 380, 180, 20);
+    for (const [x, c] of [[372, '#e0203a'], [420, '#2a6bff'], [468, '#e0203a']]) { g.beginPath(); g.arc(x, 365, 9, 0, 7); g.fillStyle = c; g.fill(); }
+  }, top: g => { g.fillStyle = '#5b2a9a'; g.fillRect(40, 190, 944, 112); g.fillStyle = '#ffc93a'; g.fillRect(40, 180, 944, 10); g.fillRect(40, 302, 944, 10); } },
+  legend: { name: 'Legend', fixed: true, side: g => {
+    const gr = g.createLinearGradient(0, 0, 1024, 0); gr.addColorStop(0, '#ffe066'); gr.addColorStop(0.5, '#ff4f9a'); gr.addColorStop(1, '#5a2bd6');
+    g.beginPath(); g.moveTo(-10, 440); g.bezierCurveTo(300, 440, 600, 300, 1034, 250); g.lineTo(1034, 340); g.bezierCurveTo(620, 370, 340, 460, -10, 460); g.closePath();
+    g.lineWidth = 10; g.strokeStyle = V_OUT; g.stroke(); g.fillStyle = gr; g.fill();
+    const r = vRng(55);
+    for (let k = 0; k < 5; k++) { const x = 260 + k * 150, y = 300 - k * 12 + (r() - 0.5) * 30, R = 30 - k * 3; vStar(g, x, y, R); g.lineWidth = 6; g.strokeStyle = V_OUT; g.stroke(); g.fillStyle = k ? '#fff3b8' : '#ffffff'; g.fill(); }
+    g.fillStyle = 'rgba(255,240,200,0.8)'; for (let k = 0; k < 40; k++) g.fillRect(r() * 1024, 240 + r() * 60, 30 + r() * 60, 3);
+  } }
+});
 const vinylTex = {};
 function vinylTexture(id) {
   if (vinylTex[id]) return vinylTex[id];

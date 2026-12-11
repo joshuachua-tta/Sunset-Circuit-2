@@ -4,6 +4,7 @@
 // nearby hills, then flattens to 0 at the edges (and before the harbour water).
 let TER = null;
 function terrainHeight(x, z, waterX) {
+  if (HIGHWAY) return 0;                 // an elevated highway: flat city streets under the deck
   let nearest = 1e9, nearH = 0, wsum = 0, hsum = 0, cap = 1e9, gorge = 1e9;
   const vol = TRACK.volcano;
   for (let i = 0; i < SAMPLES; i += 3) {
@@ -286,9 +287,16 @@ function buildWorldInner() {
   const flat = { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
   ribbon(k => RW[k], k => -RW[k], 0.06, 0.06, lambert(0xffffff, Object.assign({ map: roadTex }, th.night ? { emissive: 0xffe2b8, emissiveMap: roadTex, emissiveIntensity: 0.55 } : {}, flat)),
          null, Math.round(TRACK_LEN / ROAD_TILE), false, k => !onPlanks(k));
+  if (HIGHWAY) ribbon(k => wallAt(k), k => -wallAt(k), 0.06, 0.06, lambert(0xffffff, Object.assign({ map: roadTex }, th.night || NEON(th) ? { emissive: 0xffe2b8, emissiveMap: roadTex, emissiveIntensity: 0.55 } : {}, flat)),
+         null, Math.round(TRACK_LEN / ROAD_TILE), false);   // highway: tarmac wall to wall, the edge lines just inside the walls
   const plankMap = PLANKS ? plankTexture() : null;
   if (PLANKS) ribbon(k => wallAt(k), k => -wallAt(k), 0.06, 0.06, lambert(0xffffff, Object.assign({ map: plankMap }, th.night ? { emissive: 0xffe2b8, emissiveMap: plankMap, emissiveIntensity: 0.55 } : {}, flat)),
-         null, Math.round(TRACK_LEN / PLANK_TILE), false, onPlanks);   // wooden deck, barrier to barrier
+         null, Math.round(TRACK_LEN / PLANK_TILE), false, k => onPlanks(k) && BR[k] === 9);   // wooden deck, barrier to barrier
+  if (VIADUCT) {                                   // rail viaduct deck (Joshua 12-11): sleepers and rails, barrier to barrier
+    const vk = TRACK.data.viaduct.t0 + 5, railMap = railDeckTexture(wallAt(wrap(vk)), RW[wrap(vk)] / 2);
+    ribbon(k => wallAt(k), k => -wallAt(k), 0.06, 0.06, lambert(0xffffff, Object.assign({ map: railMap }, th.night ? { emissive: 0xffe2b8, emissiveMap: railMap, emissiveIntensity: 0.55 } : {}, flat)),
+           null, Math.round(TRACK_LEN / RAIL_TILE), false, k => onPlanks(k) && BR[k] === 8);
+  }
 
   // kerbs, then the barriers
   const stripes = (every, a, b) => i => (Math.floor(i / every) % 2 ? b : a);
@@ -318,6 +326,7 @@ function buildWorldInner() {
     }
   }
 
+  if (HIGHWAY) buildHighway(th);
   trains.length = 0;
   if (TRACK.rail) buildRailway(TRACK.rail);
   if (TRACK.data.cross || TRACK.data.tun || TRACK.data.lake) {
@@ -354,7 +363,7 @@ function buildWorldInner() {
   const postMat = lambert(0x2a2238);
   for (const side of [-1, 1]) {
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.7, 8, 0.7), postMat);
-    post.position.set(side * (RW[0] + 2.2), 4, 0);
+    post.position.set(side * (HIGHWAY ? wallAt(0) + 0.22 : RW[0] + 2.2), 4, 0);   // (highway: on the walls)
     startGroup.add(post);
   }
   const beam = new THREE.Mesh(new THREE.BoxGeometry(RW[0] * 2 + 5.1, 1.6, 0.8),
@@ -375,7 +384,7 @@ function buildWorldInner() {
     const room = j => {
       const k0 = wrap(j);
       if (BEND[k0] > 0 && reach * BEND[k0] > 0.85) return false;       // don't fold up inside a tight bend
-      if (BR[k0]) return false;                                         // nor on a bridge
+      if (BR[k0] || HIGHWAY) return false;                              // nor on a bridge or a highway
       const x = PX[k0] + NX[k0] * reach, z = PZ[k0] + NZ[k0] * reach;
       const V = volcanoInfo();
       if (V && Math.hypot(x - V.x, z - V.z) < V.R + 15) return false;  // nor in the volcano
@@ -518,7 +527,9 @@ function buildWorldInner() {
     // street lamps along both barriers
     const lamps = [];
     for (let i = 0; i < SAMPLES; i += 14) for (const side of [-1, 1]) {
-      if ((i / 14) % 2 === (side > 0 ? 0 : 1)) lamps.push([PX[i] + NX[i] * side * (WALL + 1.5), PZ[i] + NZ[i] * side * (WALL + 1.5), H[i]]);
+      if (HIGHWAY && !th.day) break;                          // (highway at night: the overhead lights below instead)
+      const off = HIGHWAY ? wallAt(i) + 0.22 : WALL + 1.5;   // (highway: standing on the walls, from the wall top)
+      if ((i / 14) % 2 === (side > 0 ? 0 : 1)) lamps.push([PX[i] + NX[i] * side * off, PZ[i] + NZ[i] * side * off, H[i] + (HIGHWAY ? BANK[i] * side * wallAt(i) + HW_WALL_H : 0)]);
     }
     instanced(new THREE.BoxGeometry(0.3, 7, 0.3), lambert(0x3a3550), lamps,
       ([x, z, y], s, v, q) => { s.setScalar(1); v.set(x, y + 3.2, z); q.identity(); });
@@ -541,8 +552,9 @@ function buildWorldInner() {
   buildChevrons(th);
   // night lights (reverse at night, Joshua 12-04): lamp posts every ~24 m, alternating sides, each
   // with an arm over the road, a glowing head and a warm pool of light on the road under it
-  if (th.night) {
-    const lamps = [], tunLights = [], STEP = 8;
+  // (Joshua 12-11: the highway at night gets them too, closer together, so the deck is well lit)
+  if (th.night || (HIGHWAY && !th.day)) {
+    const lamps = [], tunLights = [], STEP = HIGHWAY ? 5 : 8;
     // (12-11, every reverse at night) bridges get lamps too, standing on the parapet line; none on a
     // road that runs under a bridge (they would poke through the deck)
     const under = new Uint8Array(SAMPLES);
@@ -554,7 +566,7 @@ function buildWorldInner() {
         continue;
       }
       if (under[i]) continue;
-      const off = BR[i] ? wallAt(i) + 0.45 : wallAt(i) + 0.8 + (WALL - wallAt(i) > 0 && !RALLY ? WALL - wallAt(i) : 0);
+      const off = HIGHWAY ? wallAt(i) + 0.22 : BR[i] ? wallAt(i) + 0.45 : wallAt(i) + 0.8 + (WALL - wallAt(i) > 0 && !RALLY ? WALL - wallAt(i) : 0);
       lamps.push({ i, side, x: PX[i] + NX[i] * side * off, z: PZ[i] + NZ[i] * side * off, y: H[i] + BANK[i] * side * Math.min(off, WALL), yaw: Math.atan2(TX[i], TZ[i]), off });
     }
     glowPoints(tunLights, 0xffc070, 2.6);

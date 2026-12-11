@@ -35,7 +35,7 @@ function buildCrowd(rng) {
     for (let i = 0; i < SAMPLES; i++) {
       const x = PX[i] + NX[i] * side * (out0 + 2), z = PZ[i] + NZ[i] * side * (out0 + 2);
       let fine = side * BEND[i] <= 0 || (out0 + 3) * Math.abs(BEND[i]) < 0.85;   // no stand folding inside a hairpin
-      if (BR[i] || TUN[wrap(i - 10)] || TUN[wrap(i + 10)] || TUN[i]) fine = false;   // no stands on a bridge or by the cave
+      if (HIGHWAY || BR[i] || TUN[wrap(i - 10)] || TUN[wrap(i + 10)] || TUN[i]) fine = false;   // no stands on a bridge or by the cave
       const V = volcanoInfo();
       if (V && Math.hypot(x - V.x, z - V.z) < V.R + 15) fine = false;               // nor in the volcano
       for (let k = 0; k < SAMPLES && fine; k += 2) {

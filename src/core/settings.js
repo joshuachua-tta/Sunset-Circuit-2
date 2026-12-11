@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------- settings
 const VMAX = 60;              // top speed, m/s (216 km/h)
 const VMAX_NITRO = 72;    // nitro 25% weaker (Joshua 11-30): +12 m/s over VMAX instead of +16
-const AI_VMAX = VMAX * 1.01 * 0.97;   // rivals' base top speed = a top-speed-7 car (58.8 m/s), whatever you drive (Joshua, 11-30)
+const AI_VMAX = VMAX * 1.01 * 0.955;   // rivals' base top speed = a Speed-7 car on the 12-11 scale (Joshua 12-11; was 0.97 = old top-speed 7), whatever you drive
 // Rivals' steering limit (sideways m/s^2): Pony-level grip, more than the
 // cars really have, so they can carry speed through tight corners.
 const AI_STEER = 68;            // rivals' corner traction (was 60): they carry more speed and brake only where they must

@@ -41,6 +41,102 @@ function plankTexture() {
   plankTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   return plankTex;
 }
+// Rail viaduct deck (Rattlesnake Rails, Joshua 12-11): each lane is a railway track set flush in the
+// deck, timber sleepers in grey ballast with two steel rails, steel plate down the middle and edges.
+// The texture spans barrier to barrier (half width hw m); lanes are centred lane m either side.
+const RAIL_TILE = 8;
+let railTex = null;
+function railDeckTexture(hw, lane) {
+  if (railTex) return railTex;
+  railTex = canvasTexture(512, 1024, (g, w, h) => {
+    let s = 9127; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const X = off => (hw - off) / (2 * hw) * w, mPx = h / RAIL_TILE;   // sideways offset (m) -> px; px per metre along the road
+    // steel deck plate with a faint tread pattern
+    g.fillStyle = '#5a5650'; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 10) for (let x = (y / 10) % 2 * 6; x < w; x += 12) { g.fillStyle = 'rgba(255,255,255,0.05)'; g.fillRect(x, y, 6, 2); }
+    for (const c of [-lane, lane]) {
+      const x0 = X(c + 1.7), x1 = X(c - 1.7);              // ballast bed, 3.4 m wide
+      g.fillStyle = '#7d7062'; g.fillRect(x0, 0, x1 - x0, h);
+      for (let i = 0; i < 2600; i++) {                     // stones
+        const l = 30 + R() * 35;
+        g.fillStyle = 'hsl(30,' + (6 + R() * 10) + '%,' + l + '%)'; g.fillRect(x0 + R() * (x1 - x0), R() * h, 2 + R() * 3, 2 + R() * 3);
+      }
+      const sl = 12, sh = h / sl;                          // 12 sleepers per 8 m tile
+      for (let k = 0; k < sl; k++) {
+        const y = k * sh + sh * 0.3, a = X(c + 1.35), b = X(c - 1.35);
+        g.fillStyle = 'hsl(' + (22 + R() * 8) + ',' + (22 + R() * 10) + '%,' + (22 + R() * 8) + '%)'; g.fillRect(a, y, b - a, sh * 0.4);
+        g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(a, y + sh * 0.36, b - a, sh * 0.06);
+        for (let gr = 0; gr < 4; gr++) { g.fillStyle = 'rgba(255,220,180,0.07)'; g.fillRect(a, y + 2 + R() * sh * 0.34, b - a, 1); }
+      }
+      for (const r of [-0.72, 0.72]) {                     // rails: dark web, shiny head
+        const x = X(c + r);
+        g.fillStyle = '#2c2a28'; g.fillRect(x - 5, 0, 10, h);
+        g.fillStyle = '#9d9991'; g.fillRect(x - 2.5, 0, 5, h);
+        g.fillStyle = 'rgba(255,255,255,0.2)'; g.fillRect(x - 1, 0, 2, h);
+        for (let k = 0; k < sl; k++) { g.fillStyle = '#1e1c1a'; g.fillRect(x - 7, k * sh + sh * 0.42, 14, sh * 0.16); }   // tie plates
+      }
+    }
+    for (const sd of [-1, 1]) {                            // painted edge line just inside each wall
+      const x = X(sd * (hw - 1.0)); g.fillStyle = 'rgba(240,200,80,0.75)'; g.fillRect(x - 3, 0, 6, h);
+    }
+    for (let y = 0; y < h; y += mPx * 2) { g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(0, y, w, 2); }   // deck plate joints every 2 m
+    for (let i = 0; i < 20; i++) {                         // dust and wear
+      const x = R() * w, y = R() * h, rr = 30 + R() * 70, gr = g.createRadialGradient(x, y, 0, x, y, rr);
+      gr.addColorStop(0, R() < 0.6 ? 'rgba(210,160,110,0.16)' : 'rgba(0,0,0,0.14)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+    }
+  });
+  railTex.wrapT = THREE.RepeatWrapping;
+  railTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  return railTex;
+}
+// riveted rusty steel (girders) and the open lattice of the viaduct railings
+function girderTexture() {
+  const tex = canvasTexture(256, 128, (g, w, h) => {
+    let s = 321; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    g.fillStyle = '#6e3b26'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 40; i++) {
+      const x = R() * w, y = R() * h, rr = 10 + R() * 40, gr = g.createRadialGradient(x, y, 0, x, y, rr);
+      gr.addColorStop(0, R() < 0.5 ? 'rgba(150,80,40,0.5)' : 'rgba(40,20,14,0.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+    }
+    for (const x of [0, w / 2]) { g.fillStyle = 'rgba(20,10,6,0.6)'; g.fillRect(x, 0, 6, h); g.fillStyle = 'rgba(255,200,150,0.15)'; g.fillRect(x + 6, 0, 3, h); }   // stiffeners
+    for (const y of [8, h - 10]) for (let x = 4; x < w; x += 12) { g.fillStyle = 'rgba(30,14,8,0.8)'; g.beginPath(); g.arc(x, y, 2.2, 0, 7); g.fill(); }   // rivets
+  });
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+function latticeTexture() {
+  const tex = canvasTexture(256, 64, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    g.strokeStyle = '#fff'; g.lineCap = 'square';
+    g.lineWidth = 8; g.beginPath(); g.moveTo(0, 4); g.lineTo(w, 4); g.moveTo(0, h - 4); g.lineTo(w, h - 4); g.stroke();   // chords
+    g.lineWidth = 5; g.beginPath();
+    for (let x = 0; x < w; x += 64) { g.moveTo(x, 4); g.lineTo(x + 64, h - 4); g.moveTo(x + 64, 4); g.lineTo(x, h - 4); g.moveTo(x, 0); g.lineTo(x, h); }
+    g.stroke();
+  });
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+// desert sandstone blocks (viaduct piers and abutments)
+function sandstoneTexture() {
+  const tex = canvasTexture(256, 256, (g, w, h) => {
+    let s = 555; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    g.fillStyle = '#8a5a3a'; g.fillRect(0, 0, w, h);
+    const rows = 6, bh = h / rows;
+    for (let r = 0; r < rows; r++) {
+      let x = r % 2 ? -40 : 0;
+      while (x < w) {
+        const bw = 64 + R() * 40;
+        g.fillStyle = 'hsl(' + (20 + R() * 10) + ',' + (38 + R() * 14) + '%,' + (48 + R() * 12) + '%)'; g.fillRect(x + 2, r * bh + 2, bw - 4, bh - 4);
+        x += bw;
+      }
+    }
+    for (let i = 0; i < 3000; i++) { g.fillStyle = R() < 0.5 ? 'rgba(0,0,0,0.1)' : 'rgba(255,240,210,0.08)'; g.fillRect(R() * w, R() * h, 2, 2); }
+  });
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
 function stoneTexture(th) {
   const tex = canvasTexture(256, 256, (g, w, h) => {
     let s = 777; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -99,6 +195,66 @@ function glowPoints(list, colour, size) {
   world.add(new THREE.Points(g, new THREE.PointsMaterial({ map: softDot, color: colour, size, transparent: true, depthWrite: false,
     blending: THREE.AdditiveBlending, sizeAttenuation: true })));
 }
+// Elevated highway (Joshua 12-11, Skyway Loop): the whole lap runs on a concrete deck. Tall grey
+// concrete walls (HW_WALL_H, a sloped safety-barrier foot, flat top), the deck slab's edge below
+// them, a dark underside, and a T-shaped pier (column + crosshead) every 10 samples (~30 m)
+// down to the city streets. The walls are the collision barriers (wallAt), as on every track.
+let concreteTex = null;
+function concreteTexture() {
+  if (concreteTex) return concreteTex;
+  concreteTex = canvasTexture(256, 256, (g, w, h) => {
+    let s = 9091; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    g.fillStyle = '#a3a5aa'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 40; i++) {                       // soft blotches: weathering
+      const x = R() * w, y = R() * h, r = 20 + R() * 60, gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, R() < 0.6 ? 'rgba(60,60,66,0.12)' : 'rgba(255,255,255,0.08)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    for (let i = 0; i < 9000; i++) { g.fillStyle = R() < 0.55 ? 'rgba(0,0,0,0.1)' : 'rgba(255,255,255,0.08)'; g.fillRect(R() * w, R() * h, 1 + (R() < 0.2), 1); }
+    for (let i = 0; i < 6; i++) {                        // rain streaks
+      const x = R() * w, gr = g.createLinearGradient(0, 0, 0, h);
+      gr.addColorStop(0, 'rgba(40,40,46,0.0)'); gr.addColorStop(1, 'rgba(40,40,46,0.14)');
+      g.fillStyle = gr; g.fillRect(x, 0, 3 + R() * 6, h);
+    }
+    g.fillStyle = 'rgba(30,30,36,0.45)'; g.fillRect(0, 0, 2, h);   // panel joint (one per tile along the road)
+  });
+  concreteTex.wrapS = concreteTex.wrapT = THREE.RepeatWrapping;
+  concreteTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  return concreteTex;
+}
+function buildHighway(th) {
+  const WB = wallAt(0), W = WB + 0.45, D = 1.6, all = () => true;
+  const night = th.night || NEON(th);
+  const mat = lambert(0xffffff, Object.assign({ map: concreteTexture(), side: THREE.DoubleSide }, night ? { emissive: 0x2a2a34 } : {}));
+  const under = lambert(0x5a5c63, { side: THREE.DoubleSide });
+  for (const sd of [1, -1]) {
+    // wall: sloped foot, tall face, flat top, then the outer face runs down past the slab edge
+    sweep([[sd * (WB - 0.22), -0.03], [sd * (WB - 0.12), 0.28], [sd * WB, 0.62], [sd * WB, HW_WALL_H], [sd * W, HW_WALL_H], [sd * W, -D]], all, mat, null, 4);
+    sweep([[sd * (WB - 0.005), HW_WALL_H - 0.32], [sd * (WB - 0.005), HW_WALL_H - 0.24]], all,
+      night ? new THREE.MeshBasicMaterial({ color: 0xffc46a, side: THREE.DoubleSide }) : lambert(0x6b6d74, { side: THREE.DoubleSide }), null, 4);   // a line along the wall (night: a glowing amber light strip)
+  }
+  sweep([[W, -D], [-W, -D]], all, under, null, 6);       // the deck's underside
+  // piers: a column from the street up to a crosshead that tilts with the deck's banking
+  const cols = [], heads = [], m = new THREE.Matrix4(), xa = new THREE.Vector3(), ya = new THREE.Vector3(), za = new THREE.Vector3();
+  for (let i = 0; i < SAMPLES; i += 10) {
+    const top = H[i] - D, yaw = Math.atan2(TX[i], TZ[i]);
+    cols.push([PX[i], PZ[i], top - 1.3, yaw]);
+    za.set(TX[i], 0, TZ[i]).normalize(); xa.set(NX[i], BANK[i], NZ[i]).normalize(); ya.crossVectors(za, xa).normalize();
+    if (ya.y < 0) ya.negate();
+    heads.push(new THREE.Matrix4().makeBasis(xa.clone(), ya.clone(), za.clone()).setPosition(PX[i], top - 0.65, PZ[i]));
+  }
+  const colGeo = new THREE.CylinderGeometry(1, 1, 1, 12).scale(1.3, 1, 0.95).translate(0, 0.5, 0);
+  const ci = new THREE.InstancedMesh(colGeo, mat, cols.length), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3(), upv = new THREE.Vector3(0, 1, 0);
+  cols.forEach(([x, z, t, yaw], k) => { const b = groundAt(x, z) - 0.3; q.setFromAxisAngle(upv, yaw); m.compose(v.set(x, b, z), q, sc.set(1, t - b, 1)); ci.setMatrixAt(k, m); });
+  world.add(ci);
+  // the crosshead: wide under the deck, tapering down at both ends
+  const hg = new THREE.BoxGeometry(1, 1.3, 2.2, 4, 1, 1), hp = hg.attributes.position;
+  for (let k = 0; k < hp.count; k++) { const x = hp.getX(k), y = hp.getY(k); hp.setX(k, x * (W * 2 - 2.4) * (y < 0 ? 1 - 0.5 * Math.abs(x * 2) ** 2 * 0.5 : 1)); }
+  hg.computeVertexNormals();
+  const hi = new THREE.InstancedMesh(hg, mat, heads.length);
+  heads.forEach((M, k) => hi.setMatrixAt(k, M));
+  world.add(hi);
+}
 // The stone bridge where the figure eight crosses itself: a deck with parapets,
 // pillars standing clear of the road below, solid ends, and a shadow on the road under it.
 function buildBridge(stone, c) {
@@ -106,14 +262,53 @@ function buildBridge(stone, c) {
   const all = (TRACK.data.crosses || []).filter(o => o.id === id);
   if (all[0] !== c) return;                       // a merged viaduct is built once, by its first crossing
   const lows = all.map(o => o.lo);
-  const mat = lambert(0xffffff, { map: stone, side: THREE.DoubleSide });
+  const rail = id === 8 && !!TRACK.data.viaduct;  // the rail viaduct (Rattlesnake Rails): steel girders, lattice railings, sandstone piers
+  const mat = lambert(0xffffff, { map: rail ? sandstoneTexture() : stone, side: THREE.DoubleSide });
   const span = i => BR[i] === id && BR[wrap(i + 1)] === id;
+  if (rail) {
+    const steel = lambert(0xffffff, { map: girderTexture(), side: THREE.DoubleSide }), dark = lambert(0x3a2e28, { side: THREE.DoubleSide });
+    sweep([[W, 0.02], [W, -2.6], [-W, -2.6], [-W, 0.02]], span, steel, null, 6);          // box girder under the deck
+    const lat = latticeTexture(); lat.repeat.set(1, 4 / 1.25);
+    const latMat = lambert(0x5b3424, { map: lat, alphaTest: 0.5, transparent: false, side: THREE.DoubleSide });
+    for (const sd of [1, -1]) {
+      sweep([[sd * WB, 0], [sd * WB, 1.25]], span, latMat, null, 4);                         // open truss railing on the barrier line
+      sweep([[sd * WB, 0], [sd * WB, 0.3], [sd * W, 0.3], [sd * W, 0.02]], span, dark, null, 4);   // kick plate + deck edge
+      sweep([[sd * (WB - 0.08), 1.2], [sd * (WB - 0.08), 1.34], [sd * (WB + 0.14), 1.34], [sd * (WB + 0.14), 1.2]], span, steel, null, 4);   // top rail
+    }
+  } else {
   sweep([[W, 1.35], [W, -1.8], [-W, -1.8], [-W, 1.35]], span, mat, null, 6);
   for (const sd of [1, -1]) sweep([[sd * WB, 0.95], [sd * WB, 1.35], [sd * W, 1.35]], span, mat, null, 6);
+  }
   // the lower road, to keep pillars off it
   const lowerDist = (x, z) => { let b = 1e9; for (const L of lows) for (let m = -40; m <= 40; m++) { const k = wrap(L + m); b = Math.min(b, Math.hypot(x - PX[k], z - PZ[k])); } return b; };
   const pillars = [];
+  if (rail) {
+    // a sandstone pier right across the deck every 8 samples (about 24 m), tapering to the girder,
+    // skipped wherever it would stand on or next to a road below
+    const piers = [];
+    for (let i = 0; i < SAMPLES; i++) {
+      if (!span(i) || !span(wrap(i - 2)) || !span(wrap(i + 2)) || loopDelta(i - up) % 8 !== 0) continue;
+      let clear = true;
+      for (let o = -W; o <= W && clear; o += 2) if (lowerDist(PX[i] + NX[i] * o, PZ[i] + NZ[i] * o) < WALL + 3.5) clear = false;
+      if (!clear) continue;
+      const base = Math.min(groundAt(PX[i] + NX[i] * W, PZ[i] + NZ[i] * W), groundAt(PX[i] - NX[i] * W, PZ[i] - NZ[i] * W), groundAt(PX[i], PZ[i])) - 1;
+      const top = H[i] - 2.6 - Math.abs(BANK[i]) * W;
+      if (top - base > 0.5) piers.push([PX[i], PZ[i], base, top, Math.atan2(TX[i], TZ[i])]);
+    }
+    if (piers.length) {
+      const pg = new THREE.CylinderGeometry(0.5, 0.5, 1, 4, 1).rotateY(Math.PI / 4);   // a box that tapers: wider at the foot
+      pg.translate(0, 0.5, 0);
+      const p = pg.attributes.position;
+      for (let v = 0; v < p.count; v++) { const f = p.getY(v) > 0.5 ? 1 : 1.18; p.setX(v, p.getX(v) * Math.SQRT2 * (W * 2 - 1.2) * f); p.setZ(v, p.getZ(v) * Math.SQRT2 * 2.4 * f); }
+      pg.computeVertexNormals();
+      const im = new THREE.InstancedMesh(pg, mat, piers.length);
+      const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3(), upv = new THREE.Vector3(0, 1, 0);
+      piers.forEach(([x, z, b, t, h], k) => { q.setFromAxisAngle(upv, h); m.compose(v.set(x, b, z), q, sc.set(1, t - b, 1)); im.setMatrixAt(k, m); });
+      world.add(im);
+    }
+  }
   for (let i = 0; i < SAMPLES; i++) {
+    if (rail) break;
     if (!span(i) || loopDelta(i - up) % 4 !== 0) continue;
     for (const sd of [1, -1]) {
       const x = PX[i] + NX[i] * sd * (WB - 1.5), z = PZ[i] + NZ[i] * sd * (WB - 1.5);

@@ -7,11 +7,12 @@ function useTrackData(def) {
   const T = def.data;
   SAMPLES = T.n; TRACK_LEN = T.len; SEG = T.seg;
   PX = T.PX; PZ = T.PZ; TX = T.TX; TZ = T.TZ; NX = T.NX; NZ = T.NZ; H = T.H; BANK = T.BANK; BEND = T.K; BR = T.BR; TUN = T.TUN;
-  RW = T.RW; RALLY = !!def.rally; PLANKS = !!(T.lake && T.lake.shore);
+  RW = T.RW; RALLY = !!def.rally; PLANKS = !!(T.lake && T.lake.shore); VIADUCT = !!T.viaduct; HIGHWAY = !!T.highway;
   if (RALLY) {                     // rally: no grass verge, the barriers sit right at the road edge
     WALL = Math.max(...RW) + 0.6;
     if (!T.WALLS) T.WALLS = Float32Array.from(RW, w => w + 0.6);
   }
+  if (HIGHWAY && !T.WALLS) T.WALLS = Float32Array.from(RW, w => w + HW_SHOULDER);   // highway: the walls stand at the road's edge
   if (!T.WALLS) {
     // bridges and tunnels have no grass verge: the barriers close in to 1.2 m past the kerb,
     // easing in and out over about 30 m either side

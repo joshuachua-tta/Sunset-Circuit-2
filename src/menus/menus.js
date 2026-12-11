@@ -56,20 +56,46 @@ const MI = {                           // menu icons (24x24 line drawings)
   road: '<path d="M8 3L4 21M16 3l4 18M12 4v3M12 10.5v3M12 17v3"/>',
   bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   pass: '<path d="M4 17l6-6 4 4 6-6M14 9h6v6"/>', pen: '<path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/>',
-  sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>'
+  sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
+  full: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>', unfull: '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>'
 };
 const mi = (n, cls) => '<svg class="mi' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + MI[n] + '</svg>';
 const BIOME_ART = { forest: '#2d6a3e,#163824', jungle: '#2f7a4b,#0f3a2a', mountain: '#7fa7d6,#2b4c7a', island: '#2bb3c8,#145b80', desert: '#d98a4a,#7a3a22', city: '#3a2f7a,#120d33' };
 const coin = '<i class="mcoin" aria-hidden="true">c</i>';
 const nightOf = (def, rev) => (def.base || def).id === 'docks' ? !rev : rev;    // reverse flips the time of day
+// full screen button on phones (Joshua 12-11): the first tap already goes full screen; this brings it back after leaving it
+const canFull = () => !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function toggleFull() {
+  if (isFull()) { const ex = document.exitFullscreen || document.webkitExitFullscreen; if (ex) try { const p = ex.call(document); if (p && p.catch) p.catch(() => {}); } catch (err) {} }
+  else touch.goFull();
+}
+['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (state === 'menu' && menuStep === 'title') { showMenu('title'); focusSel('#fullbtn'); } }));
+let prestigeSure = false;              // the Prestige button asks for a second tap
+// Milestones screen: one card per line, with the next goal and its reward
+function milesHTML() {
+  const card = m => {
+    const n = m.count() || 0, i = mileStep(m), next = m.goals[i], prev = i ? m.goals[i - 1] : 0;
+    const pct = next == null ? 100 : Math.round(100 * Math.max(0, n - prev) / (next - prev));
+    return '<div class="mml' + (next == null ? ' done' : '') + '">' + mi(m.icon) + '<div><b>' + m.name + '</b>' +
+      '<small>' + Math.floor(n).toLocaleString('en-US') + (next == null ? ' · all ' + m.goals.length + ' done' : ' / ' + next.toLocaleString('en-US') + ' · next ' + coin + milePay(m, i).toLocaleString('en-US')) + '</small>' +
+      '<s><u style="width:' + pct + '%"></u></s><span class="mdots">' + m.goals.map((g, k) => '<i class="' + (k < i ? 'on' : '') + '"></i>').join('') + '</span></div></div>';
+  };
+  const group = (title, list) => '<div class="mlab">' + title + '</div><div class="mmgrid">' + list.map(card).join('') + '</div>';
+  return '<div class="mmiles mpop"><p class="msub">Credits for everything you do (no XP). Goals you had already reached were paid when this update arrived.</p>' +
+    group('Driving', MILESTONES.filter(m => !m.make && !m.car)) +
+    group('Makes', MILESTONES.filter(m => m.make)) +
+    group('Cars', MILESTONES.filter(m => m.car && BUILT_CARS.some(c => c.id === m.car))) + '</div>';
+}
 function topBar(step, title, crumb) {
   const need = xpToNext(profile.level), pct = Math.round(100 * profile.xp / need);
   const left = step === 'title'
-    ? '<button type="button" class="mchip mprofile" id="profilebtn" aria-label="Your profile"><span class="mring" style="--p:' + pct + '%"><b>' + profile.level + '</b></span>' +
+    ? '<button type="button" class="mchip mprofile" id="profilebtn" aria-label="Your profile"><span class="mring" style="--p:' + pct + '%"><b>' + profile.level + '</b>' + starsHTML() + '</span>' +
       '<span class="mxp">' + lbEsc(lbName() || 'Driver') + ' <em>VIEW &#8250;</em><small>' + profile.xp.toLocaleString('en-US') + ' / ' + need.toLocaleString('en-US') + ' XP</small></span></button>'
     : '<button type="button" class="mround" id="back" aria-label="Back">' + mi('back') + '</button><div class="mttl"><h1>' + title + '</h1>' + (crumb || '') + '</div>';
   return '<div class="mtop">' + left + '<span class="mchip mcred">' + coin + Math.round(profile.credits).toLocaleString('en-US') + '</span><span class="msp"></span>' +
     '<button type="button" class="mround" id="lbbtn" aria-label="Leaderboard">' + mi('trophy', 'gold') + '<span class="mtip">RANKS</span></button>' +
+    (step === 'title' && touch.on && canFull() ? '<button type="button" class="mround" id="fullbtn" aria-label="' + (isFull() ? 'Leave full screen' : 'Full screen') + '">' + mi(isFull() ? 'unfull' : 'full') + '<span class="mtip">' + (isFull() ? 'EXIT FULL' : 'FULL SCREEN') + '</span></button>' : '') +
     (step === 'settings' ? '' : '<button type="button" class="mround" id="settings" aria-label="Settings">' + mi('gear') + '<span class="mtip">SETTINGS</span></button>') + '</div>';
 }
 function crumbs(step) {
@@ -101,6 +127,7 @@ function menuBack() {
   const step = menuStep;
   if (step === 'title') return;
   if (step === 'garage') { showMenu(garageFrom, true); focusSel(garageFrom === 'car' ? '#togarage' : '#garage'); return; }
+  if (step === 'miles') { showMenu('profile', true); focusSel('#milesbtn'); return; }
   if (step === 'car') { showMenu(carFrom, true); focusSel(carFrom === 'title' ? '#changecar' : '#go'); return; }
   showMenu('title', true);
   focusSel(step === 'settings' ? '#settings' : step === 'profile' ? '#profilebtn' : '[data-mode="' + (mode === 'trial' ? 'trial' : 'race') + '"]');
@@ -133,6 +160,7 @@ function showMenu(step, back) {
   const moved = step !== menuStep || state !== 'menu' || back !== undefined;
   if (step !== 'car') carPeek = null;
   if (step !== 'profile') profileRename = false;
+  if (step !== 'profile') prestigeSure = false;
   menuStep = step;
   state = 'menu'; paused = false;
   document.body.classList.add('inmenu');
@@ -158,7 +186,7 @@ function showMenu(step, back) {
         '<button type="button" class="mbtn mplay mpop" data-mode="race">' + mi('play', 'fill') + 'PLAY</button>' +
         '<div class="mtwo">' +
           '<button type="button" class="mtile mpop" data-mode="trial">' + mi('watch') + 'TIME TRIAL<small>Beat the clock</small></button>' +
-          '<button type="button" class="mtile hot mpop" id="garage">' + mi('wrench') + 'GARAGE<small>Paint &amp; rims</small></button>' +
+          '<button type="button" class="mtile hot mpop" id="garage">' + mi('wrench') + 'GARAGE<small>Tune &amp; paint</small></button>' +
         '</div></div>' +
       (devTools ? '<div class="mfiles">' + (anyLine ? '<button id="export" class="ghost small" type="button">Save my lines (.json)</button>' : '') +
         '<button id="import" class="ghost small" type="button">Load lines (.json)</button></div>' : '');
@@ -213,9 +241,9 @@ function showMenu(step, back) {
     html = topBar('car', 'YOUR CAR', carFrom === 'title' ? '' : crumbs('car')) +
       '<div class="mmakes">' + MAKES.map(m => '<button type="button" class="mmake' + (m.id === menuMake ? ' on' : '') + '" data-make="' + m.id + '" aria-pressed="' + (m.id === menuMake) + '" aria-label="' + m.name + '">' +
         '<svg viewBox="0 0 260 150" aria-hidden="true"><use href="#logo-' + m.id + '"/></svg></button>').join('') + '</div>' +
-      '<div class="mstats mpop"><h2>' + show.name + '<span class="mtier">TIER ' + show.tier + '</span></h2>' +
+      '<div class="mstats mpop"><h2>' + show.name + '<span class="mtier">TIER ' + show.tier + '</span><span class="mtier mpi">PI ' + piOf(show.stats) + '</span></h2>' +
         '<p class="msub">' + (show.blurb || mk.blurb) + '</p>' +
-        STAT_KEYS.map(([key, label]) => '<div class="mst"><span>' + label + '</span><s><u style="width:' + show.stats[key] * 10 + '%"></u></s><em>' + show.stats[key] + '</em></div>').join('') +
+        STAT_KEYS.map(([key, label]) => statRow(show, key, label)).join('') +
         buy + '</div>' +
       '<div class="mcarrow">' + list.map(c => {
         const own = owns(c), on = c === show;
@@ -247,7 +275,8 @@ function showMenu(step, back) {
       '</div>';
   } else if (step === 'profile') {
     const st = profile.stats, need = xpToNext(profile.level), pct = Math.round(100 * profile.xp / need);
-    const nu = UNLOCKS.find(u => u[0] > profile.level);
+    const nu = prestiged() ? null : UNLOCKS.find(u => u[0] > profile.level), top = profile.level >= LEVEL_MAX;
+    const mDone = MILESTONES.reduce((a, m) => a + mileStep(m), 0), mAll = MILESTONES.reduce((a, m) => a + m.goals.length, 0);
     const ft = favOf(st.byTrack, k => k.replace(/-rev$/, '')), fc = favOf(st.byCar);
     const fti = ft ? TRACKS.findIndex(d => d.id === ft[0]) : -1, fcar = fc ? CAR_TYPES.find(c => c.id === fc[0]) : null;
     const tile = (icon, val, label, c) => '<div class="msx mpop' + (c ? ' ' + c : '') + '">' + mi(icon) + '<b>' + val + '</b><span>' + label + '</span></div>';
@@ -255,11 +284,14 @@ function showMenu(step, back) {
     const hrs = Math.floor((st.time || 0) / 3600), mins = Math.floor((st.time || 0) % 3600 / 60);
     html = topBar('profile', 'YOUR PROFILE') +
       '<div class="mprof"><div class="mme mpop">' +
-        '<div class="mbigring" style="--p:' + pct + '%"><div><small>LEVEL</small>' + profile.level + '</div></div>' +
+        '<div class="mbigring" style="--p:' + (top ? 100 : pct) + '%"><div><small>LEVEL</small>' + profile.level + '</div></div>' + starsHTML() +
         (profileRename
           ? '<div class="mname"><input id="pname" maxlength="14" placeholder="Your driver name" autocomplete="off" value="' + lbEsc(lbName()) + '"><button type="button" class="mbtn small" id="psave">SAVE</button></div><small class="mhint" id="phint">2 to 14 letters. This name shows on the leaderboard.</small>'
           : '<h2>' + lbEsc(lbName() || 'Driver') + '</h2><button type="button" class="mlink" id="prename">' + mi('pen') + (lbName() ? 'CHANGE NAME' : 'PICK A NAME') + '</button>') +
-        '<div class="mxpbar"><u style="width:' + pct + '%"></u></div><div class="msub">' + n(profile.xp) + ' / ' + n(need) + ' XP to level ' + (profile.level + 1) + '</div>' +
+        (top ? '<div class="mxpbar"><u style="width:100%"></u></div><div class="msub">MAX LEVEL. Prestige to start again at level 1 with ' + money(PRESTIGE_PAY) + ' and a new star. You keep your cars, upgrades and looks.</div>' +
+            '<button type="button" class="mbtn hot small' + (prestigeSure ? ' sure' : '') + '" id="prestige">&#9733; ' + (prestigeSure ? 'TAP AGAIN TO PRESTIGE' : 'PRESTIGE') + '</button>'
+          : '<div class="mxpbar"><u style="width:' + pct + '%"></u></div><div class="msub">' + n(profile.xp) + ' / ' + n(need) + ' XP to level ' + (profile.level + 1) + '</div>') +
+        '<button type="button" class="mbtn cool small" id="milesbtn">' + mi('medal') + 'MILESTONES · ' + mDone + ' / ' + mAll + '</button>' +
         (nu ? '<div class="mnext">' + mi('wrench') + '<div><b>NEXT LOOK · LEVEL ' + nu[0] + '</b>' + itemName(nu[1], nu[2]) + ' ' + KIND_NAMES[nu[1]] + '</div></div>' : '') +
       '</div><div class="mgrid">' +
         tile('flag', n(st.races), 'Races finished') + tile('medal', n(st.wins), 'First places', 'gold') + tile('podium', n(st.podiums), 'Podiums') + tile('pass', n(st.overtakes), 'Cars overtaken', 'hot') +
@@ -271,8 +303,9 @@ function showMenu(step, back) {
           '<div><span>Favourite car</span><b>' + (fcar ? fcar.makeName + ' ' + fcar.name : 'Not yet') + '</b><small>' + (fc ? n(fc[1]) + (fc[1] === 1 ? ' race' : ' races') : 'Finish a race to find out') + '</small></div></div>' +
       '</div></div>';
   }
+  else if (step === 'miles') html = topBar('miles', 'MILESTONES') + milesHTML();
   $('panel').className = cls;
-  document.body.classList.toggle('mblur', step === 'setup' || step === 'settings' || step === 'profile');
+  document.body.classList.toggle('mblur', step === 'setup' || step === 'settings' || step === 'profile' || step === 'miles');
   $('panel').innerHTML = '<div class="step' + (moved ? '' : ' still') + (back ? ' back' : '') + '">' + html + '</div>';
   if (!moved) $('panel').firstChild.style.animation = 'none';
   const on = (sel, fn) => $('panel').querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
@@ -293,11 +326,19 @@ function showMenu(step, back) {
   if ($('sfxvol')) $('sfxvol').addEventListener('input', e => { startAudio(); setSfxVolume(e.target.value / 100); });
   if (step === 'garage') setupGarage();
   on('#garage', () => { garageFrom = 'title'; garageSec = 'vinyl'; garagePart = 'vinylc'; showMenu('garage'); focusSel('[data-part]'); });
+  on('#fullbtn', toggleFull);
   on('#settings', () => { startAudio(); showMenu('settings'); focusSel('#musicvol'); });
   on('#profilebtn', () => { showMenu('profile'); focusSel('#back'); });
   on('#lbbtn', () => { ranks = null; ranksOpen(); });
   on('#changecar', () => { carFrom = 'title'; menuMake = carType.make; showMenu('car'); focusSel('#done'); });
   on('#done', menuBack);
+  on('#milesbtn', () => { showMenu('miles'); focusSel('#back'); });
+  on('#prestige', () => {
+    if (!prestigeSure) { prestigeSure = true; showMenu('profile'); focusSel('#prestige'); return; }
+    prestigeSure = false;
+    if (doPrestige()) { toast = 'Prestige ' + profile.prestige + '! +' + money(PRESTIGE_PAY) + (PRESTIGE_LOOKS.some(p => p.need === profile.prestige) ? ' and new prestige looks in the Garage' : ''); toastTime = 5; levelChime(); }
+    showMenu('profile'); focusSel('#milesbtn');
+  });
   on('#prename', () => { profileRename = true; showMenu('profile'); focusSel('#pname'); });
   on('#psave', () => {
     const v = lbCleanName($('pname').value);
@@ -316,8 +357,8 @@ function showMenu(step, back) {
     const c = CAR_TYPES.find(t => t.id === b.dataset.buy);
     if (!canBuy(c).ok) return;
     profile.credits -= CAR_PRICES[c.id]; profile.owned.push(c.id); saveProfile();
-    const na = checkAch();
-    setCarType(c); carPeek = null; refreshBest(); toast = c.makeName + ' ' + c.name + ' is yours!' + (na.length ? ' Achievement: ' + na.map(a => a.name).join(', ') + '!' : ''); toastTime = na.length ? 4 : 2.5;
+    const na = checkAch(), ml = checkMiles();
+    setCarType(c); carPeek = null; refreshBest(); toast = c.makeName + ' ' + c.name + ' is yours!' + (na.length ? ' Achievement: ' + na.map(a => a.name).join(', ') + '!' : '') + (ml.length ? ' Milestone: +' + money(milesCr(ml)) : ''); toastTime = na.length || ml.length ? 4 : 2.5;
     showMenu('car'); focusSel('[data-car="' + c.id + '"]');
   });
   on('#go', () => { startAudio(); if (step === 'setup' && !test) { carFrom = 'setup'; menuMake = carType.make; showMenu('car'); focusSel('#go'); } else showLoading(); });

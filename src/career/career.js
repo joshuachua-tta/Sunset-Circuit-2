@@ -62,18 +62,32 @@ function checkAch() {
   return got;
 }
 const achFor = (kind, id) => ACHIEVEMENTS.find(a => a.kind === kind && a.item === id);
+// Prestige (Joshua 12-11): at level 100 you can go back to level 1 for 100,000 cr and a star on your badge.
+// These looks are hidden until your first prestige and free once you have enough stars.
+const LEVEL_MAX = 100, PRESTIGE_PAY = 100000;
+const PRESTIGE_LOOKS = [
+  { kind: 'vinyl', id: 'laurel', need: 1 }, { kind: 'glow', id: 'halo', need: 1 },
+  { kind: 'finish', id: 'gilded', need: 2 }, { kind: 'nitro', id: 'starfire', need: 2 },
+  { kind: 'vinyl', id: 'crown', need: 3 }, { kind: 'glow', id: 'prism', need: 3 },
+  { kind: 'finish', id: 'opal', need: 4 }, { kind: 'nitro', id: 'eclipse', need: 4 },
+  { kind: 'vinyl', id: 'legend', need: 5 }, { kind: 'glow', id: 'legend', need: 5 }
+];
+const presFor = (kind, id) => PRESTIGE_LOOKS.find(p => p.kind === kind && p.id === id);
+const prestiged = () => (profile.prestige || 0) > 0;
+const unlockLv = () => prestiged() ? LEVEL_MAX : profile.level;     // after a prestige nothing locks again
 // can this driver use the look? (level 1 looks are free; level looks are bought; achievement looks are earned)
 function hasCos(kind, id) {
-  const a = achFor(kind, id);
+  const a = achFor(kind, id), pr = presFor(kind, id);
   if (a) return !!profile.ach[a.id];
+  if (pr) return (profile.prestige || 0) >= pr.need;
   return unlockLevel(kind, id) <= 1 || profile.cos.includes(kind + ':' + id);
 }
 const KIND_NAMES = { finish: 'paint finish', decal: 'number decal', nitro: 'nitro colour', rim: 'rims', glow: 'underglow', vinyl: 'vinyl', stripes: 'stripes' };
 function itemName(kind, id) {
   return kind === 'finish' ? FINISHES[id].name : kind === 'nitro' ? NITRO_COLOURS[id].name : kind === 'decal' ? DECALS[id] : kind === 'rim' ? (RIM_NAMES[id] || id) : kind === 'glow' ? (UNDERGLOW[id] ? UNDERGLOW[id].name : id) : kind === 'vinyl' ? (VINYL_NAMES[id] || id) : kind === 'stripes' ? (STRIPES[id] || id) : id[0].toUpperCase() + id.slice(1);
 }
-function unlockLevel(kind, id) { const u = UNLOCKS.find(x => x[1] === kind && x[2] === id); return u ? u[0] : achFor(kind, id) ? 0 : 1; }
-const xpToNext = level => 1000 + (level - 1) * 200;
+function unlockLevel(kind, id) { const u = UNLOCKS.find(x => x[1] === kind && x[2] === id); return u ? u[0] : achFor(kind, id) || presFor(kind, id) ? 0 : 1; }
+const xpToNext = level => 1000 + 500 * Math.floor((Math.min(level, LEVEL_MAX) - 1) / 10);   // Joshua 12-11: 1,000 XP a level for levels 1-10, 1,500 for 11-20, +500 every 10 levels (was 1,000 + 200 per level)
 let profile = null;
 try { profile = JSON.parse(store.get('profile')); } catch (err) {}
 if (!profile || typeof profile.credits !== 'number') profile = { credits: 0, xp: 0, level: 1, owned: [] };
@@ -86,7 +100,52 @@ if (Array.isArray(profile.cos)) profile.cos = profile.cos.map(k => /^stripes:/.t
 if (!Array.isArray(profile.cos)) {               // first run of the 12-11 garage: keep every look this driver had already unlocked
   profile.cos = OLD_UNLOCKS.filter(u => u[0] <= profile.level).map(u => u[1] + ':' + u[2]);
 }
+// the 12-11 XP curve is never steeper than the old one: drivers keep their level, and spare XP rolls into new levels
+while (profile.level < LEVEL_MAX && profile.xp >= xpToNext(profile.level)) { profile.xp -= xpToNext(profile.level); profile.level++; }
+if (profile.level >= LEVEL_MAX) { profile.level = LEVEL_MAX; profile.xp = 0; }
+profile.prestige = Math.max(0, Math.floor(+profile.prestige) || 0);
 function saveProfile() { store.set('profile', JSON.stringify(profile)); }
+// Car upgrades (Joshua 12-11): skill points are bought per car (SKILL_PRICE by tier, dearer each
+// time) and are extra PI points to spend on that car's stats, at each stat's PI cost, up to 10.
+// profile.up = { carId: { sp: skill points bought, s: { stat: points added } } }
+if (!profile.up || typeof profile.up !== 'object') profile.up = {};
+for (const c of CAR_TYPES) {
+  const u = profile.up[c.id];
+  if (!u) continue;
+  const r = SKILL_PRICE[c.tier];
+  u.sp = Math.max(0, Math.min(r.max, Math.floor(+u.sp) || 0));
+  const s = {};
+  for (const [key] of STAT_KEYS) { const n = Math.max(0, Math.min(STAT_MAX - c.base[key], Math.floor(+(u.s || {})[key]) || 0)); if (n) s[key] = n; }
+  u.s = s;
+  while (spSpent(c) > u.sp) { const key = STAT_KEYS.map(x => x[0]).reverse().find(k => u.s[k]); u.s[key]--; }   // a broken save never keeps more than it paid for
+}
+function upOf(c) { return profile.up[c.id] || { sp: 0, s: {} }; }
+function spSpent(c) { const s = upOf(c).s; return STAT_KEYS.reduce((a, [key]) => a + (s[key] || 0) * PI_COST[key], 0); }
+const spFree = c => upOf(c).sp - spSpent(c);
+const spPrice = c => { const r = SKILL_PRICE[c.tier], n = upOf(c).sp; return n >= r.max ? 0 : r.first + r.step * n; };
+// c.stats = factory stats + upgrades (max 10), and the physics follow them
+function applyUpgrades(c) {
+  const s = upOf(c).s, k = {};
+  for (const [key] of STAT_KEYS) k[key] = Math.min(STAT_MAX, c.base[key] + (s[key] || 0));
+  c.stats = k; deriveCar(c, k);
+}
+for (const c of CAR_TYPES) applyUpgrades(c);
+function buySkillPoint(c) {
+  const price = spPrice(c);
+  if (!owns(c) || !price || profile.credits < price) return false;
+  profile.credits -= price;
+  const u = profile.up[c.id] = upOf(c); u.sp++;
+  saveProfile(); return price;
+}
+// add (+1) or take back (-1) one stat point; taking back refunds its skill points
+function tuneStat(c, key, dir) {
+  const u = profile.up[c.id] = upOf(c), now = u.s[key] || 0;
+  if (dir > 0 && (c.stats[key] >= STAT_MAX || spFree(c) < PI_COST[key])) return false;
+  if (dir < 0 && !now) return false;
+  if (now + dir) u.s[key] = now + dir; else delete u.s[key];
+  applyUpgrades(c); saveProfile(); return true;
+}
+
 saveProfile();
 const owns = c => profile.owned.includes(c.id);
 function canBuy(c) {
@@ -96,13 +155,63 @@ function canBuy(c) {
   if (profile.credits < CAR_PRICES[c.id]) return { ok: false, why: 'Need ' + money(CAR_PRICES[c.id] - profile.credits) + ' more' };
   return { ok: true, why: '' };
 }
+// ---- Milestones (Joshua 12-11): small credit rewards (no XP) for everything you do, counted from your
+// saved stats so they are retroactive. Each line pays once per goal reached: PAY[step] x its scale.
+// Joshua 12-11 v2: each line has its own goals and pays from lo to hi credits, rising evenly
+// (geometric, rounded to 500) step by step.
+const MAIN_PAY = [2000, 75000], MAKE_PAY = [2000, 40000], CAR_PAY = [1000, 15000];
+const makeRaces = id => CAR_TYPES.filter(c => c.make === id).reduce((a, c) => a + (profile.stats.byCar[c.id] || 0), 0);
+const MILESTONES = [
+  { id: 'races', name: 'Races finished', icon: 'flag', count: () => profile.stats.races, goals: [1, 3, 5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 90, 100, 125, 150, 175, 200, 225, 250] },
+  { id: 'wins', name: 'Wins', icon: 'medal', count: () => profile.stats.wins, goals: [1, 2, 3, 5, 7, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100, 115, 130, 150] },
+  { id: 'podiums', name: 'Podium finishes', icon: 'podium', count: () => profile.stats.podiums, goals: [1, 3, 5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 90, 100, 125, 150, 175, 200] },
+  { id: 'overtakes', name: 'Cars overtaken', icon: 'pass', count: () => profile.stats.overtakes, goals: [10, 25, 50, 100, 150, 200, 300, 400, 500, 750, 1000, 1250, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000] },
+  { id: 'km', name: 'Kilometres driven', icon: 'road', count: () => Math.floor((profile.stats.distance || 0) / 1000), goals: [10, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 3000] },
+  { id: 'laps', name: 'Laps completed', icon: 'watch', count: () => profile.stats.laps, goals: [10, 20, 30, 50, 75, 100, 150, 200, 250, 300, 400, 500, 600, 700, 800, 900, 950, 1000] },
+  { id: 'hours', name: 'Hours behind the wheel', icon: 'clock', count: () => Math.floor((profile.stats.time || 0) / 3600), goals: [1, 2, 3, 4, 5, 7, 10, 15, 20, 25, 35, 50, 75, 100] },
+  { id: 'owned', name: 'Cars owned', icon: 'car', count: () => profile.owned.length, goals: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16] },
+  { id: 'hardtracks', name: 'Tracks won on Hard', icon: 'medal', count: () => Object.keys(profile.stats.hardWins).length, goals: [1, 2, 3, 4, 5, 7, 10, 13, 16, 20, 25, 30, 40, 50] }
+].concat(MAKES.map(m => ({ id: 'make-' + m.id, name: m.name + ' races', icon: 'flag', make: m.id, count: () => makeRaces(m.id), goals: [2, 5, 8, 10, 15, 20, 25, 30, 40, 50, 75, 100], pay: MAKE_PAY })))
+ .concat(CAR_TYPES.map(c => ({ id: 'car-' + c.id, name: 'Races in the ' + c.name, icon: 'car', car: c.id, count: () => profile.stats.byCar[c.id] || 0, goals: [1, 2, 3, 4, 5, 7, 10, 13, 16, 20], pay: CAR_PAY })));
+function milePay(m, i) {
+  const [lo, hi] = m.pay || MAIN_PAY, n = m.goals.length;
+  return Math.round(lo * Math.pow(hi / lo, n > 1 ? i / (n - 1) : 0) / 500) * 500;
+}
+const mileStep = m => m.goals.filter(g => (m.count() || 0) >= g).length;
+// pay every newly reached goal; returns [{ m, goal, cr }]
+function checkMiles() {
+  const got = [];
+  for (const m of MILESTONES) {
+    const done = mileStep(m), paid = profile.miles[m.id] || 0;
+    for (let i = paid; i < done; i++) { const cr = milePay(m, i); profile.credits += cr; got.push({ m, goal: m.goals[i], cr }); }
+    if (done > paid) profile.miles[m.id] = done;
+  }
+  if (got.length) saveProfile();
+  return got;
+}
+const milesCr = got => got.reduce((a, g) => a + g.cr, 0);
+const milesText = got => got.length === 1 ? got[0].m.name + ' ' + got[0].goal.toLocaleString('en-US') : got.length + ' milestones';
+if (profile.stats.laps == null) profile.stats.laps = (profile.stats.trialLaps || 0) + 3 * (profile.stats.races || 0);   // 12-11: new stat; old saves get an estimate
+let milesBoot = null;
+if (!profile.miles) { profile.miles = {}; const got = checkMiles(); if (got.length) milesBoot = got; }   // first run: pay what this driver already did
+else checkMiles();
+setTimeout(() => { if (milesBoot) { toast = 'Milestones for what you have already done: +' + money(milesCr(milesBoot)) + '!'; toastTime = 5; } }, 1500);
+// Prestige: level 100 -> level 1, +100,000 cr (no XP), one more star; bought looks stay, nothing locks again
+function doPrestige() {
+  if (profile.level < LEVEL_MAX) return false;
+  profile.prestige++; profile.level = 1; profile.xp = 0; profile.credits += PRESTIGE_PAY;
+  saveProfile(); return true;
+}
+// the stars on the level badge
+const starsHTML = () => { const p = profile.prestige || 0; return p ? '<i class="mstars" title="Prestige ' + p + '">' + (p <= 5 ? '&#9733;'.repeat(p) : '&#9733;' + p) + '</i>' : ''; };
 function money(n) { return Math.round(n).toLocaleString('en-US') + ' cr'; }
 // add credits (and credits / 5 XP); returns what was unlocked on the way up
 function earn(credits) {
   profile.credits += credits;
   profile.xp += Math.round(credits / 5);
   const unlocked = [], from = profile.level;
-  while (profile.xp >= xpToNext(profile.level)) { profile.xp -= xpToNext(profile.level); profile.level++; UNLOCKS.filter(u => u[0] === profile.level).forEach(u => unlocked.push(u)); }
+  while (profile.level < LEVEL_MAX && profile.xp >= xpToNext(profile.level)) { profile.xp -= xpToNext(profile.level); profile.level++; if (!prestiged()) UNLOCKS.filter(u => u[0] === profile.level).forEach(u => unlocked.push(u)); }
+  if (profile.level >= LEVEL_MAX) profile.xp = 0;      // level 100 is the top: prestige from the profile screen
   saveProfile();
   return { levels: profile.level - from, unlocked };
 }
@@ -123,14 +232,14 @@ function loadCustom(id) {
   if (!(out.rim in RIM_STYLES)) out.rim = 'stock';     // Turbine, Dish and Mesh were removed (12-01)
   if (!RIBBONS[out.stripes]) { if (VINYLS[out.stripes] && out.vinyl === 'none') { out.vinyl = out.stripes; if (out.vinylc == null) out.vinylc = out.stripe; } out.stripes = 'none'; }
   if (!VINYL_NAMES[out.vinyl]) out.vinyl = 'none';
-  out.num = Math.max(1, Math.min(Math.max(1, Math.min(99, profile.level)), out.num | 0 || 1));
+  out.num = Math.max(1, Math.min(maxNum(), out.num | 0 || 1));
   for (const [k, def] of [['stripes', 'none'], ['vinyl', 'none'], ['finish', 'gloss'], ['rim', 'stock'], ['decal', 'none'], ['nitro', 'orange'], ['glow', 'none']])
     if (!hasCos(k, out[k])) out[k] = def;              // only looks you have
   return out;
 }
 function saveCustom() { store.set('custom-' + carType.id, JSON.stringify(custom)); }
 // Joshua 12-11: the number on your car can go up to your driver level (max 99)
-const maxNum = () => Math.max(1, Math.min(99, profile.level));
+function maxNum() { return Math.max(1, Math.min(99, unlockLv())); }
 
 // your car: type and looks are remembered between visits
 let carType = BUILT_CARS.find(c => c.id === store.get('car') && owns(c)) || CAR_TYPES.find(c => c.id === 'minos');

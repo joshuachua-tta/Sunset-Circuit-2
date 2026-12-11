@@ -8,7 +8,7 @@ const FOLDERS = [
   ['desert', 'Desert', 'data:image/png;base64,@asset(icons/biome-desert.png)'],
   ['city', 'City', 'data:image/png;base64,@asset(icons/biome-city.png)']
 ];
-const FOLDER_OF = { sunset: 'forest', lakeside: 'forest', serpent: 'jungle', canopy: 'jungle', frostpeak: 'mountain', cove2: 'island', lagoon2: 'island', volcano2: 'island',
+const FOLDER_OF = { sunset: 'forest', lakeside: 'forest', hillzone: 'forest', rattlesnake: 'desert', skyway: 'city', serpent: 'jungle', canopy: 'jungle', frostpeak: 'mountain', cove2: 'island', lagoon2: 'island', volcano2: 'island',
   canyon: 'desert', docks: 'city' };
 const folderOf = def => FOLDER_OF[(def.base || def).id] || 'forest';
 let menuFolder = null;                 // the open folder on the track screen (null: the current track's)
@@ -22,6 +22,8 @@ function setCarType(type, keepSaved) {
   player.model = makeCarModel(player.colour, type.id, custom);
   if (player.x != null) placeModel(player);
 }
+// Track Test's car: the Pegasus body with the fixed old-Pegasus stats (TEST_STATS), whatever its tier or upgrades
+function testCar() { const c = Object.create(CAR_TYPES.find(t => t.id === 'drifter')); c.stats = Object.assign({}, TEST_STATS); deriveCar(c, c.stats); return c; }
 function setCustom(changes) {
   Object.assign(custom, changes);
   player.colour = custom.body;
@@ -47,7 +49,7 @@ function setMode(m) {
   if (m === mode) return;
   if (m === 'trial' && !TRIAL_DIFFS.includes(difficulty)) { diffBeforeTrial = difficulty; difficulty = 'Medium'; }
   else if (mode === 'trial' && diffBeforeTrial) { if (difficulty === 'Medium') difficulty = diffBeforeTrial; diffBeforeTrial = null; }
-  if (m === 'test') { savedCar = carType; raceDifficulty = difficulty; difficulty = 'Hard'; setCarType(CAR_TYPES.find(c => c.id === 'drifter'), true); }
+  if (m === 'test') { savedCar = carType; raceDifficulty = difficulty; difficulty = 'Hard'; setCarType(testCar(), true); }
   else if (mode === 'test') { if (savedCar) setCarType(savedCar, true); if (raceDifficulty) difficulty = raceDifficulty; }
   mode = m;
   document.body.classList.toggle('test', m === 'test');

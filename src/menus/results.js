@@ -27,7 +27,7 @@ function showPlacement(order, place, next) {
   panel.addEventListener('click', resultNext0);
   $('cont').focus();
 }
-function showXpScreen(before, r, up, newAch) {
+function showXpScreen(before, r, up, newAch, miles) {
   resultStep = 2;
   const gained = Math.round(r.total / 5);
   $('panel').className = 'endscreen';
@@ -42,9 +42,10 @@ function showXpScreen(before, r, up, newAch) {
   const fill = $('xpFill'), num = $('lvlNum'), text = $('xpText'), gain = $('xpGain');
   const draw = g => {                  // the bar after g of the gained XP
     let lvl = before.level, xp = before.xp + g;
-    while (xp >= xpToNext(lvl)) { xp -= xpToNext(lvl); lvl++; }
+    while (lvl < LEVEL_MAX && xp >= xpToNext(lvl)) { xp -= xpToNext(lvl); lvl++; }
+    if (lvl >= LEVEL_MAX) xp = xpToNext(lvl);      // the top level: a full bar (prestige from the profile screen)
     fill.style.width = (100 * xp / xpToNext(lvl)).toFixed(2) + '%';
-    text.textContent = Math.floor(xp).toLocaleString('en-US') + ' / ' + xpToNext(lvl).toLocaleString('en-US') + ' XP';
+    text.textContent = lvl >= LEVEL_MAX ? 'MAX LEVEL · prestige from your profile' : Math.floor(xp).toLocaleString('en-US') + ' / ' + xpToNext(lvl).toLocaleString('en-US') + ' XP';
     gain.textContent = '+' + Math.floor(g).toLocaleString('en-US') + ' XP';
     return { lvl, frac: xp / xpToNext(lvl) };
   };
@@ -57,6 +58,7 @@ function showXpScreen(before, r, up, newAch) {
     $('endBtns').classList.add('shown'); $('go').focus();      // the buttons only come in once the bar is done
     const lines = [];
     if (up.unlocked.length) lines.push('New in the Garage shop: ' + up.unlocked.map(u => itemName(u[1], u[2]) + ' ' + KIND_NAMES[u[1]]).join(', ') + '.');
+    if (miles && miles.length) lines.push('Milestone' + (miles.length > 1 ? 's' : '') + ': ' + miles.map(g => g.m.name + ' ' + g.goal.toLocaleString('en-US')).join(', ') + ' (+' + money(milesCr(miles)) + ').');
     if (newAch && newAch.length) lines.push('Achievement' + (newAch.length > 1 ? 's' : '') + ': ' + newAch.map(a => a.name + ' (' + itemName(a.kind, a.item) + ' ' + KIND_NAMES[a.kind] + ')').join(', ') + '!');
     if (lines.length) $('unlockLine').textContent = lines.join(' ');
   };
@@ -144,13 +146,15 @@ function countLaps(car) {
     let taught = false;
     if (mode === 'test') taught = recordLap(lapTime); else startRecording();   // only Track Test teaches the rivals
     player.laps.push({ t: lapTime, clean, taught });
+    if (mode !== 'test') { profile.stats.laps++; saveProfile(); }
     if (mode === 'trial') {
       player.nitro = 1;                              // full nitro at the line
       const cr = TRIAL_PAY[difficulty] || 1000, up = earn(cr);
       player.trialCr += cr; player.trialLaps++;
       profile.stats.trialLaps++; saveProfile();
-      const na = checkAch();
-      toast = '+' + cr.toLocaleString('en-US') + ' cr · +' + Math.round(cr / 5) + ' XP' + (up.levels ? ' · Driver level ' + profile.level + '!' : '') + (na.length ? ' · Achievement: ' + na[0].name + '!' : ''); toastTime = na.length ? 4 : 2.5;
+      const na = checkAch(), ml = checkMiles();
+      toast = '+' + cr.toLocaleString('en-US') + ' cr · +' + Math.round(cr / 5) + ' XP' + (up.levels ? ' · Driver level ' + profile.level + '!' : '') + (na.length ? ' · Achievement: ' + na[0].name + '!' : '') +
+        (ml.length ? ' · ' + milesText(ml) + ' +' + money(milesCr(ml)) : ''); toastTime = na.length || ml.length ? 4 : 2.5;
       if (up.levels) beep(1560, 0.12);
       const okLaps = player.laps.filter(l => l.clean);
       if (clean && okLaps.length && lapTime <= Math.min(...okLaps.map(l => l.t)))   // a new best this session: post it straight away

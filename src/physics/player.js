@@ -104,8 +104,8 @@ function updatePlayer(dt) {
   const slideNow = clamp((1 - (p.tyreGrip == null ? 1 : p.tyreGrip)) / (1 - DRIFT_SET), 0, 1);
   const driftThrottle = 1 - 0.2 * slideNow;
   if (gas && !air) vf += (p.nitroOn ? 30.75 : 21) * driftThrottle * gas * carType.accel * speedScale() * Math.max(0, 1 - vf / top) * dt;
-  if (vf > top) vf -= (vf - top) * (offRoad ? 1.32 : 0.6) * dt;   // on road: half the old slowdown after nitro (Joshua 11-30); off road 40% gentler (Joshua 12-04, was 2.2)
-  if (brake && !air) vf = vf > 0.5 ? vf - 38 * GRIP * brake * dt : Math.max(vf - 12 * brake * dt, state === 'finished' ? 0 : -14);
+  if (vf > top) vf -= (vf - top) * (offRoad ? 1.32 : 0.42) * dt;   // on road: another 30% gentler after nitro (Joshua 12-11, was 0.6; 11-30 halved it); off road 40% gentler (Joshua 12-04, was 2.2)
+  if (brake && !air) vf = vf > 0.5 ? vf - 38 * GRIP * carType.brakePower * brake * dt : Math.max(vf - 12 * brake * dt, state === 'finished' ? 0 : -14);
   if (!gas && !brake) vf -= vf * 0.1 * dt;      // coasting: a quarter of the original engine braking
   // handbrake slows a third as hard as the brake pedal (Joshua 11-30); with the throttle down it
   // becomes a powerslide instead, and the throttle cancels most of that braking
@@ -291,8 +291,8 @@ function updatePlayer(dt) {
   const base = m.chassis.userData.baseY ?? (m.chassis.userData.baseY = m.chassis.position.y);
   p.vibT = (p.vibT || 0) + dt;
   const t = p.vibT, kmh = sp * 3.6, v = air ? 0 : clamp((kmh - 100) / 200, 0, 1);
-  const planks = onPlanks(p.idx);
-  const onKerb = !RALLY && !planks && Math.abs(p.d) > RW[p.idx] && !offRoad;
+  const deck = onPlanks(p.idx), planks = deck && !HIGHWAY;   // (highway: smooth tarmac wall to wall, no kerbs, no rattle)
+  const onKerb = !RALLY && !deck && Math.abs(p.d) > RW[p.idx] && !offRoad;
   const surface = offRoad ? 3.2 : onKerb ? 2.2 : planks ? 1.5 : 1;   // plank bridges: a light board rattle     // rally: no extra rattle (Joshua 12-04: disorientating)
   const amp = 0.021 * v * surface;
   const buzz = Math.sin(t * 157) * 0.5 + Math.sin(t * 241 + 1.3) * 0.3 + (Math.random() - 0.5) * 0.6;

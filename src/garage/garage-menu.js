@@ -3,7 +3,7 @@ let garageFrom = 'title', garagePart = 'body';
 const GARAGE_PARTS = [['body', 'Body'], ['vinylc', 'Vinyl'], ['stripe', 'Stripes'], ['trim', 'Trim'], ['chrome', 'Chrome'], ['rims', 'Rims'], ['glass', 'Windows']];
 function profileStrip() {
   const need = xpToNext(profile.level);
-  return '<div class="profile"><span><b>Driver level ' + profile.level + '</b> · ' + profile.xp.toLocaleString('en-US') + ' / ' + need.toLocaleString('en-US') + ' XP</span>' +
+  return '<div class="profile"><span><b>Driver level ' + profile.level + starsHTML() + '</b> · ' + profile.xp.toLocaleString('en-US') + ' / ' + need.toLocaleString('en-US') + ' XP</span>' +
     '<span class="credits">' + money(profile.credits) + '</span><s><u style="width:' + Math.round(100 * profile.xp / need) + '%"></u></s></div>';
 }
 const hexCss = h => '#' + ('00000' + h.toString(16)).slice(-6);
@@ -20,24 +20,47 @@ function lockedChip(kind, id, attr, label, swatch) {
   let cls = '', tip = '', tag = '';
   if (!have) {
     if (a) { const [d, t] = achProgress(a); cls = ' lockedchip achchip'; tip = a.name + ': ' + a.desc + ' (' + d + '/' + t + ')'; tag = ' <small>&#9733; ' + d + '/' + t + '</small>'; }
-    else if (profile.level < lv) { cls = ' lockedchip'; tip = 'Unlocks at driver level ' + lv; tag = ' <small>Lv ' + lv + '</small>'; }
+    else if (presFor(kind, id)) { const pr = presFor(kind, id); cls = ' lockedchip achchip'; tip = 'Prestige ' + pr.need + ' look'; tag = ' <small>&#9733;' + pr.need + '</small>'; }
+    else if (unlockLv() < lv) { cls = ' lockedchip'; tip = 'Unlocks at driver level ' + lv; tag = ' <small>Lv ' + lv + '</small>'; }
     else {
       const price = cosPrice(lv), sure = buyPending === kind + ':' + id;
       cls = ' buychip' + (sure ? ' sure' : '') + (profile.credits < price ? ' poor' : '');
       tip = 'Buy for ' + money(price);
       tag = ' <small>' + (sure ? 'Tap again: ' : '') + price.toLocaleString('en-US') + ' cr</small>';
     }
-  } else if (a) tag = ' <small>&#9733;</small>';
-  const dis = !have && (a || profile.level < lv);
+  } else if (a || presFor(kind, id)) tag = ' <small>&#9733;</small>';
+  const dis = !have && (a || presFor(kind, id) || unlockLv() < lv);
   return '<button type="button" class="chip' + (on ? ' on' : '') + cls + '" data-' + attr + '="' + id + '"' + (dis ? ' aria-disabled="true"' : '') + (tip ? ' title="' + tip + '"' : '') + ' aria-pressed="' + on + '">' +
     (swatch ? '<i class="dot" style="background:' + swatch + '"></i>' : '') + label + tag + '</button>';
+}
+// a stat bar: factory part in blue, upgrades in green (Joshua 12-11)
+function statRow(c, key, label) {
+  const b = c.base[key], v = c.stats[key];
+  return '<div class="mst"><span>' + label + '</span><s><u style="width:' + b * 10 + '%"></u>' + (v > b ? '<i style="width:' + (v - b) * 10 + '%"></i>' : '') + '</s><em' + (v > b ? ' class="up"' : '') + '>' + v + '</em></div>';
+}
+// Performance section: buy skill points for this car and spend them on its stats
+function perfHTML() {
+  const c = carType, u = upOf(c), r = SKILL_PRICE[c.tier], price = spPrice(c), free = spFree(c);
+  return '<div class="perf"><div class="perfhead"><span class="pi">PI <b>' + piOf(c.stats) + '</b>' + (piOf(c.stats) > TIER_RULES[c.tier].pi ? ' <small>(' + TIER_RULES[c.tier].pi + ' + ' + (piOf(c.stats) - TIER_RULES[c.tier].pi) + ')</small>' : '') + '</span>' +
+    '<span class="sp">Skill points <b>' + free + '</b> free · ' + u.sp + ' / ' + r.max + ' bought</span></div>' +
+    STAT_KEYS.map(([key, label]) => {
+      const add = u.s[key] || 0, can = c.stats[key] < STAT_MAX && free >= PI_COST[key];
+      return '<div class="prow">' + statRow(c, key, label) + '<small>' + PI_COST[key] + ' SP</small>' +
+        '<button type="button" class="pbtn" data-tune="' + key + '" data-dir="-1"' + (add ? '' : ' disabled') + ' aria-label="Take back one ' + label + ' point">&minus;</button>' +
+        '<button type="button" class="pbtn plus" data-tune="' + key + '" data-dir="1"' + (can ? '' : ' disabled') + ' aria-label="Add one ' + label + ' point">+</button></div>';
+    }).join('') +
+    '<div class="pbuy">' + (price ? '<button type="button" class="mbtn small' + (profile.credits < price ? ' poor' : '') + '" id="buysp">BUY SKILL POINT · ' + price.toLocaleString('en-US') + ' cr</button>'
+      : '<span class="lineinfo">All ' + r.max + ' skill points bought for this car.</span>') +
+    '<span class="lineinfo">Skill points are extra PI for this car only. Speed costs 3, Accel, Handling and Nitro 2, Drift and Braking 1, up to 10. Take a point back with &minus; to move it.</span></div></div>';
 }
 // Garage sections (Joshua 12-11): one open at a time, Vinyl first; the others show only a header with what you have on
 let garageSec = 'vinyl';
 const SEC_PART = { vinyl: 'vinylc', stripes: 'stripe', rim: 'rims', finish: 'body' };        // opening these points the colour bars at their part
 // chips in level order (free first), achievement looks last (Joshua 12-11)
-const byLevel = (kind, ids) => ids.map((id, i) => [id, i]).sort((a, b) => {
-  const la = achFor(kind, a[0]) ? 1e3 : unlockLevel(kind, a[0]), lb = achFor(kind, b[0]) ? 1e3 : unlockLevel(kind, b[0]);
+// prestige looks come after those, and stay hidden until your first prestige
+const sortKey = (kind, id) => presFor(kind, id) ? 2e3 + presFor(kind, id).need : achFor(kind, id) ? 1e3 : unlockLevel(kind, id);
+const byLevel = (kind, ids) => ids.filter(id => !presFor(kind, id) || prestiged()).map((id, i) => [id, i]).sort((a, b) => {
+  const la = sortKey(kind, a[0]), lb = sortKey(kind, b[0]);
   return la - lb || a[1] - b[1];
 }).map(x => x[0]);
 function gsec(id, title, now, body) {
@@ -59,6 +82,7 @@ function garageHTML() {
       '<label><span>Shade</span><input type="range" id="c_l" min="0" max="100" value="' + Math.round(l * 100) + '" class="cbar" aria-label="Shade, dark to light"></label>' +
       (garagePart === 'body' ? '' : '<button type="button" class="ghost small" id="factory"' + (factory ? '' : ' disabled') + '>Factory colour</button>') +
     '</div>') +
+    gsec('perf', 'Performance', 'PI ' + piOf(carType.stats) + (spFree(carType) ? ' · ' + spFree(carType) + ' SP free' : ''), perfHTML) +
     gsec('vinyl', 'Vinyl', VINYL_NAMES[custom.vinyl], () => '<div class="chips wrap">' + byLevel('vinyl', Object.keys(VINYL_NAMES)).map(id => lockedChip('vinyl', id, 'vinyl', VINYL_NAMES[id] + (VINYLS[id] && VINYLS[id].fixed ? ' &#127912;' : ''))).join('') + '</div>') +
     gsec('stripes', 'Stripes', STRIPES[custom.stripes], () => '<div class="chips wrap">' + byLevel('stripes', Object.keys(STRIPES)).map(id => lockedChip('stripes', id, 'stripes', STRIPES[id])).join('') + '</div>') +
     gsec('finish', 'Paint finish', FINISHES[custom.finish].name, () => '<div class="chips wrap">' + byLevel('finish', Object.keys(FINISHES)).map(id => lockedChip('finish', id, 'finish', FINISHES[id].name)).join('') + '</div>') +
@@ -73,7 +97,7 @@ function garageHTML() {
       ACHIEVEMENTS.map(a => { const [d, t] = achProgress(a), done = !!profile.ach[a.id];
         return '<div class="ach' + (done ? ' done' : '') + '"><b>' + (done ? '&#9733; ' : '') + a.name + '</b><span>' + a.desc + '</span><em>' + itemName(a.kind, a.item) + ' ' + KIND_NAMES[a.kind] +
           (done ? ' · earned' : ' · ' + d + ' / ' + t) + '</em><s><u style="width:' + Math.round(100 * Math.min(1, d / Math.max(1, t))) + '%"></u></s></div>'; }).join('') + '</div>') +
-    '<div class="nav"><button id="back" type="button">Done</button><span class="lineinfo">Race to earn XP: driver levels open new looks to buy with credits (tap twice to buy). &#9733; looks are earned through achievements. Looks are saved per car.</span></div>';
+    '<div class="nav"><button id="back" type="button">Done</button><span class="lineinfo">Race to earn XP: driver levels open new looks to buy with credits (tap twice to buy). &#9733; looks are earned through achievements. Looks and upgrades are saved per car.</span></div>';
 }
 // the Vinyl part, when the vinyl is one of the full-colour ones, gets a single Hue slider instead
 const fixedVinyl = () => garagePart === 'vinylc' && VINYLS[custom.vinyl] && VINYLS[custom.vinyl].fixed;
@@ -110,7 +134,8 @@ function setupGarage() {
     if (!hasCos(kind, id)) {
       const lv = unlockLevel(kind, id), a = achFor(kind, id);
       if (a) { toast = a.name + ': ' + a.desc; toastTime = 3; return; }
-      if (profile.level < lv) { toast = 'Unlocks at driver level ' + lv; toastTime = 2; return; }
+      if (presFor(kind, id)) { toast = 'Reach prestige ' + presFor(kind, id).need + ' to wear this'; toastTime = 2.5; return; }
+      if (unlockLv() < lv) { toast = 'Unlocks at driver level ' + lv; toastTime = 2; return; }
       const price = cosPrice(lv);
       if (profile.credits < price) { buyPending = null; toast = 'Needs ' + money(price) + ' (you have ' + money(profile.credits) + ')'; toastTime = 2.5; redo(sel); return; }
       if (buyPending !== key) { buyPending = key; redo(sel); return; }
@@ -127,6 +152,13 @@ function setupGarage() {
   on('[data-decal]', b => pick('decal', b.dataset.decal));
   on('[data-glow]', b => pick('glow', b.dataset.glow));
   on('[data-nitro]', b => pick('nitro', b.dataset.nitro, () => { nitroPreview = 2.5; }));
+  on('[data-tune]', b => { if (tuneStat(carType, b.dataset.tune, +b.dataset.dir)) beep(+b.dataset.dir > 0 ? 1100 : 700, 0.05); redo('[data-tune="' + b.dataset.tune + '"][data-dir="' + b.dataset.dir + '"]'); });
+  on('#buysp', () => {
+    const price = spPrice(carType);
+    if (profile.credits < price) { toast = 'Needs ' + money(price) + ' (you have ' + money(profile.credits) + ')'; toastTime = 2.5; return; }
+    if (buySkillPoint(carType)) { toast = '+1 skill point for the ' + carType.name + ' (' + money(price) + ')'; toastTime = 2; beep(1320, 0.08); }
+    redo('#buysp');
+  });
   if ($('c_num')) $('c_num').addEventListener('change', e => { const n = Math.max(1, Math.min(maxNum(), Math.round(+e.target.value) || 1)); e.target.value = n; setCustom({ num: n }); });
 }
 
@@ -244,9 +276,9 @@ function finishRace() {
     if (difficulty === 'Hard' && place === 1) { st.hardWins[tid] = (st.hardWins[tid] || 0) + 1; st.streak++; st.bestStreak = Math.max(st.bestStreak, st.streak); }
     else if (difficulty === 'Hard') st.streak = 0;
     saveProfile();
-    const newAch = checkAch();
+    const newAch = checkAch(), newMiles = checkMiles();
     if (newAch.length) setTimeout(levelChime, 300);
-    showPlacement(order, place, () => showXpScreen(before, r, up, newAch));
+    showPlacement(order, place, () => showXpScreen(before, r, up, newAch, newMiles));
     return;
   }
   $('go').addEventListener('click', () => { startRace(); canvas.focus(); });

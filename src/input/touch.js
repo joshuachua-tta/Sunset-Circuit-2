@@ -12,6 +12,7 @@ const touch = { on: false, steer: 0, gas: 0, brake: 0, hand: false, nitro: false
     if (touch.on) return;
     touch.on = true; document.body.classList.add('touch');
     if (state === 'loading') showLoading();    // swap the keyboard help for touch help
+    else if (state === 'menu') showMenu(menuStep);   // phone-only menu buttons (full screen)
   }
   setTimeout(() => { if (window.matchMedia && matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0) enableTouch(); }, 0);
   window.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') enableTouch(); }, true);
