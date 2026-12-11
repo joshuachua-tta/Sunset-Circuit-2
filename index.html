@@ -419,6 +419,7 @@ table.lbt tr.gap td { text-align: center; color: var(--dim); border: 0; }
   background: rgba(26, 14, 44, 0.6); color: var(--ink); }
 #lbres { margin-top: 10px; }
 /* podium (Joshua 12-04): the top 3 cars in the looks they set their records with */
+.lbsetup { margin: 10px 0 4px; }
 .lbpod { position: relative; margin: 6px 0 2px; border-radius: 10px; overflow: hidden;
   background: radial-gradient(ellipse at 50% 30%, rgba(255, 178, 62, 0.22), rgba(26, 14, 44, 0.0) 70%), rgba(26, 14, 44, 0.45); }
 .lbpod canvas { display: block; width: 100%; height: 190px; }
@@ -987,6 +988,32 @@ function shapeLevels(def, T) {
     T.lake = { t0, len, y: lowDeck - 6, ice: !!def.lake.ice };
   }
 }
+// Night and day versions of a theme for the reverse tracks (Joshua 12-11). Each biome gets its own
+// night sky; the ground, far hills and fog all go dark and the sun becomes a small pale moon.
+const NIGHT_SKIES = {
+  pines:     { sky: [['#03030c', 0], ['#0a0b26', 0.35], ['#1a1b46', 0.5], ['#26244f', 0.56], ['#26244f', 1]], fog: 0x1c1c3c, farColour: 0x2a2048 },
+  cactus:    { sky: [['#04040e', 0], ['#141236', 0.35], ['#33244a', 0.5], ['#3c2a4c', 0.56], ['#3c2a4c', 1]], fog: 0x2e2240, farColour: 0x3a2234 },
+  snowpines: { sky: [['#020614', 0], ['#0a1838', 0.35], ['#1c3260', 0.5], ['#263c68', 0.56], ['#263c68', 1]], fog: 0x223258, farColour: 0x26305a, dim: 0.62 },
+  beach:     { sky: [['#02081a', 0], ['#06204a', 0.35], ['#12406a', 0.5], ['#1a4870', 0.56], ['#1a4870', 1]], fog: 0x163250, farColour: 0x0f2c3c },
+  jungle:    { sky: [['#02080a', 0], ['#082226', 0.35], ['#123a38', 0.5], ['#18423e', 0.56], ['#18423e', 1]], fog: 0x12302c, farColour: 0x0c2418, near: 70, far: 760 }
+};
+function nightTheme(th) {
+  const N = NIGHT_SKIES[th.scenery] || NIGHT_SKIES.pines;
+  const ground = new THREE.Color(th.ground[0]).multiplyScalar(N.dim || 0.5).lerp(new THREE.Color(0x101830), 0.15);
+  return Object.assign({}, th, { night: true, sky: N.sky,
+    fog: [N.fog, N.near || 90, N.far || 950], hemi: [0x9aa2e0, 0x2a2440, 0.75], light: [0xb4c2ff, 0.45],
+    sun: [0xeef1ff, 40, th.sun[2], 230, th.sun[4]],
+    ground: ['#' + ground.getHexString(), th.ground[1], 'rgba(120,150,200,0.08)'], farColour: N.farColour });
+}
+function dayTheme(th) {
+  return Object.assign({}, th, { day: true,
+    sky: [['#3f7fc4', 0], ['#86b9e4', 0.3], ['#cfe0ec', 0.5], ['#d9e3ea', 0.56], ['#d9e3ea', 1]],
+    fog: [0xc9d6e2, 130, 1250], hemi: [0xffffff, 0x5e5a6a, 1.0], light: [0xfff2dc, 0.95],
+    sun: [0xfffbe6, 90, th.sun[2], 520, th.sun[4]], ground: ['#55535c', 'rgba(0,0,0,0.18)', 'rgba(255,255,255,0.08)'],
+    farColour: 0x6c7488 });
+}
+// city neon (glowing barriers, signs, lit towers) only when the docks are at night
+const NEON = th => th.scenery === 'city' && !th.day;
 // a small seeded random generator (same numbers every load)
 const seededRng = seed => { let s = seed % 2147483647 || 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
 TRACKS.forEach(def => {
@@ -1010,11 +1037,10 @@ TRACKS.forEach(def => {
   const r = Object.create(def);
   Object.assign(r, { id: def.id + '-rev', name: def.name + ' Reverse', base: def, reversed: true, rev: null, autoLine: null, data: reverseData(def.data) });
   def.rev = r; def.base = def;
-  // Reverse at night (Joshua 12-04): Sunset Circuit only for now; lamp posts and a lit road (see buildScenery)
-  if (def.id === 'sunset') r.theme = Object.assign({}, def.theme, { night: true,
-    sky: [['#03030c', 0], ['#0a0b26', 0.35], ['#1a1b46', 0.5], ['#26244f', 0.56], ['#26244f', 1]],
-    fog: [0x1c1c3c, 90, 950], hemi: [0x9aa2e0, 0x2a2440, 0.75], light: [0xb4c2ff, 0.45],
-    sun: [0xeef1ff, 40, -1200, 230, 2000], ground: ['#24402c', 'rgba(10,20,15,0.3)', 'rgba(120,150,200,0.08)'], farColour: 0x2a2048 });
+  // Reverse flips the time of day (Joshua 12-11; Sunset Circuit first, 12-04): every reverse is
+  // at night with lamp posts and a lit road (see buildScenery), except Midnight Docks, already a
+  // night circuit, whose reverse is in daylight (th.day: no neon, grey towers, a blue harbour).
+  r.theme = def.theme.scenery === 'city' ? dayTheme(def.theme) : nightTheme(def.theme);
 });
 const ALL_TRACKS = TRACKS.concat(TRACKS.map(d => d.rev));
 let reverseOn = store.get('reverse') === '1';
@@ -1789,7 +1815,8 @@ function buildWorldInner() {
   const flat = { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
   ribbon(k => RW[k], k => -RW[k], 0.06, 0.06, lambert(0xffffff, Object.assign({ map: roadTex }, th.night ? { emissive: 0xffe2b8, emissiveMap: roadTex, emissiveIntensity: 0.55 } : {}, flat)),
          null, Math.round(TRACK_LEN / ROAD_TILE), false, k => !onPlanks(k));
-  if (PLANKS) ribbon(k => wallAt(k), k => -wallAt(k), 0.06, 0.06, lambert(0xffffff, Object.assign({ map: plankTexture() }, flat)),
+  const plankMap = PLANKS ? plankTexture() : null;
+  if (PLANKS) ribbon(k => wallAt(k), k => -wallAt(k), 0.06, 0.06, lambert(0xffffff, Object.assign({ map: plankMap }, th.night ? { emissive: 0xffe2b8, emissiveMap: plankMap, emissiveIntensity: 0.55 } : {}, flat)),
          null, Math.round(TRACK_LEN / PLANK_TILE), false, onPlanks);   // wooden deck, barrier to barrier
 
   // kerbs, then the barriers
@@ -1800,7 +1827,7 @@ function buildWorldInner() {
     ribbon(k => RW[k] + KERB, k => RW[k], 0.08, 0.08, kerbMat, kerbCols, 0, false, k => !onPlanks(k));
     ribbon(k => -RW[k], k => -RW[k] - KERB, 0.08, 0.08, kerbMat, kerbCols, 0, false, k => !onPlanks(k));
   }
-  const wallMat = th.scenery === 'city'
+  const wallMat = NEON(th)
     ? new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })   // glowing neon barriers
     : lambert(0xffffff, { vertexColors: true, side: THREE.DoubleSide });
   const wallCols = stripes(5, th.walls[0], th.walls[1]);
@@ -1834,7 +1861,7 @@ function buildWorldInner() {
   // the crowd paints with its own random numbers, so switching it
   // off never moves the trees, props and ads that are placed after it
   if (crowdOn) buildCrowd((() => { let s = 777; return () => (s = (s * 16807) % 2147483647) / 2147483647; })());
-  NIGHT = th.scenery === 'city' || !!th.night;
+  NIGHT = NEON(th) || !!th.night;
   HOT = th.scenery === 'cactus' || th.scenery === 'beach';
   DUST = new THREE.Color(th.ground[0]).lerp(new THREE.Color(0xffffff), 0.25).getHex();
 
@@ -1860,7 +1887,7 @@ function buildWorldInner() {
     startGroup.add(post);
   }
   const beam = new THREE.Mesh(new THREE.BoxGeometry(RW[0] * 2 + 5.1, 1.6, 0.8),
-    th.scenery === 'city' ? new THREE.MeshBasicMaterial({ color: 0xff4d6d }) : lambert(0xffb23e));
+    NEON(th) ? new THREE.MeshBasicMaterial({ color: 0xff4d6d }) : lambert(th.day ? 0xff4d6d : 0xffb23e));
   beam.position.y = 7.6;
   startGroup.add(beam);
   world.add(startGroup);
@@ -1997,10 +2024,10 @@ function buildWorldInner() {
   } else if (th.scenery === 'city') {
     // tower blocks with lit windows
     const windows = canvasTexture(64, 128, (g, w, h) => {
-      g.fillStyle = '#0d0a18'; g.fillRect(0, 0, w, h);
-      const lit = ['#ffd36e', '#ffe9b0', '#7fe9ff', '#ff86a8'];
+      g.fillStyle = th.day ? '#a7a9b2' : '#0d0a18'; g.fillRect(0, 0, w, h);
+      const lit = th.day ? ['#33465e', '#4a6584', '#6f8fb0', '#2a3446'] : ['#ffd36e', '#ffe9b0', '#7fe9ff', '#ff86a8'];
       for (let y = 4; y < h - 4; y += 8) for (let x = 4; x < w - 4; x += 10) {
-        if (Math.random() < 0.45) { g.fillStyle = lit[Math.floor(Math.random() * 4)]; g.fillRect(x, y, 6, 4); }
+        if (th.day || Math.random() < 0.45) { g.fillStyle = lit[Math.floor(Math.random() * 4)]; g.fillRect(x, y, 6, 4); }
       }
     });
     const blocks = [];
@@ -2014,9 +2041,9 @@ function buildWorldInner() {
       if (dist > WALL + 90) { if (far >= 12) continue; far++; }
       blocks.push([x, z, w, d, h]);
     }
-    const towers = instanced(new THREE.BoxGeometry(1, 1, 1), lambert(0x2a2540, { emissive: 0xffffff, emissiveMap: windows }), blocks,
+    const towers = instanced(new THREE.BoxGeometry(1, 1, 1), th.day ? lambert(0xffffff, { map: windows }) : lambert(0x2a2540, { emissive: 0xffffff, emissiveMap: windows }), blocks,
       ([x, z, w, d, h], s, v, q) => { s.set(w, h + 6, d); v.set(x, groundAt(x, z) + h / 2 - 3, z); q.identity(); });
-    towers.material.emissiveIntensity = 0.9;
+    if (!th.day) towers.material.emissiveIntensity = 0.9;
     // street lamps along both barriers
     const lamps = [];
     for (let i = 0; i < SAMPLES; i += 14) for (const side of [-1, 1]) {
@@ -2024,11 +2051,12 @@ function buildWorldInner() {
     }
     instanced(new THREE.BoxGeometry(0.3, 7, 0.3), lambert(0x3a3550), lamps,
       ([x, z, y], s, v, q) => { s.setScalar(1); v.set(x, y + 3.2, z); q.identity(); });
-    instanced(new THREE.SphereGeometry(0.55, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe2a8 }), lamps,
+    instanced(new THREE.SphereGeometry(0.55, 8, 6), th.day ? lambert(0xe8e4d8) : new THREE.MeshBasicMaterial({ color: 0xffe2a8 }), lamps,
       ([x, z, y], s, v, q) => { s.setScalar(1); v.set(x, y + 6.9, z); q.identity(); });
     // the harbour: dark water off to one side
     const water = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000),
-      new THREE.MeshPhongMaterial({ color: 0x15183a, shininess: 80, specular: 0x6a5acd }));
+      th.day ? new THREE.MeshPhongMaterial({ color: 0x2c6c96, shininess: 80, specular: 0xbfe4ff })
+             : new THREE.MeshPhongMaterial({ color: 0x15183a, shininess: 80, specular: 0x6a5acd }));
     water.rotation.x = -Math.PI / 2;
     water.position.set(maxX + 120 + 1500, 0.03, cz);
     world.add(water);
@@ -2043,18 +2071,28 @@ function buildWorldInner() {
   // night lights (reverse at night, Joshua 12-04): lamp posts every ~24 m, alternating sides, each
   // with an arm over the road, a glowing head and a warm pool of light on the road under it
   if (th.night) {
-    const lamps = [], STEP = 8;
+    const lamps = [], tunLights = [], STEP = 8;
+    // (12-11, every reverse at night) bridges get lamps too, standing on the parapet line; none on a
+    // road that runs under a bridge (they would poke through the deck)
+    const under = new Uint8Array(SAMPLES);
+    for (const c of TRACK.data.crosses || []) for (let m = -12; m <= 12; m++) under[wrap(c.lo + m)] = 1;
     for (let i = 0; i < SAMPLES; i += STEP) {
-      if (TUN[i] || BR[i]) continue;
       const side = (i / STEP) % 2 ? 1 : -1;
-      lamps.push({ i, side, x: PX[i] + NX[i] * side * (WALL + 0.8), z: PZ[i] + NZ[i] * side * (WALL + 0.8), y: H[i], yaw: Math.atan2(TX[i], TZ[i]) });
+      if (TUN[i]) {                                     // tunnels without torches (the volcano): small lamps on the walls
+        if (!TRACK.data.tun) tunLights.push([PX[i] + NX[i] * side * (wallAt(i) - 0.3), H[i] + 3.6, PZ[i] + NZ[i] * side * (wallAt(i) - 0.3)]);
+        continue;
+      }
+      if (under[i]) continue;
+      const off = BR[i] ? wallAt(i) + 0.45 : wallAt(i) + 0.8 + (WALL - wallAt(i) > 0 && !RALLY ? WALL - wallAt(i) : 0);
+      lamps.push({ i, side, x: PX[i] + NX[i] * side * off, z: PZ[i] + NZ[i] * side * off, y: H[i] + BANK[i] * side * Math.min(off, WALL), yaw: Math.atan2(TX[i], TZ[i]), off });
     }
+    glowPoints(tunLights, 0xffc070, 2.6);
     const post = lambert(0x2c2a36), e = new THREE.Euler();
     instanced(new THREE.BoxGeometry(0.28, 8, 0.28), post, lamps, (L, s, v, q) => { s.setScalar(1); v.set(L.x, L.y + 4, L.z); q.identity(); });
-    const armLen = WALL - ROAD_HALF + 3.2;
-    const head = L => [L.x - NX[L.i] * L.side * armLen, L.y + 7.8, L.z - NZ[L.i] * L.side * armLen];
+    const armOf = L => L.off - RW[L.i] + 3.2;
+    const head = L => [L.x - NX[L.i] * L.side * armOf(L), L.y + 7.8, L.z - NZ[L.i] * L.side * armOf(L)];
     instanced(new THREE.BoxGeometry(0.18, 0.18, 1), post, lamps, (L, s, v, q) => {
-      const [hx, , hz] = head(L); s.set(1, 1, armLen); v.set((L.x + hx) / 2, L.y + 7.95, (L.z + hz) / 2);
+      const [hx, , hz] = head(L); s.set(1, 1, armOf(L)); v.set((L.x + hx) / 2, L.y + 7.95, (L.z + hz) / 2);
       q.setFromEuler(e.set(0, Math.atan2(NX[L.i], NZ[L.i]), 0)); });
     instanced(new THREE.BoxGeometry(1.1, 0.14, 0.5), new THREE.MeshBasicMaterial({ color: 0xfff0c8 }), lamps, (L, s, v, q) => {
       const [hx, hy, hz] = head(L); s.setScalar(1); v.set(hx, hy - 0.05, hz); q.setFromEuler(e.set(0, L.yaw, 0)); });
@@ -2944,7 +2982,7 @@ function buildBackdrop(th, rng) {
         while (x < w) {
           const bw = 18 + Math.floor(rng() * 50), bh = (0.2 + rng() * rng() * 0.7) * h;
           g.fillStyle = dark; g.fillRect(x, h - bh, bw, bh);
-          if (li > 0) for (let yy = h - bh + 6; yy < h - 6; yy += 9) for (let xx = x + 4; xx < x + bw - 4; xx += 8) {
+          if (li > 0 && !th.day) for (let yy = h - bh + 6; yy < h - 6; yy += 9) for (let xx = x + 4; xx < x + bw - 4; xx += 8) {
             if (rng() < 0.3) { g.fillStyle = ['#ffd36e', '#7fe9ff', '#ff86a8'][Math.floor(rng() * 3)]; g.globalAlpha = li === 2 ? 0.9 : 0.5; g.fillRect(xx, yy, 3, 3); g.globalAlpha = 1; }
           }
           x += bw + Math.floor(rng() * 6);
@@ -3254,7 +3292,7 @@ function buildBanners(th, rng, atlas) {
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx); g.computeVertexNormals();
   const opts = { map: atlas, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
-  world.add(new THREE.Mesh(g, th.scenery === 'city' ? new THREE.MeshBasicMaterial(opts) : lambert(0xffffff, Object.assign({ emissive: 0x222222 }, opts))));
+  world.add(new THREE.Mesh(g, NEON(th) ? new THREE.MeshBasicMaterial(opts) : lambert(0xffffff, Object.assign(th.night ? { emissive: 0xffffff, emissiveMap: atlas, emissiveIntensity: 0.55 } : { emissive: 0x222222 }, opts))));
 }
 // Corner chevrons (Joshua 12-05): raised red boards with white arrows on posts just behind the
 // outside barrier of every real corner (radius under ~150 m), across the part of the bend that is
@@ -3319,7 +3357,7 @@ function buildChevrons(th) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx); g.computeVertexNormals();
-  const glow = th.scenery === 'city' || th.night;
+  const glow = NEON(th) || th.night;
   const opts = { map: tex, side: THREE.DoubleSide };
   world.add(new THREE.Mesh(g, glow ? new THREE.MeshBasicMaterial(opts) : lambert(0xffffff, Object.assign({ emissive: 0x331111 }, opts))));
   world.add(new THREE.Mesh(mergeGeos(posts), lambert(0x3a3d44)));
@@ -3394,8 +3432,8 @@ function buildProps(th, rng, instanced, up) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.setIndex(idx); g.computeVertexNormals();
-    const mat = th.scenery === 'city' ? new THREE.MeshBasicMaterial({ map: atlas, side: THREE.DoubleSide })
-                                      : lambert(0xffffff, { map: atlas, side: THREE.DoubleSide, emissive: 0x222222 });
+    const mat = NEON(th) ? new THREE.MeshBasicMaterial({ map: atlas, side: THREE.DoubleSide })
+                         : lambert(0xffffff, Object.assign({ map: atlas, side: THREE.DoubleSide }, th.night ? { emissive: 0xffffff, emissiveMap: atlas, emissiveIntensity: 0.55 } : { emissive: 0x222222 }));
     world.add(new THREE.Mesh(g, mat));
   }
 
@@ -4873,8 +4911,13 @@ const RACE_LAPS = { Easy: 2, Medium: 3, Hard: 4 };   // Joshua 11-30: race lengt
 // quit. Your fastest clean lap becomes the rivals' line, and one AI car drives
 // that line beside you (it can't hit you) so you can see it copes.
 let savedCar = null, raceDifficulty = null;
+// Time Trial has no Easy (Joshua 12-11: fewer leaderboards as tracks are added); Easy stays in Race
+const TRIAL_DIFFS = ['Medium', 'Hard'];
+let diffBeforeTrial = null;
 function setMode(m) {
   if (m === mode) return;
+  if (m === 'trial' && !TRIAL_DIFFS.includes(difficulty)) { diffBeforeTrial = difficulty; difficulty = 'Medium'; }
+  else if (mode === 'trial' && diffBeforeTrial) { if (difficulty === 'Medium') difficulty = diffBeforeTrial; diffBeforeTrial = null; }
   if (m === 'test') { savedCar = carType; raceDifficulty = difficulty; difficulty = 'Hard'; setCarType(CAR_TYPES.find(c => c.id === 'drifter'), true); }
   else if (mode === 'test') { if (savedCar) setCarType(savedCar, true); if (raceDifficulty) difficulty = raceDifficulty; }
   mode = m;
@@ -5260,6 +5303,15 @@ async function lbLoad(board) {
   }
   return { list, me };
 }
+// the setup screen redraws on every click: reuse a board fetched in the last 30 s
+const lbCache = {};
+async function lbLoadCached(board) {
+  const c = lbCache[board];
+  if (c && performance.now() - c.at < 30000) return c.res;
+  const res = await lbLoad(board);
+  lbCache[board] = { at: performance.now(), res };
+  return res;
+}
 function lbTable(res) {
   if (!res.list.length) return '<p class="lineinfo">No times yet. Set the first one!</p>';
   const row = (r, i) => '<tr' + (r.me ? ' class="me"' : '') + '><td>' + ordinal(i) + '</td><td>' + lbEsc(r.name) + '</td><td class="lbcar">' + lbEsc(r.car) + '</td><td>' + fmt(r.lap) + '</td></tr>';
@@ -5277,7 +5329,7 @@ async function lbFill(box, board, title, status) {
   box.innerHTML = '<div class="label">' + title + '</div><p class="lineinfo">Loading…</p>';
   let body;
   let res = null;
-  try { res = await lbLoad(board); body = lbTable(res); }
+  try { res = await (box.id === 'lbsetup' ? lbLoadCached(board) : lbLoad(board)); body = lbTable(res); }
   catch (err) { body = '<p class="lineinfo">The leaderboard is offline right now.</p>'; }
   const top3 = res ? res.list.slice(0, 3) : [];
   const pod = top3.length ? '<div class="lbpod"><div class="pn">' + [1, 0, 2].map(k => top3[k]
@@ -6231,14 +6283,15 @@ function showMenu(step, back) {
       '<div class="label">Track</div><div class="folders">' + folderButtons + '</div><div class="cards">' + trackButtons + '</div>' +
       '<p class="blurb">' + TRACK.blurb + '</p>' +
       '<div class="row">' +
-        (test ? '' : '<div><div class="label">Difficulty</div><div class="chips">' + chips(Object.keys(DIFFICULTY), difficulty, 'diff') + '</div></div>') +
+        (test ? '' : '<div><div class="label">Difficulty</div><div class="chips">' + chips(trial ? TRIAL_DIFFS : Object.keys(DIFFICULTY), difficulty, 'diff') + '</div></div>') +
         '<div><div class="label">Direction</div><div class="chips">' + chips(['fwd', 'rev'], reverseOn ? 'rev' : 'fwd', 'dir', ['Normal', 'Reverse']) + '</div></div>' +
         '<div><div class="label">Crowd</div><div class="chips">' + chips(['on', 'off'], crowdOn ? 'on' : 'off', 'crowd', ['On', 'Off']) + '</div></div></div>' +
-      '<p class="lineinfo">' + (test ? 'Track Test: the Pegasus at Hard speed, no nitro, no handbrake, rolling start, lap until you press Esc. Your fastest clean lap (no grass, no R resets) becomes the rivals\' line, and one AI car drives it so you can watch. It can\'t hit you.' : trial ? 'Time Trial: endless laps on your own from a rolling start, until you quit from the pause menu. Each lap pays ' + (TRIAL_PAY[difficulty] || 1000).toLocaleString('en-US') + ' cr on ' + difficulty + ' (Easy 750, Medium 1,000, Hard 1,250) and refills your nitro at the line. Running wide onto the grass is fine, but a lap where you press R doesn\'t count for your best time or the leaderboard.' : { Easy: 'Easy: 8 drivers, all cars 20% slower.', Medium: 'Medium: 16 drivers, normal speed.', Hard: 'Hard: 24 drivers, all cars 20% faster.' }[difficulty]) + '</p>' +
+      '<p class="lineinfo">' + (test ? 'Track Test: the Pegasus at Hard speed, no nitro, no handbrake, rolling start, lap until you press Esc. Your fastest clean lap (no grass, no R resets) becomes the rivals\' line, and one AI car drives it so you can watch. It can\'t hit you.' : trial ? 'Time Trial: endless laps on your own from a rolling start, until you quit from the pause menu. Each lap pays ' + (TRIAL_PAY[difficulty] || 1000).toLocaleString('en-US') + ' cr on ' + difficulty + ' (Medium 1,000, Hard 1,250) and refills your nitro at the line. Running wide onto the grass is fine, but a lap where you press R doesn\'t count for your best time or the leaderboard.' : { Easy: 'Easy: 8 drivers, all cars 20% slower.', Medium: 'Medium: 16 drivers, normal speed.', Hard: 'Hard: 24 drivers, all cars 20% faster.' }[difficulty]) + '</p>' +
       (devTools ? '<p class="lineinfo">' + lineText + (line ? ' <button type="button" class="link" id="forget">Forget it</button>' : '') + '</p>' : '') +
       '<div class="row"><div><div class="label">Music volume</div><input type="range" class="vol" id="musicvol" min="0" max="100" step="5" value="' + Math.round(music.volume * 100) + '" aria-label="Music volume"></div>' +
       '<div><div class="label">Car sounds</div><input type="range" class="vol" id="sfxvol" min="0" max="100" step="5" value="' + Math.round(sfxVolume * 100) + '" aria-label="Car sounds volume"></div></div>' +
-      '<div class="nav"><button id="go" type="button">' + (test ? 'Start track test' : 'Next: choose car') + '</button>' + (trial ? '<button id="lbbtn" class="ghost" type="button">Leaderboard</button>' : '') + '<button id="back" class="ghost" type="button">Back</button></div>';
+      '<div class="nav"><button id="go" type="button">' + (test ? 'Start track test' : 'Next: choose car') + '</button>' + '<button id="back" class="ghost" type="button">Back</button></div>' +
+      (trial ? '<div id="lbsetup" class="lbsetup"></div>' : '');   // Joshua 12-11: the picked track's board, right away
   } else if (step === 'car') {
     html =
       steps + '<h1>Your car</h1>' +
@@ -6282,7 +6335,7 @@ function showMenu(step, back) {
   on('[data-track]', b => { loadTrack(TRACKS[+b.dataset.track]); showMenu('setup'); focusSel('[data-track="' + b.dataset.track + '"]'); });
   on('[data-dir]', b => { reverseOn = b.dataset.dir === 'rev'; store.set('reverse', reverseOn ? 1 : 0); loadTrack(TRACK); showMenu('setup'); focusSel('[data-dir="' + b.dataset.dir + '"]'); });
   on('[data-crowd]', b => { crowdOn = b.dataset.crowd === 'on'; store.set('crowd', crowdOn ? 1 : 0); buildWorld(); fitMap(); showMenu('setup'); focusSel('[data-crowd="' + b.dataset.crowd + '"]'); });
-  on('[data-diff]', b => { difficulty = b.dataset.diff; store.set('difficulty', difficulty); refreshBest(); showMenu('setup'); focusSel('[data-diff="' + difficulty + '"]'); });
+  on('[data-diff]', b => { difficulty = b.dataset.diff; diffBeforeTrial = null; store.set('difficulty', difficulty); refreshBest(); showMenu('setup'); focusSel('[data-diff="' + difficulty + '"]'); });
   on('[data-car]', b => { setCarType(CAR_TYPES.find(c => c.id === b.dataset.car)); refreshBest(); showMenu('car'); focusSel('[data-car="' + carType.id + '"]'); });
   on('[data-make]', b => { menuMake = b.dataset.make; showMenu('car'); focusSel('[data-make="' + menuMake + '"]'); });
   on('#forget', () => { store.set('line-' + TRACK.id, ''); showMenu('setup'); focusSel('#go'); });
@@ -6301,7 +6354,7 @@ function showMenu(step, back) {
   on('[data-preset]', b => { const keys = presetKeys(b.dataset.preset); GFX_OPTS.forEach(([k]) => { if (gfx[k] !== keys.includes(k)) setGfx(k, keys.includes(k)); }); showMenu('settings'); focusSel('[data-preset="' + b.dataset.preset + '"]'); });
   on('#allfx', () => { GFX_OPTS.forEach(([k]) => { if (!gfx[k]) setGfx(k, true); }); showMenu('settings'); focusSel('#allfx'); });
   on('#nofx', () => { GFX_OPTS.forEach(([k]) => { if (gfx[k]) setGfx(k, false); }); showMenu('settings'); focusSel('#nofx'); });
-  on('#lbbtn', () => lbOpen());
+  if ($('lbsetup')) lbFill($('lbsetup'), lbBoard(), 'Leaderboard · ' + lbEsc(TRACK.name) + ' · ' + difficulty + ' · top ' + LB.top);
   on('#togarage', () => { garageFrom = 'car'; showMenu('garage'); focusSel('[data-part]'); });
   on('[data-buy]', b => {
     const c = CAR_TYPES.find(t => t.id === b.dataset.buy);
@@ -6906,12 +6959,12 @@ function updatePlayer(dt) {
     p.driftHold = 0;
     p.tyreGrip = Math.min(1, p.tyreGrip + carType.gripBack / 3 * p.driftMult * rdt);
   }
-  // Rally grip (Joshua 12-04 v4, rally stages only, not in Track Test). Loose dirt: grip follows the
+  // Rally grip (Joshua 12-04 v4, rally stages only; in Track Test too since 12-11). Loose dirt: grip follows the
   // steering, with no delay and no snap-back. The moment you steer at speed grip drops (20% lock and up
   // = full slide, OVERSTEER_FLOOR); it stays loose while you counter-steer, and only comes back gently
   // (RALLY_REGRIP per second) once you straighten up. Lifting off the throttle gives some grip back.
   // This replaces the tarmac drift model's hold and alignment snap, which felt like extra traction.
-  if (RALLY && mode !== 'test' && !air) {
+  if (RALLY && !air) {
     let target = 1 - (1 - OVERSTEER_FLOOR) * smooth01(steerAmt / 0.2) * clamp((Math.hypot(p.vx, p.vz) - 8) / 17, 0, 1);   // total speed: sideways counts too
     if (gas < 0.2) target = Math.min(1, target + 0.3);
     if (hand) target = Math.min(target, DRIFT_SET);
@@ -6932,7 +6985,7 @@ function updatePlayer(dt) {
     bankAssist = Math.max(0, -Math.sign(turnN) * BANK[bestI] * Math.sign(facingT));
     bankAssist *= Math.min(1, slideDeg / 45); }       // only while sliding: none when gripping, full from 45 deg sideways (Joshua 12-04)
   // rally kick (Joshua 12-04: the slide must show within ~0.2 s): a loose car swings its tail out faster
-  const rallyKick = RALLY && mode !== 'test' ? 1 + RALLY_KICK * clamp(slide / (1 - OVERSTEER_FLOOR), 0, 1) : 1;
+  const rallyKick = RALLY ? 1 + RALLY_KICK * clamp(slide / (1 - OVERSTEER_FLOOR), 0, 1) : 1;
   const yawNow = -p.steer * turnRate * rallyKick * (1 + BANK_GRIP * bankAssist) * (air ? 0.15 : 1) * (vf < 0 ? -1 : 1);
   p.heading += yawNow * rdt;
   p.latA = lerp(p.latA || 0, yawNow * vf, Math.min(1, 6 * dt));    // sideways acceleration, + when turning toward +x
