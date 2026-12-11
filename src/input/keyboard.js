@@ -10,6 +10,16 @@ window.addEventListener('keydown', e => {
   devTyped = (devTyped + e.code.slice(3).toLowerCase()).slice(-4);
   if (devTyped === 'test') { devTools = true; toast = 'Track Test unlocked'; toastTime = 1.5; showMenu(menuStep); }
 });
+// Cheat codes (Joshua 12-11): type one in the menus. They only give credits, so leaderboard laps are untouched.
+const CHEATS = { riffraff: () => { profile.credits += 1000000; saveProfile(); return '+1,000,000 cr'; } };
+let cheatTyped = '';
+window.addEventListener('keydown', e => {
+  if (state !== 'menu' || !/^Key[A-Z]$/.test(e.code) || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) return;
+  cheatTyped = (cheatTyped + e.code.slice(3).toLowerCase()).slice(-16);
+  for (const code in CHEATS) if (cheatTyped.endsWith(code)) {
+    cheatTyped = ''; toast = 'Cheat code: ' + CHEATS[code](); toastTime = 2.5; showMenu(menuStep);
+  }
+});
 window.addEventListener('keydown', e => {
   const onButton = e.target && e.target.tagName === 'BUTTON';
   if (DRIVE_KEYS.includes(e.code) && !onButton) e.preventDefault();
