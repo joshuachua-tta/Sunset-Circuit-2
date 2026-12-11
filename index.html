@@ -3329,10 +3329,6 @@ function updateBackdrop() {
 }
 const plateDir = new THREE.Vector3();
 
-// ---------------------------------------------------------------- roadside props
-// Rows of props just behind the stands, changing every quarter of the lap so
-// each part of the circuit looks different. Every prop type is one instanced
-// draw call. Nothing is placed where another stretch of track runs close.
 // ---------------------------------------------------------------- trackside ads (12-01)
 // 16 made-up brands, each drawn into a 4:1 box. 'all' ads show on every track, the rest on their own biome.
 const ADS_LIB = (() => {
@@ -3679,6 +3675,10 @@ function palmTrees(palms, instanced, up) {
       const k = 0.8 + p.r * 0.5, a = p.r * 6, L = 9 * k;
       s.setScalar(k); v.set(p.x - Math.sin(a) * Math.sin(0.12) * L, p.y - L * (1 - Math.cos(0.12)), p.z + Math.cos(a) * Math.sin(0.12) * L); q.setFromAxisAngle(up, p.r * 9); });
 }
+// ---------------------------------------------------------------- roadside props
+// Rows of props just behind the stands, changing every quarter of the lap so
+// each part of the circuit looks different. Every prop type is one instanced
+// draw call. Nothing is placed where another stretch of track runs close.
 function buildProps(th, rng, instanced, up) {
   const sec = i => Math.floor(i / SAMPLES * 4);
   // spots along the lap at an offset outside the barrier, skipping crowded places
