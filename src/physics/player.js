@@ -1,4 +1,18 @@
 // ---------------------------------------------------------------- player physics
+// Cool-down autopilot (Joshua 12-11): steer toward a point on the racing line a little
+// ahead (the rivals' pure-pursuit aim) and hold CRUISE_SPEED, a gentle 50 km/h.
+const CRUISE_SPEED = 13.5;
+function cruiseInput(p) {
+  const look = 7 + Math.abs(p.speed || 0) * 0.32, j = wrap(p.idx + Math.round(look / SEG));
+  const ax = PX[j] + NX[j] * LINE[j], az = PZ[j] + NZ[j] * LINE[j];
+  let err = Math.atan2(ax - p.x, az - p.z) - p.heading;
+  while (err > Math.PI) err -= Math.PI * 2;
+  while (err < -Math.PI) err += Math.PI * 2;
+  const vf = (p.vx || 0) * Math.sin(p.heading) + (p.vz || 0) * Math.cos(p.heading);
+  return { turn: clamp(-err * 3, -1, 1),                 // + steer turns toward lower heading
+    gas: clamp((CRUISE_SPEED - vf) * 0.25, 0, 1),
+    brake: vf > CRUISE_SPEED + 2 ? clamp((vf - CRUISE_SPEED - 2) * 0.12, 0.15, 0.6) : 0 };
+}
 function updatePlayer(dt) {
   const p = player;
   const racing = state === 'race';
@@ -8,9 +22,12 @@ function updatePlayer(dt) {
     if (sp * 3.6 > st.topSpeed) st.topSpeed = Math.round(sp * 3.6);
   }
   // keyboard is on/off; a gamepad's triggers and stick are analog (0..1, -1..1)
-  const gas = racing ? Math.max((keys.KeyW || keys.ArrowUp) ? 1 : 0, pad.gas, touch.gas) : 0;
-  const brake = state === 'finished' ? 1 : racing ? Math.max((keys.KeyS || keys.ArrowDown) ? 1 : 0, pad.brake, touch.brake) : 0;
-  const turn = racing ? clamp(((keys.KeyD || keys.ArrowRight) ? 1 : 0) - ((keys.KeyA || keys.ArrowLeft) ? 1 : 0) + pad.steer + touch.steer, -1, 1) : 0;
+  // After the flag (Joshua 12-11) the car drives itself round the racing line at
+  // cool-down pace, like the rivals, while the camera circles it (cruiseInput).
+  const auto = state === 'finished' ? cruiseInput(p) : null;
+  const gas = auto ? auto.gas : racing ? Math.max((keys.KeyW || keys.ArrowUp) ? 1 : 0, pad.gas, touch.gas) : 0;
+  const brake = auto ? auto.brake : racing ? Math.max((keys.KeyS || keys.ArrowDown) ? 1 : 0, pad.brake, touch.brake) : 0;
+  const turn = auto ? auto.turn : racing ? clamp(((keys.KeyD || keys.ArrowRight) ? 1 : 0) - ((keys.KeyA || keys.ArrowLeft) ? 1 : 0) + pad.steer + touch.steer, -1, 1) : 0;
   const hand = racing && mode !== 'test' && (keys.Space || pad.hand || touch.hand);   // no handbrake drifting in Track Test: rivals can't drift, so lines are grip laps
   p.lightMode = brake > 0.05 && (racing || Math.hypot(p.vx || 0, p.vz || 0) > 0.5) ? 1 : hand ? 2 : 0;
   const rdt = dt;
@@ -312,7 +329,7 @@ function updatePlayer(dt) {
     p.vx = Math.sin(pt.heading) * v; p.vz = Math.cos(pt.heading) * v; p.steer = 0;
     p.prog = p.rollS / SEG; p.idx = wrap(Math.round(p.prog));
   }
-  countLaps(p);
+  if (state !== 'finished') countLaps(p);      // cool-down laps don't count (no Time Trial pay or records)
 }
 function ROLL_SPEED() { return 0.6 * VMAX * carType.topSpeed * speedScale(); }   // rolling-start speed, m/s
 

@@ -185,6 +185,11 @@ async function lbFill(box, board, title, status) {
 // Podium: one small renderer (made once, reused) showing the top 3 cars turning slowly
 // on gold, silver and bronze blocks, each in the look saved with its record.
 const lbPod = { r: null, scene: null, cam: null, cars: [], host: null };
+// pull the camera back on narrow cards so all three blocks (about 15 m wide) always fit (Joshua 12-11: 2nd and 3rd were cut off)
+function lbPodFit() {
+  const half = 7.8, z = Math.max(12, half / (Math.tan(THREE.MathUtils.degToRad(lbPod.cam.fov / 2)) * lbPod.cam.aspect));
+  lbPod.cam.position.set(0, 3.6 * z / 12, z); lbPod.cam.lookAt(0, 1.1, 0);
+}
 function lbPodium(host, top3) {
   if (!lbPod.r) {
     lbPod.r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -200,7 +205,7 @@ function lbPodium(host, top3) {
     const tick = () => {
       if (!lbPod.host || !lbPod.host.isConnected || lbPod.host.offsetParent === null) { lbPod.running = false; return; }
       const w = lbPod.host.clientWidth, h = lbPod.r.domElement.clientHeight || 190;
-      if (lbPod.r.domElement.width !== Math.round(w * lbPod.r.getPixelRatio())) { lbPod.r.setSize(w, h, false); lbPod.cam.aspect = w / h; lbPod.cam.updateProjectionMatrix(); }
+      if (lbPod.r.domElement.width !== Math.round(w * lbPod.r.getPixelRatio()) || lbPod.r.domElement.height !== Math.round(h * lbPod.r.getPixelRatio())) { lbPod.r.setSize(w, h, false); lbPod.cam.aspect = w / h; lbPod.cam.updateProjectionMatrix(); lbPodFit(); }
       const t = performance.now() / 1000;
       lbPod.cars.forEach((m, k) => { m.group.rotation.y = t * 0.45 + k * 2.1; });
       lbPod.r.render(lbPod.scene, lbPod.cam);
@@ -218,7 +223,7 @@ function lbPodium(host, top3) {
     lbPod.scene.add(m.group);
     return m;
   });
-  lbPod.cam.position.set(0, 3.6, 12); lbPod.cam.lookAt(0, 1.1, 0);
+  lbPodFit();
   host.insertBefore(lbPod.r.domElement, host.firstChild);
   lbPod.host = host;
   if (!lbPod.running) { lbPod.running = true; requestAnimationFrame(lbPod.tick); }

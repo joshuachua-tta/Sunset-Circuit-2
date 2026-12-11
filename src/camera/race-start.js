@@ -81,9 +81,47 @@ function nitroPulse(p, dt) {
   // camera lag (Joshua 12-05): out over 0.1 s, back over 2 s
   p.nLag = on ? (t < 0.4 ? smooth01(t / 0.4) : 1 - smooth01((t - 0.4) / 2)) : Math.max(0, (p.nLag || 0) - 0.5 * dt);
 }
+// Finish orbit (Joshua 12-11): after the flag your car cruises round the racing line and
+// the camera swings out from the chase view and circles it endlessly, under the results
+// screens, until you leave. Offsets ride along with the car and ease in, so there's no cut.
+// On screens 700 px and wider the results panel moves left and the car is framed on the right.
+const CRUISE_R = 8.5, CRUISE_UP = 2.3, CRUISE_SPIN = 0.3;   // metres, metres, radians per second
+let cruise = null;
+function cruiseCamera(p, dt) {
+  if (!cruise) cruise = { spin: 0, head: p.heading, shift: 0,
+    off: camera.position.clone().sub(new THREE.Vector3(p.x, p.y, p.z)),
+    look: (camMode === 2 ? new THREE.Vector3(Math.sin(p.heading) * 20, 1.2, Math.cos(p.heading) * 20) : camLook.clone().sub(new THREE.Vector3(p.x, p.y, p.z))) };
+  let dh = p.heading - cruise.head;
+  while (dh > Math.PI) dh -= Math.PI * 2;
+  while (dh < -Math.PI) dh += Math.PI * 2;
+  cruise.head += dh * Math.min(1, 2 * dt);         // follows the car's heading smoothly, no corner jolts
+  cruise.spin += CRUISE_SPIN * dt;
+  const a = cruise.head + Math.PI + cruise.spin;   // starts right behind the car
+  const k = 1 - Math.exp(-1.6 * dt);
+  cruise.off.x += (Math.sin(a) * CRUISE_R - cruise.off.x) * k;
+  cruise.off.y += (CRUISE_UP - cruise.off.y) * k;
+  cruise.off.z += (Math.cos(a) * CRUISE_R - cruise.off.z) * k;
+  cruise.look.x += (0 - cruise.look.x) * k;
+  cruise.look.y += (0.7 - cruise.look.y) * k;
+  cruise.look.z += (0 - cruise.look.z) * k;
+  camera.position.set(p.x + cruise.off.x, p.y + cruise.off.y, p.z + cruise.off.z);
+  camera.lookAt(p.x + cruise.look.x, p.y + cruise.look.y, p.z + cruise.look.z);
+  camFovBase = lerp(camFovBase || camera.fov, 55, Math.min(1, 1.5 * dt));
+  camera.fov = camFovBase;
+  // frame the car in the free space right of the results panel
+  const cw = canvas.clientWidth || window.innerWidth, ch = canvas.clientHeight || window.innerHeight, pan = $('panel');
+  const pw = cw >= 700 && !pan.classList.contains('hidden') ? pan.offsetWidth + 16 : 0;
+  cruise.shift += (pw / 2 - cruise.shift) * Math.min(1, 3 * dt);
+  if (Math.abs(cruise.shift) > 0.5) camera.setViewOffset(cw, ch, -cruise.shift, 0, cw, ch);
+}
 function updateCamera(dt) {
   const p = player;
   nitroPulse(p, dt);
+  const cruising = state === 'finished';
+  if (cruising !== document.body.classList.contains('cruise')) document.body.classList.toggle('cruise', cruising);
+  if (!cruising && cruise) { cruise = null; camera.clearViewOffset(); }
+  if (cruising) cruiseCamera(p, dt);
+  else
   if (state === 'menu' || state === 'loading') {                 // slow fly-round of your car
     // circle slowly round your car, so you can see its design and paint
     const a = clock * 0.2, c = { x: player.x, y: player.y || 0, z: player.z }, garage = state === 'menu' && menuStep === 'garage';

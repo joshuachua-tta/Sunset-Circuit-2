@@ -1,6 +1,6 @@
 function renderMirror() {
   const box = $('mirror');
-  const show = mirrorOn && !cineOn && (state === 'countdown' || state === 'race' || state === 'finished');
+  const show = mirrorOn && !cineOn && (state === 'countdown' || state === 'race');   // no mirror on the cool-down lap (Joshua 12-11)
   box.style.display = show ? 'block' : 'none';
   $('notice').style.top = show ? 'calc(15% + 70px)' : '';
   if (!show) return;
@@ -52,14 +52,15 @@ function showPlate(pl, car, place, gap, sx, sy, scale, alpha) {
   pl.el.style.display = 'block';
   pl.el.style.zIndex = Math.round(scale * 1000);           // nearer cars' tags on top
   pl.el.style.opacity = alpha.toFixed(2);
-  pl.el.style.transform = 'translate(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px) translate(-50%,-100%) scale(' + (scale * PLATE_SIZE * (touch.on ? 0.8 : 1)).toFixed(3) + ')';   // phones: another 20% smaller (Joshua 12-04)
+  pl.el.style.transform = 'translate(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px) translate(-50%,-100%) scale(' + (scale * PLATE_SIZE * (touch.on ? 0.8 * 0.6 : 1)).toFixed(3) + ')';   // phones: 20% smaller (Joshua 12-04), then 40% smaller again (Joshua 12-11)
 }
 function updatePlates(dt) {
   if (!plates.main.length) for (let i = 0; i < 8; i++) { plates.main.push(makePlate()); plates.mirror.push(makePlate()); }
   const live = state === 'countdown' || state === 'race';     // hidden behind the results screens
   const order = live ? standings() : [], me = order.indexOf(player);
   const near = new Set();
-  for (const k of [-3, -2, -1, 1, 2]) { const c = order[me + k]; if (c) near.add(c); }
+  // phones (Joshua 12-11, plates were distracting): only the 2 cars ahead + 2 behind
+  for (const k of touch.on ? [-2, -1, 1, 2] : [-3, -2, -1, 1, 2]) { const c = order[me + k]; if (c) near.add(c); }
   const cw = canvas.clientWidth || window.innerWidth, ch = canvas.clientHeight || window.innerHeight;
   const mw = Math.round(Math.min(360, cw * 0.3)), mh = Math.round(mw * 0.29), mx = Math.round((cw - mw) / 2), my = 13;
   const mirrorShown = mirrorOn && live && !cineOn;

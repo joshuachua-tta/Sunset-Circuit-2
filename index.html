@@ -153,6 +153,10 @@ body.pad #panel :focus, body.pad #loading :focus { outline: 3px solid var(--cool
 .make svg { width: 100%; max-width: 110px; height: 56px; }
 .make.on { border-color: var(--cool); background: rgba(79, 227, 255, 0.12); }
 .make:focus-visible { outline: 3px solid var(--cool); outline-offset: 2px; }
+/* Finish orbit (Joshua 12-11): the race HUD fades out while the camera circles your car,
+   and on wider screens the results panel moves left so the car shows on the right */
+body.cruise .hud:not(#flash), body.cruise #plates { opacity: 0; }
+@media (min-width: 700px) { body.cruise #panel { left: 16px; transform: translateY(-50%); max-height: calc(100% - 32px); overflow-y: auto; } }
 /* biome folders on the track screen (Joshua's icons, 12-05) */
 .folders { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 6px 0 8px; }
 .folder { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 9px 4px 7px; border-radius: 12px; border: 2px solid transparent;
@@ -441,12 +445,12 @@ table.lbt tr.gap td { text-align: center; color: var(--dim); border: 0; }
 .lbsetup { margin: 10px 0 4px; }
 .lbpod { position: relative; margin: 6px 0 2px; border-radius: 10px; overflow: hidden;
   background: radial-gradient(ellipse at 50% 30%, rgba(255, 178, 62, 0.22), rgba(26, 14, 44, 0.0) 70%), rgba(26, 14, 44, 0.45); }
-.lbpod canvas { display: block; width: 100%; height: 190px; }
+.lbpod canvas { display: block; width: 100%; height: auto; aspect-ratio: 2.4; max-height: 190px; }   /* shorter on narrow cards, so the podium fills it */
 .lbpod .pn { display: grid; grid-template-columns: 1fr 1fr 1fr; text-align: center; padding: 0 4px 8px; font-size: 13px; line-height: 1.25; }
 .lbpod .pn b { display: block; font-family: var(--display); font-size: 14px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lbpod .pn span { color: var(--dim); }
 .lbpod .pn .p1 b { color: var(--accent); }
-@media (max-height: 500px) { .lbpod canvas { height: 130px; } }
+@media (max-height: 500px) { .lbpod canvas { max-height: 130px; } }
 @media (max-height: 500px) { #lbview .lbcard { padding: 12px 16px; } #lbview h2 { font-size: 22px; } table.lbt td { padding: 3px 4px; } }
 /* checkpoint split (Joshua 12-04) */
 #split { top: 31%; left: 0; right: 0; text-align: center; font-size: 34px; font-weight: 900; opacity: 0; color: var(--ink); }
@@ -6066,6 +6070,11 @@ async function lbFill(box, board, title, status) {
 // Podium: one small renderer (made once, reused) showing the top 3 cars turning slowly
 // on gold, silver and bronze blocks, each in the look saved with its record.
 const lbPod = { r: null, scene: null, cam: null, cars: [], host: null };
+// pull the camera back on narrow cards so all three blocks (about 15 m wide) always fit (Joshua 12-11: 2nd and 3rd were cut off)
+function lbPodFit() {
+  const half = 7.8, z = Math.max(12, half / (Math.tan(THREE.MathUtils.degToRad(lbPod.cam.fov / 2)) * lbPod.cam.aspect));
+  lbPod.cam.position.set(0, 3.6 * z / 12, z); lbPod.cam.lookAt(0, 1.1, 0);
+}
 function lbPodium(host, top3) {
   if (!lbPod.r) {
     lbPod.r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -6081,7 +6090,7 @@ function lbPodium(host, top3) {
     const tick = () => {
       if (!lbPod.host || !lbPod.host.isConnected || lbPod.host.offsetParent === null) { lbPod.running = false; return; }
       const w = lbPod.host.clientWidth, h = lbPod.r.domElement.clientHeight || 190;
-      if (lbPod.r.domElement.width !== Math.round(w * lbPod.r.getPixelRatio())) { lbPod.r.setSize(w, h, false); lbPod.cam.aspect = w / h; lbPod.cam.updateProjectionMatrix(); }
+      if (lbPod.r.domElement.width !== Math.round(w * lbPod.r.getPixelRatio()) || lbPod.r.domElement.height !== Math.round(h * lbPod.r.getPixelRatio())) { lbPod.r.setSize(w, h, false); lbPod.cam.aspect = w / h; lbPod.cam.updateProjectionMatrix(); lbPodFit(); }
       const t = performance.now() / 1000;
       lbPod.cars.forEach((m, k) => { m.group.rotation.y = t * 0.45 + k * 2.1; });
       lbPod.r.render(lbPod.scene, lbPod.cam);
@@ -6099,7 +6108,7 @@ function lbPodium(host, top3) {
     lbPod.scene.add(m.group);
     return m;
   });
-  lbPod.cam.position.set(0, 3.6, 12); lbPod.cam.lookAt(0, 1.1, 0);
+  lbPodFit();
   host.insertBefore(lbPod.r.domElement, host.firstChild);
   lbPod.host = host;
   if (!lbPod.running) { lbPod.running = true; requestAnimationFrame(lbPod.tick); }
@@ -7763,6 +7772,20 @@ function countLaps(car) {
 }
 
 // ---------------------------------------------------------------- player physics
+// Cool-down autopilot (Joshua 12-11): steer toward a point on the racing line a little
+// ahead (the rivals' pure-pursuit aim) and hold CRUISE_SPEED, a gentle 50 km/h.
+const CRUISE_SPEED = 13.5;
+function cruiseInput(p) {
+  const look = 7 + Math.abs(p.speed || 0) * 0.32, j = wrap(p.idx + Math.round(look / SEG));
+  const ax = PX[j] + NX[j] * LINE[j], az = PZ[j] + NZ[j] * LINE[j];
+  let err = Math.atan2(ax - p.x, az - p.z) - p.heading;
+  while (err > Math.PI) err -= Math.PI * 2;
+  while (err < -Math.PI) err += Math.PI * 2;
+  const vf = (p.vx || 0) * Math.sin(p.heading) + (p.vz || 0) * Math.cos(p.heading);
+  return { turn: clamp(-err * 3, -1, 1),                 // + steer turns toward lower heading
+    gas: clamp((CRUISE_SPEED - vf) * 0.25, 0, 1),
+    brake: vf > CRUISE_SPEED + 2 ? clamp((vf - CRUISE_SPEED - 2) * 0.12, 0.15, 0.6) : 0 };
+}
 function updatePlayer(dt) {
   const p = player;
   const racing = state === 'race';
@@ -7772,9 +7795,12 @@ function updatePlayer(dt) {
     if (sp * 3.6 > st.topSpeed) st.topSpeed = Math.round(sp * 3.6);
   }
   // keyboard is on/off; a gamepad's triggers and stick are analog (0..1, -1..1)
-  const gas = racing ? Math.max((keys.KeyW || keys.ArrowUp) ? 1 : 0, pad.gas, touch.gas) : 0;
-  const brake = state === 'finished' ? 1 : racing ? Math.max((keys.KeyS || keys.ArrowDown) ? 1 : 0, pad.brake, touch.brake) : 0;
-  const turn = racing ? clamp(((keys.KeyD || keys.ArrowRight) ? 1 : 0) - ((keys.KeyA || keys.ArrowLeft) ? 1 : 0) + pad.steer + touch.steer, -1, 1) : 0;
+  // After the flag (Joshua 12-11) the car drives itself round the racing line at
+  // cool-down pace, like the rivals, while the camera circles it (cruiseInput).
+  const auto = state === 'finished' ? cruiseInput(p) : null;
+  const gas = auto ? auto.gas : racing ? Math.max((keys.KeyW || keys.ArrowUp) ? 1 : 0, pad.gas, touch.gas) : 0;
+  const brake = auto ? auto.brake : racing ? Math.max((keys.KeyS || keys.ArrowDown) ? 1 : 0, pad.brake, touch.brake) : 0;
+  const turn = auto ? auto.turn : racing ? clamp(((keys.KeyD || keys.ArrowRight) ? 1 : 0) - ((keys.KeyA || keys.ArrowLeft) ? 1 : 0) + pad.steer + touch.steer, -1, 1) : 0;
   const hand = racing && mode !== 'test' && (keys.Space || pad.hand || touch.hand);   // no handbrake drifting in Track Test: rivals can't drift, so lines are grip laps
   p.lightMode = brake > 0.05 && (racing || Math.hypot(p.vx || 0, p.vz || 0) > 0.5) ? 1 : hand ? 2 : 0;
   const rdt = dt;
@@ -8076,7 +8102,7 @@ function updatePlayer(dt) {
     p.vx = Math.sin(pt.heading) * v; p.vz = Math.cos(pt.heading) * v; p.steer = 0;
     p.prog = p.rollS / SEG; p.idx = wrap(Math.round(p.prog));
   }
-  countLaps(p);
+  if (state !== 'finished') countLaps(p);      // cool-down laps don't count (no Time Trial pay or records)
 }
 function ROLL_SPEED() { return 0.6 * VMAX * carType.topSpeed * speedScale(); }   // rolling-start speed, m/s
 
@@ -8113,7 +8139,7 @@ function updateRival(car, dt) {
 
   // how fast: the speed plan for the corner ahead, scaled by this car's pace
   let target;
-  if (car.finish != null) target = 14;                           // cool-down lap
+  if (car.finish != null || state === 'finished') target = 14;   // cool-down lap; once you finish, everyone cruises (Joshua 12-11)
   else {
     const gapToPlayer = (player.prog - car.prog) * SEG;          // + means the player is ahead
     const push = car.pace + clamp(gapToPlayer / 500, -0.04, 0.04);
@@ -8524,9 +8550,47 @@ function nitroPulse(p, dt) {
   // camera lag (Joshua 12-05): out over 0.1 s, back over 2 s
   p.nLag = on ? (t < 0.4 ? smooth01(t / 0.4) : 1 - smooth01((t - 0.4) / 2)) : Math.max(0, (p.nLag || 0) - 0.5 * dt);
 }
+// Finish orbit (Joshua 12-11): after the flag your car cruises round the racing line and
+// the camera swings out from the chase view and circles it endlessly, under the results
+// screens, until you leave. Offsets ride along with the car and ease in, so there's no cut.
+// On screens 700 px and wider the results panel moves left and the car is framed on the right.
+const CRUISE_R = 8.5, CRUISE_UP = 2.3, CRUISE_SPIN = 0.3;   // metres, metres, radians per second
+let cruise = null;
+function cruiseCamera(p, dt) {
+  if (!cruise) cruise = { spin: 0, head: p.heading, shift: 0,
+    off: camera.position.clone().sub(new THREE.Vector3(p.x, p.y, p.z)),
+    look: (camMode === 2 ? new THREE.Vector3(Math.sin(p.heading) * 20, 1.2, Math.cos(p.heading) * 20) : camLook.clone().sub(new THREE.Vector3(p.x, p.y, p.z))) };
+  let dh = p.heading - cruise.head;
+  while (dh > Math.PI) dh -= Math.PI * 2;
+  while (dh < -Math.PI) dh += Math.PI * 2;
+  cruise.head += dh * Math.min(1, 2 * dt);         // follows the car's heading smoothly, no corner jolts
+  cruise.spin += CRUISE_SPIN * dt;
+  const a = cruise.head + Math.PI + cruise.spin;   // starts right behind the car
+  const k = 1 - Math.exp(-1.6 * dt);
+  cruise.off.x += (Math.sin(a) * CRUISE_R - cruise.off.x) * k;
+  cruise.off.y += (CRUISE_UP - cruise.off.y) * k;
+  cruise.off.z += (Math.cos(a) * CRUISE_R - cruise.off.z) * k;
+  cruise.look.x += (0 - cruise.look.x) * k;
+  cruise.look.y += (0.7 - cruise.look.y) * k;
+  cruise.look.z += (0 - cruise.look.z) * k;
+  camera.position.set(p.x + cruise.off.x, p.y + cruise.off.y, p.z + cruise.off.z);
+  camera.lookAt(p.x + cruise.look.x, p.y + cruise.look.y, p.z + cruise.look.z);
+  camFovBase = lerp(camFovBase || camera.fov, 55, Math.min(1, 1.5 * dt));
+  camera.fov = camFovBase;
+  // frame the car in the free space right of the results panel
+  const cw = canvas.clientWidth || window.innerWidth, ch = canvas.clientHeight || window.innerHeight, pan = $('panel');
+  const pw = cw >= 700 && !pan.classList.contains('hidden') ? pan.offsetWidth + 16 : 0;
+  cruise.shift += (pw / 2 - cruise.shift) * Math.min(1, 3 * dt);
+  if (Math.abs(cruise.shift) > 0.5) camera.setViewOffset(cw, ch, -cruise.shift, 0, cw, ch);
+}
 function updateCamera(dt) {
   const p = player;
   nitroPulse(p, dt);
+  const cruising = state === 'finished';
+  if (cruising !== document.body.classList.contains('cruise')) document.body.classList.toggle('cruise', cruising);
+  if (!cruising && cruise) { cruise = null; camera.clearViewOffset(); }
+  if (cruising) cruiseCamera(p, dt);
+  else
   if (state === 'menu' || state === 'loading') {                 // slow fly-round of your car
     // circle slowly round your car, so you can see its design and paint
     const a = clock * 0.2, c = { x: player.x, y: player.y || 0, z: player.z }, garage = state === 'menu' && menuStep === 'garage';
@@ -8723,7 +8787,7 @@ const mirrorCam = new THREE.PerspectiveCamera(50, 3.4, 0.5, 450);
 let mirrorOn = store.get('mirror') !== '0';
 function renderMirror() {
   const box = $('mirror');
-  const show = mirrorOn && !cineOn && (state === 'countdown' || state === 'race' || state === 'finished');
+  const show = mirrorOn && !cineOn && (state === 'countdown' || state === 'race');   // no mirror on the cool-down lap (Joshua 12-11)
   box.style.display = show ? 'block' : 'none';
   $('notice').style.top = show ? 'calc(15% + 70px)' : '';
   if (!show) return;
@@ -8775,14 +8839,15 @@ function showPlate(pl, car, place, gap, sx, sy, scale, alpha) {
   pl.el.style.display = 'block';
   pl.el.style.zIndex = Math.round(scale * 1000);           // nearer cars' tags on top
   pl.el.style.opacity = alpha.toFixed(2);
-  pl.el.style.transform = 'translate(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px) translate(-50%,-100%) scale(' + (scale * PLATE_SIZE * (touch.on ? 0.8 : 1)).toFixed(3) + ')';   // phones: another 20% smaller (Joshua 12-04)
+  pl.el.style.transform = 'translate(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px) translate(-50%,-100%) scale(' + (scale * PLATE_SIZE * (touch.on ? 0.8 * 0.6 : 1)).toFixed(3) + ')';   // phones: 20% smaller (Joshua 12-04), then 40% smaller again (Joshua 12-11)
 }
 function updatePlates(dt) {
   if (!plates.main.length) for (let i = 0; i < 8; i++) { plates.main.push(makePlate()); plates.mirror.push(makePlate()); }
   const live = state === 'countdown' || state === 'race';     // hidden behind the results screens
   const order = live ? standings() : [], me = order.indexOf(player);
   const near = new Set();
-  for (const k of [-3, -2, -1, 1, 2]) { const c = order[me + k]; if (c) near.add(c); }
+  // phones (Joshua 12-11, plates were distracting): only the 2 cars ahead + 2 behind
+  for (const k of touch.on ? [-2, -1, 1, 2] : [-3, -2, -1, 1, 2]) { const c = order[me + k]; if (c) near.add(c); }
   const cw = canvas.clientWidth || window.innerWidth, ch = canvas.clientHeight || window.innerHeight;
   const mw = Math.round(Math.min(360, cw * 0.3)), mh = Math.round(mw * 0.29), mx = Math.round((cw - mw) / 2), my = 13;
   const mirrorShown = mirrorOn && live && !cineOn;
