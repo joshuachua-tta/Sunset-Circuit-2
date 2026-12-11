@@ -1,0 +1,44 @@
+// ---------------------------------------------------------------- game state
+let state = 'menu';            // menu, countdown, race, finished
+let paused = false;
+// C cycles the cameras. Chase cams: how far back and how high, and how far ahead they look.
+const CAMS = [{ name: 'Far chase', tilt: 3, fovFx: 0.5, back: 6.0, up: 2.9, ahead: 13, aim: 1.6, fov: 73 },
+              { name: 'Close chase', tilt: 2, fovFx: 1, back: 4.6, up: 2.2, ahead: 10, aim: 0.8, fov: 72 },
+              { name: 'Hood' }];
+let camMode = clamp(+store.get('camera') || 0, 0, CAMS.length - 1);
+let raceTime = 0, countdown = 0, flashTime = 0, shake = 0, clock = 0, smokeTimer = 0;
+let bestLap = null;
+
+function fmt(t, raw) {
+  if (t == null) return '-';
+  const m = Math.floor(t / 60), s = t - m * 60;
+  return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2);
+}
+function ordinal(n) {
+  const s = ['th', 'st', 'nd', 'rd'], v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+}
+function flash(text, seconds) { $('flash').textContent = text; flashTime = seconds; }
+
+// best laps are kept per difficulty (Medium keeps the original key)
+function bestKey(def) {
+  if (mode === 'test') return 'best-' + def.id + '-test';
+  if (mode === 'trial') return 'best-' + def.id + '-trial-' + difficulty + '-' + carType.id;   // Time Trial: per difficulty and car
+  return 'best-' + def.id + (difficulty === 'Medium' ? '' : '-' + difficulty);
+}
+function loadTrack(def) {
+  def = def.base || def;
+  if (reverseOn) def = def.rev;
+  useTrackData(def);
+  setCheckpoints();
+  buildWorld();
+  fitMap();
+  const saved = parseFloat(store.get(bestKey(def)));
+  bestLap = saved > 0 ? saved : null;
+  $('laps').textContent = ' / ' + LAPS;
+  store.set('track', def.id);
+  playSongFor(def);
+  buildRacingLine();
+  gridReset();
+}
+

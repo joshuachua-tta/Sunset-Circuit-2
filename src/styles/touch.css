@@ -1,0 +1,88 @@
+/* ---- phone touch controls (Joshua 12-03): left half steers, right side Accel + Brake ---- */
+#touch, #tpause, #tmenu, #rotate { display: none; }
+body.touch #touch { display: block; position: fixed; inset: 0; z-index: 16; pointer-events: none;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+body.touch.inmenu #touch, body.touch.done #touch { display: none; }
+#touch .zone { position: absolute; top: 22%; bottom: 0; pointer-events: auto; touch-action: none; }
+#tzL { left: 0; width: 50%; } #tzR { right: 0; width: 50%; }
+.tbtn { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border-radius: 18px; background: rgba(26, 14, 44, 0.42); border: 2px solid rgba(255, 246, 233, 0.32); color: var(--ink);
+  font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: 0.08em; pointer-events: none;
+  transition: background 0.08s, border-color 0.08s, transform 0.08s; backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+.tbtn svg { width: 38px; height: 38px; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.tbtn.on { background: rgba(255, 178, 62, 0.55); border-color: var(--accent); transform: scale(0.96); }
+#tbL { left: calc(16px + env(safe-area-inset-left)); bottom: 16px; width: 92px; height: 92px; }
+#tbR { left: calc(122px + env(safe-area-inset-left)); bottom: 16px; width: 92px; height: 92px; }
+#tbB { right: calc(124px + env(safe-area-inset-right)); bottom: 16px; width: 92px; height: 92px; }
+#tbA { right: calc(16px + env(safe-area-inset-right)); bottom: 16px; width: 96px; height: 128px; justify-content: flex-end; padding-bottom: 14px; }
+#tbA .up { position: absolute; top: 8px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center;
+  font-family: var(--body); font-size: 10px; letter-spacing: 0.16em; color: var(--cool); opacity: 0.75; }
+#tbA .up svg { width: 22px; height: 14px; stroke-width: 3; }
+#tbA.nitro { background: rgba(77, 225, 255, 0.45); border-color: var(--cool); }
+#tbA.nitro .up { opacity: 1; }
+#tbB.drift { background: rgba(255, 77, 109, 0.55); border-color: var(--hot); }
+body.test #tbA .up { display: none; }
+body.cine .tbtn { opacity: 0; }
+.tbtn { opacity: 1; }
+#tpause { position: fixed; z-index: 21; top: 12px; right: calc(184px + env(safe-area-inset-right)); width: 44px; height: 44px; border-radius: 50%;
+  background: rgba(26, 14, 44, 0.5); border: 2px solid rgba(255, 246, 233, 0.35); color: var(--ink); padding: 0; touch-action: manipulation; }
+#tpause svg { width: 16px; height: 16px; fill: currentColor; }
+body.touch.racing #tpause { display: block; }
+body.touch.cine #tpause { opacity: 0; }
+#tmenu { position: fixed; inset: 0; z-index: 22; align-items: center; justify-content: center; flex-direction: column; gap: 10px;
+  background: rgba(26, 14, 44, 0.55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+body.touch.racing.paused #tmenu { display: flex; }
+#tmenu h2 { font-family: var(--display); color: var(--accent); margin: 0 0 6px; font-size: 28px; }
+#tmenu .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+#tmenu button { font-family: var(--display); font-weight: 700; font-size: 15px; min-width: 150px; padding: 12px 18px; border-radius: 10px;
+  border: 2px solid rgba(255, 246, 233, 0.35); background: rgba(26, 14, 44, 0.7); color: var(--ink); touch-action: manipulation; }
+#tmenu button.main { background: var(--accent); color: #1a0e2c; border-color: var(--accent); }
+body.touch.racing.paused #tpause { display: none; }
+body.touch #speedo { right: auto; left: 50%; transform: translateX(-50%); bottom: 10px; text-align: center; }
+body.touch #nitrobar { margin: 6px auto 0; width: 150px; }
+body.touch #keys { display: none; }
+/* portrait phone: ask for landscape */
+@media (orientation: portrait) {
+  body.touch #rotate { display: flex; position: fixed; inset: 0; z-index: 40; background: #1a0e2c; color: var(--ink);
+    flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 24px; }
+  #rotate b { font-family: var(--display); font-size: 22px; color: var(--accent); }
+  #rotate svg { width: 64px; height: 64px; fill: none; stroke: var(--ink); stroke-width: 2.5; animation: turn 2.2s ease-in-out infinite; }
+  @keyframes turn { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+}
+/* short screens (phones held sideways): smaller HUD and menus that scroll */
+@media (max-height: 500px) {
+  #panel { max-height: calc(100% - 16px); overflow-y: auto; padding: 14px 18px; -webkit-overflow-scrolling: touch; }
+  #panel.wide { max-height: calc(100% - 16px); }
+  #panel h1 { font-size: 26px; }
+  .modes { margin-top: 10px; }
+  .mode { padding: 10px 12px; }
+  .mode b { font-size: 20px; }
+  .mode small { font-size: 13px; }
+  #topleft { top: 8px; left: calc(12px + env(safe-area-inset-left)); gap: 14px; }
+  #topleft .value { font-size: 20px; }
+  #topleft .value.pos { font-size: 30px; }
+  #topleft .value.pos small { font-size: 16px; }
+  #times { top: 52px; left: calc(12px + env(safe-area-inset-left)); font-size: 12px; }
+  #times .label { font-size: 10px; }
+  #map { top: 8px; right: calc(10px + env(safe-area-inset-right)); width: 96px; height: 96px; }
+  #tpause { right: calc(118px + env(safe-area-inset-right)); top: 10px; }
+  #speed { font-size: 40px; }
+  #speedo .label { font-size: 10px; }
+  #flash { font-size: 60px; }
+  #notice { font-size: 20px; }
+  .plate { font-size: 12px; }
+  #loading { gap: 12px; padding: 12px; justify-content: flex-start; }
+  #loading h2 { font-size: 24px; }
+  #loading .sub { margin-top: -8px; font-size: 13px; }
+  .tile { padding: 10px 12px; gap: 6px; }
+  .tile h3 { font-size: 16px; }
+  .tile p { font-size: 13px; }
+  .ready { font-size: 18px; }
+  .ctrl { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+  .ttile .ticon span { height: 32px; min-width: 38px; }
+}
+.ttile .ticon { display: flex; gap: 6px; }
+.ttile .ticon span { display: inline-flex; align-items: center; justify-content: center; min-width: 46px; height: 40px; padding: 0 10px; border-radius: 10px;
+  border: 2px solid rgba(255, 246, 233, 0.45); font-family: var(--display); font-weight: 700; font-size: 13px; }
+.ttile .ticon span.hot { border-color: var(--hot); color: var(--hot); }
+.ttile .ticon span.cool { border-color: var(--cool); color: var(--cool); }

@@ -1,0 +1,102 @@
+// ---------------------------------------------------------------- HUD
+const mapCtx = $('map').getContext('2d');
+let mapScale = 1, mapX = 0, mapZ = 0;
+let camFovBase = 0;
+function fitMap() {
+  const minX = Math.min(...PX), maxX = Math.max(...PX), minZ = Math.min(...PZ), maxZ = Math.max(...PZ);
+  mapScale = 250 / Math.max(maxX - minX, maxZ - minZ);
+  mapX = (minX + maxX) / 2; mapZ = (minZ + maxZ) / 2;
+}
+const mapPt = (x, z) => [150 - (x - mapX) * mapScale, 150 - (z - mapZ) * mapScale];   // north-up, track's +z at top
+const hex = c => '#' + ('00000' + c.toString(16)).slice(-6);
+// The race map turns with you: you sit near the bottom middle pointing up, and
+// the track ahead fills the circle (about 230 m ahead, 90 m behind).
+const MAP_RANGE = 230, MAP_CX = 150, MAP_CY = 205;
+function drawMap() {
+  const g = mapCtx, s = (MAP_CY - 12) / MAP_RANGE;
+  const h = camHeading, sh = Math.sin(h), ch = Math.cos(h), px = player.x, pz = player.z;
+  // world -> map: forward is up, your right is right
+  const pt = (x, z) => { const dx = x - px, dz = z - pz; return [MAP_CX + (-dx * ch + dz * sh) * s, MAP_CY - (dx * sh + dz * ch) * s]; };
+  g.clearRect(0, 0, 300, 300);
+  g.save();
+  g.beginPath(); g.arc(150, 150, 148, 0, Math.PI * 2); g.clip();
+  g.fillStyle = 'rgba(26,14,44,0.55)'; g.fillRect(0, 0, 300, 300);
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  // only the part of the track near you, so it stays cheap
+  const reach = (MAP_RANGE * 1.5) ** 2;
+  const road = (width, colour) => {
+    g.strokeStyle = colour; g.lineWidth = width; g.beginPath();
+    let pen = false;
+    for (let i = 0; i <= SAMPLES; i += 2) {
+      const k = wrap(i), near = (PX[k] - px) ** 2 + (PZ[k] - pz) ** 2 < reach;
+      if (!near) { pen = false; continue; }
+      const [x, y] = pt(PX[k], PZ[k]);
+      pen ? g.lineTo(x, y) : g.moveTo(x, y); pen = true;
+    }
+    g.stroke();
+  };
+  road(Math.max(8, ROAD_HALF * 2 * s + 6), 'rgba(26,14,44,0.9)');
+  road(Math.max(5, ROAD_HALF * 2 * s), 'rgba(255,246,233,0.85)');
+  if (TRACK.data.cross) {
+    // the bridge goes over the road below: redraw the span on top, with its own dark edge
+    const span = (width, colour) => {
+      g.strokeStyle = colour; g.lineWidth = width; g.lineCap = 'butt'; g.beginPath();
+      let pen = false;
+      for (let i = 0; i <= SAMPLES; i++) {
+        const k = wrap(i);
+        if (!BR[k]) { pen = false; continue; }
+        const [x, y] = pt(PX[k], PZ[k]);
+        pen ? g.lineTo(x, y) : g.moveTo(x, y); pen = true;
+      }
+      g.stroke(); g.lineCap = 'round';
+    };
+    span(Math.max(8, ROAD_HALF * 2 * s + 6), 'rgba(26,14,44,0.95)');
+    span(Math.max(5, ROAD_HALF * 2 * s), 'rgba(255,246,233,0.95)');
+  }
+  // checkpoints: short cyan bars
+  for (const k of CP_AT) { const w = ROAD_HALF + 1, [ax, ay] = pt(PX[k] + NX[k] * w, PZ[k] + NZ[k] * w), [bx, by] = pt(PX[k] - NX[k] * w, PZ[k] - NZ[k] * w);
+    g.strokeStyle = '#4de1ff'; g.lineWidth = 3; g.lineCap = 'butt'; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); }
+  // start / finish line across the road
+  { const k = 0, w = ROAD_HALF + 2, [ax, ay] = pt(PX[k] + NX[k] * w, PZ[k] + NZ[k] * w), [bx, by] = pt(PX[k] - NX[k] * w, PZ[k] - NZ[k] * w);
+    g.strokeStyle = '#1a0e2c'; g.lineWidth = 4; g.lineCap = 'butt'; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); }
+  for (const car of cars) {
+    if (car.isPlayer || !car.model.group.visible) continue;
+    const [x, y] = pt(car.x, car.z);
+    if ((x - 150) ** 2 + (y - 150) ** 2 > 150 * 150) continue;
+    g.beginPath(); g.arc(x, y, 7, 0, Math.PI * 2);
+    g.fillStyle = hex(car.colour); g.fill();
+    g.lineWidth = 2; g.strokeStyle = '#1a0e2c'; g.stroke();
+  }
+  // you: an arrow pointing the way you face (your car can turn a little from the map's up)
+  g.translate(MAP_CX, MAP_CY); g.rotate(-(player.heading - h));
+  g.beginPath(); g.moveTo(0, -14); g.lineTo(10, 10); g.lineTo(0, 5); g.lineTo(-10, 10); g.closePath();
+  g.fillStyle = hex(player.colour); g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#1a0e2c'; g.stroke();
+  g.restore();
+}
+
+let hudTick = 0, toast = '', toastTime = 0;
+function updateHud(dt) {
+  if (flashTime > 0) { flashTime -= dt; if (flashTime <= 0) $('flash').textContent = ''; }
+  if (toastTime > 0) toastTime -= dt;
+  hudTick -= dt;
+  if (hudTick > 0) return;
+  hudTick = 0.05;
+  $('speed').textContent = Math.round(Math.abs(player.speed) * 3.6);
+  $('nitrofill').style.transform = 'scaleX(' + player.nitro.toFixed(3) + ')';
+  $('slipTag').style.opacity = player.inTow && state === 'race' ? 1 : (player.tow || 0) * 0.5;
+  $('nitrobar').classList.toggle('low', player.nitro < NITRO_MIN && !player.nitroOn);   // not enough to fire yet
+  { const n = standings().indexOf(player) + 1, o = ordinal(n); $('pos').textContent = n; $('posSuf').textContent = o.slice(String(n).length); }
+  $('lap').textContent = clamp(player.lapsDone + 1, 1, LAPS);
+  $('t_race').textContent = fmt(player.finish != null ? player.finish : raceTime);
+  $('t_lap').textContent = fmt(player.finish != null || (rolling() && !player.timing) ? null : raceTime - player.lapStart);
+  $('t_best').textContent = fmt(bestLap);
+  let notice = toastTime > 0 ? toast : '';
+  if (paused) notice = touch.on ? '' : mode === 'trial' ? 'Paused. P to continue, Esc to finish' : 'Paused. P to continue, Esc for the menu';
+  else if (state === 'race') {
+    const i = player.idx, facing = Math.sin(player.heading) * TX[i] + Math.cos(player.heading) * TZ[i];
+    if (facing < -0.3 && player.speed > 4) notice = 'Wrong way';
+  }
+  if ($('notice').textContent !== notice) $('notice').textContent = notice;
+  drawMap();
+}
+

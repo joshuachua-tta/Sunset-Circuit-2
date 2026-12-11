@@ -1,0 +1,19 @@
+/* Orbitron and Titillium Web, SIL Open Font License 1.1 */
+@font-face { font-family: 'Orbitron'; font-style: normal; font-weight: 500; font-display: block; src: url(data:font/woff2;base64,@asset(fonts/orbitron-500.woff2)) format('woff2'); }
+@font-face { font-family: 'Orbitron'; font-style: normal; font-weight: 700; font-display: block; src: url(data:font/woff2;base64,@asset(fonts/orbitron-700.woff2)) format('woff2'); }
+@font-face { font-family: 'Orbitron'; font-style: normal; font-weight: 900; font-display: block; src: url(data:font/woff2;base64,@asset(fonts/orbitron-900.woff2)) format('woff2'); }
+@font-face { font-family: 'Titillium Web'; font-style: normal; font-weight: 400; font-display: block; src: url(data:font/woff2;base64,@asset(fonts/titillium-web-400.woff2)) format('woff2'); }
+@font-face { font-family: 'Titillium Web'; font-style: normal; font-weight: 600; font-display: block; src: url(data:font/woff2;base64,@asset(fonts/titillium-web-600.woff2)) format('woff2'); }
+@font-face { font-family: 'Titillium Web'; font-style: normal; font-weight: 700; font-display: block; src: url(data:font/woff2;base64,@asset(fonts/titillium-web-700.woff2)) format('woff2'); }
+@font-face { font-family: 'Titillium Web'; font-style: normal; font-weight: 900; font-display: block; src: url(data:font/woff2;base64,@asset(fonts/titillium-web-900.woff2)) format('woff2'); }
+@font-face { font-family: 'Titillium Web'; font-style: italic; font-weight: 700; font-display: block; src: url(data:font/woff2;base64,@asset(fonts/titillium-web-700-italic.woff2)) format('woff2'); }
+/* billboard fonts (12-01) */
+@font-face{font-family:'Racing';font-weight:400;src:url(data:font/woff2;base64,@asset(fonts/racing-400.woff2))}
+@font-face{font-family:'Bebas';font-weight:400;src:url(data:font/woff2;base64,@asset(fonts/bebas-400.woff2))}
+@font-face{font-family:'Russo';font-weight:400;src:url(data:font/woff2;base64,@asset(fonts/russo-400.woff2))}
+@font-face{font-family:'Kanit';font-weight:800;src:url(data:font/woff2;base64,@asset(fonts/kanit-800.woff2))}
+@font-face{font-family:'Kanit';font-weight:400;src:url(data:font/woff2;base64,@asset(fonts/kanit-400.woff2))}
+@font-face{font-family:'Audiowide';font-weight:400;src:url(data:font/woff2;base64,@asset(fonts/audiowide-400.woff2))}
+@font-face{font-family:'Playfair';font-style:italic;font-weight:700;src:url(data:font/woff2;base64,@asset(fonts/playfair-700-italic.woff2)) format('woff2')}
+@font-face{font-family:'Playfair';font-style:normal;font-weight:900;src:url(data:font/woff2;base64,@asset(fonts/playfair-900.woff2)) format('woff2')}
+@font-face{font-family:'Anton';font-weight:400;src:url(data:font/woff2;base64,@asset(fonts/anton-400.woff2)) format('woff2')}

@@ -1,0 +1,149 @@
+// Track select groups the tracks into biome folders (Joshua 12-05), each with Joshua's icon (a mask, so
+// it takes the text colour). A track's folder comes from FOLDER_OF by id; reverse tracks share their base's.
+const FOLDERS = [
+  ['forest', 'Forest', 'data:image/png;base64,@asset(icons/biome-forest.png)'],
+  ['jungle', 'Jungle', 'data:image/png;base64,@asset(icons/biome-jungle.png)'],
+  ['mountain', 'Mountain', 'data:image/png;base64,@asset(icons/biome-mountain.png)'],
+  ['island', 'Island', 'data:image/png;base64,@asset(icons/biome-island.png)'],
+  ['desert', 'Desert', 'data:image/png;base64,@asset(icons/biome-desert.png)'],
+  ['city', 'City', 'data:image/png;base64,@asset(icons/biome-city.png)']
+];
+const FOLDER_OF = { sunset: 'forest', lakeside: 'forest', serpent: 'jungle', canopy: 'jungle', frostpeak: 'mountain', cove2: 'island', lagoon2: 'island', volcano2: 'island',
+  canyon: 'desert', docks: 'city' };
+const folderOf = def => FOLDER_OF[(def.base || def).id] || 'forest';
+let menuFolder = null;                 // the open folder on the track screen (null: the current track's)
+function setCarType(type, keepSaved) {
+  carType = type;
+  if (!keepSaved) store.set('car', type.id);
+  const old = player.model;
+  scene.remove(old.group);
+  old.paint.dispose();
+  custom = loadCustom(type.id); player.colour = custom.body;
+  player.model = makeCarModel(player.colour, type.id, custom);
+  if (player.x != null) placeModel(player);
+}
+function setCustom(changes) {
+  Object.assign(custom, changes);
+  player.colour = custom.body;
+  applyCustom(player.model, custom);
+  saveCustom();
+}
+let cars = [];
+let fieldSize = 16, difficulty = 'Medium', mode = 'race';   // mode: race, trial or test
+// Joshua 12-04: Time Trial is endless with a rolling start, like Track Test;
+// every lap pays credits + XP, and crossing the line refills the nitro
+const rolling = () => mode === 'test' || mode === 'trial';
+const TRIAL_PAY = { Easy: 750, Medium: 1000, Hard: 1250 };
+const RACE_LAPS = { Easy: 2, Medium: 3, Hard: 4 };   // Joshua 11-30: race length by difficulty
+// Time Trial: alone, any car, any difficulty, nitro on, standing start, 3 laps.
+// Track Test: the Pegasus (best top speed and launch, worst handling) at Hard speed, no nitro, rolling start, lap until you
+// quit. Your fastest clean lap becomes the rivals' line, and one AI car drives
+// that line beside you (it can't hit you) so you can see it copes.
+let savedCar = null, raceDifficulty = null;
+// Time Trial has no Easy (Joshua 12-11: fewer leaderboards as tracks are added); Easy stays in Race
+const TRIAL_DIFFS = ['Medium', 'Hard'];
+let diffBeforeTrial = null;
+function setMode(m) {
+  if (m === mode) return;
+  if (m === 'trial' && !TRIAL_DIFFS.includes(difficulty)) { diffBeforeTrial = difficulty; difficulty = 'Medium'; }
+  else if (mode === 'trial' && diffBeforeTrial) { if (difficulty === 'Medium') difficulty = diffBeforeTrial; diffBeforeTrial = null; }
+  if (m === 'test') { savedCar = carType; raceDifficulty = difficulty; difficulty = 'Hard'; setCarType(CAR_TYPES.find(c => c.id === 'drifter'), true); }
+  else if (mode === 'test') { if (savedCar) setCarType(savedCar, true); if (raceDifficulty) difficulty = raceDifficulty; }
+  mode = m;
+  document.body.classList.toggle('test', m === 'test');
+  refreshBest();
+}
+function refreshBest() { const v = parseFloat(store.get(bestKey(TRACK))); bestLap = v > 0 ? v : null; }
+
+function chooseField() {
+  const racing = mode === 'race';
+  fieldSize = racing ? FIELD_BY_DIFF[difficulty] || 16 : mode === 'test' ? 2 : 1;
+  allRivals.forEach((car, i) => { car.model.group.visible = i < fieldSize - 1; });
+  const rivals = allRivals.slice(0, fieldSize - 1);
+  // Pace follows the grid: the front car is 5% quicker than baseline, the back
+  // car 7% slower, so you carve through a field that gets faster as you climb,
+  // and the gaps between rivals keep growing instead of bunching up.
+  // Even the front car's top speed (57 x 1.05 = 59.9 m/s) stays just under yours.
+  rivals.forEach((car, i) => {
+    const t = rivals.length > 1 ? i / (rivals.length - 1) : 0;
+    car.pace = 1.05 - 0.12 * t;
+    car.spread = ((i % 3) - 1) * 0.9;      // a small offset from the racing line on the straights
+    // Each driver has their own habits, so they don't all trace the same rail:
+    // a slow wander across the road (a few hundred metres per sway) and a
+    // slightly braver or more careful corner speed, which moves braking points.
+    const r = k => { const x = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+    car.wander = { a: 0.8 + 0.7 * r(1), w1: 2 * Math.PI / (280 + 260 * r(2)), w2: 2 * Math.PI / (130 + 90 * r(3)), p1: r(4) * 6.28, p2: r(5) * 6.28, p3: r(6) * 6.28 };
+    car.bias = 0.975 + 0.05 * r(7);
+    if (mode === 'test') { car.pace = 1; car.spread = 0; car.wander.a = 0; car.bias = 1; }   // the test car drives the pure line
+  });
+  cars = rivals.concat([player]);
+  if (TRACK) buildRacingLine();
+}
+
+function gridReset() {
+  clearSkids();
+  const solo = cars.length === 1 || mode === 'test';
+  cars.forEach((car, slot) => {
+    // F1-style staggered grid: two columns, each car GRID_GAP behind the one before.
+    // The player is always last in the list, so always at the back.
+    car.prog = -(9 + slot * GRID_GAP) / SEG;
+    car.d = solo ? 0 : (slot % 2 ? -4.5 : 4.5);
+    car.wallHits = 0; car.inWall = false;
+    car.speed = 0;
+    car.finish = null;
+    car.best = null;
+    car.lapStart = 0;
+    car.timing = false;
+    // Time Trial: roll in from far enough back to reach the line just after GO
+    if (car.isPlayer && rolling()) { car.prog = -(ROLL_SPEED() * 3.2 + 60) / SEG; car.d = 0; car.rollS = car.prog * SEG; }
+    if (!car.isPlayer && mode === 'test') { car.prog = SAMPLES * 0.5; car.d = LINE ? LINE[wrap(Math.round(car.prog))] : 0; }   // the test car starts half a lap ahead
+    car.lapsDone = 0; car.cpNext = 0; car.splits = [];
+    const p = trackPoint(car.prog, car.d);
+    car.x = p.x; car.z = p.z; car.y = p.y; car.heading = p.heading; car.tilt = -Math.atan(p.grade);
+    car.idx = wrap(Math.round(car.prog));
+    car.yawRate = 0; car.steerAngle = 0; car.roll = 0; car.slip = 0; car.passTime = 0; car.passCool = 0; car.aimOff = undefined; car.dodgeT = 0; car.dodge = 0; car.wobble = 0; car.wob = 0;
+  });
+  Object.assign(player, { vx: 0, vz: 0, steer: 0, nitro: 1, nitroLock: false, nitroBeep: 0, tyreGrip: 1, idx: wrap(Math.round(player.prog)),
+                          pitch: 0, grade: 0, drifting: false, nitroOn: false, tow: 0, inTow: false, driftHold: 0, counterT: 0, driftMult: 1, handWas: false, nitroFov: 0 });
+  cars.forEach(placeModel);
+}
+
+// position plus heading, with the car tipped to match the slope it is on
+// 0 lamps off, 1 braking (red glow), 2 handbrake (faint yellow glow)
+function setTailLights(m, mode) {
+  if (m.lightMode === mode || !m.brakeMat) return;
+  m.lightMode = mode;
+  m.brakeMat.color.setHex(mode === 1 ? 0xffffff : mode === 2 ? 0xc0a070 : BRAKE_DIM);
+  m.glowMat.color.setHex(mode === 1 ? 0xff2a3c : 0xffd070);
+  m.glowMat.opacity = mode === 1 ? 0.9 : 0.35;
+  m.glows.forEach(sp => { sp.visible = mode > 0; });
+}
+function placeModel(car) {
+  const m = car.model;
+  setTailLights(m, car.lightMode || 0);
+  m.group.position.set(car.x, car.y || 0, car.z);
+  const yaw = car.heading + (car.slip || 0) + (car.wob || 0);
+  m.group.rotation.set(car.tilt || 0, yaw, car.bankRoll || 0, 'YXZ');
+  if (m.ug && m.ug.visible) {
+    m.ugPool.opacity = NIGHT ? 0.95 : 0.7;                       // stronger at night
+    if (m.glowAnim) animGlow(m, clock, m.ugPool.opacity);
+  }
+  if (m.beam) {
+    // rivals' beams only near you: two dozen see-through beams was a lot of overdraw at night
+    const on = NIGHT && gfx.lights && (car.isPlayer || (car.x - player.x) ** 2 + (car.z - player.z) ** 2 < 4900);
+    if (m.beam.visible !== on) m.beam.visible = on;
+    if (on) m.beam.material.opacity = car.isPlayer ? 0.42 : 0.14;     // rivals' lights are dim
+  }
+  if (gfx.shadows && m.cast) {
+    // turn the world-space "away from the sun" offset into the car's own frame
+    const c = Math.cos(yaw), sn = Math.sin(yaw), L = SUN_AWAY.len;
+    m.cast.position.x = (SUN_AWAY.x * c - SUN_AWAY.z * sn) * L;
+    m.cast.position.z = (SUN_AWAY.x * sn + SUN_AWAY.z * c) * L;
+  }
+}
+// Body roll from cornering: the body leans to the outside of the bend (the
+// inside lifts), and only once the car is cornering hard (over 20 m/s^2).
+function cornerRoll(lat) {
+  return Math.sign(lat) * clamp((Math.abs(lat) - 20) / 25, 0, 1) * 0.07;
+}
+

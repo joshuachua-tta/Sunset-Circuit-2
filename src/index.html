@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sunset Circuit 2</title>
+<style>
+/* @include src/styles/fonts.css */
+/* @include src/styles/base.css */
+/* @include src/styles/menus.css */
+/* @include src/styles/touch.css */
+/* @include src/styles/extras.css */
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<canvas id="glow" width="192" height="108"></canvas>
+<canvas id="fxblur" width="192" height="108"></canvas>
+<div id="flare"></div>
+<div id="vignette"></div>
+<div id="plates"></div>
+
+<div class="hud" id="topleft">
+  <div><div class="label">Position</div><div class="value pos"><span id="pos">1</span><small id="posSuf">st</small></div></div>
+  <div><div class="label">Lap</div><div class="value"><span id="lap">1</span><small id="laps"> / 3</small></div></div>
+</div>
+<div class="hud" id="times">
+  <span class="label">Race</span><span id="t_race">0:00.00</span>
+  <span class="label">Lap</span><span id="t_lap">0:00.00</span>
+  <span class="label">Best</span><span id="t_best">-</span>
+</div>
+<canvas class="hud" id="map" width="300" height="300"></canvas>
+<div class="hud" id="speedo">
+  <div id="speed">0</div>
+  <div class="label">km/h</div>
+  <div id="nitrobar"><div id="nitrofill"></div><i id="nitromin"></i></div>
+  <div class="label nitrotile" style="margin-top:4px"><span id="slipTag">Slipstream</span>Nitro</div>
+</div>
+<div class="hud" id="keys">
+  <b>W / S</b> or <b>arrows</b> accelerate and brake &nbsp; <b>A / D</b> steer<br>
+  <b>Space</b> handbrake drift &nbsp; <b>Shift</b> nitro &nbsp; <b>C</b> camera (3 views) &nbsp; <b>V</b> mirror<br>
+  <b>R</b> back to track &nbsp; <b>P</b> pause &nbsp; <b>Esc</b> menu &nbsp; <b>M</b> mute all
+</div>
+<div class="hud" id="mirror"></div>
+<div class="hud" id="notice"></div>
+<div class="hud" id="split"></div>
+<div class="hud" id="flash"></div>
+<div class="lb" id="lbTop"></div><div class="lb" id="lbBot"></div><div id="whiteflash"></div>
+
+<div id="loading" class="hidden"></div>
+<div id="touch" aria-hidden="true">
+  <div class="zone" id="tzL"></div><div class="zone" id="tzR"></div>
+  <div class="tbtn" id="tbL"><svg viewBox="0 0 40 40"><path d="M25 8 L13 20 L25 32"/></svg></div>
+  <div class="tbtn" id="tbR"><svg viewBox="0 0 40 40"><path d="M15 8 L27 20 L15 32"/></svg></div>
+  <div class="tbtn" id="tbB"><span id="tbBtxt">BRAKE</span></div>
+  <div class="tbtn" id="tbA"><div class="up"><svg viewBox="0 0 22 14"><path d="M3 11 L11 3 L19 11"/></svg>NITRO</div>ACCEL</div>
+</div>
+<button id="tpause" type="button" aria-label="Pause"><svg viewBox="0 0 16 16"><rect x="2" y="1" width="4" height="14" rx="1"/><rect x="10" y="1" width="4" height="14" rx="1"/></svg></button>
+<div id="tmenu"><h2>Paused</h2>
+  <div class="row"><button type="button" class="main" id="tmResume">Resume</button><button type="button" id="tmCam">Camera</button></div>
+  <div class="row"><button type="button" id="tmReset">Back to track</button><button type="button" id="tmQuit">Quit to menu</button></div>
+</div>
+<button id="tpreview" type="button" aria-label="Hold to preview the car"><svg viewBox="0 0 24 24"><path d="M2 12 C5 6.5 8.5 4.5 12 4.5 S19 6.5 22 12 C19 17.5 15.5 19.5 12 19.5 S5 17.5 2 12Z"/><circle cx="12" cy="12" r="3.2"/></svg><span>Hold to<br>preview</span></button>
+<div id="lbview" class="hidden"></div>
+<div id="rotate"><svg viewBox="0 0 64 64"><rect x="20" y="6" width="24" height="52" rx="5"/><path d="M29 50 h6"/></svg><b>Turn your phone sideways</b><span>Sunset Circuit 2 plays in landscape.</span></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#c9ccd6"/><stop offset=".55" stop-color="#8a8f9e"/><stop offset="1" stop-color="#e6e8ee"/></linearGradient>
+  <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6d58e"/><stop offset="1" stop-color="#c98a3c"/></linearGradient>
+  <linearGradient id="sunset" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcf5a"/><stop offset="1" stop-color="#ff6a3d"/></linearGradient>
+
+  <symbol id="logo-shinobi" viewBox="0 0 260 150">
+   <circle cx="130" cy="58" r="44" fill="#e0262f"/>
+   <g transform="translate(130 58) rotate(15)" fill="#14101c">
+    <path d="M0-34 L7-7 L34 0 L7 7 L0 34 L-7 7 L-34 0 L-7-7Z"/>
+   </g>
+   <circle cx="130" cy="58" r="6" fill="#e0262f"/>
+   <text x="130" y="134" text-anchor="middle" font-family="Arial Black, Arial" font-weight="900" font-style="italic" font-size="30" letter-spacing="5" fill="#f4ecdc">SHINOBI</text>
+  </symbol><symbol id="logo-tempo" viewBox="0 0 260 150">
+   <path d="M86 10 L174 10 L160 70 L130 112 L100 70Z" fill="#14101c" stroke="url(#chrome)" stroke-width="4"/>
+   <rect x="96" y="16" width="22.6" height="8" fill="#1f9e4a"/><rect x="118.6" y="16" width="22.8" height="8" fill="#f4ecdc"/><rect x="141.4" y="16" width="22.6" height="8" fill="#d8262f"/>
+   <path d="M104 38 L156 38" stroke="#ffcf5a" stroke-width="7" stroke-linecap="round"/>
+   <path d="M130 38 L130 90" stroke="#ffcf5a" stroke-width="7" stroke-linecap="round"/>
+   <path d="M108 52 A26 26 0 0 1 152 52" fill="none" stroke="#ffcf5a" stroke-width="2" stroke-dasharray="3 4"/>
+   <text x="130" y="140" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="24" letter-spacing="6" fill="#f4ecdc">TEMPO</text>
+  </symbol><symbol id="logo-sand" viewBox="0 0 260 150">
+   <g transform="translate(130 52)">
+    <g fill="#2a1c12"><rect x="-7" y="-50" width="14" height="12" rx="2" transform="rotate(0)"/><rect x="-7" y="-50" width="14" height="12" rx="2" transform="rotate(24)"/><rect x="-7" y="-50" width="14" height="12" rx="2" transform="rotate(48)"/><rect x="-7" y="-50" width="14" height="12" rx="2" transform="rotate(72)"/><rect x="-7" y="-50" width="14" height="12" rx="2" transform="rotate(96)"/><rect x="-7" y="-50" width="14" height="12" rx="2" transform="rotate(120)"/><rect x="-7" y="-50" width="14" height="12" rx="2" transform="rotate(144)"/><rect x="-7" y="-50" width="14" height="12" rx="2" transform="rotate(168)"/><rect x="-7" y="-50" width="14" height="12" rx="2" transform="rotate(192)"/><rect x="-7" y="-50" width="14" height="12" rx="2" transform="rotate(216)"/><rect x="-7" y="-50" width="14" height="12" rx="2" transform="rotate(240)"/><rect x="-7" y="-50" width="14" height="12" rx="2" transform="rotate(264)"/><rect x="-7" y="-50" width="14" height="12" rx="2" transform="rotate(288)"/><rect x="-7" y="-50" width="14" height="12" rx="2" transform="rotate(312)"/><rect x="-7" y="-50" width="14" height="12" rx="2" transform="rotate(336)"/></g>
+    <circle r="40" fill="#2a1c12"/>
+    <circle r="29" fill="#7fc8e8"/>
+    <clipPath id="slc"><circle r="29"/></clipPath>
+    <g clip-path="url(#slc)">
+     <circle cx="10" cy="-6" r="8" fill="#ffcf5a"/>
+     <path d="M-32 14 C-16 0 -2 2 8 10 C18 18 26 8 34 10 L34 34 L-32 34Z" fill="url(#sand)"/>
+    </g>
+   </g>
+   <text x="130" y="132" text-anchor="middle" font-family="Arial Black, Arial" font-weight="900" font-size="24" letter-spacing="3" fill="#f6d58e">SAND LOVER</text>
+  </symbol><symbol id="logo-patriot" viewBox="0 0 260 150">
+   <path d="M130 70 L40 34 L52 50 L30 46 L46 62 L26 62 L130 100 L234 62 L214 62 L230 46 L208 50 L220 34Z" fill="url(#chrome)" stroke="#5c6274" stroke-width="2"/>
+   <path d="M130 70 L84 52 L130 86 L176 52Z" fill="#d8262f"/>
+   <path d="M130 14 L136 32 L155 32 L140 43 L146 61 L130 50 L114 61 L120 43 L105 32 L124 32Z" fill="#1d2f6b" stroke="#f4ecdc" stroke-width="2.5"/>
+   <text x="130" y="136" text-anchor="middle" font-family="Impact, Arial Black, Arial" font-size="28" letter-spacing="6" fill="#f4ecdc">PATRIOT</text>
+  </symbol></defs></svg>
+<div id="panel"><h1>Sunset Circuit 2</h1><p>Loading...</p></div>
+<button id="testbtn" class="ghost small hidden" type="button" title="Drive the Pegasus to teach the rivals your racing line">Track test</button>
+
+<script>
+// @include assets/three.min.js
+</script>
+<script>
+(() => {
+'use strict';
+
+// @include src/core/settings.js
+// @include src/tracks/track-defs.js
+// @include src/tracks/track-helpers.js
+// @include src/tracks/baked-lines.js
+// @include src/tracks/track-load.js
+// @include src/ai/racing-line.js
+// @include src/render/renderer.js
+// @include src/render/world.js
+// @include src/scenery/crowd.js
+// @include src/scenery/terrain.js
+// @include src/scenery/bridges.js
+// @include src/scenery/lake.js
+// @include src/scenery/volcano.js
+// @include src/scenery/tunnels.js
+// @include src/scenery/railway.js
+// @include src/scenery/backdrops.js
+// @include src/scenery/props-and-ads.js
+// @include src/cars/car-types.js
+// @include src/cars/car-parts.js
+// @include src/cars/car-designs.js
+// @include src/cars/car-build.js
+// @include src/garage/vinyls.js
+// @include src/garage/looks.js
+// @include src/career/career.js
+// @include src/game/race-setup.js
+// @include src/input/keyboard.js
+// @include src/input/gamepad.js
+// @include src/core/version.js
+// @include src/online/leaderboard.js
+// @include src/input/touch.js
+// @include src/audio/sound.js
+// @include src/audio/music.js
+// @include src/render/effects.js
+// @include src/game/state.js
+// @include src/menus/menus.js
+// @include src/menus/paint-picker.js
+// @include src/garage/garage-menu.js
+// @include src/menus/results.js
+// @include src/physics/player.js
+// @include src/ai/rivals.js
+// @include src/physics/contact.js
+// @include src/camera/camera.js
+// @include src/camera/race-start.js
+// @include src/hud/hud.js
+// @include src/main/resize.js
+// @include src/hud/mirror-and-plates.js
+// @include src/render/post-fx.js
+// @include src/main/loop.js
+})();
+</script>
+
+</body>
+</html>

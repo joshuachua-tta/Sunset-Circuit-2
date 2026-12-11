@@ -1,0 +1,282 @@
+// ---------------------------------------------------------------- sound
+// Everything is synthesised with Web Audio, so there are no sound files.
+// Engines: a saw wave plus a sub-octave square through a low-pass filter.
+// A fake 5-speed gearbox sets the revs from road speed; each upshift cuts the
+// engine for a moment and plays a short "chunk", and revs drop into the next gear.
+const GEARS = [0, 17, 31, 45, 56, 999];       // upshift speeds in m/s (61, 112, 162, 202 km/h)
+function gearOf(speed) { let g = 0; while (speed >= GEARS[g + 1]) g++; return g; }
+function engineFreq(speed, gear) {
+  const lo = GEARS[gear], hi = gear === GEARS.length - 2 ? 80 : GEARS[gear + 1];
+  const revs = clamp((speed - lo) / (hi - lo), 0, 1.15);         // 0 just after a shift, 1 at the shift point
+  return 120 + gear * 12 + revs * 150;                           // idle about 120 Hz, peaks near 320 Hz
+}
+
+let audio = null, muted = false;
+function makeEngine(ctx, out, level) {
+  const osc = ctx.createOscillator(), sub = ctx.createOscillator();
+  const filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+  osc.type = 'sawtooth'; sub.type = 'square';
+  filter.type = 'lowpass'; filter.frequency.value = 900; filter.Q.value = 0.7;
+  const subGain = ctx.createGain(); subGain.gain.value = 0.45;
+  gain.gain.value = 0;
+  osc.connect(filter); sub.connect(subGain); subGain.connect(filter); filter.connect(gain); gain.connect(out);
+  osc.start(); sub.start();
+  return { osc, sub, filter, gain, level, gear: 0, cut: 0 };
+}
+// Joshua's royalty-free tyre recordings (mp3, base64), 12-01
+const SCREECH_LOOP = '@asset(sounds/screech-loop.mp3)';
+const SCREECH_CHIRP = '@asset(sounds/screech-chirp.mp3)';
+function startAudio() {
+  if (audio) return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new Ctx();
+    const master = ctx.createGain();
+    master.gain.value = 0.9;
+    master.connect(ctx.destination);
+    // car sounds go through their own volume control, separate from the music
+    const sfx = ctx.createGain();
+    sfx.gain.value = muted ? 0 : sfxVolume;
+    sfx.connect(master);
+    const me = makeEngine(ctx, sfx, 0.045);
+    // one soft voice for the whole pack of rivals, panned towards the nearest one
+    const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
+    pan.connect(sfx);
+    const pack = Object.assign(makeEngine(ctx, pan, 0.045 * 0.5), { pan });   // half as loud as your car
+    // a short burst of noise for the gear change clunk
+    const noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.12), ctx.sampleRate);
+    const data = noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 3);
+    // nitro: a looping rush of air through a band filter that rises with speed
+    const hiss = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const hd = hiss.getChannelData(0);
+    for (let i = 0; i < hd.length; i++) hd[i] = Math.random() * 2 - 1;
+    const nSrc = ctx.createBufferSource(), nBand = ctx.createBiquadFilter(), nGain = ctx.createGain();
+    nSrc.buffer = hiss; nSrc.loop = true;
+    nBand.type = 'bandpass'; nBand.frequency.value = 1400; nBand.Q.value = 0.9;
+    nGain.gain.value = 0;
+    nSrc.connect(nBand); nBand.connect(nGain); nGain.connect(sfx); nSrc.start();
+    const nitro = { band: nBand, gain: nGain, on: false, hiss };
+    // tyre screech (12-01): Joshua's own royalty-free recordings, embedded so the game stays one
+    // offline file. SCREECH_LOOP is a steady squeal turned into a seamless loop (crossfaded below);
+    // SCREECH_CHIRP is a one-shot screech played as a slide kicks off.
+    const sGain = ctx.createGain(); sGain.gain.value = 0; sGain.connect(sfx);
+    // three squeal variations (Joshua 12-01: drifts shouldn't all sound the same), all running
+    // silently; each new proper slide picks one at random (never the same twice in a row)
+    //   0: the steady squeal;  1: the sharper, raspier squeal from the second recording, a touch lower;
+    //   2: the steady squeal played backwards, a touch higher and warmer
+    const screech = { gain: sGain, vars: [], cur: 0, chirp: null, armed: true };
+    const b64buf = b => { const bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
+    // a seamless loop from part of a recording: crossfade its last 0.2 s into its start, level-matched
+    const makeLoop = (buf, from, to, reverse) => {
+      const x0 = buf.getChannelData(0).subarray(Math.floor(from * buf.sampleRate), Math.floor(to * buf.sampleRate));
+      const x = reverse ? Float32Array.from(x0).reverse() : x0;
+      const F = Math.floor(buf.sampleRate * 0.2), n = x.length - F;
+      const loop = ctx.createBuffer(1, n, buf.sampleRate), o = loop.getChannelData(0);
+      for (let i = 0; i < n; i++) o[i] = x[i];
+      for (let i = 0; i < F; i++) { const t = i / F; o[i] = x[i] * Math.sqrt(t) + x[n + i] * Math.sqrt(1 - t); }
+      let e = 0; for (let i = 0; i < n; i++) e += o[i] * o[i];
+      const k = 0.34 / Math.max(1e-4, Math.sqrt(e / n));            // every variation as loud as the first
+      for (let i = 0; i < n; i++) o[i] *= k;
+      return loop;
+    };
+    const addVar = (loop, rate, lowpass) => {
+      const src = ctx.createBufferSource(), g = ctx.createGain();
+      src.buffer = loop; src.loop = true; g.gain.value = screech.vars.length ? 0 : 1;
+      let node = src;
+      if (lowpass) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lowpass; f.Q.value = 0.7; src.connect(f); node = f; }
+      node.connect(g); g.connect(sGain); src.start();
+      screech.vars.push({ src, g, rate });
+    };
+    Promise.all([ctx.decodeAudioData(b64buf(SCREECH_LOOP)), ctx.decodeAudioData(b64buf(SCREECH_CHIRP))]).then(([steady, sharp]) => {
+      screech.chirp = sharp;
+      addVar(makeLoop(steady, 0, steady.duration, false), 1, 0);
+      addVar(makeLoop(sharp, 0.06, 0.9, false), 0.94, 0);
+      addVar(makeLoop(steady, 0, steady.duration, true), 1.07, 3200);
+    }).catch(() => {});
+    // rivals' tyres on the road: soft low rumble, only when one is close (shares the pack's panner)
+    const rSrc = ctx.createBufferSource(), rLow = ctx.createBiquadFilter(), rGain = ctx.createGain();
+    rSrc.buffer = hiss; rSrc.loop = true; rSrc.playbackRate.value = 0.71;
+    rLow.type = 'lowpass'; rLow.frequency.value = 520; rLow.Q.value = 0.7;
+    rGain.gain.value = 0;
+    rSrc.connect(rLow); rLow.connect(rGain); rGain.connect(pan); rSrc.start();
+    const road = { gain: rGain, low: rLow };
+    // tunnel echo: a short slap-back of the car sounds, faded in inside tunnels (updateTunnel)
+    const echo = ctx.createGain(), eDelay = ctx.createDelay(1), eFb = ctx.createGain(), eLow = ctx.createBiquadFilter();
+    echo.gain.value = 0; eDelay.delayTime.value = 0.11; eFb.gain.value = 0.38; eLow.type = 'lowpass'; eLow.frequency.value = 2400;
+    sfx.connect(echo); echo.connect(eDelay); eDelay.connect(eLow); eLow.connect(eFb); eFb.connect(eDelay); eLow.connect(master);
+    audio = { ctx, master, sfx, me, pack, noise, nitro, screech, road, echo };
+    startMusicBus();
+    if (TRACK) { music.song = null; playSongFor(TRACK); }
+    setInterval(musicTick, 25);
+  } catch (err) { audio = null; }
+}
+// Start lights: a short low beep for 3, 2, 1 and a longer high one for GO
+let lastBeep = 0;
+function beep(freq, length) {
+  if (!audio || muted) return;
+  const ctx = audio.ctx, t = ctx.currentTime, osc = ctx.createOscillator(), g = ctx.createGain();
+  osc.type = 'square'; osc.frequency.value = freq;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(0.07, t + 0.01);
+  g.gain.setValueAtTime(0.07, t + length - 0.05);
+  g.gain.linearRampToValueAtTime(0, t + length);
+  osc.connect(g); g.connect(audio.sfx);
+  osc.start(t); osc.stop(t + length + 0.02);
+}
+// XP counting: a soft rising tick; level up: a bright four-note chime
+function xpTick(frac) {
+  if (!audio || muted) return;
+  const ctx = audio.ctx, t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = 'triangle'; o.frequency.value = 1500 + 900 * frac;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 0.005);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+  o.connect(g); g.connect(audio.sfx); o.start(t); o.stop(t + 0.08);
+}
+function levelChime() {
+  if (!audio || muted) return;
+  const ctx = audio.ctx, t0 = ctx.currentTime;
+  [784, 988, 1175, 1568].forEach((f, i) => {
+    const t = t0 + i * 0.08;
+    [[f, 'sine', 0.09], [f * 2, 'triangle', 0.025]].forEach(([fr, type, v]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type; o.frequency.value = fr;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+      o.connect(g); g.connect(audio.sfx); o.start(t); o.stop(t + 1.15);
+    });
+  });
+}
+// a short metallic thud when you hit another car (at most twice a second)
+let lastCrunch = -1;
+function crunch(strength) {
+  if (!audio || !audio.sfx) return;
+  const ctx = audio.ctx, t = ctx.currentTime;
+  if (t - lastCrunch < 0.5) return;
+  lastCrunch = t;
+  const level = clamp(0.05 + strength * 0.012, 0.05, 0.16);
+  const src = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+  src.buffer = audio.noise;
+  lp.type = 'lowpass'; lp.frequency.value = 1200;
+  g.gain.setValueAtTime(level, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+  src.connect(lp); lp.connect(g); g.connect(audio.sfx); src.start(t);
+  const osc = ctx.createOscillator(), og = ctx.createGain();
+  osc.frequency.setValueAtTime(130, t); osc.frequency.exponentialRampToValueAtTime(55, t + 0.15);
+  og.gain.setValueAtTime(level * 1.4, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+  osc.connect(og); og.connect(audio.sfx); osc.start(t); osc.stop(t + 0.22);
+}
+let sfxVolume = 1;
+{ const v = parseFloat(store.get('sfx')); if (v >= 0 && v <= 1) sfxVolume = v; }
+function setSfxVolume(v) {
+  sfxVolume = v;
+  store.set('sfx', v);
+  if (audio && audio.sfx) audio.sfx.gain.setTargetAtTime(muted ? 0 : v, audio.ctx.currentTime, 0.05);
+}
+function shiftClunk(level) {
+  const ctx = audio.ctx, src = ctx.createBufferSource(), band = ctx.createBiquadFilter(), g = ctx.createGain();
+  src.buffer = audio.noise;
+  band.type = 'bandpass'; band.frequency.value = 900; band.Q.value = 1.2;
+  g.gain.value = level;
+  src.connect(band); band.connect(g); g.connect(audio.sfx);
+  src.start();
+}
+// one engine voice: pitch from speed and gear, volume from throttle (not speed)
+function driveEngine(e, speed, throttle, volume, now) {
+  const gear = gearOf(speed);
+  if (gear !== e.gear) {
+    if (gear > e.gear && speed > 3) { e.cut = 0.12; if (e === audio.me) shiftClunk(0.07); }
+    e.gear = gear;
+  }
+  const freq = engineFreq(speed, gear) * (1 + throttle * 0.04);
+  e.osc.frequency.setTargetAtTime(freq, now, e.cut > 0 ? 0.06 : 0.03);
+  e.sub.frequency.setTargetAtTime(freq * 0.5, now, 0.03);
+  e.filter.frequency.setTargetAtTime(650 + throttle * 500 + gear * 60, now, 0.08);
+  const level = e.cut > 0 ? volume * 0.35 : volume * (0.7 + throttle * 0.3);
+  e.gain.gain.setTargetAtTime(level, now, e.cut > 0 ? 0.015 : 0.06);
+}
+// the kick when nitro fires: a sharp "pssht" sweeping down plus a low thump
+function nitroBurst() {
+  const ctx = audio.ctx, t = ctx.currentTime;
+  const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  src.buffer = audio.nitro.hiss;
+  f.type = 'bandpass'; f.Q.value = 1.4;
+  f.frequency.setValueAtTime(4200, t); f.frequency.exponentialRampToValueAtTime(1300, t + 0.35);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.14, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+  src.connect(f); f.connect(g); g.connect(audio.sfx); src.start(t); src.stop(t + 0.45);
+  const osc = ctx.createOscillator(), og = ctx.createGain();
+  osc.frequency.setValueAtTime(90, t); osc.frequency.exponentialRampToValueAtTime(45, t + 0.25);
+  og.gain.setValueAtTime(0.09, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+  osc.connect(og); og.connect(audio.sfx); osc.start(t); osc.stop(t + 0.32);
+}
+let audioLast = 0;
+function updateAudio() {
+  if (!audio || !audio.me) return;
+  const now = audio.ctx.currentTime, dt = Math.min(0.1, now - audioLast || 0);
+  audioLast = now;
+  const live = (state === 'race' || state === 'countdown' || state === 'finished') && !paused && !muted;
+  const me = audio.me;
+  me.cut = Math.max(0, me.cut - dt);
+  const throttle = state === 'race' ? Math.max((keys.KeyW || keys.ArrowUp) ? 1 : 0, pad.gas, touch.gas) : 0;
+  driveEngine(me, Math.abs(player.speed || 0) / speedScale(), throttle, live ? me.level : 0, now);
+
+  // nitro: burst when it kicks in, then a steady rush while it is held
+  const nitroOn = live && !!player.nitroOn;
+  if (nitroOn && !audio.nitro.on) nitroBurst();
+  audio.nitro.on = nitroOn;
+  audio.nitro.gain.gain.setTargetAtTime(nitroOn ? 0.06 : 0, now, nitroOn ? 0.05 : 0.12);
+  audio.nitro.band.frequency.setTargetAtTime(900 + Math.abs(player.speed || 0) * 25, now, 0.1);
+
+  // tyre screech: the recorded squeal fades in with how fast the car is moving sideways on
+  // tarmac and plays a little faster (higher) in deeper, quicker slides; a fresh handbrake
+  // pull at speed also fires the one-shot screech
+  {
+    const h = player.heading, side = Math.abs((player.vx || 0) * Math.cos(h) - (player.vz || 0) * Math.sin(h));
+    const onRoad = RALLY || onPlanks(player.idx || 0) || Math.abs(player.d || 0) <= RW[player.idx || 0] + KERB, spd = Math.abs(player.speed || 0);
+    const ok = live && state !== 'countdown' && onRoad && spd > 8;
+    const sq = ok ? clamp((side - 3.5) / 9, 0, 1) : 0;
+    const sc = audio.screech;
+    sc.gain.gain.setTargetAtTime(0.06 * sq, now, sq > 0 ? 0.06 : 0.12);
+    // a new proper slide (after the tyres were quiet for a moment) picks another variation
+    sc.quiet = sq < 0.03 ? (sc.quiet || 0) + dt : 0;
+    if (sc.vars.length > 1 && sq > 0.3 && sc.armed) {
+      let k = Math.floor(Math.random() * (sc.vars.length - 1)); if (k >= sc.cur) k++;
+      sc.cur = k; sc.armed = false;
+      sc.vars.forEach((v, i) => v.g.gain.setTargetAtTime(i === k ? 1 : 0, now, 0.02));
+    }
+    if (sc.quiet > 0.4) sc.armed = true;
+    const base = 0.9 + 0.15 * sq + 0.004 * Math.min(40, spd);
+    sc.vars.forEach(v => v.src.playbackRate.setTargetAtTime(base * v.rate, now, 0.1));
+    const pull = !!player.handWas;
+    if (pull && !sc.wasPull && ok && spd > 15 && sc.chirp) {
+      const one = audio.ctx.createBufferSource(), g = audio.ctx.createGain();
+      one.buffer = sc.chirp; one.playbackRate.value = (0.95 + 0.004 * Math.min(40, spd)) * (0.92 + Math.random() * 0.16);   // a little different every time
+      g.gain.value = 0.05 * clamp(spd / 40, 0.4, 1);
+      one.connect(g); g.connect(audio.sfx); one.start();
+    }
+    sc.wasPull = pull;
+  }
+
+  // Rivals (Joshua 11-30): silent when far away; a very soft engine note plus a low tyre rumble
+  // fade in as the nearest rival gets within about 35 m, panned to its side.
+  const pack = audio.pack;
+  pack.cut = Math.max(0, pack.cut - dt);
+  let nearest = null, nd = 1e9;
+  for (const c of cars) {
+    if (c.isPlayer) continue;
+    const d = Math.hypot(c.x - player.x, c.z - player.z);
+    if (d < nd) { nd = d; nearest = c; }
+  }
+  if (!nearest || !live) { pack.gain.gain.setTargetAtTime(0, now, 0.15); audio.road.gain.gain.setTargetAtTime(0, now, 0.15); return; }
+  const close = clamp(1 - nd / 35, 0, 1), near2 = close * close;
+  driveEngine(pack, Math.max(nearest.speed / speedScale(), 8), state === 'race' ? 1 : 0, pack.level * 2.6 * near2, now);
+  audio.road.gain.gain.setTargetAtTime(0.1 * near2 * clamp(Math.abs(nearest.speed || 0) / 40, 0.2, 1), now, 0.1);
+  audio.road.low.frequency.setTargetAtTime(900 + 14 * Math.abs(nearest.speed || 0), now, 0.2);
+  pack.osc.detune.value = 700; pack.sub.detune.value = 700;                   // a fifth higher than yours (Joshua 11-30), so rivals stand out
+  if (pack.pan.pan) {
+    // left/right relative to the way the camera is facing, only when someone is near
+    const ang = Math.atan2(nearest.x - camera.position.x, nearest.z - camera.position.z) - camHeading;
+    pack.pan.pan.setTargetAtTime(clamp(-Math.sin(ang), -0.8, 0.8) * close, now, 0.1);
+  }
+}
+

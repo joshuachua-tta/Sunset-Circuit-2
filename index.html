@@ -178,6 +178,24 @@ body.pad #panel :focus, body.pad #loading :focus { outline: 3px solid var(--cool
 .chips.wrap { flex-wrap: wrap; }
 .chip .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; border: 1px solid rgba(255,255,255,0.5); }
 .chip.lockedchip { opacity: 0.45; cursor: default; }
+.chip.achchip { opacity: 0.6; border-color: rgba(255,210,60,0.55); }
+.chip.buychip small { color: #ffd23a; }
+.chip.buychip.sure { border-color: #ffd23a; box-shadow: 0 0 0 2px rgba(255,210,60,0.45); }
+.chip.buychip.poor small { color: #ff7a7a; }
+.gsec { border-top: 1px solid rgba(255,255,255,0.1); }
+.gsec-h { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: 0; color: var(--ink); padding: 10px 2px; cursor: pointer; font: inherit; text-align: left; }
+.gsec-h b { font-family: var(--display); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; }
+.gsec-h span { flex: 1; color: #ffb23e; font-size: 13px; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gsec-h i { font-style: normal; width: 16px; text-align: center; color: var(--dim); }
+.gsec-h:hover b, .gsec-h:focus-visible b { color: #ffb23e; }
+.gsec.open .gsec-h b { color: #ffb23e; }
+.gsec-b { padding: 0 0 10px; animation: gsecIn 0.18s ease-out; }
+@keyframes gsecIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.achlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin: 4px 0 10px; }
+.ach { background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+.ach b { font-size: 13px; } .ach span { color: var(--dim); } .ach em { font-style: normal; color: #ffd23a; }
+.ach s { display: block; height: 4px; background: rgba(255,255,255,0.15); border-radius: 2px; overflow: hidden; } .ach s u { display: block; height: 100%; background: #ffd23a; }
+.ach.done { border-color: rgba(255,210,60,0.7); background: rgba(255,210,60,0.12); }
 .chip small { font-family: var(--body); font-size: 11px; color: var(--dim); }
 .bars { display: grid; gap: 6px; margin-top: 8px; max-width: 420px; }
 .bars label { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--dim); }
@@ -4454,7 +4472,11 @@ function wheelFor(design, style) {
   return g.wheels[style] || (g.wheels[style] = wheelGeo(w.r, w.w, w.rim, w.spokes, style));
 }
 // Stripe liveries for any car: ribbons laid onto the body by firing rays at it.
-const STRIPES = { none: 'None', twin: 'Twin', wide: 'Wide', side: 'Side', both: 'Twin + side' };
+// Stripes (ribbons laid on the body) and Vinyls (painted liveries, custom.vinyl) are separate
+// slots (Joshua 12-11), so a car can wear both, each in its own colour.
+const RIBBONS = { none: 'None', twin: 'Twin', wide: 'Wide', side: 'Side', both: 'Twin + side' };
+const STRIPES = RIBBONS;
+const VINYL_NAMES = { none: 'None' };      // filled in below from VINYLS (id -> name)
 function stripeGeo(design, style) {
   const g = designGeo[design];
   g.stripes = g.stripes || {};
@@ -4505,6 +4527,220 @@ function stripeGeo(design, style) {
   }
   return (g.stripes[style] = parts.length ? mergeColoured(parts) : null);
 }
+// ---------------------------------------------------------------- vinyl liveries (12-11)
+// Vinyls: art painted on a 1024x1024 canvas atlas and wrapped onto the paint body
+// by projection. Top half of the canvas = the car's sides (x: nose -> tail,
+// y: roof -> ground, same art on both sides). Bottom half = bonnet/roof/boot seen
+// from above (x: nose -> tail, y: left -> right). Front/back faces stay clear.
+// White pixels take the Vinyl colour, dark pixels stay dark (outlines); 'fixed'
+// designs keep their own colours.
+const VW = 1024, VH = 1024, SIDE_H = 500, TOP_Y = 532, TOP_H = 492;
+function liveryGeo(design) {
+  const g = designGeo[design];
+  if (g.livery) return g.livery;
+  const src = g.paint.index ? g.paint.toNonIndexed() : g.paint.clone();
+  src.computeBoundingBox();
+  const b = src.boundingBox, P = src.attributes.position, uv = [];
+  const L = b.max.z - b.min.z, H = b.max.y - b.min.y, W = b.max.x - b.min.x;
+  const a = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3(), n = new THREE.Vector3();
+  for (let i = 0; i < P.count; i += 3) {
+    a.fromBufferAttribute(P, i); c.fromBufferAttribute(P, i + 1); d.fromBufferAttribute(P, i + 2);
+    n.copy(c).sub(a).cross(d.clone().sub(a)).normalize();
+    const ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z);
+    for (const p of [a, c, d]) {
+      const u = (b.max.z - p.z) / L;
+      if (az > 0.82) uv.push(0.5, 1 - (SIDE_H + 16) / VH);                      // nose / tail faces: clear strip
+      else if (ax >= ay * 0.9) uv.push(u, 1 - (1 - (p.y - b.min.y) / H) * SIDE_H / VH);
+      else uv.push(u, 1 - (TOP_Y + (p.x - b.min.x) / W * TOP_H) / VH);
+    }
+  }
+  src.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  return (g.livery = src);
+}
+// ---- drawing helpers (side art: x 0..1024 nose->tail, y 0..500 roof->ground; door band is about y 230..440)
+const vSide = (g, fn) => { g.save(); g.beginPath(); g.rect(0, 0, VW, SIDE_H); g.clip(); fn(g); g.restore(); };
+const vTop = (g, fn) => { g.save(); g.beginPath(); g.rect(0, TOP_Y, VW, TOP_H); g.clip(); g.translate(0, TOP_Y); fn(g); g.restore(); };
+const vRng = seed => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+const V_OUT = 'rgba(16,12,24,0.95)';
+// one flame tongue from the nose: fat at the root, wavy edges, sharp tip
+function tongue(g, x0, yTop, yBot, len, yTip) {
+  const mid = (yTop + yBot) / 2;
+  g.beginPath(); g.moveTo(x0, yTop);
+  g.bezierCurveTo(x0 + len * 0.35, yTop - 18, x0 + len * 0.55, yTip - 40, x0 + len, yTip - 6);
+  g.bezierCurveTo(x0 + len * 0.7, yTip + 6, x0 + len * 0.6, mid + 4, x0 + len * 0.45, mid + 10);
+  g.bezierCurveTo(x0 + len * 0.3, yBot + 6, x0 + len * 0.15, yBot, x0, yBot); g.closePath();
+}
+function flameSet(g, k, col, outline) {
+  const T = [[262, 360, 250], [292, 560, 282], [322, 720, 318], [356, 520, 352], [392, 380, 392], [424, 250, 430]];
+  for (const pass of outline ? [0, 1] : [1]) T.forEach(([y, len, tip]) => {
+    tongue(g, -10, y - 30, y + 34, len * k, tip);
+    if (pass) { g.fillStyle = col; g.fill(); } else { g.lineWidth = 16; g.strokeStyle = V_OUT; g.stroke(); }
+  });
+}
+function vPoly(g, pts) { g.beginPath(); pts.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); }
+function fillOut(g, w) { g.lineJoin = 'round'; g.lineWidth = w || 8; g.strokeStyle = V_OUT; g.stroke(); g.fillStyle = '#fff'; g.fill(); }
+const VINYLS = {
+  pinstripe: { name: 'Pinstripe', side: g => {
+    g.strokeStyle = '#fff'; g.lineCap = 'round';
+    for (const [y, w] of [[300, 9], [320, 5]]) { g.lineWidth = w; g.beginPath(); g.moveTo(120, y + 30); g.bezierCurveTo(60, y + 30, 60, y - 20, 120, y - 6); g.lineTo(980, y); g.stroke(); }
+  } },
+  hash: { name: 'Hash Marks', side: g => {
+    for (let k = 0; k < 3; k++) { const x = 300 + k * 46; vPoly(g, [[x, 250], [x + 26, 250], [x - 34, 430], [x - 60, 430]]); fillOut(g, 6); }
+  } },
+  speed: { name: 'Speed Lines', side: g => {
+    [[255, 18, 140], [300, 26, 60], [345, 18, 200], [385, 12, 110]].forEach(([y, h, x0]) => {
+      g.beginPath(); g.moveTo(x0, y); g.lineTo(1024, y - 4); g.lineTo(1024, y + h + 4); g.lineTo(x0 + 60, y + h); g.closePath(); fillOut(g, 5);
+    });
+  } },
+  lightning: { name: 'Lightning', side: g => {
+    vPoly(g, [[70, 300], [330, 250], [300, 300], [560, 262], [520, 322], [840, 282], [1010, 300], [760, 330], [800, 300], [520, 360], [560, 312], [300, 352], [340, 308]]);
+    fillOut(g, 9);
+  }, top: g => { vPoly(g, [[0, 236], [300, 200], [280, 236], [600, 196], [570, 246], [1024, 220], [1024, 256], [560, 286], [590, 246], [270, 290], [290, 256], [0, 262]]); fillOut(g, 7); } },
+  flames: { name: 'Flames', side: g => flameSet(g, 1, '#fff', true), top: g => {
+    const T = [[120, 40], [200, 160], [260, 246], [200, 332], [120, 452]];
+    for (const pass of [0, 1]) T.forEach(([y, len]) => { tongue(g, 0, y - 60, y + 60, len + 120, y); if (pass) { g.fillStyle = '#fff'; g.fill(); } else { g.lineWidth = 16; g.strokeStyle = V_OUT; g.stroke(); } });
+  } },
+  twotone: { name: 'Two-Tone', side: g => { vPoly(g, [[0, 330], [1024, 290], [1024, 500], [0, 500]]); fillOut(g, 0); g.fillStyle = V_OUT; g.fillRect(0, 0, 0, 0);
+    g.strokeStyle = V_OUT; g.lineWidth = 6; g.beginPath(); g.moveTo(0, 330); g.lineTo(1024, 290); g.stroke(); } },
+  dots: { name: 'Halftone', side: g => {
+    g.fillStyle = '#fff';
+    for (let x = 1004; x > 300; x -= 26) for (let y = 236; y < 450; y += 26) { const r = 11 * Math.pow((x - 300) / 704, 0.8); if (r > 1.2) { g.beginPath(); g.arc(x + (y / 26 % 2) * 13, y, r, 0, 7); g.fill(); } }
+  } },
+  chequer: { name: 'Chequer Fade', side: g => {
+    for (let x = 0; x < 1024; x += 32) for (let y = 236; y < 450; y += 32) if (((x + y) / 32) % 2 === 0) {
+      const t = 1 - x / 1024, s = 32 * Math.min(1, t * 1.5); if (s > 3) { g.fillStyle = '#fff'; g.fillRect(x + (32 - s) / 2, y + (32 - s) / 2, s, s); }
+    }
+  }, top: g => { for (let x = 0; x < 320; x += 36) for (let y = 0; y < 492; y += 36) if (((x + y) / 36) % 2 === 0) { const s = 36 * Math.min(1, (1 - x / 320) * 1.6); g.fillStyle = '#fff'; g.fillRect(x + (36 - s) / 2, y + (36 - s) / 2, s, s); } } },
+  tiger: { name: 'Tiger', side: g => {
+    const r = vRng(7);
+    for (let x = 60; x < 1000; x += 70 + r() * 30) { g.beginPath(); g.moveTo(x, 230); g.quadraticCurveTo(x + 40, 300, x + 10 + r() * 30, 360 + r() * 60); g.quadraticCurveTo(x + 20, 300, x - 14, 232); g.closePath(); g.fillStyle = '#fff'; g.fill(); }
+  }, top: g => {
+    const r = vRng(11);
+    for (let x = 40; x < 1000; x += 80 + r() * 30) for (const s of [1, -1]) { const y0 = s > 0 ? 0 : 492; g.beginPath(); g.moveTo(x, y0); g.quadraticCurveTo(x + 40, y0 + s * 100, x + 10, y0 + s * (140 + r() * 70)); g.quadraticCurveTo(x + 14, y0 + s * 80, x - 18, y0); g.closePath(); g.fillStyle = '#fff'; g.fill(); }
+  } },
+  shark: { name: 'Shark', side: g => {
+    vPoly(g, [[0, 330], [60, 300], [210, 330], [60, 360]]); g.fillStyle = '#fff'; g.fill();   // mouth line
+    g.fillStyle = '#fff'; for (let k = 0; k < 6; k++) { const x = 20 + k * 30; vPoly(g, [[x, 318 + k * 2], [x + 15, 344], [x + 30, 318 + k * 2]]); g.fill(); }
+    g.strokeStyle = V_OUT; g.lineWidth = 5; g.beginPath(); g.moveTo(0, 330); g.lineTo(210, 330); g.stroke();
+    for (let k = 0; k < 3; k++) { const x = 360 + k * 34; g.beginPath(); g.moveTo(x, 270); g.quadraticCurveTo(x + 24, 330, x, 400); g.lineWidth = 12; g.strokeStyle = V_OUT; g.stroke(); g.lineWidth = 5; g.strokeStyle = '#fff'; g.stroke(); }
+  } },
+  circuit: { name: 'Circuit', side: g => {
+    const r = vRng(23); g.strokeStyle = '#fff'; g.fillStyle = '#fff'; g.lineWidth = 6; g.lineJoin = 'round';
+    for (let k = 0; k < 9; k++) {
+      let x = 1024, y = 250 + k * 22; g.beginPath(); g.moveTo(x, y);
+      while (x > 200 + r() * 300) { x -= 60 + r() * 90; g.lineTo(x, y); if (r() < 0.5) { y += (r() < 0.5 ? -1 : 1) * 22; y = Math.max(240, Math.min(430, y)); g.lineTo(x - 22, y); x -= 22; } }
+      g.stroke(); g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill(); g.fillStyle = '#000'; g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); g.fillStyle = '#fff';
+    }
+  } },
+  splatter: { name: 'Splatter', side: g => {
+    const r = vRng(41); g.fillStyle = '#fff';
+    for (let k = 0; k < 9; k++) {
+      const cx = 120 + r() * 800, cy = 260 + r() * 160, R = 26 + r() * 40;
+      g.beginPath(); for (let a = 0; a < 6.3; a += 0.3) { const rr = R * (0.7 + r() * 0.6); g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } g.fill();
+      for (let j = 0; j < 7; j++) { const a = r() * 6.3, d = R * (1.3 + r()); g.beginPath(); g.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 3 + r() * 7, 0, 7); g.fill(); }
+      g.fillRect(cx - 5, cy, 10, 40 + r() * 50); g.beginPath(); g.arc(cx, cy + 90, 8, 0, 7);
+    }
+  } },
+  camo: { name: 'Digital Camo', side: g => vCamo(g, 500, 3), top: g => vCamo(g, 492, 5) },
+  retro: { name: 'Retro Wave', fixed: true, side: g => {
+    [['#ffcf3a', 270], ['#ff7a2a', 300], ['#ff2d7a', 330], ['#9b3dff', 360]].forEach(([c, y], k) => {
+      g.fillStyle = c; vPoly(g, [[160 + k * 50, y + 18], [300 + k * 50, y], [1024, y], [1024, y + 22], [300 + k * 50, y + 22]]); g.fill();
+    });
+  } },
+  comet: { name: 'Comet', side: g => {
+    const gr = g.createLinearGradient(240, 0, 1024, 0); gr.addColorStop(0, '#fff'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; vPoly(g, [[240, 280], [1024, 240], [1024, 400], [240, 340]]); g.fill(); g.fillStyle = '#fff'; vPoly(g, [[240, 298], [900, 290], [240, 322]]); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? 22 : 54; g.lineTo(230 + Math.cos(a) * rr, 310 + Math.sin(a) * rr); } g.closePath(); fillOut(g, 7);
+  } },
+  claws: { name: 'Claws', side: g => {
+    for (let k = 0; k < 3; k++) { const x = 420 + k * 70; g.beginPath(); g.moveTo(x, 236); g.quadraticCurveTo(x + 40, 330, x - 20, 440); g.quadraticCurveTo(x + 14, 330, x - 22, 238); g.closePath(); g.fillStyle = '#000'; g.fill(); g.lineWidth = 7; g.strokeStyle = '#fff'; g.stroke(); }
+  } },
+  wings: { name: 'Wings', side: g => {
+    for (let k = 0; k < 6; k++) { const y = 250 + k * 30; g.beginPath(); g.moveTo(560, 280 + k * 8); g.quadraticCurveTo(760, y - 30, 980 - k * 60, y); g.quadraticCurveTo(760, y + 10, 560, 300 + k * 8); g.closePath(); fillOut(g, 5); }
+  } },
+  hex: { name: 'Hex Fade', side: g => {
+    for (let x = 1000, i = 0; x > 260; x -= 40, i++) for (let y = 236 + (i % 2) * 23; y < 450; y += 46) {
+      const s = 20 * Math.min(1, (x - 260) / 500); if (s < 3) continue;
+      g.beginPath(); for (let a = 0; a < 6; a++) g.lineTo(x + Math.cos(a * Math.PI / 3) * s, y + Math.sin(a * Math.PI / 3) * s); g.closePath(); g.lineWidth = 7; g.strokeStyle = '#fff'; g.stroke();
+    }
+  } },
+  tribal: { name: 'Tribal', side: g => {
+    g.beginPath(); g.moveTo(80, 320);
+    g.bezierCurveTo(200, 230, 330, 300, 420, 250); g.lineTo(380, 300); g.bezierCurveTo(520, 260, 600, 330, 760, 270); g.lineTo(700, 330);
+    g.bezierCurveTo(820, 320, 900, 360, 1000, 330); g.bezierCurveTo(880, 400, 760, 360, 640, 390); g.lineTo(680, 350);
+    g.bezierCurveTo(540, 380, 470, 330, 330, 380); g.lineTo(360, 330); g.bezierCurveTo(240, 330, 160, 380, 80, 320); g.closePath(); fillOut(g, 8);
+  } },
+  pixels: { name: 'Pixel Rush', side: g => {
+    const r = vRng(5); g.fillStyle = '#fff';
+    for (let x = 0; x < 1024; x += 28) for (let y = 252; y < 420; y += 28) if (r() < Math.pow(x / 1024, 1.6) * 1.2) g.fillRect(x, y, 24, 24);
+  } },
+  waves: { name: 'Waves', side: g => {
+    g.beginPath(); g.moveTo(0, 500); g.lineTo(0, 400);
+    for (let x = 0; x < 1024; x += 170) { g.quadraticCurveTo(x + 60, 300, x + 130, 330); g.quadraticCurveTo(x + 100, 370, x + 170, 400); }
+    g.lineTo(1024, 500); g.closePath(); fillOut(g, 8);
+  } },
+  stars: { name: 'Starfield', side: g => {
+    const r = vRng(77); g.fillStyle = '#fff';
+    for (let k = 0; k < 34; k++) { const cx = r() * 1024, cy = 250 + r() * 180, R = 9 + r() * 22; g.beginPath(); for (let j = 0; j < 8; j++) { const a = j * Math.PI / 4, rr = j % 2 ? R * 0.3 : R; g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } g.fill(); }
+  } },
+  swoosh: { name: 'Swoosh', side: g => {
+    g.beginPath(); g.moveTo(40, 400); g.bezierCurveTo(300, 400, 520, 250, 1010, 250); g.lineTo(1010, 290); g.bezierCurveTo(560, 300, 380, 450, 40, 450); g.closePath(); fillOut(g, 8);
+  } },
+  zebra: { name: 'Zebra', side: g => {
+    const r = vRng(91);
+    for (let x = 40; x < 1000; x += 46 + r() * 20) { g.beginPath(); g.moveTo(x, 230); g.bezierCurveTo(x + 30, 290, x - 20, 360, x + 16, 450); g.lineTo(x + 34, 450); g.bezierCurveTo(x + 4, 360, x + 54, 290, x + 24, 230); g.closePath(); g.fillStyle = '#fff'; g.fill(); }
+  } },
+  inferno: { name: 'Inferno', fixed: true, side: g => { flameSet(g, 1.12, '#e0201a', true); flameSet(g, 0.85, '#ff7a1a', false); flameSet(g, 0.58, '#ffdb3a', false); } },
+  galaxy: { name: 'Galaxy', fixed: true, side: g => {
+    const gr = g.createLinearGradient(0, 0, 1024, 0); gr.addColorStop(0, 'rgba(40,10,90,0)'); gr.addColorStop(0.3, '#2a0f5a'); gr.addColorStop(0.6, '#7a1f8a'); gr.addColorStop(1, '#1a2a7a');
+    g.fillStyle = gr; g.fillRect(0, 230, 1024, 230);
+    const r = vRng(3); for (let k = 0; k < 220; k++) { const x = r() * 1024; g.fillStyle = 'rgba(255,255,255,' + (x / 1024) + ')'; g.fillRect(x, 230 + r() * 230, 2 + r() * 3, 2 + r() * 3); }
+    g.fillStyle = 'rgba(255,120,220,0.35)'; g.beginPath(); g.ellipse(640, 330, 180, 50, -0.15, 0, 7); g.fill();
+  } },
+  sundown: { name: 'Sundown', fixed: true, side: g => {
+    const cx = 700, cy = 360;
+    const gr = g.createLinearGradient(0, 240, 0, 440); gr.addColorStop(0, '#ffd23a'); gr.addColorStop(1, '#ff2d7a');
+    g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, 110, Math.PI, 0); g.fill();
+    g.fillStyle = 'rgba(0,0,0,0)'; g.globalCompositeOperation = 'destination-out';
+    for (let k = 0; k < 5; k++) g.fillRect(cx - 120, cy - 70 + k * 16, 240, 4 + k * 2);
+    g.globalCompositeOperation = 'source-over';
+    g.fillStyle = '#1a1030'; g.fillRect(0, cy, 1024, 14);
+    g.fillStyle = '#ff2d7a'; vPoly(g, [[0, 400], [1024, 380], [1024, 392], [0, 414]]); g.fill();
+  } }
+};
+function vCamo(g, h, seed) {
+  const r = vRng(seed), cols = ['#fff', '#000', 'rgba(255,255,255,0.55)'];
+  for (let x = 0; x < 1024; x += 16) for (let y = 0; y < h; y += 16) {
+    const v = Math.sin(x * 0.013 + r() * 0.3) + Math.cos(y * 0.021 + x * 0.004) + Math.sin((x + y) * 0.03) * 0.6;
+    if (v > 0.9) { g.fillStyle = cols[0]; g.fillRect(x, y, 16, 16); } else if (v < -1.1) { g.fillStyle = cols[1]; g.fillRect(x, y, 16, 16); } else if (v > 0.2 && v < 0.45) { g.fillStyle = cols[2]; g.fillRect(x, y, 16, 16); }
+  }
+}
+const vinylTex = {};
+function vinylTexture(id) {
+  if (vinylTex[id]) return vinylTex[id];
+  const v = VINYLS[id];
+  const t = canvasTexture(VW, VH, g => { g.clearRect(0, 0, VW, VH); if (v.side) vSide(g, v.side); if (v.top) vTop(g, v.top); });
+  return (vinylTex[id] = t);
+}
+function applyVinyl(m, id, colour, hue) {
+  if (m.vinylMesh) { m.chassis.remove(m.vinylMesh); m.vinylMesh = null; }
+  if (!VINYLS[id]) return;
+  const v = VINYLS[id];
+  const mat = new THREE.MeshPhongMaterial({ map: vinylTexture(id), color: v.fixed ? 0xffffff : colour, transparent: true, depthWrite: false, specular: 0x404040, shininess: 50,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  if (v.fixed) {               // full-colour vinyls (Joshua 12-11): one Hue slider turns the whole palette round the colour wheel
+    mat.userData.hue = { value: (hue || 0) * Math.PI / 180 };
+    mat.onBeforeCompile = sh => {
+      sh.uniforms.uHue = mat.userData.hue;
+      sh.fragmentShader = 'uniform float uHue;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' +
+        '{ const vec3 k = vec3(0.57735); float ca = cos(uHue); vec3 c = diffuseColor.rgb; diffuseColor.rgb = max(c * ca + cross(k, c) * sin(uHue) + k * dot(k, c) * (1.0 - ca), 0.0); }');
+    };
+  }
+  m.vinylMesh = new THREE.Mesh(liveryGeo(m.design), mat);
+  m.chassis.add(m.vinylMesh);
+}
+
+for (const id in VINYLS) VINYL_NAMES[id] = VINYLS[id].name;
 // where number decals go: found by firing rays at the body (both doors, roof)
 function decalSpots(design) {
   const g = designGeo[design];
@@ -4663,13 +4899,74 @@ const envTex = (() => {
   t.mapping = THREE.EquirectangularReflectionMapping;
   return t;
 })();
+// Paint finishes (12-11: 5 old + 11 new): the shader finishes (patterns made from the
+// car's own coordinates, so they need no textures)
 const FINISHES = {
-  gloss:    { name: 'Gloss',    spec: 0x5a5a5a, shine: 60,              mix: 0.14 },
-  matte:    { name: 'Matte',    spec: 0x0c0c0c, shine: 4,               mix: 0.03 },
-  metallic: { name: 'Metallic', spec: 0xa0a0a0, shine: 110, env: 0.22, mix: 0.3 },
-  pearl:    { name: 'Pearl',    spec: 'pearl',  shine: 80,  env: 0.12, mix: 0.22 },
-  chrome:   { name: 'Chrome',   spec: 0xffffff, shine: 180, env: 0.6,  mix: 0.62 }
+  gloss:    { name: 'Gloss',       spec: 0x5a5a5a, shine: 60,  mix: 0.14 },
+  matte:    { name: 'Matte',       spec: 0x0c0c0c, shine: 4,   mix: 0.03 },
+  satin:    { name: 'Satin',       spec: 0x2c2c2c, shine: 22,  mix: 0.07, fx: 'satin' },
+  metallic: { name: 'Metallic',    spec: 0xa0a0a0, shine: 110, env: 0.22, mix: 0.3 },
+  pearl:    { name: 'Pearl',       spec: 'pearl',  shine: 80,  env: 0.12, mix: 0.22 },
+  candy:    { name: 'Candy',       spec: 0xffffff, shine: 150, env: 0.15, mix: 0.3, fx: 'candy' },
+  flake:    { name: 'Metal Flake', spec: 0xb0b0b0, shine: 120, env: 0.12, mix: 0.25, fx: 'flake' },
+  velvet:   { name: 'Velvet',      spec: 0x101010, shine: 6,   mix: 0.02, fx: 'velvet' },
+  brushed:  { name: 'Brushed',     spec: 0xc0c0c0, shine: 70,  env: 0.18, mix: 0.35, fx: 'brushed' },
+  carbon:   { name: 'Carbon',      spec: 0xffffff, shine: 130, env: 0.1, mix: 0.22, fx: 'carbon' },
+  chrome:   { name: 'Chrome',      spec: 0xffffff, shine: 180, env: 0.6, mix: 0.62 },
+  chameleon:{ name: 'Chameleon',   spec: 0xffffff, shine: 120, env: 0.12, mix: 0.25, fx: 'chameleon' },
+  holo:     { name: 'Holographic', spec: 0xffffff, shine: 140, env: 0.15, mix: 0.3, fx: 'holo' },
+  neon:     { name: 'Neon',        spec: 0x606060, shine: 60,  mix: 0.1, fx: 'neon' },
+  rust:     { name: 'Barn Find',   spec: 0x080808, shine: 4,   mix: 0.02, fx: 'rust' },
+  magma:    { name: 'Magma',       spec: 0x303030, shine: 30,  mix: 0.05, fx: 'magma' }
 };
+const FX_GLSL = {
+  common: `
+varying vec3 vObj; varying vec3 vObjN;
+float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+  return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }
+vec2 plane(){ vec3 n = abs(vObjN); return n.x > n.y ? vObj.zy : vObj.zx; }
+vec3 hue(vec3 c, float a){ const vec3 k = vec3(0.57735); float ca = cos(a); return c*ca + cross(k, c)*sin(a) + k*dot(k, c)*(1.0-ca); }
+vec3 rainbow(float t){ return 0.5 + 0.5*cos(6.2832*(t + vec3(0.0, 0.33, 0.67))); }`,
+  diffuse: {
+    candy: `diffuseColor.rgb = pow(diffuseColor.rgb, vec3(1.6)) * 0.95;`,
+    carbon: `{ vec2 p = plane() * 16.0; float cx = floor(p.x), cy = floor(p.y);
+      float tw = mod(cx + floor(cy * 0.5), 2.0); vec2 f = fract(p);
+      float sh = tw > 0.5 ? 0.55 + 0.45 * sin(f.x * 3.1416) : 0.55 + 0.45 * sin(f.y * 3.1416);
+      diffuseColor.rgb = mix(vec3(0.06), diffuseColor.rgb * 0.5, 0.6) * (0.35 + 0.9 * sh); }`,
+    brushed: `{ vec2 p = plane(); float s = n2(vec2(p.x * 2.0, p.y * 120.0)) * 0.6 + n2(vec2(p.x * 6.0, p.y * 300.0)) * 0.4;
+      diffuseColor.rgb *= 0.55 + 0.6 * s; }`,
+    rust: `{ vec2 p = plane(); float m = n2(p * 3.0) * 0.6 + n2(p * 9.0) * 0.3 + n2(p * 30.0) * 0.1;
+      float r = smoothstep(0.52, 0.6, m); vec3 rust = mix(vec3(0.42, 0.18, 0.07), vec3(0.62, 0.32, 0.12), n2(p * 50.0));
+      diffuseColor.rgb = mix(diffuseColor.rgb * (0.75 + 0.25 * n2(p * 20.0)), rust, r); }`,
+    magma: `{ vec2 p = plane() * 2.2; float m = abs(n2(p) - 0.5) + abs(n2(p * 2.3 + 7.0) - 0.5) * 0.5;
+      diffuseColor.rgb = mix(vec3(0.05, 0.04, 0.045), diffuseColor.rgb * 0.15, 0.4); }`
+  },
+  final: {
+    satin: `{ float fr = 1.0 - abs(dot(normalize(vViewPosition), normal)); gl_FragColor.rgb *= 0.92 + 0.18 * fr; }`,
+    candy: `{ float fr = 1.0 - abs(dot(normalize(vViewPosition), normal)); gl_FragColor.rgb += diffuse * 0.35 * pow(fr, 2.0); }`,
+    flake: `{ vec3 c = floor(vObj * 160.0); float h = h21(c.xy + c.z * 3.1);
+      float tw = pow(max(0.0, sin(h * 80.0 + dot(normalize(vViewPosition), vec3(9.0, 13.0, 7.0)))), 30.0);
+      gl_FragColor.rgb += step(0.82, h) * tw * 0.9; }`,
+    velvet: `{ float fr = 1.0 - abs(dot(normalize(vViewPosition), normal)); gl_FragColor.rgb = gl_FragColor.rgb * 0.8 + diffuse * 0.9 * pow(fr, 2.5); }`,
+    chameleon: `{ float fr = 1.0 - abs(dot(normalize(vViewPosition), normal)); gl_FragColor.rgb = hue(gl_FragColor.rgb, fr * 3.0); }`,
+    holo: `{ float fr = 1.0 - abs(dot(normalize(vViewPosition), normal)); vec3 rb = rainbow(fr * 1.6 + vObj.z * 0.25 + vObj.y * 0.4);
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, rb * (0.5 + 0.6 * dot(gl_FragColor.rgb, vec3(0.33))), 0.6); }`,
+    neon: `{ float fr = 1.0 - abs(dot(normalize(vViewPosition), normal)); gl_FragColor.rgb = gl_FragColor.rgb * 0.6 + diffuse * (0.55 + 0.9 * pow(fr, 2.0)); }`,
+    magma: `{ vec2 p = plane() * 2.2; float m = abs(n2(p) - 0.5) + abs(n2(p * 2.3 + 7.0) - 0.5) * 0.5;
+      float crack = 1.0 - smoothstep(0.02, 0.09, m); gl_FragColor.rgb += mix(diffuse, vec3(1.0, 0.85, 0.4), 0.3) * crack * 1.6; }`
+  }
+};
+function finishShader(mat, fx) {
+  mat.onBeforeCompile = fx ? sh => {
+    sh.vertexShader = 'varying vec3 vObj; varying vec3 vObjN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position; vObjN = normal;');
+    sh.fragmentShader = FX_GLSL.common + '\n' + sh.fragmentShader
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (FX_GLSL.diffuse[fx] || ''))
+      .replace('#include <tonemapping_fragment>', (FX_GLSL.final[fx] || '') + '\n#include <tonemapping_fragment>');
+  } : () => {};
+  mat.customProgramCacheKey = () => 'fin-' + (fx || 'none');
+  mat.needsUpdate = true;
+}
 // Reflections setting on: paint, glass, chrome and rims mix in the sky picture.
 // Off: only the shiny finishes reflect, the old way.
 function setEnv(mat, amount, combine) {
@@ -4701,8 +4998,28 @@ const UNDERGLOW = {
   orange: { name: 'Sunset Orange', c: 0xff7a1a }, pink: { name: 'Hot Pink', c: 0xff2d95 }, red: { name: 'Racing Red', c: 0xff2a2a },
   gold:   { name: 'Gold', c: 0xffc83d }, lime: { name: 'Toxic Lime', c: 0x8cff2e }, cyan: { name: 'Ice Cyan', c: 0x3ff2ff },
   blue:   { name: 'Electric Blue', c: 0x2e6bff }, violet: { name: 'Ultra Violet', c: 0x9b3dff }, white: { name: 'Pure White', c: 0xf4f7ff },
-  rainbow: { name: 'Rainbow', c: 0xff4040 }
+  // 12-11: 14 more; the last five are animated (anim), like Rainbow
+  mint: { name: 'Mint', c: 0x3dffb0 }, teal: { name: 'Teal', c: 0x00c2a8 }, magenta: { name: 'Magenta', c: 0xff2bf0 }, amber: { name: 'Amber', c: 0xffa000 },
+  coral: { name: 'Coral', c: 0xff6f61 }, sky: { name: 'Sky', c: 0x6fc8ff }, lavender: { name: 'Lavender', c: 0xc8a0ff }, lemon: { name: 'Lemon', c: 0xffee4a },
+  blood: { name: 'Blood Moon', c: 0xb0001a },
+  rainbow: { name: 'Rainbow', c: 0xff4040, anim: 'rainbow', css: 'linear-gradient(90deg,#f44,#fd4,#4f6,#4cf,#a4f)' },
+  pulse:  { name: 'Pulse', c: 0xff2d95, anim: 'pulse', css: 'radial-gradient(#ff2d95,#3a0a22)' },
+  police: { name: 'Police', c: 0xff2030, anim: 'police', css: 'linear-gradient(90deg,#ff2030 50%,#2050ff 50%)' },
+  fire:   { name: 'Fire', c: 0xff6a00, anim: 'fire', css: 'linear-gradient(90deg,#ff3a00,#ffc020)' },
+  aurora: { name: 'Aurora', c: 0x30ff90, anim: 'aurora', css: 'linear-gradient(90deg,#30ff90,#9040ff)' },
+  ocean:  { name: 'Ocean', c: 0x00e0ff, anim: 'ocean', css: 'linear-gradient(90deg,#00e0ff,#2040ff)' }
 };
+const _ga = new THREE.Color(), _gb = new THREE.Color();
+// animated underglow: sets the pool and strip colours (and pool brightness) for this moment
+function animGlow(m, t, base) {
+  const a = m.glowAnim, pool = m.ugPool, strip = m.ugStrip;
+  if (a === 'rainbow') { pool.color.setHSL((t * 0.15) % 1, 1, 0.55); strip.color.copy(pool.color); return; }
+  if (a === 'pulse') { const k = 0.5 + 0.5 * Math.sin(t * 3.2); pool.color.setHex(0xff2d95); strip.color.setHex(0xff2d95); pool.opacity = base * (0.25 + 0.75 * k); return; }
+  if (a === 'police') { const red = Math.floor(t * 3) % 2 === 0; pool.color.setHex(red ? 0xff2030 : 0x2050ff); strip.color.setHex(red ? 0x2050ff : 0xff2030); return; }
+  if (a === 'fire') { const f = 0.5 + 0.25 * Math.sin(t * 17) + 0.25 * Math.sin(t * 29 + 1.3); pool.color.copy(_ga.setHex(0xff3a00).lerp(_gb.setHex(0xffc020), f)); strip.color.copy(pool.color); pool.opacity = base * (0.75 + 0.25 * f); return; }
+  const [x, y] = a === 'aurora' ? [0x30ff90, 0x9040ff] : [0x00e0ff, 0x2040ff];
+  pool.color.copy(_ga.setHex(x).lerp(_gb.setHex(y), 0.5 + 0.5 * Math.sin(t * 0.9))); strip.color.copy(pool.color);
+}
 const glowTex = canvasTexture(128, 128, (g, w, h) => {
   g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
   g.save(); g.translate(w / 2, h / 2); g.scale(1, 0.62);
@@ -4711,9 +5028,9 @@ const glowTex = canvasTexture(128, 128, (g, w, h) => {
   g.fillStyle = gr; g.beginPath(); g.arc(0, 0, w * 0.5, 0, Math.PI * 2); g.fill(); g.restore();
 });
 const glowPoolGeo = new THREE.PlaneGeometry(3.0, 2.6);
-const DECALS = { none: 'None', circle: 'Roundel', square: 'Plate', bold: 'Racing', star: 'Star' };
+const DECALS = { none: 'None', circle: 'Roundel', square: 'Plate', bold: 'Racing', star: 'Star', shield: 'Shield', hex: 'Hex', bolt: 'Bolt Box', pixel: 'Pixel', diamond: 'Diamond', flag: 'Flag Tag' };
 const decalTex = {};
-function numberTexture(style, num) {
+function numberTexture0(style, num) {
   const key = style + num;
   if (decalTex[key]) return decalTex[key];
   const t = canvasTexture(128, 128, (g, w, h) => {
@@ -4735,8 +5052,32 @@ function numberTexture(style, num) {
   });
   return (decalTex[key] = t);
 }
+// number decals (12-11): 6 more styles
+function numberTexture(style, num) {
+  if (!['shield', 'hex', 'bolt', 'pixel', 'diamond', 'flag'].includes(style)) return numberTexture0(style, num);
+  const key = style + num;
+  if (decalTex[key]) return decalTex[key];
+  return decalTex[key] = canvasTexture(128, 128, (g, w, h) => {
+    g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle';
+    const ink = '#1a1424', cream = '#fff6e9';
+    let tx = '#1a1424', y = 68, size = String(num).length > 1 ? 60 : 76;
+    if (style === 'shield') { g.fillStyle = cream; g.beginPath(); g.moveTo(14, 12); g.lineTo(114, 12); g.lineTo(114, 62); g.quadraticCurveTo(110, 104, 64, 122); g.quadraticCurveTo(18, 104, 14, 62); g.closePath(); g.fill(); g.lineWidth = 6; g.strokeStyle = ink; g.stroke(); y = 62; }
+    if (style === 'hex') { g.fillStyle = ink; g.beginPath(); for (let a = 0; a < 6; a++) g.lineTo(64 + Math.cos(a * Math.PI / 3) * 62, 64 + Math.sin(a * Math.PI / 3) * 62); g.fill(); g.fillStyle = '#3ff2ff'; g.beginPath(); for (let a = 0; a < 6; a++) g.lineTo(64 + Math.cos(a * Math.PI / 3) * 52, 64 + Math.sin(a * Math.PI / 3) * 52); g.fill(); }
+    if (style === 'bolt') { g.fillStyle = '#ffd23a'; g.fillRect(6, 18, 116, 92); g.fillStyle = ink; g.beginPath(); g.moveTo(30, 18); g.lineTo(14, 66); g.lineTo(26, 66); g.lineTo(12, 110); g.lineTo(40, 56); g.lineTo(28, 56); g.lineTo(42, 18); g.fill(); g.textAlign = 'center'; size -= 6; y = 66; g.translate(10, 0); }
+    if (style === 'diamond') { g.fillStyle = '#ff2d7a'; g.beginPath(); g.moveTo(64, 2); g.lineTo(126, 64); g.lineTo(64, 126); g.lineTo(2, 64); g.fill(); tx = cream; size -= 12; }
+    if (style === 'flag') { for (let i = 0; i < 4; i++) for (let j = 0; j < 8; j++) { g.fillStyle = (i + j) % 2 ? ink : cream; g.fillRect(4 + i * 10, 20 + j * 11, 10, 11); } g.fillStyle = cream; g.fillRect(44, 20, 80, 88); g.translate(20, 0); size -= 10; }
+    if (style === 'pixel') {
+      const D = { 0: '111101101101111', 1: '010110010010111', 2: '111001111100111', 3: '111001111001111', 4: '101101111001001', 5: '111100111001111', 6: '111100111101111', 7: '111001010010010', 8: '111101111101111', 9: '111101111001111' };
+      g.fillStyle = ink; g.fillRect(4, 14, 120, 100); g.fillStyle = '#8cff2e';
+      const s = String(num), px = s.length > 1 ? 11 : 14, totalW = s.length * 3 * px + (s.length - 1) * px, x0 = 64 - totalW / 2;
+      [...s].forEach((d, k) => [...D[d]].forEach((b, i) => { if (b === '1') g.fillRect(x0 + k * 4 * px + (i % 3) * px, 64 - 2.5 * px + Math.floor(i / 3) * px, px - 1, px - 1); }));
+      return;
+    }
+    g.font = '800 ' + size + 'px "Trebuchet MS", sans-serif'; g.fillStyle = tx; g.fillText(num, 64, y);
+  });
+}
 const decalGeo = new THREE.PlaneGeometry(1, 1);
-const DEFAULT_CUSTOM = { stripes: 'none', body: 0xffb23e, stripe: null, trim: null, chrome: null, rims: null, glass: null, finish: 'gloss', rim: 'stock', decal: 'none', num: 7, nitro: 'orange', glow: 'none' };
+const DEFAULT_CUSTOM = { stripes: 'none', body: 0xffb23e, stripe: null, trim: null, chrome: null, rims: null, glass: null, finish: 'gloss', rim: 'stock', decal: 'none', num: 7, nitro: 'orange', glow: 'none', vhue: 0, vinyl: 'none', vinylc: null };
 function setPartColour(mat, hex) {
   const vc = hex == null;
   if (mat.vertexColors !== vc) { mat.vertexColors = vc; mat.needsUpdate = true; }
@@ -4746,6 +5087,7 @@ function applyCustom(m, c) {
   c = Object.assign({}, DEFAULT_CUSTOM, c);
   m.paint.color.setHex(c.body);
   const f = FINISHES[c.finish] || FINISHES.gloss;
+  if (m.fx !== (f.fx || null)) { m.fx = f.fx || null; finishShader(m.paint, f.fx); }
   if (f.spec === 'pearl') { const h = hexToHSV(c.body); m.paint.specular.setHex(hsvToHex((h[0] + 150) % 360, 0.45, 0.85)); }
   else m.paint.specular.setHex(f.spec);
   m.paint.shininess = f.shine;
@@ -4759,11 +5101,12 @@ function applyCustom(m, c) {
   const n = NITRO_COLOURS[c.nitro] || NITRO_COLOURS.orange;
   m.flame.color.setHex(n.outer); m.flameCore.color.setHex(n.core); m.rainbow = c.nitro === 'rainbow';
   const ugc = UNDERGLOW[c.glow] && UNDERGLOW[c.glow].c;
-  m.ug.visible = !!ugc; m.glowRainbow = c.glow === 'rainbow';
+  m.ug.visible = !!ugc; m.glowAnim = UNDERGLOW[c.glow] && UNDERGLOW[c.glow].anim || null;
   if (ugc) { m.ugPool.color.setHex(ugc); m.ugStrip.color.setHex(ugc); }
   if (m.stripeMesh) { m.chassis.remove(m.stripeMesh); m.stripeMesh = null; }
-  const sg = c.stripes !== 'none' && stripeGeo(m.design, c.stripes);
+  const sg = RIBBONS[c.stripes] && c.stripes !== 'none' && stripeGeo(m.design, c.stripes);
   if (sg) { m.stripeMesh = new THREE.Mesh(sg, m.parts.stripe); m.chassis.add(m.stripeMesh); }
+  applyVinyl(m, c.vinyl, c.vinylc == null ? 0xf2efe6 : c.vinylc, c.vhue);
   for (const d of m.decals) m.chassis.remove(d);
   m.decals = [];
   if (c.decal !== 'none') {
@@ -4803,27 +5146,89 @@ shuffleField();
 // for the Garage (Joshua's numbers, 2026-11-29). Saved in this browser.
 const CAR_PRICES = { kuruma: 38000, zeno: 40000, dune: 32000, gt: 35000, drifter: 80000, donza: 85000, rally: 70000, eagle: 75000,
                      raijin: 135000, volta: 130000, scorpion: 120000, rocket: 125000 };   // Joshua 12-04: tier 3 70-85k, tier 4 120-135k
-const UNLOCKS = [
-  // spread out (Joshua 12-01): one unlock every level from 2 to 20, then one every 2 levels to 48,
-  // rotating kinds; underglow (added 12-01) comes every few levels, Rainbow underglow is the last prize
-  [2, 'decal', 'circle'], [3, 'finish', 'matte'], [4, 'glow', 'orange'], [5, 'nitro', 'blue'], [6, 'rim', 'split'],
-  [7, 'decal', 'square'], [8, 'glow', 'pink'], [9, 'nitro', 'green'], [10, 'finish', 'metallic'], [11, 'rim', 'six'],
-  [12, 'glow', 'red'], [13, 'rim', 'dial'], [14, 'nitro', 'purple'], [15, 'glow', 'cyan'], [16, 'decal', 'bold'],
-  [17, 'rim', 'threepiece'], [18, 'glow', 'lime'], [19, 'finish', 'pearl'], [20, 'nitro', 'pink'], [22, 'glow', 'gold'],
-  [24, 'rim', 'rally'], [26, 'glow', 'blue'], [28, 'rim', 'lattice'], [30, 'decal', 'star'], [32, 'glow', 'violet'],
-  [34, 'nitro', 'white'], [36, 'rim', 'spiral'], [38, 'finish', 'chrome'], [40, 'glow', 'white'], [42, 'rim', 'starmesh'],
-  [44, 'nitro', 'gold'], [46, 'nitro', 'rainbow'], [48, 'glow', 'rainbow']
+// Joshua 12-11: every level look is spread over driver levels 2-100 (roughly simple to flashy),
+// and once your level reaches it you buy it for 1,000 + level x 200 cr. Level 1 looks are free.
+// The 16 achievement looks (ACHIEVEMENTS) are free, but only by earning them.
+const UNLOCK_ORDER = [
+  ['decal', 'circle'], ['vinyl', 'hash'], ['finish', 'matte'], ['glow', 'orange'], ['vinyl', 'pinstripe'], ['nitro', 'blue'], ['rim', 'split'],
+  ['vinyl', 'speed'], ['decal', 'square'], ['glow', 'pink'], ['finish', 'satin'], ['vinyl', 'twotone'], ['nitro', 'green'], ['rim', 'six'],
+  ['glow', 'red'], ['vinyl', 'dots'], ['finish', 'metallic'], ['vinyl', 'chequer'], ['glow', 'coral'], ['rim', 'dial'], ['decal', 'bold'],
+  ['vinyl', 'lightning'], ['nitro', 'purple'], ['glow', 'mint'], ['vinyl', 'swoosh'], ['finish', 'candy'], ['glow', 'cyan'], ['vinyl', 'pixels'],
+  ['rim', 'threepiece'], ['vinyl', 'hex'], ['glow', 'sky'], ['nitro', 'pink'], ['vinyl', 'flames'], ['finish', 'pearl'], ['glow', 'lime'],
+  ['decal', 'pixel'], ['vinyl', 'tiger'], ['glow', 'lemon'], ['rim', 'rally'], ['vinyl', 'zebra'], ['finish', 'velvet'], ['glow', 'gold'],
+  ['vinyl', 'shark'], ['nitro', 'white'], ['glow', 'teal'], ['vinyl', 'circuit'], ['rim', 'lattice'], ['finish', 'flake'], ['glow', 'blue'],
+  ['vinyl', 'stars'], ['decal', 'star'], ['vinyl', 'splatter'], ['glow', 'lavender'], ['vinyl', 'claws'], ['finish', 'brushed'], ['rim', 'spiral'],
+  ['glow', 'violet'], ['vinyl', 'retro'], ['nitro', 'gold'], ['vinyl', 'tribal'], ['glow', 'amber'], ['decal', 'diamond'], ['vinyl', 'comet'],
+  ['finish', 'rust'], ['glow', 'magenta'], ['rim', 'starmesh'], ['vinyl', 'wings'], ['glow', 'white'], ['finish', 'neon'], ['vinyl', 'camo'],
+  ['glow', 'blood'], ['finish', 'chrome'], ['glow', 'pulse'], ['nitro', 'rainbow'], ['glow', 'rainbow']
 ];
-const KIND_NAMES = { finish: 'paint finish', decal: 'number decal', nitro: 'nitro colour', rim: 'rims', glow: 'underglow' };
-function itemName(kind, id) {
-  return kind === 'finish' ? FINISHES[id].name : kind === 'nitro' ? NITRO_COLOURS[id].name : kind === 'decal' ? DECALS[id] : kind === 'rim' ? (RIM_NAMES[id] || id) : kind === 'glow' ? (UNDERGLOW[id] ? UNDERGLOW[id].name : id) : id[0].toUpperCase() + id.slice(1);
+const UNLOCKS = UNLOCK_ORDER.map(([kind, id], i) => [Math.round(2 + i * 98 / (UNLOCK_ORDER.length - 1)), kind, id]);
+// the levels before 12-11: anything a driver could already use stays theirs for free
+const OLD_UNLOCKS = [[2, 'decal', 'circle'], [3, 'finish', 'matte'], [4, 'glow', 'orange'], [5, 'nitro', 'blue'], [6, 'rim', 'split'], [7, 'decal', 'square'],
+  [8, 'glow', 'pink'], [9, 'nitro', 'green'], [10, 'finish', 'metallic'], [11, 'rim', 'six'], [12, 'glow', 'red'], [13, 'rim', 'dial'], [14, 'nitro', 'purple'],
+  [15, 'glow', 'cyan'], [16, 'decal', 'bold'], [17, 'rim', 'threepiece'], [18, 'glow', 'lime'], [19, 'finish', 'pearl'], [20, 'nitro', 'pink'], [22, 'glow', 'gold'],
+  [24, 'rim', 'rally'], [26, 'glow', 'blue'], [28, 'rim', 'lattice'], [30, 'decal', 'star'], [32, 'glow', 'violet'], [34, 'nitro', 'white'], [36, 'rim', 'spiral'],
+  [38, 'finish', 'chrome'], [40, 'glow', 'white'], [42, 'rim', 'starmesh'], [44, 'nitro', 'gold'], [46, 'nitro', 'rainbow'], [48, 'glow', 'rainbow']];
+const cosPrice = lv => 1000 + lv * 200;
+// Achievement looks (Joshua 12-11): 4 vinyls, 4 finishes, 4 underglows, 4 decals.
+// Biome sweeps count every track in that folder (new tracks join automatically), both directions, on Hard.
+const ACHIEVEMENTS = [
+  { id: 'island',    name: 'Island Champion', desc: 'Win a Hard race on every Island track, normal and reverse', kind: 'vinyl'  , item: 'waves',     sweep: 'island' },
+  { id: 'night',     name: 'Night Rider',     desc: 'Win a Hard race on every track in reverse (night)',         kind: 'vinyl'  , item: 'galaxy',    sweep: 'rev' },
+  { id: 'streak',    name: 'Hot Streak',      desc: 'Win 5 Hard races in a row',                                 kind: 'vinyl'  , item: 'inferno',   count: () => profile.stats.bestStreak, goal: 5 },
+  { id: 'legend',    name: 'Sunset Legend',   desc: 'Win a Hard race on every track, normal and reverse',        kind: 'vinyl'  , item: 'sundown',   sweep: 'all' },
+  { id: 'collector', name: 'Collector',       desc: 'Own every car',                                             kind: 'finish',  item: 'holo',      own: null },
+  { id: 'veteran',   name: 'Veteran',         desc: 'Finish 50 races',                                           kind: 'finish',  item: 'magma',     count: () => profile.stats.races, goal: 50 },
+  { id: 'jungle',    name: 'Jungle Master',   desc: 'Win a Hard race on every Jungle track, normal and reverse', kind: 'finish',  item: 'chameleon', sweep: 'jungle' },
+  { id: 'laps',      name: 'Lap Machine',     desc: 'Drive 200 Time Trial laps',                                 kind: 'finish',  item: 'carbon',    count: () => profile.stats.trialLaps, goal: 200 },
+  { id: 'city',      name: 'Street King',     desc: 'Win a Hard race on every City track, normal and reverse',   kind: 'glow',    item: 'police',    sweep: 'city' },
+  { id: 'mountain',  name: 'Peak Performer',  desc: 'Win a Hard race on every Mountain track, normal and reverse', kind: 'glow',   item: 'aurora',    sweep: 'mountain' },
+  { id: 'desert',    name: 'Desert Storm',    desc: 'Win a Hard race on every Desert track, normal and reverse', kind: 'glow',    item: 'fire',      sweep: 'desert' },
+  { id: 'forest',    name: 'Forest Ranger',   desc: 'Win a Hard race on every Forest track, normal and reverse', kind: 'glow',    item: 'ocean',     sweep: 'forest' },
+  { id: 'patriot',   name: 'Patriot Garage',  desc: 'Own every Patriot car',                                     kind: 'decal',   item: 'shield',    own: 'patriot' },
+  { id: 'shinobi',   name: 'Shinobi Garage',  desc: 'Own every Shinobi car',                                     kind: 'decal',   item: 'hex',       own: 'shinobi' },
+  { id: 'tempo',     name: 'Tempo Garage',    desc: 'Own every Tempo car',                                       kind: 'decal',   item: 'bolt',      own: 'tempo' },
+  { id: 'sand',      name: 'Sand Lover Garage', desc: 'Own every Sand Lover car',                                kind: 'decal',   item: 'flag',      own: 'sand' }
+];
+// [done, total] for an achievement right now
+function achProgress(a) {
+  if (a.count) return [Math.min(a.goal, a.count() || 0), a.goal];
+  if (a.own !== undefined) { const list = BUILT_CARS.filter(c => !a.own || c.make === a.own); return [list.filter(c => profile.owned.includes(c.id)).length, list.length]; }
+  const list = ALL_TRACKS.filter(d => a.sweep === 'all' || (a.sweep === 'rev' ? d.reversed : folderOf(d) === a.sweep));
+  return [list.filter(d => (profile.stats.hardWins[d.id] || 0) > 0).length, list.length];
 }
-function unlockLevel(kind, id) { const u = UNLOCKS.find(x => x[1] === kind && x[2] === id); return u ? u[0] : 1; }
+// award anything newly earned; returns the new ones
+function checkAch() {
+  const got = [];
+  for (const a of ACHIEVEMENTS) if (!profile.ach[a.id]) { const [d, t] = achProgress(a); if (t > 0 && d >= t) { profile.ach[a.id] = Date.now(); got.push(a); } }
+  if (got.length) saveProfile();
+  return got;
+}
+const achFor = (kind, id) => ACHIEVEMENTS.find(a => a.kind === kind && a.item === id);
+// can this driver use the look? (level 1 looks are free; level looks are bought; achievement looks are earned)
+function hasCos(kind, id) {
+  const a = achFor(kind, id);
+  if (a) return !!profile.ach[a.id];
+  return unlockLevel(kind, id) <= 1 || profile.cos.includes(kind + ':' + id);
+}
+const KIND_NAMES = { finish: 'paint finish', decal: 'number decal', nitro: 'nitro colour', rim: 'rims', glow: 'underglow', vinyl: 'vinyl', stripes: 'stripes' };
+function itemName(kind, id) {
+  return kind === 'finish' ? FINISHES[id].name : kind === 'nitro' ? NITRO_COLOURS[id].name : kind === 'decal' ? DECALS[id] : kind === 'rim' ? (RIM_NAMES[id] || id) : kind === 'glow' ? (UNDERGLOW[id] ? UNDERGLOW[id].name : id) : kind === 'vinyl' ? (VINYL_NAMES[id] || id) : kind === 'stripes' ? (STRIPES[id] || id) : id[0].toUpperCase() + id.slice(1);
+}
+function unlockLevel(kind, id) { const u = UNLOCKS.find(x => x[1] === kind && x[2] === id); return u ? u[0] : achFor(kind, id) ? 0 : 1; }
 const xpToNext = level => 1000 + (level - 1) * 200;
 let profile = null;
 try { profile = JSON.parse(store.get('profile')); } catch (err) {}
 if (!profile || typeof profile.credits !== 'number') profile = { credits: 0, xp: 0, level: 1, owned: [] };
 for (const c of CAR_TYPES) if (c.tier === 1 && !profile.owned.includes(c.id)) profile.owned.push(c.id);
+// 12-11: stats (for achievements and the profile screen), achievements, bought looks
+profile.stats = Object.assign({ races: 0, wins: 0, podiums: 0, overtakes: 0, distance: 0, trialLaps: 0, topSpeed: 0, time: 0,
+  byTrack: {}, byCar: {}, hardWins: {}, streak: 0, bestStreak: 0 }, profile.stats || {});
+profile.ach = profile.ach || {};
+if (Array.isArray(profile.cos)) profile.cos = profile.cos.map(k => /^stripes:/.test(k) && !RIBBONS[k.slice(8)] ? 'vinyl:' + k.slice(8) : k);
+if (!Array.isArray(profile.cos)) {               // first run of the 12-11 garage: keep every look this driver had already unlocked
+  profile.cos = OLD_UNLOCKS.filter(u => u[0] <= profile.level).map(u => u[1] + ':' + u[2]);
+}
 function saveProfile() { store.set('profile', JSON.stringify(profile)); }
 saveProfile();
 const owns = c => profile.owned.includes(c.id);
@@ -4859,9 +5264,16 @@ function loadCustom(id) {
   if (!c) { const old = parseInt(store.get('paint'), 16); c = { body: old >= 0 ? old : DEFAULT_CUSTOM.body }; }
   const out = Object.assign({}, DEFAULT_CUSTOM, c);
   if (!(out.rim in RIM_STYLES)) out.rim = 'stock';     // Turbine, Dish and Mesh were removed (12-01)
+  if (!RIBBONS[out.stripes]) { if (VINYLS[out.stripes] && out.vinyl === 'none') { out.vinyl = out.stripes; if (out.vinylc == null) out.vinylc = out.stripe; } out.stripes = 'none'; }
+  if (!VINYL_NAMES[out.vinyl]) out.vinyl = 'none';
+  out.num = Math.max(1, Math.min(Math.max(1, Math.min(99, profile.level)), out.num | 0 || 1));
+  for (const [k, def] of [['stripes', 'none'], ['vinyl', 'none'], ['finish', 'gloss'], ['rim', 'stock'], ['decal', 'none'], ['nitro', 'orange'], ['glow', 'none']])
+    if (!hasCos(k, out[k])) out[k] = def;              // only looks you have
   return out;
 }
 function saveCustom() { store.set('custom-' + carType.id, JSON.stringify(custom)); }
+// Joshua 12-11: the number on your car can go up to your driver level (max 99)
+const maxNum = () => Math.max(1, Math.min(99, profile.level));
 
 // your car: type and looks are remembered between visits
 let carType = BUILT_CARS.find(c => c.id === store.get('car') && owns(c)) || CAR_TYPES.find(c => c.id === 'minos');
@@ -4997,7 +5409,7 @@ function placeModel(car) {
   m.group.rotation.set(car.tilt || 0, yaw, car.bankRoll || 0, 'YXZ');
   if (m.ug && m.ug.visible) {
     m.ugPool.opacity = NIGHT ? 0.95 : 0.7;                       // stronger at night
-    if (m.glowRainbow) { m.ugPool.color.setHSL((clock * 0.15) % 1, 1, 0.55); m.ugStrip.color.copy(m.ugPool.color); }
+    if (m.glowAnim) animGlow(m, clock, m.ugPool.opacity);
   }
   if (m.beam) {
     // rivals' beams only near you: two dozen see-through beams was a lot of overdraw at night
@@ -5203,13 +5615,13 @@ function lbCleanName(s) { return String(s || '').replace(/[^A-Za-z0-9 ._-]/g, ''
 // Car looks on the board (Joshua 12-04): each record keeps the car id and its
 // customisation at the moment it was set. Anyone can write to the board, so a
 // look read back is rebuilt from known values only (anything else = default).
-const LB_COLOUR_KEYS = ['body', 'stripe', 'trim', 'chrome', 'rims', 'glass'];
-const LB_PICK_KEYS = { stripes: () => STRIPES, finish: () => FINISHES, rim: () => RIM_STYLES, decal: () => DECALS, nitro: () => NITRO_COLOURS, glow: () => UNDERGLOW };
+const LB_COLOUR_KEYS = ['body', 'stripe', 'trim', 'chrome', 'rims', 'glass', 'vinylc'];
+const LB_PICK_KEYS = { stripes: () => STRIPES, vinyl: () => VINYL_NAMES, finish: () => FINISHES, rim: () => RIM_STYLES, decal: () => DECALS, nitro: () => NITRO_COLOURS, glow: () => UNDERGLOW };
 function lbLookOut(c) {
   const out = {};
   for (const k of LB_COLOUR_KEYS) out[k] = c[k] == null ? null : c[k];
   for (const k in LB_PICK_KEYS) out[k] = c[k];
-  out.num = c.num;
+  out.num = c.num; out.vhue = c.vhue || 0;
   return JSON.stringify(out);
 }
 function lbLookIn(str) {
@@ -5221,6 +5633,7 @@ function lbLookIn(str) {
   for (const k of LB_COLOUR_KEYS) if (okCol(c[k]) || (c[k] === null && k !== 'body')) out[k] = c[k];
   for (const k in LB_PICK_KEYS) if (typeof c[k] === 'string' && Object.prototype.hasOwnProperty.call(LB_PICK_KEYS[k](), c[k])) out[k] = c[k];
   if (Number.isInteger(c.num) && c.num >= 0 && c.num <= 99) out.num = c.num;
+  if (Number.isInteger(c.vhue) && c.vhue >= 0 && c.vhue < 360) out.vhue = c.vhue;
   return out;
 }
 const lbCarId = (cid, name) => (BUILT_CARS.find(t => t.id === cid) || BUILT_CARS.find(t => t.name === name) || BUILT_CARS.find(t => t.id === 'drifter')).id;
@@ -6348,19 +6761,20 @@ function showMenu(step, back) {
   if ($('musicvol')) $('musicvol').addEventListener('input', e => { startAudio(); setMusicVolume(e.target.value / 100); });
   if ($('sfxvol')) $('sfxvol').addEventListener('input', e => { startAudio(); setSfxVolume(e.target.value / 100); });
   if (step === 'garage') setupGarage();
-  on('#garage', () => { garageFrom = 'title'; showMenu('garage'); focusSel('[data-part]'); });
+  on('#garage', () => { garageFrom = 'title'; garageSec = 'vinyl'; garagePart = 'vinylc'; showMenu('garage'); focusSel('[data-part]'); });
   on('#settings', () => { showMenu('settings'); focusSel('[data-gfx]'); });
   on('[data-gfx]', b => { setGfx(b.dataset.gfx, !gfx[b.dataset.gfx]); showMenu('settings'); focusSel('[data-gfx="' + b.dataset.gfx + '"]'); });
   on('[data-preset]', b => { const keys = presetKeys(b.dataset.preset); GFX_OPTS.forEach(([k]) => { if (gfx[k] !== keys.includes(k)) setGfx(k, keys.includes(k)); }); showMenu('settings'); focusSel('[data-preset="' + b.dataset.preset + '"]'); });
   on('#allfx', () => { GFX_OPTS.forEach(([k]) => { if (!gfx[k]) setGfx(k, true); }); showMenu('settings'); focusSel('#allfx'); });
   on('#nofx', () => { GFX_OPTS.forEach(([k]) => { if (gfx[k]) setGfx(k, false); }); showMenu('settings'); focusSel('#nofx'); });
   if ($('lbsetup')) lbFill($('lbsetup'), lbBoard(), 'Leaderboard · ' + lbEsc(TRACK.name) + ' · ' + difficulty + ' · top ' + LB.top);
-  on('#togarage', () => { garageFrom = 'car'; showMenu('garage'); focusSel('[data-part]'); });
+  on('#togarage', () => { garageFrom = 'car'; garageSec = 'vinyl'; garagePart = 'vinylc'; showMenu('garage'); focusSel('[data-part]'); });
   on('[data-buy]', b => {
     const c = CAR_TYPES.find(t => t.id === b.dataset.buy);
     if (!canBuy(c).ok) return;
     profile.credits -= CAR_PRICES[c.id]; profile.owned.push(c.id); saveProfile();
-    setCarType(c); refreshBest(); toast = c.makeName + ' ' + c.name + ' is yours!'; toastTime = 2.5;
+    const na = checkAch();
+    setCarType(c); refreshBest(); toast = c.makeName + ' ' + c.name + ' is yours!' + (na.length ? ' Achievement: ' + na.map(a => a.name).join(', ') + '!' : ''); toastTime = na.length ? 4 : 2.5;
     showMenu('car'); focusSel('[data-car="' + c.id + '"]');
   });
   on('#go', () => { startAudio(); if (step === 'setup' && !test) { showMenu('car'); focusSel('#go'); } else showLoading(); });
@@ -6478,7 +6892,7 @@ function setupPaintPicker() {
 
 // ---------------------------------------------------------------- garage menu
 let garageFrom = 'title', garagePart = 'body';
-const GARAGE_PARTS = [['body', 'Body'], ['stripe', 'Stripes'], ['trim', 'Trim'], ['chrome', 'Chrome'], ['rims', 'Rims'], ['glass', 'Windows']];
+const GARAGE_PARTS = [['body', 'Body'], ['vinylc', 'Vinyl'], ['stripe', 'Stripes'], ['trim', 'Trim'], ['chrome', 'Chrome'], ['rims', 'Rims'], ['glass', 'Windows']];
 function profileStrip() {
   const need = xpToNext(profile.level);
   return '<div class="profile"><span><b>Driver level ' + profile.level + '</b> · ' + profile.xp.toLocaleString('en-US') + ' / ' + need.toLocaleString('en-US') + ' XP</span>' +
@@ -6490,12 +6904,38 @@ function hexToHSL(hex) { const c = new THREE.Color(hex), o = {}; c.getHSL(o); re
 function hslToHex(h, s, l) { return new THREE.Color().setHSL(h / 360, s, l).getHex(); }
 function partColour(k) {
   if (custom[k] != null) return custom[k];
-  return { stripe: COL.white, trim: COL.trim, chrome: COL.chrome, rims: designGeo[carType.id].wheel.rim, glass: 0x8899aa }[k] || custom.body;
+  return { stripe: COL.white, vinylc: 0xf2efe6, trim: COL.trim, chrome: COL.chrome, rims: designGeo[carType.id].wheel.rim, glass: 0x8899aa }[k] || custom.body;
 }
+let buyPending = null;                 // 'kind:id' waiting for a second tap to buy
 function lockedChip(kind, id, attr, label, swatch) {
-  const lv = unlockLevel(kind, id), open = profile.level >= lv, on = custom[kind === 'rim' ? 'rim' : kind] === id;
-  return '<button type="button" class="chip' + (on ? ' on' : '') + (open ? '' : ' lockedchip') + '" data-' + attr + '="' + id + '"' + (open ? '' : ' disabled title="Unlocks at driver level ' + lv + '"') + ' aria-pressed="' + on + '">' +
-    (swatch ? '<i class="dot" style="background:' + swatch + '"></i>' : '') + label + (open ? '' : ' <small>Lv ' + lv + '</small>') + '</button>';
+  const lv = unlockLevel(kind, id), on = custom[kind] === id, have = hasCos(kind, id), a = achFor(kind, id);
+  let cls = '', tip = '', tag = '';
+  if (!have) {
+    if (a) { const [d, t] = achProgress(a); cls = ' lockedchip achchip'; tip = a.name + ': ' + a.desc + ' (' + d + '/' + t + ')'; tag = ' <small>&#9733; ' + d + '/' + t + '</small>'; }
+    else if (profile.level < lv) { cls = ' lockedchip'; tip = 'Unlocks at driver level ' + lv; tag = ' <small>Lv ' + lv + '</small>'; }
+    else {
+      const price = cosPrice(lv), sure = buyPending === kind + ':' + id;
+      cls = ' buychip' + (sure ? ' sure' : '') + (profile.credits < price ? ' poor' : '');
+      tip = 'Buy for ' + money(price);
+      tag = ' <small>' + (sure ? 'Tap again: ' : '') + price.toLocaleString('en-US') + ' cr</small>';
+    }
+  } else if (a) tag = ' <small>&#9733;</small>';
+  const dis = !have && (a || profile.level < lv);
+  return '<button type="button" class="chip' + (on ? ' on' : '') + cls + '" data-' + attr + '="' + id + '"' + (dis ? ' aria-disabled="true"' : '') + (tip ? ' title="' + tip + '"' : '') + ' aria-pressed="' + on + '">' +
+    (swatch ? '<i class="dot" style="background:' + swatch + '"></i>' : '') + label + tag + '</button>';
+}
+// Garage sections (Joshua 12-11): one open at a time, Vinyl first; the others show only a header with what you have on
+let garageSec = 'vinyl';
+const SEC_PART = { vinyl: 'vinylc', stripes: 'stripe', rim: 'rims', finish: 'body' };        // opening these points the colour bars at their part
+// chips in level order (free first), achievement looks last (Joshua 12-11)
+const byLevel = (kind, ids) => ids.map((id, i) => [id, i]).sort((a, b) => {
+  const la = achFor(kind, a[0]) ? 1e3 : unlockLevel(kind, a[0]), lb = achFor(kind, b[0]) ? 1e3 : unlockLevel(kind, b[0]);
+  return la - lb || a[1] - b[1];
+}).map(x => x[0]);
+function gsec(id, title, now, body) {
+  const open = garageSec === id;
+  return '<div class="gsec' + (open ? ' open' : '') + '"><button type="button" class="gsec-h" data-sec="' + id + '" aria-expanded="' + open + '"><b>' + title + '</b><span>' + now + '</span><i>' + (open ? '&#9662;' : '&#9656;') + '</i></button>' +
+    (open ? '<div class="gsec-b">' + body() + '</div>' : '') + '</div>';
 }
 function garageHTML() {
   const [h, sat, l] = hexToHSL(partColour(garagePart));
@@ -6503,25 +6943,34 @@ function garageHTML() {
   return '<div class="steps"><span class="on">Garage</span></div><h1>' + carType.makeName + ' ' + carType.name + '</h1>' + profileStrip() +
     '<div class="label">Colour</div><div class="chips wrap">' + GARAGE_PARTS.map(([k, label]) =>
       '<button type="button" class="chip' + (k === garagePart ? ' on' : '') + '" data-part="' + k + '" aria-pressed="' + (k === garagePart) + '"><i class="dot" style="background:' + hexCss(partColour(k)) + '"></i>' + label + '</button>').join('') + '</div>' +
+    (fixedVinyl() ? '<div class="bars"><label><span>Hue</span><input type="range" id="c_vh" min="0" max="359" value="' + (custom.vhue || 0) + '" class="cbar hue" aria-label="Vinyl hue"></label>' +
+      '<button type="button" class="ghost small" id="vhreset"' + (custom.vhue ? '' : ' disabled') + '>Original colours</button><span class="lineinfo">' + VINYL_NAMES[custom.vinyl] + ' is full colour: slide to shift all its colours.</span></div>' :
     '<div class="bars">' +
       '<label><span>Colour</span><input type="range" id="c_h" min="0" max="360" value="' + Math.round(h) + '" class="cbar hue" aria-label="Colour"></label>' +
       '<label><span>Vivid</span><input type="range" id="c_s" min="0" max="100" value="' + Math.round(sat * 100) + '" class="cbar" aria-label="Vividness"></label>' +
       '<label><span>Shade</span><input type="range" id="c_l" min="0" max="100" value="' + Math.round(l * 100) + '" class="cbar" aria-label="Shade, dark to light"></label>' +
       (garagePart === 'body' ? '' : '<button type="button" class="ghost small" id="factory"' + (factory ? '' : ' disabled') + '>Factory colour</button>') +
-    '</div>' +
-    '<div class="label">Stripes</div><div class="chips wrap">' + Object.keys(STRIPES).map(id =>
-      '<button type="button" class="chip' + (custom.stripes === id ? ' on' : '') + '" data-stripes="' + id + '" aria-pressed="' + (custom.stripes === id) + '">' + STRIPES[id] + '</button>').join('') + '</div>' +
-    '<div class="label">Paint finish</div><div class="chips wrap">' + Object.keys(FINISHES).map(id => lockedChip('finish', id, 'finish', FINISHES[id].name)).join('') + '</div>' +
-    '<div class="label">Rims</div><div class="chips wrap">' + Object.keys(RIM_STYLES).map(id => lockedChip('rim', id, 'rim', itemName('rim', id))).join('') + '</div>' +
-    '<div class="label">Number decal</div><div class="chips wrap">' + Object.keys(DECALS).map(id => lockedChip('decal', id, 'decal', DECALS[id])).join('') +
-      '<label class="num">No. <input type="number" id="c_num" min="1" max="99" value="' + custom.num + '" aria-label="Car number"></label></div>' +
-    '<div class="label">Nitro colour</div><div class="chips wrap">' + Object.keys(NITRO_COLOURS).map(id => lockedChip('nitro', id, 'nitro', NITRO_COLOURS[id].name,
-      id === 'rainbow' ? 'linear-gradient(90deg,#f44,#fd4,#4f6,#4cf,#a4f)' : hexCss(NITRO_COLOURS[id].outer))).join('') + '</div>' +
-    '<div class="label">Underglow</div><div class="chips wrap">' + Object.keys(UNDERGLOW).map(id => id === 'none' ? lockedChip('glow', id, 'glow', 'Off') : lockedChip('glow', id, 'glow', UNDERGLOW[id].name,
-      id === 'rainbow' ? 'linear-gradient(90deg,#f44,#fd4,#4f6,#4cf,#a4f)' : hexCss(UNDERGLOW[id].c))).join('') + '</div>' +
-    '<div class="nav"><button id="back" type="button">Done</button><span class="lineinfo">Race to earn XP: each driver level unlocks something new. Looks are saved per car.</span></div>';
+    '</div>') +
+    gsec('vinyl', 'Vinyl', VINYL_NAMES[custom.vinyl], () => '<div class="chips wrap">' + byLevel('vinyl', Object.keys(VINYL_NAMES)).map(id => lockedChip('vinyl', id, 'vinyl', VINYL_NAMES[id] + (VINYLS[id] && VINYLS[id].fixed ? ' &#127912;' : ''))).join('') + '</div>') +
+    gsec('stripes', 'Stripes', STRIPES[custom.stripes], () => '<div class="chips wrap">' + byLevel('stripes', Object.keys(STRIPES)).map(id => lockedChip('stripes', id, 'stripes', STRIPES[id])).join('') + '</div>') +
+    gsec('finish', 'Paint finish', FINISHES[custom.finish].name, () => '<div class="chips wrap">' + byLevel('finish', Object.keys(FINISHES)).map(id => lockedChip('finish', id, 'finish', FINISHES[id].name)).join('') + '</div>') +
+    gsec('rim', 'Rims', itemName('rim', custom.rim), () => '<div class="chips wrap">' + byLevel('rim', Object.keys(RIM_STYLES)).map(id => lockedChip('rim', id, 'rim', itemName('rim', id))).join('') + '</div>') +
+    gsec('decal', 'Number decal', custom.decal === 'none' ? 'None' : DECALS[custom.decal] + ' #' + custom.num, () => '<div class="chips wrap">' + byLevel('decal', Object.keys(DECALS)).map(id => lockedChip('decal', id, 'decal', DECALS[id])).join('') +
+      '<label class="num">No. <input type="number" id="c_num" min="1" max="' + maxNum() + '" value="' + custom.num + '" aria-label="Car number"> <small>up to ' + maxNum() + ' (your level)</small></label></div>') +
+    gsec('nitro', 'Nitro colour', NITRO_COLOURS[custom.nitro].name, () => '<div class="chips wrap">' + byLevel('nitro', Object.keys(NITRO_COLOURS)).map(id => lockedChip('nitro', id, 'nitro', NITRO_COLOURS[id].name,
+      id === 'rainbow' ? 'linear-gradient(90deg,#f44,#fd4,#4f6,#4cf,#a4f)' : hexCss(NITRO_COLOURS[id].outer))).join('') + '</div>') +
+    gsec('glow', 'Underglow', UNDERGLOW[custom.glow].name, () => '<div class="chips wrap">' + byLevel('glow', Object.keys(UNDERGLOW)).map(id => id === 'none' ? lockedChip('glow', id, 'glow', 'Off') : lockedChip('glow', id, 'glow', UNDERGLOW[id].name,
+      UNDERGLOW[id].css || hexCss(UNDERGLOW[id].c))).join('') + '</div>') +
+    gsec('ach', 'Achievements', ACHIEVEMENTS.filter(a => profile.ach[a.id]).length + ' / ' + ACHIEVEMENTS.length, () => '<div class="achlist">' +
+      ACHIEVEMENTS.map(a => { const [d, t] = achProgress(a), done = !!profile.ach[a.id];
+        return '<div class="ach' + (done ? ' done' : '') + '"><b>' + (done ? '&#9733; ' : '') + a.name + '</b><span>' + a.desc + '</span><em>' + itemName(a.kind, a.item) + ' ' + KIND_NAMES[a.kind] +
+          (done ? ' · earned' : ' · ' + d + ' / ' + t) + '</em><s><u style="width:' + Math.round(100 * Math.min(1, d / Math.max(1, t))) + '%"></u></s></div>'; }).join('') + '</div>') +
+    '<div class="nav"><button id="back" type="button">Done</button><span class="lineinfo">Race to earn XP: driver levels open new looks to buy with credits (tap twice to buy). &#9733; looks are earned through achievements. Looks are saved per car.</span></div>';
 }
+// the Vinyl part, when the vinyl is one of the full-colour ones, gets a single Hue slider instead
+const fixedVinyl = () => garagePart === 'vinylc' && VINYLS[custom.vinyl] && VINYLS[custom.vinyl].fixed;
 function paintBars() {
+  if (!$('c_h')) return;
   const h = +$('c_h').value, sat = $('c_s').value / 100, l = $('c_l').value / 100;
   $('c_s').style.background = 'linear-gradient(90deg,' + hexCss(hslToHex(h, 0, l)) + ',' + hexCss(hslToHex(h, 1, l)) + ')';
   $('c_l').style.background = 'linear-gradient(90deg,#000,' + hexCss(hslToHex(h, sat, 0.5)) + ',#fff)';
@@ -6537,18 +6986,40 @@ function setupGarage() {
     if (chip) chip.style.background = hexCss(hex);
     if ($('factory')) $('factory').disabled = false;
   };
-  for (const id of ['c_h', 'c_s', 'c_l']) $(id).addEventListener('input', onBar);
+  if ($('c_h')) for (const id of ['c_h', 'c_s', 'c_l']) $(id).addEventListener('input', onBar);
+  if ($('c_vh')) {
+    $('c_vh').addEventListener('input', e => { setCustom({ vhue: +e.target.value }); $('vhreset').disabled = !+e.target.value; });
+    $('vhreset').addEventListener('click', () => { setCustom({ vhue: 0 }); showMenu('garage'); focusSel('#c_vh'); });
+  }
   const on = (sel, fn) => $('panel').querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
   const redo = sel => { showMenu('garage'); focusSel(sel); };
   on('[data-part]', b => { garagePart = b.dataset.part; redo('[data-part="' + garagePart + '"]'); });
+  on('[data-sec]', b => { const id = b.dataset.sec; garageSec = garageSec === id ? null : id; buyPending = null; if (garageSec && SEC_PART[id]) garagePart = SEC_PART[id]; redo('[data-sec="' + id + '"]'); });
   on('#factory', () => { setCustom({ [garagePart]: null }); redo('[data-part="' + garagePart + '"]'); });
-  on('[data-stripes]', b => { setCustom({ stripes: b.dataset.stripes }); redo('[data-stripes="' + b.dataset.stripes + '"]'); });
-  on('[data-finish]', b => { setCustom({ finish: b.dataset.finish }); redo('[data-finish="' + b.dataset.finish + '"]'); });
-  on('[data-rim]', b => { setCustom({ rim: b.dataset.rim }); redo('[data-rim="' + b.dataset.rim + '"]'); });
-  on('[data-decal]', b => { setCustom({ decal: b.dataset.decal }); redo('[data-decal="' + b.dataset.decal + '"]'); });
-  on('[data-glow]', b => { setCustom({ glow: b.dataset.glow }); redo('[data-glow="' + b.dataset.glow + '"]'); });
-  on('[data-nitro]', b => { setCustom({ nitro: b.dataset.nitro }); nitroPreview = 2.5; redo('[data-nitro="' + b.dataset.nitro + '"]'); });
-  $('c_num').addEventListener('change', e => { const n = Math.max(1, Math.min(99, Math.round(+e.target.value) || 1)); e.target.value = n; setCustom({ num: n }); });
+  // a look you have: wear it. A level look you can afford: first tap asks, second tap buys and wears it.
+  const pick = (kind, id, after) => {
+    const sel = '[data-' + kind + '="' + id + '"]', key = kind + ':' + id;
+    if (!hasCos(kind, id)) {
+      const lv = unlockLevel(kind, id), a = achFor(kind, id);
+      if (a) { toast = a.name + ': ' + a.desc; toastTime = 3; return; }
+      if (profile.level < lv) { toast = 'Unlocks at driver level ' + lv; toastTime = 2; return; }
+      const price = cosPrice(lv);
+      if (profile.credits < price) { buyPending = null; toast = 'Needs ' + money(price) + ' (you have ' + money(profile.credits) + ')'; toastTime = 2.5; redo(sel); return; }
+      if (buyPending !== key) { buyPending = key; redo(sel); return; }
+      profile.credits -= price; profile.cos.push(key); saveProfile();
+      toast = 'Bought ' + itemName(kind, id) + ' for ' + money(price); toastTime = 2.5; beep(1320, 0.08);
+    }
+    buyPending = null;
+    setCustom({ [kind]: id }); if (after) after(); redo(sel);
+  };
+  on('[data-stripes]', b => pick('stripes', b.dataset.stripes));
+  on('[data-vinyl]', b => pick('vinyl', b.dataset.vinyl));
+  on('[data-finish]', b => pick('finish', b.dataset.finish));
+  on('[data-rim]', b => pick('rim', b.dataset.rim));
+  on('[data-decal]', b => pick('decal', b.dataset.decal));
+  on('[data-glow]', b => pick('glow', b.dataset.glow));
+  on('[data-nitro]', b => pick('nitro', b.dataset.nitro, () => { nitroPreview = 2.5; }));
+  if ($('c_num')) $('c_num').addEventListener('change', e => { const n = Math.max(1, Math.min(maxNum(), Math.round(+e.target.value) || 1)); e.target.value = n; setCustom({ num: n }); });
 }
 
 function focusSel(sel) { const el = $('panel').querySelector(sel); if (el) el.focus(); }
@@ -6657,7 +7128,17 @@ function finishRace() {
     const place = order.indexOf(player) + 1;
     const before = { level: profile.level, xp: profile.xp };
     const r = raceReward(place, cars.length, difficulty), up = earn(r.total);
-    showPlacement(order, place, () => showXpScreen(before, r, up));
+    const st = profile.stats, tid = TRACK.id;
+    st.races++; st.overtakes += Math.max(0, cars.length - place);
+    if (place === 1) st.wins++;
+    if (place <= 3) st.podiums++;
+    st.byTrack[tid] = (st.byTrack[tid] || 0) + 1; st.byCar[carType.id] = (st.byCar[carType.id] || 0) + 1;
+    if (difficulty === 'Hard' && place === 1) { st.hardWins[tid] = (st.hardWins[tid] || 0) + 1; st.streak++; st.bestStreak = Math.max(st.bestStreak, st.streak); }
+    else if (difficulty === 'Hard') st.streak = 0;
+    saveProfile();
+    const newAch = checkAch();
+    if (newAch.length) setTimeout(levelChime, 300);
+    showPlacement(order, place, () => showXpScreen(before, r, up, newAch));
     return;
   }
   $('go').addEventListener('click', () => { startRace(); canvas.focus(); });
@@ -6695,7 +7176,7 @@ function showPlacement(order, place, next) {
   panel.addEventListener('click', resultNext0);
   $('cont').focus();
 }
-function showXpScreen(before, r, up) {
+function showXpScreen(before, r, up, newAch) {
   resultStep = 2;
   const gained = Math.round(r.total / 5);
   $('panel').className = 'endscreen';
@@ -6723,7 +7204,10 @@ function showXpScreen(before, r, up) {
   const finishUp = () => {
     xpAnim = 0;
     $('endBtns').classList.add('shown'); $('go').focus();      // the buttons only come in once the bar is done
-    if (up.unlocked.length) $('unlockLine').textContent = 'Unlocked: ' + up.unlocked.map(u => itemName(u[1], u[2]) + ' ' + KIND_NAMES[u[1]]).join(', ') + '. Try it in the Garage.';
+    const lines = [];
+    if (up.unlocked.length) lines.push('New in the Garage shop: ' + up.unlocked.map(u => itemName(u[1], u[2]) + ' ' + KIND_NAMES[u[1]]).join(', ') + '.');
+    if (newAch && newAch.length) lines.push('Achievement' + (newAch.length > 1 ? 's' : '') + ': ' + newAch.map(a => a.name + ' (' + itemName(a.kind, a.item) + ' ' + KIND_NAMES[a.kind] + ')').join(', ') + '!');
+    if (lines.length) $('unlockLine').textContent = lines.join(' ');
   };
   const step = now => {
     if (!$('xpFill') || $('xpFill') !== fill) { xpAnim = 0; return; }   // left the screen
@@ -6813,7 +7297,9 @@ function countLaps(car) {
       player.nitro = 1;                              // full nitro at the line
       const cr = TRIAL_PAY[difficulty] || 1000, up = earn(cr);
       player.trialCr += cr; player.trialLaps++;
-      toast = '+' + cr.toLocaleString('en-US') + ' cr · +' + Math.round(cr / 5) + ' XP' + (up.levels ? ' · Driver level ' + profile.level + '!' : ''); toastTime = 2.5;
+      profile.stats.trialLaps++; saveProfile();
+      const na = checkAch();
+      toast = '+' + cr.toLocaleString('en-US') + ' cr · +' + Math.round(cr / 5) + ' XP' + (up.levels ? ' · Driver level ' + profile.level + '!' : '') + (na.length ? ' · Achievement: ' + na[0].name + '!' : ''); toastTime = na.length ? 4 : 2.5;
       if (up.levels) beep(1560, 0.12);
       const okLaps = player.laps.filter(l => l.clean);
       if (clean && okLaps.length && lapTime <= Math.min(...okLaps.map(l => l.t)))   // a new best this session: post it straight away
@@ -6836,6 +7322,11 @@ function countLaps(car) {
 function updatePlayer(dt) {
   const p = player;
   const racing = state === 'race';
+  if (racing && mode !== 'test' && !paused) {      // profile stats: driving time, distance, top speed
+    const sp = Math.abs(p.speed || 0), st = profile.stats;
+    st.time += dt; st.distance += sp * dt;
+    if (sp * 3.6 > st.topSpeed) st.topSpeed = Math.round(sp * 3.6);
+  }
   // keyboard is on/off; a gamepad's triggers and stick are analog (0..1, -1..1)
   const gas = racing ? Math.max((keys.KeyW || keys.ArrowUp) ? 1 : 0, pad.gas, touch.gas) : 0;
   const brake = state === 'finished' ? 1 : racing ? Math.max((keys.KeyS || keys.ArrowDown) ? 1 : 0, pad.brake, touch.brake) : 0;

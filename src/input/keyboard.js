@@ -1,0 +1,34 @@
+// ---------------------------------------------------------------- input
+const keys = {};
+const NITRO_MIN = 0.1;      // the tank must hold at least 10% to fire the nitro
+const DRIVE_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'];
+// Developer tools (12-05): Track Test, the rivals' line info and Save/Load lines stay hidden until
+// you type "test" on the keyboard in the menus. Only for this visit: a reload hides them again.
+let devTools = false, devTyped = '';
+window.addEventListener('keydown', e => {
+  if (devTools || state !== 'menu' || !/^Key[A-Z]$/.test(e.code) || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) return;
+  devTyped = (devTyped + e.code.slice(3).toLowerCase()).slice(-4);
+  if (devTyped === 'test') { devTools = true; toast = 'Track Test unlocked'; toastTime = 1.5; showMenu(menuStep); }
+});
+window.addEventListener('keydown', e => {
+  const onButton = e.target && e.target.tagName === 'BUTTON';
+  if (DRIVE_KEYS.includes(e.code) && !onButton) e.preventDefault();
+  if (e.repeat) return;
+  keys[e.code] = true;
+  if (e.code === 'Enter' && !onButton && state === 'finished') finishedEnter();
+  if (e.code === 'Space' && state === 'loading') { e.preventDefault(); beginRace(); }
+  if (e.code === 'Escape' && state === 'loading') showMenu(mode === 'test' ? 'setup' : 'car', true);
+  if (e.code === 'Escape' && state === 'menu' && menuStep !== 'title') showMenu(menuStep === 'garage' ? garageFrom : menuStep === 'car' ? 'setup' : 'title', true);
+  if (e.code === 'KeyC') { camMode = (camMode + 1) % CAMS.length; store.set('camera', camMode); toast = CAMS[camMode].name + ' camera'; toastTime = 1.2; }
+  if (e.code === 'KeyV') { mirrorOn = !mirrorOn; store.set('mirror', mirrorOn ? 1 : 0); toast = 'Mirror ' + (mirrorOn ? 'on' : 'off'); toastTime = 1.2; }
+  if (e.code === 'KeyP' && (state === 'race' || state === 'countdown')) paused = !paused;
+  if (e.code === 'Escape' && (state === 'race' || state === 'countdown') ) {
+    if (paused) quitRace(); else paused = true;
+  }
+  if (e.code === 'KeyM') { muted = !muted; setMusicVolume(music.volume); setSfxVolume(sfxVolume); }
+  if (e.code === 'KeyR' && state === 'race') backToTrack();
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (state === 'race') paused = true; });
+canvas.tabIndex = 0;
+

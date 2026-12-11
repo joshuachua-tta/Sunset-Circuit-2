@@ -1,0 +1,253 @@
+// ---------------------------------------------------------------- music
+// Every song is generated live by a small step sequencer, so there are no
+// music files. A song is plain data: tempo, key, chords and patterns. To give a
+// new track its own music, add an entry to SONGS and set `music: '<id>'` on the
+// track (tracks without one fall back to 'synthwave').
+//
+// Patterns are 16 steps per bar (16th notes); see arrangement() for how the
+// sections are laid out. Patterns are 16 steps per bar (16th notes). Notes are scale degrees counted
+// from the chord's root (0 = root, 2 = third, 4 = fifth, 7 = octave up),
+// null is a rest. Drum strings use x for a hit and . for a rest.
+const SCALES = {
+  minor: [0, 2, 3, 5, 7, 8, 10],
+  major: [0, 2, 4, 5, 7, 9, 11],
+  phrygianDominant: [0, 1, 4, 5, 7, 8, 10],   // the "desert" scale
+  lydian: [0, 2, 4, 6, 7, 9, 11],
+  dorian: [0, 2, 3, 5, 7, 9, 10]
+};
+const SONGS = {
+  islandSteel: { // Island tracks: sunny calypso groove, steel pans, bouncy bass, offbeat strums
+    bpm: 118, root: 62, scale: 'major', chords: [0, 3, 4, 0], chords2: [5, 3, 0, 4], form: 24,   // D G A D / Bm G D A
+    kick: 'x...x...x...x...', snare: '...x..x....x..x.', hat: 'x.xxx.xxx.xxx.xx', soft: true,
+    bass: { wave: 'triangle', cutoff: 1400, pattern: [0, null, null, 4, null, null, 7, null, 0, null, null, 4, null, 7, null, 4], octave: -2 },
+    arp: { wave: 'triangle', cutoff: 2600, level: 0.04, pattern: [null, null, 2, 4, null, null, 2, 4, null, null, 2, 4, null, null, 2, 4], octave: 0 },
+    bell: { steel: true, level: 0.1, pattern: [7, null, 9, null, 7, null, 4, null, null, 2, 4, null, 0, null, null, null], octave: 1,
+            pattern2: [4, null, 4, 5, 7, null, 9, null, 7, null, 5, 4, 2, null, 0, null] },
+    lead: { steel: true, level: 0.08, pattern: [null, null, 11, null, 9, null, 7, null, 9, null, null, 7, 4, null, null, null],
+            pattern2: [7, 9, 11, null, 11, null, 9, 7, null, 9, null, 7, 4, null, 2, null], octave: 1 }
+  },
+  jungleDrums: { // Jungle: tribal toms and shakers, wooden marimba, breathy flute lead
+    bpm: 112, root: 57, scale: 'dorian', chords: [0, 6, 5, 6], chords2: [3, 4, 0, 0], form: 24,   // Am G F#dim-ish G / D E Am Am
+    kick: 'x.....x...x.....', snare: '....x.......x...', hat: 'x.xxx.xxx.xxx.xx', tom: '..x..x....x.x..x', soft: true,
+    bass: { wave: 'triangle', cutoff: 900, pattern: [0, null, null, 0, null, null, 4, null, 0, null, 7, null, 4, null, 2, null], octave: -2 },
+    pad: { wave: 'sawtooth', cutoff: 700, level: 0.03, gate: 'x.......x.......' },
+    bell: { marimba: true, level: 0.12, pattern: [0, null, 4, 7, null, 4, 9, null, 7, null, 4, null, 2, 4, null, null], octave: 1,
+            pattern2: [7, null, 9, 7, 4, null, 2, 4, null, 7, null, 4, 2, null, 0, null] },
+    lead: { wave: 'triangle', level: 0.06, pattern: [4, null, null, 7, null, null, 9, null, 7, null, null, 4, null, 2, null, null],
+            pattern2: [9, null, 11, null, 9, 7, null, 4, null, null, 7, null, 4, null, 2, null], octave: 1 }
+  },
+  synthwave: {   // Sunset Circuit: warm, gated pads, octave bass, sparkling arp
+    bpm: 100, root: 57, scale: 'minor', chords: [0, 5, 2, 6], chords2: [3, 5, 0, 4], form: 20,   // Am F C G / Dm F Am Em
+    kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..x...x...x...x.',
+    bass: { wave: 'sawtooth', cutoff: 500, pattern: [0, null, 7, null, 0, null, 7, null, 0, null, 7, null, 0, null, 7, 0], octave: -2 },
+    pad: { wave: 'sawtooth', cutoff: 1400, level: 0.05, gate: 'x.xxx.xxx.xxx.x.' },
+    arp: { wave: 'square', cutoff: 2600, level: 0.035, pattern: [0, 2, 4, 7, 4, 2, 0, 2, 4, 7, 9, 7, 4, 2, 4, 7], octave: 1 },
+    lead: { wave: 'triangle', level: 0.06, pattern: [7, null, null, 9, null, 7, null, 4, null, null, 6, null, 4, null, 2, null],
+            pattern2: [4, null, 7, null, 9, null, 11, null, 9, 7, null, 4, null, 2, 4, null] }
+  },
+  desertRock: {  // Red Rock Canyon: twangy plucked riff over a driving rock beat
+    bpm: 122, root: 52, scale: 'phrygianDominant', chords: [0, 0, 1, 0], chords2: [3, 3, 1, 0], form: 24,   // E E F E / A A F E
+    kick: 'x.....x.x.......', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.',
+    bass: { wave: 'square', cutoff: 700, pattern: [0, null, 0, 0, null, 0, 2, null, 0, null, 0, 0, 3, null, 2, null], octave: -2 },
+    pluck: { wave: 'sawtooth', level: 0.07, pattern: [7, null, 8, 7, null, 4, null, 5, 4, null, 2, null, 1, null, 0, null], octave: 0 },
+    lead: { wave: 'sawtooth', level: 0.045, twang: true, pattern: [null, 9, null, 8, 9, null, 11, null, 9, null, 8, null, 7, null, null, null],
+            pattern2: [7, null, 8, null, 7, 5, 4, null, 5, null, 4, null, 2, 1, 0, null] }
+  },
+  darkTechno: {  // Midnight Docks: four on the floor, rolling filtered bass, sparse stabs
+    bpm: 128, root: 53, scale: 'minor', chords: [0, 0, 5, 3], chords2: [5, 5, 6, 4], form: 24,   // Fm Fm Db Bb / Db Db Eb C
+    kick: 'x...x...x...x...', snare: '....x.......x..x', hat: '..x...x...x...x.', clap: true,
+    bass: { wave: 'sawtooth', cutoff: 380, sweep: true, pattern: [null, 0, 0, null, null, 0, 7, null, null, 0, 0, null, null, 0, 3, 0], octave: -2 },
+    stab: { wave: 'square', cutoff: 1100, level: 0.04, gate: '...x.......x..x.' },
+    lead: { wave: 'square', level: 0.03, pattern: [0, null, null, 0, null, null, 3, null, null, 2, null, null, 0, null, null, null], octave: 1,
+            pattern2: [4, null, 3, null, null, 2, null, null, 4, null, 3, null, 2, null, 0, null] }
+  },
+  chipBells: {   // Frostpeak Pass: bright chiptune arps, triangle bass, glassy bells
+    bpm: 140, root: 60, scale: 'lydian', chords: [0, 4, 5, 3], chords2: [5, 3, 0, 4], form: 28,   // C G A F / A F C G
+    kick: 'x.......x.......', snare: '........x.......', hat: 'x.x.x.x.x.x.x.x.', soft: true,
+    bass: { wave: 'triangle', cutoff: 3000, pattern: [0, null, 4, null, 7, null, 4, null, 0, null, 4, null, 7, null, 4, null], octave: -1 },
+    arp: { wave: 'square', cutoff: 5000, level: 0.03, pattern: [0, 4, 7, 11, 7, 4, 0, 4, 7, 11, 14, 11, 7, 4, 7, 11], octave: 1, duty: true },
+    bell: { level: 0.07, pattern: [14, null, null, null, 11, null, null, null, 9, null, 11, null, 7, null, null, null], octave: 1,
+            pattern2: [7, null, 9, null, 11, null, 14, null, null, null, 11, null, 9, null, null, null] },
+    lead: { wave: 'square', level: 0.03, duty: true, pattern: [7, null, 9, 11, null, 9, 7, null, 4, null, 7, null, 9, null, null, null],
+            pattern2: [11, null, 9, null, 7, null, 9, 11, 14, null, null, 11, 9, null, 7, null], octave: 1 }
+  }
+};
+
+const music = { song: null, step: 0, next: 0, timer: null, volume: 0.6 };
+{
+  const v = parseFloat(store.get('music'));
+  if (v >= 0 && v <= 1) music.volume = v;
+}
+const midiHz = n => 440 * Math.pow(2, (n - 69) / 12);
+function noteOf(song, chordDegree, degree, octave) {
+  const sc = SCALES[song.scale], d = chordDegree + degree;
+  const o = Math.floor(d / sc.length);
+  return song.root + sc[((d % sc.length) + sc.length) % sc.length] + 12 * (o + (octave || 0));
+}
+
+function startMusicBus() {
+  const ctx = audio.ctx;
+  const bus = ctx.createGain();
+  bus.gain.value = muted ? 0 : music.volume * 0.8;
+  // a simple generated room reverb
+  const verb = ctx.createConvolver(), len = ctx.sampleRate * 1.6;
+  const ir = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = ir.getChannelData(ch);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5);
+  }
+  verb.buffer = ir;
+  const wet = ctx.createGain(); wet.gain.value = 0.25;
+  bus.connect(audio.master); bus.connect(verb); verb.connect(wet); wet.connect(audio.master);
+  const noise = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
+  const nd = noise.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  audio.music = { bus, noise };
+}
+
+// one synth note: oscillator -> filter -> envelope -> music bus
+function synth(t, freq, len, o) {
+  const ctx = audio.ctx, osc = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+  osc.type = o.wave || 'square';
+  osc.frequency.setValueAtTime(freq, t);
+  if (o.twang) { osc.frequency.setValueAtTime(freq * 0.94, t); osc.frequency.exponentialRampToValueAtTime(freq, t + 0.06); }
+  if (o.detune) osc.detune.value = o.detune;
+  f.type = 'lowpass';
+  f.frequency.setValueAtTime(o.pluck ? (o.cutoff || 3000) : (o.cutoff || 4000), t);
+  if (o.pluck) f.frequency.exponentialRampToValueAtTime(Math.max(200, (o.cutoff || 3000) * 0.15), t + len);
+  if (o.sweepTo) f.frequency.linearRampToValueAtTime(o.sweepTo, t + len);
+  const peak = o.level || 0.05, attack = o.attack || 0.005;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(peak, t + attack);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0001, peak * (o.sustain || 0.3)), t + len * 0.6);
+  g.gain.linearRampToValueAtTime(0, t + len);
+  osc.connect(f); f.connect(g); g.connect(audio.music.bus);
+  osc.start(t); osc.stop(t + len + 0.02);
+}
+function bell(t, freq, level, steel, marimba) {
+  // two sines a non-whole ratio apart ring like glass; the steel pan is
+  // brighter and shorter, with near-harmonic overtones; the marimba is short and woody
+  const partials = marimba ? [[1, 1, 0.45], [3.93, 0.28, 0.12], [9.2, 0.07, 0.05]]
+                 : steel ? [[1, 1, 0.7], [2, 0.55, 0.4], [3.01, 0.28, 0.25], [4.2, 0.12, 0.15]]
+                         : [[1, 1, 1.4], [2.76, 0.4, 0.6], [5.4, 0.15, 0.3]];
+  for (const [ratio, amp, decay] of partials) {
+    const ctx = audio.ctx, osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = 'sine'; osc.frequency.value = freq * ratio;
+    g.gain.setValueAtTime(level * amp, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+    osc.connect(g); g.connect(audio.music.bus);
+    osc.start(t); osc.stop(t + decay + 0.02);
+  }
+}
+function drum(t, kind, soft) {
+  const ctx = audio.ctx, g = ctx.createGain(), k = soft ? 0.55 : 1;
+  g.connect(audio.music.bus);
+  if (kind === 'tom' || kind === 'tomHi') {
+    // hand drum: a pitched sine that drops quickly
+    const osc = ctx.createOscillator(), f0 = kind === 'tomHi' ? 230 : 160;
+    osc.frequency.setValueAtTime(f0, t); osc.frequency.exponentialRampToValueAtTime(f0 * 0.55, t + 0.16);
+    g.gain.setValueAtTime(0.22 * k, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+    osc.connect(g); osc.start(t); osc.stop(t + 0.28);
+  } else if (kind === 'kick') {
+    const osc = ctx.createOscillator();
+    osc.frequency.setValueAtTime(140, t); osc.frequency.exponentialRampToValueAtTime(42, t + 0.12);
+    g.gain.setValueAtTime(0.32 * k, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+    osc.connect(g); osc.start(t); osc.stop(t + 0.32);
+  } else {
+    const src = ctx.createBufferSource(), f = ctx.createBiquadFilter();
+    src.buffer = audio.music.noise;
+    f.type = kind === 'hat' ? 'highpass' : 'bandpass';
+    f.frequency.value = kind === 'hat' ? 7000 : kind === 'clap' ? 1500 : 1800;
+    const len = kind === 'hat' ? 0.05 : 0.18, lvl = (kind === 'hat' ? 0.05 : 0.14) * k;
+    g.gain.setValueAtTime(lvl, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    src.connect(f); f.connect(g); src.start(t); src.stop(t + len + 0.01);
+  }
+}
+
+// The arrangement: every song runs through the same sections, and `form`
+// (20, 24 or 28 bars) stretches them so each loop lasts about 45 to 50 seconds.
+//   intro: beat and bass only        A: full band, first chords
+//   B: first melody                  break: no drums, second chords
+//   A2: band back, second chords     C: second melody, then back to the intro
+function arrangement(song) {
+  if (song._form) return song._form;
+  const extra = (song.form || 20) - 20;              // 0, 4 or 8 more bars
+  const sections = [
+    ['intro', 2, { kick: 1, hat: 1, bass: 1, pad: 1 }],
+    ['A', 4, { kick: 1, snare: 1, hat: 1, bass: 1, pad: 1, arp: 1 }],
+    ['B', 4 + (extra >= 8 ? 4 : 0), { kick: 1, snare: 1, hat: 1, bass: 1, pad: 1, arp: 1, lead: 1, bell: 1 }],
+    ['break', 2 + (extra >= 4 ? 2 : 0), { pad: 1, arp: 1, bell: 1, sparseBass: 1, second: 1 }],
+    ['A2', 4, { kick: 1, snare: 1, hat: 1, bass: 1, pad: 1, arp: 1, second: 1, bell: 1 }],
+    ['C', 4 + (extra >= 4 ? 2 : 0), { kick: 1, snare: 1, hat: 1, bass: 1, pad: 1, arp: 1, lead: 2, bell: 2 }]
+  ];
+  const bars = [];
+  for (const [, n, on] of sections) for (let k = 0; k < n; k++) bars.push(Object.assign({ last: k === n - 1 }, on));
+  return (song._form = bars);
+}
+
+function playStep(song, step, t) {
+  const form = arrangement(song);
+  const barNo = Math.floor(step / 16) % form.length, on = form[barNo];
+  const s = step % 16, sixteenth = 60 / song.bpm / 4;
+  const prog = on.second && song.chords2 ? song.chords2 : song.chords;
+  const chord = prog[barNo % prog.length];
+  const hit = str => str && str[s] === 'x';
+  const fill = on.last && s >= 12 && on.snare;          // a little snare roll into each new section
+  if (on.kick && hit(song.kick)) drum(t, 'kick', song.soft);
+  if ((on.snare && hit(song.snare)) || (fill && (s >= 14 || s % 2 === 0))) drum(t, song.clap ? 'clap' : 'snare', song.soft);
+  if (on.hat && hit(song.hat)) drum(t, 'hat', song.soft);
+  if (on.hat && hit(song.tom)) drum(t, s % 4 === 2 ? 'tomHi' : 'tom', song.soft);
+  const b = song.bass;
+  if (b && (on.bass || (on.sparseBass && s === 0)) && b.pattern[s] != null) {
+    const sweep = b.sweep ? b.cutoff + 900 * (0.5 + 0.5 * Math.sin(step / 64 * Math.PI)) : b.cutoff;
+    synth(t, midiHz(noteOf(song, chord, b.pattern[s], b.octave)), sixteenth * 1.8, { wave: b.wave, cutoff: sweep, level: 0.09, pluck: true, sustain: 0.5 });
+  }
+  if (song.pad && on.pad && (on.kick ? hit(song.pad.gate) : s === 0)) {
+    const long = on.kick ? 0.95 : 15;                   // in the breakdown the pads hold the whole bar
+    for (const deg of [0, 2, 4]) for (const det of [-8, 8]) {
+      synth(t, midiHz(noteOf(song, chord, deg, 0)), sixteenth * long, { wave: song.pad.wave, cutoff: song.pad.cutoff, level: song.pad.level / 3, detune: det, sustain: 0.8 });
+    }
+  }
+  if (song.stab && (on.pad || on.arp) && hit(song.stab.gate)) {
+    for (const deg of [0, 2, 4]) synth(t, midiHz(noteOf(song, chord, deg, 0)), sixteenth * 1.5, { wave: song.stab.wave, cutoff: song.stab.cutoff, level: song.stab.level / 2, pluck: true });
+  }
+  for (const part of [song.arp, song.pluck]) {
+    if (part && on.arp && part.pattern[s] != null) {
+      synth(t, midiHz(noteOf(song, chord, part.pattern[s], part.octave)), sixteenth * 0.9,
+        { wave: part.wave, cutoff: part.cutoff || 3500, level: part.level, pluck: true, twang: part === song.pluck, detune: part.duty ? 6 : 0 });
+    }
+  }
+  const lead = song.lead, lp = lead && (on.lead === 2 && lead.pattern2 ? lead.pattern2 : lead.pattern);
+  if (lead && on.lead && lp[s] != null && lead.steel) bell(t, midiHz(noteOf(song, chord, lp[s], lead.octave || 0)), lead.level, true);
+  else if (lead && on.lead && lp[s] != null) {
+    synth(t, midiHz(noteOf(song, chord, lp[s], lead.octave || 0)), sixteenth * 2.5,
+      { wave: lead.wave, cutoff: 3200, level: lead.level, attack: 0.02, sustain: 0.6, twang: lead.twang });
+  }
+  const bp = song.bell && (on.bell === 2 && song.bell.pattern2 ? song.bell.pattern2 : song.bell.pattern);
+  if (song.bell && on.bell && bp[s] != null) bell(t, midiHz(noteOf(song, chord, bp[s], song.bell.octave)), song.bell.level, song.bell.steel, song.bell.marimba);
+}
+
+// schedule a little ahead of time so the beat stays steady even if a frame is slow
+function musicTick() {
+  if (!audio || !audio.music || !music.song) return;
+  if (music.hold) return;                 // quiet from the grid until the green light
+  const ctx = audio.ctx, song = SONGS[music.song], sixteenth = 60 / song.bpm / 4;
+  if (music.next < ctx.currentTime) music.next = ctx.currentTime + 0.05;
+  while (music.next < ctx.currentTime + 0.15) {
+    if (music.volume > 0 && !muted) playStep(song, music.step, music.next);
+    music.step++;
+    music.next += sixteenth;
+  }
+}
+function playSongFor(def) {
+  const id = SONGS[def.music] ? def.music : 'synthwave';
+  if (music.song === id) return;
+  music.song = id; music.step = 0;
+  if (audio) music.next = audio.ctx.currentTime + 0.1;
+}
+function setMusicVolume(v) {
+  music.volume = v;
+  store.set('music', v);
+  if (audio && audio.music) audio.music.bus.gain.setTargetAtTime(muted ? 0 : v * 0.8, audio.ctx.currentTime, 0.05);
+}
+
