@@ -39,7 +39,7 @@ node build.js --check   # fails if index.html is stale or was hand-edited
 | Area | Files |
 |---|---|
 | Skeleton + HTML markup | `src/index.html` |
-| CSS | `styles/fonts.css` (@font-face, base64 via @asset), `base.css` (layout, HUD, plates, TV start), `menus.css` (biome folders, step menus, loading), `touch.css` (phone controls, portrait, short screens), `extras.css` (version tag, garage preview, leaderboard, podium, checkpoint split) |
+| CSS | `styles/fonts.css` (@font-face, base64 via @asset), `base.css` (layout, HUD, plates, TV start), `menus.css` (biome folders, step menus, loading), `touch.css` (phone controls, portrait, short screens), `extras.css` (version tag, garage preview, leaderboard, podium, checkpoint split), `home.css` (12-11 mobile-style menus: top bar, PLAY, track cards, car screen, settings sheet, profile; all classes start with `m`) |
 | Settings / tuning constants | `core/settings.js` (VMAX, physics constants), `core/version.js` (SC2_VERSION) |
 | Tracks | `tracks/track-defs.js` (themes ISLAND/JUNGLE..., TRACKS list, rally stages, computeTrack), `tracks/track-helpers.js` (reverseData, safeOff), `tracks/baked-lines.js` (BAKED_LINES: Joshua's recorded lines, one long line), `tracks/track-load.js` (useTrackData) |
 | AI | `ai/racing-line.js` (built-in line), `ai/rivals.js` (rival driving, pace, rubberband) |
@@ -52,7 +52,7 @@ node build.js --check   # fails if index.html is stale or was hand-edited
 | Input | `input/keyboard.js`, `input/gamepad.js`, `input/touch.js` |
 | Online | `online/leaderboard.js` (Firestore REST, name filter, podium) |
 | Audio | `audio/sound.js` (engine, screech, beeps), `audio/music.js` (step-sequencer songs) |
-| Menus | `menus/menus.js` (showMenu, minimap previews), `menus/paint-picker.js`, `menus/results.js` (placement + XP screens) |
+| Menus | `menus/menus.js` (showMenu, menuBack, topBar, ranksOpen leaderboard card, profile screen, minimap previews), `ui/sc2-logo.html` (Sundown logo symbols `#sc2-logo`, `#sc2-icon`), `ui/favicon.html` (tab icon from `assets/icons/sc2-icon.png`), `menus/paint-picker.js`, `menus/results.js` (placement + XP screens) |
 | Physics | `physics/player.js` (updatePlayer: grip, drift, nitro, rally), `physics/contact.js` (car hitboxes, bumps) |
 | Camera | `camera/camera.js` (CAMS), `camera/race-start.js` (TV grid pan + countdown) |
 | HUD | `hud/hud.js` (minimap, speed, position), `hud/mirror-and-plates.js` |

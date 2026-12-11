@@ -1,0 +1,28 @@
+<!-- Sundown logo (Joshua picked 12-11): <svg><use href="#sc2-logo"/></svg> (640x300) and #sc2-icon (200x200) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="sl-sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset=".45" stop-color="#ffb23e"/><stop offset=".8" stop-color="#ff5e62"/><stop offset="1" stop-color="#d9367a"/></linearGradient>
+<linearGradient id="sl-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b0f4f"/><stop offset=".7" stop-color="#6b1f6e"/><stop offset="1" stop-color="#c2416b"/></linearGradient>
+<linearGradient id="sl-chromeT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".48" stop-color="#ffe9c2"/><stop offset=".52" stop-color="#ffb23e"/><stop offset="1" stop-color="#ff6a3d"/></linearGradient>
+<linearGradient id="sl-hot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8fb0"/><stop offset="1" stop-color="#ff2f6d"/></linearGradient>
+<pattern id="sl-chq2" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#fff6e9"/><rect width="6" height="6" fill="#1a0e2c"/><rect x="6" y="6" width="6" height="6" fill="#1a0e2c"/></pattern>
+<linearGradient id="sl-roadfade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a0e2c" stop-opacity=".95"/><stop offset="1" stop-color="#1a0e2c" stop-opacity="0"/></linearGradient>
+<linearGradient id="sl-lanefade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#ffe27a" stop-opacity="0"/></linearGradient>
+<clipPath id="sl-sunclip"><circle cx="0" cy="0" r="100"/></clipPath>
+<g id="sl-retrosun"><g clip-path="url(#sl-sunclip)"><rect x="-100" y="-100" width="200" height="200" fill="url(#sl-sun)"/><g fill="#1a0e2c"><rect x="-100" y="18" width="200" height="5"/><rect x="-100" y="34" width="200" height="7"/><rect x="-100" y="52" width="200" height="9"/><rect x="-100" y="72" width="200" height="11"/></g></g></g>
+<symbol id="sc2-logo" viewBox="0 0 640 300">
+  <use href="#sl-retrosun" transform="translate(520 140) scale(1.15)"/>
+  <path d="M490 186 L550 186 L690 300 L350 300Z" fill="url(#sl-roadfade)"/><path d="M516 190h8l3 16h-14zM512 218h16l5 26h-26zM506 256h28l6 44h-40z" fill="url(#sl-lanefade)"/>
+  <g transform="skewX(-10)" font-family="Orbitron" font-weight="900" font-style="italic">
+   <text x="50" y="128" font-size="76" fill="url(#sl-chromeT)" stroke="#1a0e2c" stroke-width="10" paint-order="stroke" letter-spacing="2">SUNSET</text>
+   <text x="76" y="200" font-size="58" fill="#fff6e9" stroke="#1a0e2c" stroke-width="10" paint-order="stroke" letter-spacing="4">CIRCUIT</text>
+   <text x="490" y="236" font-size="150" fill="url(#sl-hot)" stroke="#1a0e2c" stroke-width="12" paint-order="stroke">2</text>
+  </g>
+  <rect x="40" y="226" width="300" height="10" rx="5" fill="url(#sl-chq2)" transform="skewX(-10)"/>
+ </symbol>
+<symbol id="sc2-icon" viewBox="0 0 200 200"><rect width="200" height="200" fill="url(#sl-sky)"/>
+  <use href="#sl-retrosun" transform="translate(100 104) scale(.62)"/>
+  <rect y="128" width="200" height="72" fill="#1a0e2c"/>
+  <path d="M84 128 L116 128 L170 200 L30 200Z" fill="#3a2a4e"/><path d="M98 132h4l2 12h-8zM96 152h8l3 20h-14zM93 182h14l3 18h-20z" fill="#ffe27a"/>
+  <text x="100" y="62" text-anchor="middle" font-family="Orbitron" font-weight="900" font-size="54" font-style="italic" fill="url(#sl-hot)" stroke="#1a0e2c" stroke-width="6" paint-order="stroke" transform="skewX(-8) translate(8 0)">SC2</text>
+ </symbol>
+</defs></svg>

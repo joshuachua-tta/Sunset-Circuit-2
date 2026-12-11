@@ -12,6 +12,7 @@ function tapKey(code) {
 }
 function padContainer() {
   if (state === 'loading') return $('loading');
+  if (!$('lbview').classList.contains('hidden')) return $('lbview');
   if (state === 'menu' || state === 'finished') return $('panel');
   return null;
 }
@@ -22,7 +23,7 @@ function padMove(dir) {
   const items = [...box.querySelectorAll('button, input, #wheel')].filter(el => el.offsetParent !== null && !el.disabled);
   if (!items.length) return;
   const cur = document.activeElement;
-  if (!box.contains(cur) || cur === box) { (box.querySelector('#go') || items[0]).focus(); return; }
+  if (!box.contains(cur) || cur === box) { (box.querySelector('#go, .mplay, #done') || items[0]).focus(); return; }
   if (cur.type === 'range' && (dir === 'left' || dir === 'right')) {   // sliders: left/right change the value
     const step = +cur.step || 5;
     cur.value = clamp(+cur.value + (dir === 'right' ? step : -step), +cur.min, +cur.max);

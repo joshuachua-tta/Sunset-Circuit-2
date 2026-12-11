@@ -18,7 +18,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Enter' && !onButton && state === 'finished') finishedEnter();
   if (e.code === 'Space' && state === 'loading') { e.preventDefault(); beginRace(); }
   if (e.code === 'Escape' && state === 'loading') showMenu(mode === 'test' ? 'setup' : 'car', true);
-  if (e.code === 'Escape' && state === 'menu' && menuStep !== 'title') showMenu(menuStep === 'garage' ? garageFrom : menuStep === 'car' ? 'setup' : 'title', true);
+  if (e.code === 'Escape' && state === 'menu' && menuStep !== 'title') menuBack();
   if (e.code === 'KeyC') { camMode = (camMode + 1) % CAMS.length; store.set('camera', camMode); toast = CAMS[camMode].name + ' camera'; toastTime = 1.2; }
   if (e.code === 'KeyV') { mirrorOn = !mirrorOn; store.set('mirror', mirrorOn ? 1 : 0); toast = 'Mirror ' + (mirrorOn ? 'on' : 'off'); toastTime = 1.2; }
   if (e.code === 'KeyP' && (state === 'race' || state === 'countdown')) paused = !paused;

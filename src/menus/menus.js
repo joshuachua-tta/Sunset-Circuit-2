@@ -28,12 +28,111 @@ function savedLine(def) {
   try { const l = JSON.parse(store.get('line-' + def.id)); return l && l.d && l.d.length === def.data.n ? l : null; } catch (err) { return null; }
 }
 
-// The menu is three short screens: mode, then track and field, then car and
-// paint. Start leads to a short loading screen that shows the controls.
+// Mobile-style menus (Joshua 12-11): a home screen with one big PLAY button, a gear for Settings,
+// a trophy for the leaderboard, your level (tap it for your profile) and credits along the top.
+// Steps: title (home) -> setup (track) -> car -> loading. Also garage, settings (a sheet) and profile.
+// Every screen is drawn into #panel; class "scr" makes #panel a full-screen layer.
 let menuStep = 'title';
+let carFrom = 'setup';                 // the car screen opened from the home screen's CHANGE returns home
+let carPeek = null;                    // a locked car you tapped on the car screen (shown, not chosen)
+let profileRename = false;
+const MI = {                           // menu icons (24x24 line drawings)
+  gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5l1.6 2.4 2.8-.8.6 2.8 2.7 1-.9 2.7 1.9 2.2-2.2 1.9.9 2.7-2.7 1-.6 2.8-2.8-.8L12 21.5l-1.6-2.4-2.8.8-.6-2.8-2.7-1 .9-2.7L3.3 11.2l2.2-1.9-.9-2.7 2.7-1 .6-2.8 2.8.8z"/>',
+  trophy: '<path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3M12 14v4M8 21h8M9 18h6"/>',
+  watch: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M12 2.5V6M18.5 6.5l1.5-1.5"/>',
+  wrench: '<path d="M14.5 6.5a4 4 0 015.2-2.3l-2.6 2.6.5 2 2 .5 2.6-2.6a4 4 0 01-5.2 5.2L8.4 20.5a2 2 0 01-2.9-2.9l8.6-8.6a4 4 0 01.4-2.5z"/>',
+  play: '<path d="M7 4.5v15a1 1 0 001.5.9l12-7.5a1 1 0 000-1.7l-12-7.5A1 1 0 007 4.5z"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  flag: '<path d="M5 21V4M5 4h13l-2.5 4L18 12H5"/>', check: '<path d="M4.5 12.5l5 5 10-11"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 018 0v3"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',
+  moon: '<path d="M20 14.5A8 8 0 119.5 4a6.5 6.5 0 0010.5 10.5z"/>',
+  eye: '<path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  music: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  car: '<path d="M3 15v-3l2-5h11l4 4.5 1 .5v3z"/><circle cx="7.5" cy="16" r="2"/><circle cx="16.5" cy="16" r="2"/>',
+  people: '<circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 20a5.5 5.5 0 0111 0M13 20a4 4 0 018.5-1"/>',
+  medal: '<circle cx="12" cy="15" r="5.5"/><path d="M8.5 10.5L5 3h5l2 4 2-4h5l-3.5 7.5M12 12.5v5"/>',
+  podium: '<path d="M3 20v-6h6v6M9 20V9h6v11M15 20v-8h6v8M2 20h20"/>',
+  road: '<path d="M8 3L4 21M16 3l4 18M12 4v3M12 10.5v3M12 17v3"/>',
+  bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  pass: '<path d="M4 17l6-6 4 4 6-6M14 9h6v6"/>', pen: '<path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/>',
+  sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>'
+};
+const mi = (n, cls) => '<svg class="mi' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + MI[n] + '</svg>';
+const BIOME_ART = { forest: '#2d6a3e,#163824', jungle: '#2f7a4b,#0f3a2a', mountain: '#7fa7d6,#2b4c7a', island: '#2bb3c8,#145b80', desert: '#d98a4a,#7a3a22', city: '#3a2f7a,#120d33' };
+const coin = '<i class="mcoin" aria-hidden="true">c</i>';
+const nightOf = (def, rev) => (def.base || def).id === 'docks' ? !rev : rev;    // reverse flips the time of day
+function topBar(step, title, crumb) {
+  const need = xpToNext(profile.level), pct = Math.round(100 * profile.xp / need);
+  const left = step === 'title'
+    ? '<button type="button" class="mchip mprofile" id="profilebtn" aria-label="Your profile"><span class="mring" style="--p:' + pct + '%"><b>' + profile.level + '</b></span>' +
+      '<span class="mxp">' + lbEsc(lbName() || 'Driver') + ' <em>VIEW &#8250;</em><small>' + profile.xp.toLocaleString('en-US') + ' / ' + need.toLocaleString('en-US') + ' XP</small></span></button>'
+    : '<button type="button" class="mround" id="back" aria-label="Back">' + mi('back') + '</button><div class="mttl"><h1>' + title + '</h1>' + (crumb || '') + '</div>';
+  return '<div class="mtop">' + left + '<span class="mchip mcred">' + coin + Math.round(profile.credits).toLocaleString('en-US') + '</span><span class="msp"></span>' +
+    '<button type="button" class="mround" id="lbbtn" aria-label="Leaderboard">' + mi('trophy', 'gold') + '<span class="mtip">RANKS</span></button>' +
+    (step === 'settings' ? '' : '<button type="button" class="mround" id="settings" aria-label="Settings">' + mi('gear') + '<span class="mtip">SETTINGS</span></button>') + '</div>';
+}
+function crumbs(step) {
+  if (mode === 'test') return '';
+  return '<div class="mcrumbs"><span class="' + (step === 'setup' ? 'on' : '') + '">1 TRACK</span>' + mi('next') + '<span class="' + (step === 'car' ? 'on' : '') + '">2 CAR</span></div>';
+}
+const seg = (items, cur, attr) => '<div class="mseg">' + items.map(([v, label]) =>
+  '<button type="button" class="' + (String(v) === String(cur) ? 'on' : '') + '" data-' + attr + '="' + v + '" aria-pressed="' + (String(v) === String(cur)) + '">' + label + '</button>').join('') + '</div>';
+const sw = (on, attr, val, label) => '<button type="button" class="msw' + (on ? ' on' : '') + '" data-' + attr + '="' + val + '" role="switch" aria-checked="' + on + '" aria-label="' + label + '"></button>';
+function favOf(map, norm) {
+  const sum = {};
+  for (const k in map || {}) { const id = norm ? norm(k) : k; sum[id] = (sum[id] || 0) + map[k]; }
+  let best = null;
+  for (const k in sum) if (!best || sum[k] > sum[best]) best = k;
+  return best ? [best, sum[best]] : null;
+}
+function setDriverName(n) {             // same rules as the leaderboard's own name box
+  const renamed = lbName() && n !== lbName();
+  store.set('lbName', n);
+  if (renamed) {                        // re-post your best everywhere under the new name
+    const mine = lbJSON('lbMine') || {}, cars = lbJSON('lbCars') || {}, looks = lbJSON('lbLooks') || {}, pend = lbJSON('lbPending') || {};
+    for (const b in mine) if (!pend[b]) pend[b] = { lap: mine[b], car: cars[b] || '', cid: (looks[b] || {}).cid || '', look: (looks[b] || {}).look || '' };
+    store.set('lbPending', JSON.stringify(pend));
+  }
+  lbSubmit().catch(() => {});
+}
+// back one screen (Esc, gamepad B, the back arrow)
+function menuBack() {
+  const step = menuStep;
+  if (step === 'title') return;
+  if (step === 'garage') { showMenu(garageFrom, true); focusSel(garageFrom === 'car' ? '#togarage' : '#garage'); return; }
+  if (step === 'car') { showMenu(carFrom, true); focusSel(carFrom === 'title' ? '#changecar' : '#go'); return; }
+  showMenu('title', true);
+  focusSel(step === 'settings' ? '#settings' : step === 'profile' ? '#profilebtn' : '[data-mode="' + (mode === 'trial' ? 'trial' : 'race') + '"]');
+}
+// Leaderboard from the trophy: any track, normal or reverse, Medium or Hard
+let ranks = null;
+function ranksOpen() {
+  if (!ranks) ranks = { i: Math.max(0, TRACKS.indexOf(TRACK.base || TRACK)), rev: reverseOn, diff: TRIAL_DIFFS.includes(difficulty) ? difficulty : TRIAL_DIFFS[0] };
+  const def = TRACKS[ranks.i], id = def.id + (ranks.rev ? '-rev' : '');
+  const el = $('lbview');
+  el.innerHTML = '<div class="lbcard mranks"><div class="mrh"><h2>' + mi('trophy', 'gold') + 'Leaderboard</h2><button type="button" class="mround" id="lbclose" aria-label="Close">' + mi('close') + '</button></div>' +
+    '<div class="mrtrack"><button type="button" class="mround" id="rkprev" aria-label="Previous track">' + mi('back') + '</button>' +
+    '<img src="' + MINI[ranks.i] + '" alt=""><div><b>' + lbEsc(def.name) + '</b><small>' + def.biome + ' · Time Trial best laps</small></div>' +
+    '<button type="button" class="mround" id="rknext" aria-label="Next track">' + mi('next') + '</button></div>' +
+    '<div class="mrrow">' + seg(TRIAL_DIFFS.map(d => [d, d.toUpperCase()]), ranks.diff, 'rkdiff') +
+    seg([['fwd', mi(nightOf(def, false) ? 'moon' : 'sun') + 'NORMAL'], ['rev', mi(nightOf(def, true) ? 'moon' : 'sun') + 'REVERSE']], ranks.rev ? 'rev' : 'fwd', 'rkdir') + '</div>' +
+    '<div id="lbbox"></div></div>';
+  el.classList.remove('hidden');
+  const re = (fn, sel) => () => { fn(); ranksOpen(); const b = $(sel) || el.querySelector(sel); if (b) b.focus(); };
+  $('lbclose').addEventListener('click', lbClose);
+  $('rkprev').addEventListener('click', re(() => { ranks.i = (ranks.i + TRACKS.length - 1) % TRACKS.length; }, 'rkprev'));
+  $('rknext').addEventListener('click', re(() => { ranks.i = (ranks.i + 1) % TRACKS.length; }, 'rknext'));
+  el.querySelectorAll('[data-rkdiff]').forEach(b => b.addEventListener('click', re(() => { ranks.diff = b.dataset.rkdiff; }, '[data-rkdiff="' + b.dataset.rkdiff + '"]')));
+  el.querySelectorAll('[data-rkdir]').forEach(b => b.addEventListener('click', re(() => { ranks.rev = b.dataset.rkdir === 'rev'; }, '[data-rkdir="' + b.dataset.rkdir + '"]')));
+  if (!el.contains(document.activeElement)) $('lbclose').focus();
+  lbFill($('lbbox'), lbBoard({ id }, ranks.diff), 'Top ' + LB.top + ' · ' + ranks.diff + (ranks.rev ? ' · reverse' : ''));
+}
 function showMenu(step, back) {
   step = step || 'title';
   const moved = step !== menuStep || state !== 'menu' || back !== undefined;
+  if (step !== 'car') carPeek = null;
+  if (step !== 'profile') profileRename = false;
   menuStep = step;
   state = 'menu'; paused = false;
   document.body.classList.add('inmenu');
@@ -45,40 +144,42 @@ function showMenu(step, back) {
   gridReset();
   const trial = mode === 'trial', test = mode === 'test';
   $('testbtn').classList.toggle('hidden', step !== 'title' || !devTools);
-  const chips = (list, current, attr, labels) => list.map((v, k) =>
-    '<button type="button" class="chip' + (String(v) === String(current) ? ' on' : '') + '" data-' + attr + '="' + v + '" aria-pressed="' + (String(v) === String(current)) + '">' + (labels ? labels[k] : v) + '</button>').join('');
-  const steps = '<div class="steps">' + (test ? [['setup', 'Track']] : [['setup', trial ? 'Trial setup' : 'Race setup'], ['car', 'Car']]).map(([id, label], k) =>
-    '<span class="' + (id === step ? 'on' : '') + '">' + (k + 1) + ' · ' + label + '</span>').join('') + '</div>';
-  let html = '';
+  let html = '', cls = 'scr s-' + step;
   if (step === 'title') {
     const anyLine = ALL_TRACKS.some(savedLine);
-    html =
-      '<h1>Sunset Circuit 2<span class="ver"><b>v' + SC2_VERSION.num + '</b>' + SC2_VERSION.name + ' update</span></h1>' +
-      '<p class="tagline">Start at the back. Carve through the pack.</p>' + profileStrip() +
-      '<div class="modes">' +
-      '<button type="button" class="mode" data-mode="race"><b>Race</b><small>2 to 4 laps (by difficulty) against up to 31 rivals, starting from the back of the grid.</small></button>' +
-      '<button type="button" class="mode" data-mode="trial"><b>Time Trial</b><small>Endless laps alone against the clock from a rolling start. Every lap pays credits and XP, and crossing the line refills your nitro.</small></button>' +
-      '</div>' +
-      '<button type="button" class="mode garage" id="garage"><b>Garage</b><small>Paint, rims, number decals and nitro colours for ' + carType.makeName + ' ' + carType.name + '.</small></button>' +
-      '<div class="files">' +
-      (devTools && anyLine ? '<button id="export" class="ghost small" type="button">Save my lines (.json)</button>' : '') +
-      (devTools ? '<button id="import" class="ghost small" type="button">Load lines (.json)</button>' : '') +
-      '<button id="settings" class="ghost small" type="button">Settings</button></div>';
+    const make = MAKES.find(m => m.id === carType.make);
+    html = topBar('title') +
+      '<svg class="mlogo" viewBox="0 0 640 300" role="img" aria-label="Sunset Circuit 2"><use href="#sc2-logo"/></svg>' +
+      '<span class="mver">v' + SC2_VERSION.num + ' ' + SC2_VERSION.name + ' update</span>' +
+      '<div class="mcarplate mpop"><svg class="mmk" viewBox="0 0 260 150" aria-hidden="true"><use href="#logo-' + make.id + '"/></svg>' +
+        '<div><b>' + carType.name + '</b><small>' + carType.makeName + ' · Tier ' + carType.tier + '</small></div>' +
+        '<button type="button" class="mbtn cool small" id="changecar">CHANGE</button></div>' +
+      '<div class="mdock">' +
+        '<button type="button" class="mbtn mplay mpop" data-mode="race">' + mi('play', 'fill') + 'PLAY</button>' +
+        '<div class="mtwo">' +
+          '<button type="button" class="mtile mpop" data-mode="trial">' + mi('watch') + 'TIME TRIAL<small>Beat the clock</small></button>' +
+          '<button type="button" class="mtile hot mpop" id="garage">' + mi('wrench') + 'GARAGE<small>Paint &amp; rims</small></button>' +
+        '</div></div>' +
+      (devTools ? '<div class="mfiles">' + (anyLine ? '<button id="export" class="ghost small" type="button">Save my lines (.json)</button>' : '') +
+        '<button id="import" class="ghost small" type="button">Load lines (.json)</button></div>' : '');
   } else if (step === 'setup') {
     const openF = menuFolder || folderOf(TRACK);
-    const folderButtons = FOLDERS.map(([id, name, icon]) => {
+    const tabs = FOLDERS.map(([id, name, icon]) => {
       const count = TRACKS.filter(d => folderOf(d) === id).length, on = id === openF;
-      return '<button type="button" class="folder' + (on ? ' on' : '') + '" data-folder="' + id + '" aria-pressed="' + on + '">' +
-        '<i style="--icon:url(' + icon + ')"></i><b>' + name + '</b><small>' + count + (count === 1 ? ' track' : ' tracks') + '</small></button>';
+      return '<button type="button" class="mtab' + (on ? ' on' : '') + '" data-folder="' + id + '" aria-pressed="' + on + '">' +
+        '<i style="--icon:url(' + icon + ')"></i>' + name.toUpperCase() + '<small>' + count + '</small></button>';
     }).join('');
-    const trackButtons = TRACKS.map((def, i) => {
+    const laps = test ? 'laps until Esc' : trial ? 'endless laps' : RACE_LAPS[difficulty] + ' laps';
+    let k = 0;
+    const cards = TRACKS.map((def, i) => {
       if (folderOf(def) !== openF) return '';
       const best = parseFloat(store.get(bestKey(def)));
       const here = def === TRACK.base;
-      return '<button type="button" class="card' + (here ? ' on' : '') + '" data-track="' + i + '" aria-pressed="' + here + '">' +
-        '<img src="' + MINI[i] + '" alt="">' +
-        '<span><b>' + def.name + '</b><small>' + (def.level ? def.biome + ' · ' + def.level + ' · ' : '') + (def.data.len / 1000).toFixed(1) + ' km · ' + Math.round(def.data.climb) + ' m climb' +
-        (def.grip < 1 ? ' · low grip' : '') + (best > 0 ? ' · best ' + fmt(best) : '') + '</small></span></button>';
+      const lv = def.level || 'Medium';
+      return '<button type="button" class="mtc mpop' + (here ? ' on' : '') + '" style="--d:' + (k++ * 40) + 'ms" data-track="' + i + '" aria-pressed="' + here + '">' +
+        '<span class="art" style="background:linear-gradient(160deg,' + (BIOME_ART[openF] || BIOME_ART.forest) + ')"><span class="mlv ' + lv + '">' + lv.toUpperCase() + '</span>' +
+        (best > 0 ? '<span class="mbest">' + mi('watch') + fmt(best) + '</span>' : '') + '<img src="' + MINI[i] + '" alt=""></span>' +
+        '<span class="meta"><b>' + def.name + '</b><small>' + (def.data.len / 1000).toFixed(1) + ' km · ' + laps + (def.grip < 1 ? ' · low grip' : '') + '</small></span></button>';
     }).join('');
     const line = savedLine(TRACK);
     const lineText = line
@@ -86,55 +187,92 @@ function showMenu(step, back) {
       : BAKED_LINES[TRACK.id]
         ? 'Rivals follow the recorded line (a ' + fmt(BAKED_LINES[TRACK.id].lapTime) + ' lap). Drive a clean lap in Track Test and they copy yours.'
         : 'Rivals use the built-in racing line. Drive a clean lap in Track Test and they copy yours.';
-    html =
-      steps + '<h1>' + (test ? 'Track Test' : trial ? 'Time Trial' : 'Race') + '</h1>' +
-      '<div class="label">Track</div><div class="folders">' + folderButtons + '</div><div class="cards">' + trackButtons + '</div>' +
-      '<p class="blurb">' + TRACK.blurb + '</p>' +
-      '<div class="row">' +
-        (test ? '' : '<div><div class="label">Difficulty</div><div class="chips">' + chips(trial ? TRIAL_DIFFS : Object.keys(DIFFICULTY), difficulty, 'diff') + '</div></div>') +
-        '<div><div class="label">Direction</div><div class="chips">' + chips(['fwd', 'rev'], reverseOn ? 'rev' : 'fwd', 'dir', ['Normal', 'Reverse']) + '</div></div>' +
-        '<div><div class="label">Crowd</div><div class="chips">' + chips(['on', 'off'], crowdOn ? 'on' : 'off', 'crowd', ['On', 'Off']) + '</div></div></div>' +
-      '<p class="lineinfo">' + (test ? 'Track Test: the Pegasus at Hard speed, no nitro, no handbrake, rolling start, lap until you press Esc. Your fastest clean lap (no grass, no R resets) becomes the rivals\' line, and one AI car drives it so you can watch. It can\'t hit you.' : trial ? 'Time Trial: endless laps on your own from a rolling start, until you quit from the pause menu. Each lap pays ' + (TRIAL_PAY[difficulty] || 1000).toLocaleString('en-US') + ' cr on ' + difficulty + ' (Medium 1,000, Hard 1,250) and refills your nitro at the line. Running wide onto the grass is fine, but a lap where you press R doesn\'t count for your best time or the leaderboard.' : { Easy: 'Easy: 8 drivers, all cars 20% slower.', Medium: 'Medium: 16 drivers, normal speed.', Hard: 'Hard: 24 drivers, all cars 20% faster.' }[difficulty]) + '</p>' +
-      (devTools ? '<p class="lineinfo">' + lineText + (line ? ' <button type="button" class="link" id="forget">Forget it</button>' : '') + '</p>' : '') +
-      '<div class="row"><div><div class="label">Music volume</div><input type="range" class="vol" id="musicvol" min="0" max="100" step="5" value="' + Math.round(music.volume * 100) + '" aria-label="Music volume"></div>' +
-      '<div><div class="label">Car sounds</div><input type="range" class="vol" id="sfxvol" min="0" max="100" step="5" value="' + Math.round(sfxVolume * 100) + '" aria-label="Car sounds volume"></div></div>' +
-      '<div class="nav"><button id="go" type="button">' + (test ? 'Start track test' : 'Next: choose car') + '</button>' + '<button id="back" class="ghost" type="button">Back</button></div>' +
-      (trial ? '<div id="lbsetup" class="lbsetup"></div>' : '');   // Joshua 12-11: the picked track's board, right away
+    const base = TRACK.base || TRACK;
+    const diffs = (trial ? TRIAL_DIFFS : Object.keys(DIFFICULTY)).map(d => [d, '<i class="mdot ' + d + '"></i>' + d.toUpperCase()]);
+    html = topBar('setup', test ? 'TRACK TEST' : trial ? 'TIME TRIAL' : 'RACE', crumbs('setup')) +
+      '<div class="mtabs">' + tabs + '</div>' +
+      '<div class="mbody' + (trial ? ' withlb' : '') + '"><div class="mcards">' + cards + '</div>' +
+        (trial ? '<div id="lbsetup" class="lbsetup mside"></div>' : '') + '</div>' +
+      (test ? '<p class="mnote">Track Test: the Pegasus at Hard speed, no nitro, no handbrake, rolling start, lap until you press Esc. Your fastest clean lap becomes the rivals\' line.</p>' : '') +
+      (devTools ? '<p class="mnote">' + lineText + (line ? ' <button type="button" class="link" id="forget">Forget it</button>' : '') + '</p>' : '') +
+      '<div class="mbar">' +
+        (test ? '' : '<div><div class="mlab">Difficulty</div>' + seg(diffs, difficulty, 'diff') + '</div>') +
+        '<div><div class="mlab">Time of day</div>' + seg([['fwd', mi(nightOf(base, false) ? 'moon' : 'sun') + 'NORMAL'], ['rev', mi(nightOf(base, true) ? 'moon' : 'sun') + 'REVERSE']], reverseOn ? 'rev' : 'fwd', 'dir') + '</div>' +
+        '<button id="go" type="button" class="mbtn">' + (test ? 'START' : 'NEXT') + mi('next') + '</button>' +
+      '</div>';
   } else if (step === 'car') {
-    html =
-      steps + '<h1>Your car</h1>' +
-      '<div class="makes">' + MAKES.map(m => '<button type="button" class="make' + (m.id === menuMake ? ' on' : '') + '" data-make="' + m.id + '" aria-pressed="' + (m.id === menuMake) + '">' +
-        '<svg viewBox="0 0 260 150" aria-hidden="true"><use href="#logo-' + m.id + '"/></svg><span>' + m.name + '</span></button>').join('') + '</div>' +
-      '<p class="blurb short makeblurb">' + MAKES.find(m => m.id === menuMake).blurb + '</p>' +
-      '<div class="cards three">' + CAR_TYPES.filter(c => c.make === menuMake).map(c => {
-        const bars = STAT_KEYS.map(([k, label]) => '<span class="stat"><i>' + label + '</i><s><u style="width:' + c.stats[k] * 10 + '%"></u></s><em>' + c.stats[k] + '</em></span>').join('');
-        if (c.soon) return '<button type="button" class="card car soon" disabled><span><b>' + c.name + ' <small>coming soon</small></b>' + bars + '</span></button>';
-        if (!owns(c)) {
-          const b = canBuy(c);
-          return '<div class="card car locked"><span><b>' + c.name + ' <small>Tier ' + c.tier + '</small></b>' + bars +
-            '<span class="price">' + money(CAR_PRICES[c.id]) + '</span>' +
-            (b.ok ? '<button type="button" class="chip buy" data-buy="' + c.id + '">Buy</button>' : '<span class="why">' + b.why + '</span>') + '</span></div>';
-        }
-        return '<button type="button" class="card car' + (c === carType ? ' on' : '') + '" data-car="' + c.id + '" aria-pressed="' + (c === carType) + '">' +
-          '<span><b>' + c.name + ' <small>Tier ' + c.tier + '</small></b>' + bars + '</span></button>';
+    const list = CAR_TYPES.filter(c => c.make === menuMake);
+    const show = carPeek && carPeek.make === menuMake ? carPeek : carType.make === menuMake ? carType : list.find(owns) || list[0];
+    const mk = MAKES.find(m => m.id === menuMake);
+    let buy = '';
+    if (!owns(show) && !show.soon) {
+      const b = canBuy(show);
+      buy = '<div class="mbuy"><span class="mprice">' + coin + CAR_PRICES[show.id].toLocaleString('en-US') + '</span>' +
+        (b.ok ? '<button type="button" class="mbtn small" data-buy="' + show.id + '">BUY</button>' : '<span class="mwhy">' + mi('lock') + b.why + '</span>') + '</div>';
+    }
+    html = topBar('car', 'YOUR CAR', carFrom === 'title' ? '' : crumbs('car')) +
+      '<div class="mmakes">' + MAKES.map(m => '<button type="button" class="mmake' + (m.id === menuMake ? ' on' : '') + '" data-make="' + m.id + '" aria-pressed="' + (m.id === menuMake) + '" aria-label="' + m.name + '">' +
+        '<svg viewBox="0 0 260 150" aria-hidden="true"><use href="#logo-' + m.id + '"/></svg></button>').join('') + '</div>' +
+      '<div class="mstats mpop"><h2>' + show.name + '<span class="mtier">TIER ' + show.tier + '</span></h2>' +
+        '<p class="msub">' + (show.blurb || mk.blurb) + '</p>' +
+        STAT_KEYS.map(([key, label]) => '<div class="mst"><span>' + label + '</span><s><u style="width:' + show.stats[key] * 10 + '%"></u></s><em>' + show.stats[key] + '</em></div>').join('') +
+        buy + '</div>' +
+      '<div class="mcarrow">' + list.map(c => {
+        const own = owns(c), on = c === show;
+        if (c.soon) return '<button type="button" class="mcc soon" disabled>' + c.name + '<small>coming soon</small></button>';
+        return '<button type="button" class="mcc' + (on ? ' on' : '') + (own ? '' : ' lock') + '" ' + (own ? 'data-car="' : 'data-peek="') + c.id + '" aria-pressed="' + (c === carType) + '">' +
+          (own ? '' : mi('lock', 'lk')) + (c === carType ? mi('check', 'lk ok') : '') + c.name + '<small>Tier ' + c.tier + '</small>' +
+          (own ? '' : '<span class="mprice">' + coin + CAR_PRICES[c.id].toLocaleString('en-US') + '</span>') + '</button>';
       }).join('') + '</div>' +
-      '<p class="blurb short">' + (carType.make === menuMake ? '<b>' + carType.makeName + ' ' + carType.name + ':</b> ' + carType.blurb : 'Your car: ' + carType.makeName + ' ' + carType.name + '.') + '</p>' +
-      '<p class="lineinfo">' + money(profile.credits) + ' to spend. Tier 1 cars are free; Tier 3 cars need two Tier 2 cars first, and Tier 4 cars need two Tier 3 cars.</p>' +
-      '<div class="nav"><button id="go" type="button">' + (trial ? 'Start time trial' : 'Start race') + '</button><button id="togarage" class="ghost" type="button">Garage</button><button id="back" class="ghost" type="button">Back</button></div>';
+      '<div class="mgo"><button id="togarage" class="mround big" type="button" aria-label="Garage">' + mi('wrench') + '<span class="mtip">GARAGE</span></button>' +
+        (carFrom === 'title' ? '<button id="done" type="button" class="mbtn">' + mi('check') + 'DONE</button>'
+          : '<button id="go" type="button" class="mbtn hot mrace">' + mi('flag', 'fill') + (trial ? 'START' : 'RACE!') + '</button>') + '</div>';
   } else if (step === 'garage') {
+    cls = 'wide mgarage';
     html = garageHTML();
   } else if (step === 'settings') {
     const cur = currentPreset();
-    html = '<h1>Settings</h1><div class="label">Graphics preset</div><div class="chips">' +
-      Object.keys(GFX_PRESETS).map(n => '<button type="button" class="chip' + (cur === n ? ' on' : '') + '" data-preset="' + n + '" aria-pressed="' + (cur === n) + '">' + n + '</button>').join('') +
-      (cur === 'Custom' ? '<span class="chip on" style="cursor:default">Custom</span>' : '') + '</div>' +
-      '<div class="label">Effects</div><div class="setrows">' +
-      GFX_OPTS.map(([k, name, about]) => '<div class="setrow"><span><b>' + name + '</b><small>' + about + '</small></span>' +
-        '<button type="button" class="chip' + (gfx[k] ? ' on' : '') + '" data-gfx="' + k + '" aria-pressed="' + gfx[k] + '">' + (gfx[k] ? 'On' : 'Off') + '</button></div>').join('') +
-      '</div><p class="lineinfo">Low suits school laptops. Max adds real-time shadows, the slowest effect.</p>' +
-      '<div class="nav"><button id="allfx" class="ghost" type="button">All on</button><button id="nofx" class="ghost" type="button">All off</button><button id="back" class="ghost" type="button">Back</button></div>';
+    html = topBar('settings', 'SETTINGS') +
+      '<div class="msheet' + (moved ? ' rise' : '') + '"><div class="mgrab"></div>' +
+      '<div class="mlab">Sound</div>' +
+      '<div class="mrow">' + mi('music') + '<div class="mgrow"><b>Music</b><small>The track preview plays in the menus</small></div><input type="range" class="vol" id="musicvol" min="0" max="100" step="5" value="' + Math.round(music.volume * 100) + '" aria-label="Music volume"></div>' +
+      '<div class="mrow">' + mi('car') + '<div class="mgrow"><b>Car sounds</b><small>Engine, tyres and nitro</small></div><input type="range" class="vol" id="sfxvol" min="0" max="100" step="5" value="' + Math.round(sfxVolume * 100) + '" aria-label="Car sounds volume"></div>' +
+      '<div class="mlab">Race</div>' +
+      '<div class="mrow">' + mi('people') + '<div class="mgrow"><b>Crowd</b><small>Grandstands by the track</small></div>' + sw(crowdOn, 'crowd', crowdOn ? 'off' : 'on', 'Crowd') + '</div>' +
+      '<div class="mlab">Graphics</div>' +
+      '<div class="mrow">' + mi('eye') + '<div class="mgrow"><b>Quality</b><small>Low suits school laptops. Max adds real-time shadows.</small></div>' +
+        seg(Object.keys(GFX_PRESETS).map(n => [n, n.toUpperCase()]).concat(cur === 'Custom' ? [['Custom', 'CUSTOM']] : []), cur, 'preset') + '</div>' +
+      GFX_OPTS.map(([key, name, about]) => '<div class="mrow">' + mi('sparkle') + '<div class="mgrow"><b>' + name + '</b><small>' + about + '</small></div>' + sw(gfx[key], 'gfx', key, name) + '</div>').join('') +
+      '<div class="mnav"><button id="allfx" class="ghost small" type="button">All effects on</button><button id="nofx" class="ghost small" type="button">All effects off</button></div>' +
+      '</div>';
+  } else if (step === 'profile') {
+    const st = profile.stats, need = xpToNext(profile.level), pct = Math.round(100 * profile.xp / need);
+    const nu = UNLOCKS.find(u => u[0] > profile.level);
+    const ft = favOf(st.byTrack, k => k.replace(/-rev$/, '')), fc = favOf(st.byCar);
+    const fti = ft ? TRACKS.findIndex(d => d.id === ft[0]) : -1, fcar = fc ? CAR_TYPES.find(c => c.id === fc[0]) : null;
+    const tile = (icon, val, label, c) => '<div class="msx mpop' + (c ? ' ' + c : '') + '">' + mi(icon) + '<b>' + val + '</b><span>' + label + '</span></div>';
+    const n = v => Math.round(v || 0).toLocaleString('en-US');
+    const hrs = Math.floor((st.time || 0) / 3600), mins = Math.floor((st.time || 0) % 3600 / 60);
+    html = topBar('profile', 'YOUR PROFILE') +
+      '<div class="mprof"><div class="mme mpop">' +
+        '<div class="mbigring" style="--p:' + pct + '%"><div><small>LEVEL</small>' + profile.level + '</div></div>' +
+        (profileRename
+          ? '<div class="mname"><input id="pname" maxlength="14" placeholder="Your driver name" autocomplete="off" value="' + lbEsc(lbName()) + '"><button type="button" class="mbtn small" id="psave">SAVE</button></div><small class="mhint" id="phint">2 to 14 letters. This name shows on the leaderboard.</small>'
+          : '<h2>' + lbEsc(lbName() || 'Driver') + '</h2><button type="button" class="mlink" id="prename">' + mi('pen') + (lbName() ? 'CHANGE NAME' : 'PICK A NAME') + '</button>') +
+        '<div class="mxpbar"><u style="width:' + pct + '%"></u></div><div class="msub">' + n(profile.xp) + ' / ' + n(need) + ' XP to level ' + (profile.level + 1) + '</div>' +
+        (nu ? '<div class="mnext">' + mi('wrench') + '<div><b>NEXT LOOK · LEVEL ' + nu[0] + '</b>' + itemName(nu[1], nu[2]) + ' ' + KIND_NAMES[nu[1]] + '</div></div>' : '') +
+      '</div><div class="mgrid">' +
+        tile('flag', n(st.races), 'Races finished') + tile('medal', n(st.wins), 'First places', 'gold') + tile('podium', n(st.podiums), 'Podiums') + tile('pass', n(st.overtakes), 'Cars overtaken', 'hot') +
+        tile('road', n((st.distance || 0) / 1000) + '<small> km</small>', 'Distance driven') + tile('watch', n(st.trialLaps), 'Time Trial laps') +
+        tile('bolt', n(st.topSpeed) + '<small> km/h</small>', 'Top speed') + tile('clock', hrs + '<small>h</small> ' + mins + '<small>m</small>', 'Time driving') +
+        '<div class="msx mfav mpop">' + (fti >= 0 ? '<img src="' + MINI[fti] + '" alt="" style="background:linear-gradient(160deg,' + (BIOME_ART[folderOf(TRACKS[fti])] || BIOME_ART.forest) + ')">' : '<span class="mnone">' + mi('flag') + '</span>') +
+          '<div><span>Favourite track</span><b>' + (fti >= 0 ? TRACKS[fti].name : 'Not yet') + '</b><small>' + (ft ? n(ft[1]) + (ft[1] === 1 ? ' race' : ' races') : 'Finish a race to find out') + '</small></div></div>' +
+        '<div class="msx mfav mpop">' + (fcar ? '<svg class="mmk" viewBox="0 0 260 150" aria-hidden="true"><use href="#logo-' + fcar.make + '"/></svg>' : '<span class="mnone">' + mi('car') + '</span>') +
+          '<div><span>Favourite car</span><b>' + (fcar ? fcar.makeName + ' ' + fcar.name : 'Not yet') + '</b><small>' + (fc ? n(fc[1]) + (fc[1] === 1 ? ' race' : ' races') : 'Finish a race to find out') + '</small></div></div>' +
+      '</div></div>';
   }
-  $('panel').className = 'wide';
+  $('panel').className = cls;
+  document.body.classList.toggle('mblur', step === 'setup' || step === 'settings' || step === 'profile');
   $('panel').innerHTML = '<div class="step' + (moved ? '' : ' still') + (back ? ' back' : '') + '">' + html + '</div>';
   if (!moved) $('panel').firstChild.style.animation = 'none';
   const on = (sel, fn) => $('panel').querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
@@ -142,24 +280,34 @@ function showMenu(step, back) {
   on('[data-folder]', b => { menuFolder = b.dataset.folder; showMenu('setup'); focusSel('[data-folder="' + menuFolder + '"]'); });
   on('[data-track]', b => { loadTrack(TRACKS[+b.dataset.track]); showMenu('setup'); focusSel('[data-track="' + b.dataset.track + '"]'); });
   on('[data-dir]', b => { reverseOn = b.dataset.dir === 'rev'; store.set('reverse', reverseOn ? 1 : 0); loadTrack(TRACK); showMenu('setup'); focusSel('[data-dir="' + b.dataset.dir + '"]'); });
-  on('[data-crowd]', b => { crowdOn = b.dataset.crowd === 'on'; store.set('crowd', crowdOn ? 1 : 0); buildWorld(); fitMap(); showMenu('setup'); focusSel('[data-crowd="' + b.dataset.crowd + '"]'); });
+  on('[data-crowd]', b => { crowdOn = b.dataset.crowd === 'on'; store.set('crowd', crowdOn ? 1 : 0); buildWorld(); fitMap(); showMenu(menuStep); focusSel('[data-crowd]'); });
   on('[data-diff]', b => { difficulty = b.dataset.diff; diffBeforeTrial = null; store.set('difficulty', difficulty); refreshBest(); showMenu('setup'); focusSel('[data-diff="' + difficulty + '"]'); });
-  on('[data-car]', b => { setCarType(CAR_TYPES.find(c => c.id === b.dataset.car)); refreshBest(); showMenu('car'); focusSel('[data-car="' + carType.id + '"]'); });
-  on('[data-make]', b => { menuMake = b.dataset.make; showMenu('car'); focusSel('[data-make="' + menuMake + '"]'); });
+  on('[data-car]', b => { setCarType(CAR_TYPES.find(c => c.id === b.dataset.car)); carPeek = null; refreshBest(); showMenu('car'); focusSel('[data-car="' + carType.id + '"]'); });
+  on('[data-peek]', b => { carPeek = CAR_TYPES.find(c => c.id === b.dataset.peek); showMenu('car'); focusSel('[data-peek="' + carPeek.id + '"]'); });
+  on('[data-make]', b => { menuMake = b.dataset.make; carPeek = null; showMenu('car'); focusSel('[data-make="' + menuMake + '"]'); });
   on('#forget', () => { store.set('line-' + TRACK.id, ''); showMenu('setup'); focusSel('#go'); });
   on('#export', exportLines);
   on('#import', importLines);
-  on('#back', () => {
-    if (step === 'garage') { showMenu(garageFrom, true); focusSel(garageFrom === 'car' ? '#togarage' : '#garage'); return; }
-    showMenu(step === 'car' ? 'setup' : 'title', true); focusSel(step === 'car' ? '#go' : '[data-mode="' + mode + '"]');
-  });
+  on('#back', menuBack);
   if ($('musicvol')) $('musicvol').addEventListener('input', e => { startAudio(); setMusicVolume(e.target.value / 100); });
   if ($('sfxvol')) $('sfxvol').addEventListener('input', e => { startAudio(); setSfxVolume(e.target.value / 100); });
   if (step === 'garage') setupGarage();
   on('#garage', () => { garageFrom = 'title'; garageSec = 'vinyl'; garagePart = 'vinylc'; showMenu('garage'); focusSel('[data-part]'); });
-  on('#settings', () => { showMenu('settings'); focusSel('[data-gfx]'); });
+  on('#settings', () => { startAudio(); showMenu('settings'); focusSel('#musicvol'); });
+  on('#profilebtn', () => { showMenu('profile'); focusSel('#back'); });
+  on('#lbbtn', () => { ranks = null; ranksOpen(); });
+  on('#changecar', () => { carFrom = 'title'; menuMake = carType.make; showMenu('car'); focusSel('#done'); });
+  on('#done', menuBack);
+  on('#prename', () => { profileRename = true; showMenu('profile'); focusSel('#pname'); });
+  on('#psave', () => {
+    const v = lbCleanName($('pname').value);
+    if (v.length < 2) { $('pname').focus(); return; }
+    if (lbBad(v)) { $('pname').value = ''; $('pname').placeholder = 'Please pick a different name'; $('pname').focus(); return; }
+    setDriverName(v); profileRename = false; showMenu('profile'); focusSel('#prename');
+  });
+  if ($('pname')) $('pname').addEventListener('keydown', e => { if (e.code === 'Enter') $('psave').click(); });
   on('[data-gfx]', b => { setGfx(b.dataset.gfx, !gfx[b.dataset.gfx]); showMenu('settings'); focusSel('[data-gfx="' + b.dataset.gfx + '"]'); });
-  on('[data-preset]', b => { const keys = presetKeys(b.dataset.preset); GFX_OPTS.forEach(([k]) => { if (gfx[k] !== keys.includes(k)) setGfx(k, keys.includes(k)); }); showMenu('settings'); focusSel('[data-preset="' + b.dataset.preset + '"]'); });
+  on('[data-preset]', b => { if (b.dataset.preset === 'Custom') return; const keys = presetKeys(b.dataset.preset); GFX_OPTS.forEach(([k]) => { if (gfx[k] !== keys.includes(k)) setGfx(k, keys.includes(k)); }); showMenu('settings'); focusSel('[data-preset="' + b.dataset.preset + '"]'); });
   on('#allfx', () => { GFX_OPTS.forEach(([k]) => { if (!gfx[k]) setGfx(k, true); }); showMenu('settings'); focusSel('#allfx'); });
   on('#nofx', () => { GFX_OPTS.forEach(([k]) => { if (gfx[k]) setGfx(k, false); }); showMenu('settings'); focusSel('#nofx'); });
   if ($('lbsetup')) lbFill($('lbsetup'), lbBoard(), 'Leaderboard · ' + lbEsc(TRACK.name) + ' · ' + difficulty + ' · top ' + LB.top);
@@ -169,10 +317,12 @@ function showMenu(step, back) {
     if (!canBuy(c).ok) return;
     profile.credits -= CAR_PRICES[c.id]; profile.owned.push(c.id); saveProfile();
     const na = checkAch();
-    setCarType(c); refreshBest(); toast = c.makeName + ' ' + c.name + ' is yours!' + (na.length ? ' Achievement: ' + na.map(a => a.name).join(', ') + '!' : ''); toastTime = na.length ? 4 : 2.5;
+    setCarType(c); carPeek = null; refreshBest(); toast = c.makeName + ' ' + c.name + ' is yours!' + (na.length ? ' Achievement: ' + na.map(a => a.name).join(', ') + '!' : ''); toastTime = na.length ? 4 : 2.5;
     showMenu('car'); focusSel('[data-car="' + c.id + '"]');
   });
-  on('#go', () => { startAudio(); if (step === 'setup' && !test) { showMenu('car'); focusSel('#go'); } else showLoading(); });
+  on('#go', () => { startAudio(); if (step === 'setup' && !test) { carFrom = 'setup'; menuMake = carType.make; showMenu('car'); focusSel('#go'); } else showLoading(); });
+  const sel = $('panel').querySelector('.mtc.on');
+  if (sel && moved) sel.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
 
 // Before the race: the world blurs behind cards showing the controls, and
