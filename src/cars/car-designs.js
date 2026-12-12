@@ -437,7 +437,6 @@ const DESIGNS = {
     P.detail.push([cylGeo(0.045, 1.4, 0, 0.5, 2.0, 'x', 8), COL.chrome], [cylGeo(0.045, 1.3, 0, 0.55, -1.95, 'x', 8), COL.chrome]);
     for (const x of [-0.75, 0.75]) P.detail.push([cylGeo(0.04, 1.5, x, 0.45, 0, 'z', 8), COL.carbon]);
     for (const x of [-0.6, 0.6]) P.light.push([boxGeo(0.12, 0.12, 0.04, x, 0.7, -1.92), COL.red]);
-    for (const s of [-1, 1]) P.detail.push([cylGeo(0.2, 0.012, s * 0.71, 0.62, 0.2, 'x', 16), COL.white]);
   },
   // Sand Lover Dune: a raised rally hatch. Roof scoop, bonnet light pod, big
   // hatch wing, flared arches, mud flaps, gold rims, door roundels
@@ -469,8 +468,6 @@ const DESIGNS = {
     for (const s of [-1, 1]) {
       for (const z of [-WZ, WZ]) P.detail.push([archGeo(R + 0.12, 0.06, s * 0.9, R, z), COL.carbon]);
       for (const z of [WZ - 0.6, -WZ - 0.6]) P.detail.push([boxGeo(0.36, 0.38, 0.03, s * 0.78, 0.34, z), COL.carbon]);
-      P.detail.push([cylGeo(0.24, 0.012, s * 0.94, 0.74, -0.15, 'x', 18), COL.white]);
-      P.detail.push([boxGeo(0.014, 0.14, 0.05, s * 0.947, 0.74, -0.15), COL.carbon]);
       P.paint.push(boxGeo(0.2, 0.12, 0.12, s * 0.92, 1.18, 0.6));
       P.detail.push([boxGeo(0.012, 0.44, 0.012, s * 0.935, 0.76, 0.55), COL.trim], [boxGeo(0.012, 0.44, 0.012, s * 0.935, 0.76, -0.5), COL.trim]);
     }
@@ -506,9 +503,6 @@ const DESIGNS = {
     for (const s of [-1, 1]) for (const dx of [0.5, 0.6, 0.7]) P.light.push([boxGeo(0.06, 0.15, 0.04, s * dx, 0.64, -2.23), COL.red]);
     P.detail.push([boxGeo(0.5, 0.13, 0.03, 0, 0.6, -2.225), COL.plate]);
     for (const s of [-1, 1]) {
-      P.detail.push([boxGeo(0.015, 0.05, 2 * (WZ - R) - 0.12, s * 0.945, 0.6, 0), COL.white]);   // side stripe, between the arches
-      P.detail.push([cylGeo(0.21, 0.012, s * 0.946, 0.68, -0.25, 'x', 18), COL.white]);    // roundel
-      P.detail.push([boxGeo(0.014, 0.13, 0.05, s * 0.953, 0.68, -0.25), COL.carbon]);
       P.detail.push([cylGeo(0.06, 1.3, s * 0.86, 0.34, -0.2, 'z', 10), COL.chrome]);      // side pipe
       P.detail.push([cylGeo(0.05, 0.03, s * 0.84, 0.98, 0.42, 'x', 10), COL.chrome]);     // round mirror
       P.detail.push([boxGeo(0.012, 0.38, 0.012, s * 0.945, 0.68, 0.42), COL.trim], [boxGeo(0.015, 0.03, 0.12, s * 0.947, 0.8, -0.7), COL.chrome]);
@@ -590,8 +584,6 @@ const DESIGNS = {
     P.detail.push([cylGeo(0.06, 1.05, 0.99, 1.22, 0.78, 'y', 8), COL.carbon], [boxGeo(0.14, 0.12, 0.2, 0.99, 1.78, 0.82), COL.carbon]);
     for (const s of [-1, 1]) {
       for (const z of [WZ - 0.6, -WZ - 0.6]) P.detail.push([boxGeo(0.4, 0.42, 0.03, s * 0.78, 0.3, z), COL.carbon]);
-      P.detail.push([cylGeo(0.26, 0.012, s * 0.985, 0.76, -0.05, 'x', 18), COL.white]);
-      P.detail.push([boxGeo(0.014, 0.16, 0.05, s * 0.992, 0.76, -0.05), COL.carbon]);
       P.paint.push(boxGeo(0.22, 0.14, 0.12, s * 0.97, 1.2, 0.62));
       P.detail.push([boxGeo(0.12, 0.05, 1.3, s * 0.95, 0.36, 0), COL.carbon]);
       P.detail.push([boxGeo(0.015, 0.5, 0.012, s * 0.983, 0.75, 0.55), COL.trim], [boxGeo(0.015, 0.5, 0.012, s * 0.983, 0.75, -0.62), COL.trim]);

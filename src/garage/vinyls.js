@@ -245,6 +245,69 @@ function applyVinyl(m, id, colour, hue) {
   m.chassis.add(m.vinylMesh);
 }
 
+// Garage stripes as paint (12-12): instead of ribbons floating 1.4 cm over the body,
+// the stripes are painted into a texture on the same projected shell the vinyls use,
+// so they follow every curve, stop cleanly at the arches and share the body's gloss.
+// The stripe shell keeps only top faces and the outer side faces (not the hump inner walls).
+function stripeShell(design) {
+  const g = designGeo[design];
+  if (g.stripeShell) return g.stripeShell;
+  const src = liveryGeo(design), P = src.attributes.position, UV = src.attributes.uv;
+  src.computeBoundingBox();
+  const b = src.boundingBox, halfW = (b.max.x - b.min.x) / 2, pos = [], uv = [];
+  const a = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3(), n = new THREE.Vector3();
+  for (let i = 0; i < P.count; i += 3) {
+    a.fromBufferAttribute(P, i); c.fromBufferAttribute(P, i + 1); d.fromBufferAttribute(P, i + 2);
+    n.copy(c).sub(a).cross(d.clone().sub(a)).normalize();
+    const ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z);
+    if (az > 0.82) continue;
+    if (ax >= ay * 0.9 && Math.abs(a.x + c.x + d.x) / 3 < halfW * 0.75) continue;
+    for (let k = i; k < i + 3; k++) { pos.push(P.getX(k), P.getY(k), P.getZ(k)); uv.push(UV.getX(k), UV.getY(k)); }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.computeVertexNormals();
+  return (g.stripeShell = geo);
+}
+function stripeTexture(design, style) {
+  const g = designGeo[design];
+  g.stripeTex = g.stripeTex || {};
+  if (g.stripeTex[style]) return g.stripeTex[style];
+  const b = liveryGeo(design).boundingBox, W = b.max.x - b.min.x, H = b.max.y - b.min.y, halfW = W / 2;
+  const row = x => TOP_Y + (x - b.min.x) / W * TOP_H;
+  const lanes = { twin: [[0.1, 0.27], [-0.27, -0.1]], wide: [[-0.24, 0.24]], both: [[0.1, 0.27], [-0.27, -0.1]] }[style] || [];
+  const t = canvasTexture(VW, VH, x2 => {
+    x2.clearRect(0, 0, VW, VH); x2.fillStyle = '#fff';
+    for (const [l0, l1] of lanes) { const r0 = row(l0 * halfW / 0.95), r1 = row(l1 * halfW / 0.95); x2.fillRect(0, Math.min(r0, r1), VW, Math.abs(r1 - r0)); }
+    if (style === 'side' || style === 'both') {
+      const yA = 0.5, yB = 0.5 + 0.07 / H;                  // same band as the old ribbon: half height, 7 cm tall
+      x2.fillRect(0, (1 - yB) * SIDE_H, VW, (yB - yA) * SIDE_H);
+    }
+  });
+  t.generateMipmaps = true;
+  return (g.stripeTex[style] = t);
+}
+const STRIPE_WHITE = new THREE.Color(0xf4ecdc);
+function applyStripes(m, style) {
+  if (m.stripeMesh) { m.chassis.remove(m.stripeMesh); m.stripeMesh.material.dispose(); m.stripeMesh = null; }
+  if (!RIBBONS[style] || style === 'none') return;
+  const mat = new THREE.MeshPhongMaterial({ map: stripeTexture(m.design, style), transparent: true, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+  const mesh = new THREE.Mesh(stripeShell(m.design), mat);
+  // the Stripe colour, gloss and reflections follow the body paint and the Stripe part live,
+  // so the Garage sliders (which set the part material) still work
+  mesh.onBeforeRender = () => {
+    const src = m.parts.stripe, p = m.paint;
+    if (src) mat.color.copy(src.vertexColors ? STRIPE_WHITE : src.color);
+    mat.specular.copy(p.specular); mat.shininess = p.shininess;
+    if (mat.envMap !== p.envMap || mat.combine !== p.combine) { mat.envMap = p.envMap; mat.combine = p.combine; mat.needsUpdate = true; }
+    mat.reflectivity = p.reflectivity;
+  };
+  m.stripeMesh = mesh;
+  m.chassis.add(mesh);
+}
+
 for (const id in VINYLS) VINYL_NAMES[id] = VINYLS[id].name;
 // where number decals go: found by firing rays at the body (both doors, roof)
 function decalSpots(design) {

@@ -234,9 +234,7 @@ function applyCustom(m, c) {
   const ugc = UNDERGLOW[c.glow] && UNDERGLOW[c.glow].c;
   m.ug.visible = !!ugc; m.glowAnim = UNDERGLOW[c.glow] && UNDERGLOW[c.glow].anim || null;
   if (ugc) { m.ugPool.color.setHex(ugc); m.ugStrip.color.setHex(ugc); }
-  if (m.stripeMesh) { m.chassis.remove(m.stripeMesh); m.stripeMesh = null; }
-  const sg = RIBBONS[c.stripes] && c.stripes !== 'none' && stripeGeo(m.design, c.stripes);
-  if (sg) { m.stripeMesh = new THREE.Mesh(sg, m.parts.stripe); m.chassis.add(m.stripeMesh); }
+  applyStripes(m, c.stripes);           // painted stripes (12-12), see vinyls.js
   applyVinyl(m, c.vinyl, c.vinylc == null ? 0xf2efe6 : c.vinylc, c.vhue);
   for (const d of m.decals) m.chassis.remove(d);
   m.decals = [];

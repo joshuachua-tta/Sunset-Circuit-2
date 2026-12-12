@@ -5018,7 +5018,6 @@ const DESIGNS = {
     P.detail.push([cylGeo(0.045, 1.4, 0, 0.5, 2.0, 'x', 8), COL.chrome], [cylGeo(0.045, 1.3, 0, 0.55, -1.95, 'x', 8), COL.chrome]);
     for (const x of [-0.75, 0.75]) P.detail.push([cylGeo(0.04, 1.5, x, 0.45, 0, 'z', 8), COL.carbon]);
     for (const x of [-0.6, 0.6]) P.light.push([boxGeo(0.12, 0.12, 0.04, x, 0.7, -1.92), COL.red]);
-    for (const s of [-1, 1]) P.detail.push([cylGeo(0.2, 0.012, s * 0.71, 0.62, 0.2, 'x', 16), COL.white]);
   },
   // Sand Lover Dune: a raised rally hatch. Roof scoop, bonnet light pod, big
   // hatch wing, flared arches, mud flaps, gold rims, door roundels
@@ -5050,8 +5049,6 @@ const DESIGNS = {
     for (const s of [-1, 1]) {
       for (const z of [-WZ, WZ]) P.detail.push([archGeo(R + 0.12, 0.06, s * 0.9, R, z), COL.carbon]);
       for (const z of [WZ - 0.6, -WZ - 0.6]) P.detail.push([boxGeo(0.36, 0.38, 0.03, s * 0.78, 0.34, z), COL.carbon]);
-      P.detail.push([cylGeo(0.24, 0.012, s * 0.94, 0.74, -0.15, 'x', 18), COL.white]);
-      P.detail.push([boxGeo(0.014, 0.14, 0.05, s * 0.947, 0.74, -0.15), COL.carbon]);
       P.paint.push(boxGeo(0.2, 0.12, 0.12, s * 0.92, 1.18, 0.6));
       P.detail.push([boxGeo(0.012, 0.44, 0.012, s * 0.935, 0.76, 0.55), COL.trim], [boxGeo(0.012, 0.44, 0.012, s * 0.935, 0.76, -0.5), COL.trim]);
     }
@@ -5087,9 +5084,6 @@ const DESIGNS = {
     for (const s of [-1, 1]) for (const dx of [0.5, 0.6, 0.7]) P.light.push([boxGeo(0.06, 0.15, 0.04, s * dx, 0.64, -2.23), COL.red]);
     P.detail.push([boxGeo(0.5, 0.13, 0.03, 0, 0.6, -2.225), COL.plate]);
     for (const s of [-1, 1]) {
-      P.detail.push([boxGeo(0.015, 0.05, 2 * (WZ - R) - 0.12, s * 0.945, 0.6, 0), COL.white]);   // side stripe, between the arches
-      P.detail.push([cylGeo(0.21, 0.012, s * 0.946, 0.68, -0.25, 'x', 18), COL.white]);    // roundel
-      P.detail.push([boxGeo(0.014, 0.13, 0.05, s * 0.953, 0.68, -0.25), COL.carbon]);
       P.detail.push([cylGeo(0.06, 1.3, s * 0.86, 0.34, -0.2, 'z', 10), COL.chrome]);      // side pipe
       P.detail.push([cylGeo(0.05, 0.03, s * 0.84, 0.98, 0.42, 'x', 10), COL.chrome]);     // round mirror
       P.detail.push([boxGeo(0.012, 0.38, 0.012, s * 0.945, 0.68, 0.42), COL.trim], [boxGeo(0.015, 0.03, 0.12, s * 0.947, 0.8, -0.7), COL.chrome]);
@@ -5171,8 +5165,6 @@ const DESIGNS = {
     P.detail.push([cylGeo(0.06, 1.05, 0.99, 1.22, 0.78, 'y', 8), COL.carbon], [boxGeo(0.14, 0.12, 0.2, 0.99, 1.78, 0.82), COL.carbon]);
     for (const s of [-1, 1]) {
       for (const z of [WZ - 0.6, -WZ - 0.6]) P.detail.push([boxGeo(0.4, 0.42, 0.03, s * 0.78, 0.3, z), COL.carbon]);
-      P.detail.push([cylGeo(0.26, 0.012, s * 0.985, 0.76, -0.05, 'x', 18), COL.white]);
-      P.detail.push([boxGeo(0.014, 0.16, 0.05, s * 0.992, 0.76, -0.05), COL.carbon]);
       P.paint.push(boxGeo(0.22, 0.14, 0.12, s * 0.97, 1.2, 0.62));
       P.detail.push([boxGeo(0.12, 0.05, 1.3, s * 0.95, 0.36, 0), COL.carbon]);
       P.detail.push([boxGeo(0.015, 0.5, 0.012, s * 0.983, 0.75, 0.55), COL.trim], [boxGeo(0.015, 0.5, 0.012, s * 0.983, 0.75, -0.62), COL.trim]);
@@ -5544,6 +5536,69 @@ function applyVinyl(m, id, colour, hue) {
   }
   m.vinylMesh = new THREE.Mesh(liveryGeo(m.design), mat);
   m.chassis.add(m.vinylMesh);
+}
+
+// Garage stripes as paint (12-12): instead of ribbons floating 1.4 cm over the body,
+// the stripes are painted into a texture on the same projected shell the vinyls use,
+// so they follow every curve, stop cleanly at the arches and share the body's gloss.
+// The stripe shell keeps only top faces and the outer side faces (not the hump inner walls).
+function stripeShell(design) {
+  const g = designGeo[design];
+  if (g.stripeShell) return g.stripeShell;
+  const src = liveryGeo(design), P = src.attributes.position, UV = src.attributes.uv;
+  src.computeBoundingBox();
+  const b = src.boundingBox, halfW = (b.max.x - b.min.x) / 2, pos = [], uv = [];
+  const a = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3(), n = new THREE.Vector3();
+  for (let i = 0; i < P.count; i += 3) {
+    a.fromBufferAttribute(P, i); c.fromBufferAttribute(P, i + 1); d.fromBufferAttribute(P, i + 2);
+    n.copy(c).sub(a).cross(d.clone().sub(a)).normalize();
+    const ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z);
+    if (az > 0.82) continue;
+    if (ax >= ay * 0.9 && Math.abs(a.x + c.x + d.x) / 3 < halfW * 0.75) continue;
+    for (let k = i; k < i + 3; k++) { pos.push(P.getX(k), P.getY(k), P.getZ(k)); uv.push(UV.getX(k), UV.getY(k)); }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.computeVertexNormals();
+  return (g.stripeShell = geo);
+}
+function stripeTexture(design, style) {
+  const g = designGeo[design];
+  g.stripeTex = g.stripeTex || {};
+  if (g.stripeTex[style]) return g.stripeTex[style];
+  const b = liveryGeo(design).boundingBox, W = b.max.x - b.min.x, H = b.max.y - b.min.y, halfW = W / 2;
+  const row = x => TOP_Y + (x - b.min.x) / W * TOP_H;
+  const lanes = { twin: [[0.1, 0.27], [-0.27, -0.1]], wide: [[-0.24, 0.24]], both: [[0.1, 0.27], [-0.27, -0.1]] }[style] || [];
+  const t = canvasTexture(VW, VH, x2 => {
+    x2.clearRect(0, 0, VW, VH); x2.fillStyle = '#fff';
+    for (const [l0, l1] of lanes) { const r0 = row(l0 * halfW / 0.95), r1 = row(l1 * halfW / 0.95); x2.fillRect(0, Math.min(r0, r1), VW, Math.abs(r1 - r0)); }
+    if (style === 'side' || style === 'both') {
+      const yA = 0.5, yB = 0.5 + 0.07 / H;                  // same band as the old ribbon: half height, 7 cm tall
+      x2.fillRect(0, (1 - yB) * SIDE_H, VW, (yB - yA) * SIDE_H);
+    }
+  });
+  t.generateMipmaps = true;
+  return (g.stripeTex[style] = t);
+}
+const STRIPE_WHITE = new THREE.Color(0xf4ecdc);
+function applyStripes(m, style) {
+  if (m.stripeMesh) { m.chassis.remove(m.stripeMesh); m.stripeMesh.material.dispose(); m.stripeMesh = null; }
+  if (!RIBBONS[style] || style === 'none') return;
+  const mat = new THREE.MeshPhongMaterial({ map: stripeTexture(m.design, style), transparent: true, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+  const mesh = new THREE.Mesh(stripeShell(m.design), mat);
+  // the Stripe colour, gloss and reflections follow the body paint and the Stripe part live,
+  // so the Garage sliders (which set the part material) still work
+  mesh.onBeforeRender = () => {
+    const src = m.parts.stripe, p = m.paint;
+    if (src) mat.color.copy(src.vertexColors ? STRIPE_WHITE : src.color);
+    mat.specular.copy(p.specular); mat.shininess = p.shininess;
+    if (mat.envMap !== p.envMap || mat.combine !== p.combine) { mat.envMap = p.envMap; mat.combine = p.combine; mat.needsUpdate = true; }
+    mat.reflectivity = p.reflectivity;
+  };
+  m.stripeMesh = mesh;
+  m.chassis.add(mesh);
 }
 
 for (const id in VINYLS) VINYL_NAMES[id] = VINYLS[id].name;
@@ -5992,9 +6047,7 @@ function applyCustom(m, c) {
   const ugc = UNDERGLOW[c.glow] && UNDERGLOW[c.glow].c;
   m.ug.visible = !!ugc; m.glowAnim = UNDERGLOW[c.glow] && UNDERGLOW[c.glow].anim || null;
   if (ugc) { m.ugPool.color.setHex(ugc); m.ugStrip.color.setHex(ugc); }
-  if (m.stripeMesh) { m.chassis.remove(m.stripeMesh); m.stripeMesh = null; }
-  const sg = RIBBONS[c.stripes] && c.stripes !== 'none' && stripeGeo(m.design, c.stripes);
-  if (sg) { m.stripeMesh = new THREE.Mesh(sg, m.parts.stripe); m.chassis.add(m.stripeMesh); }
+  applyStripes(m, c.stripes);           // painted stripes (12-12), see vinyls.js
   applyVinyl(m, c.vinyl, c.vinylc == null ? 0xf2efe6 : c.vinylc, c.vhue);
   for (const d of m.decals) m.chassis.remove(d);
   m.decals = [];
