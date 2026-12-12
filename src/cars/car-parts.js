@@ -57,22 +57,130 @@ function profileGeo(pts, width, bevel, x) {
   g.translate(depth / 2 + (x || 0), 0, 0);
   return g;
 }
+// Joshua (12-12): wheels 10% smaller across and tyres 20% narrower on every car. A
+// design writes its wheel as before; R goes through WHEEL_SIZE and P.wheel through
+// wheelSpec(), which keeps the outer tyre face where it was (rims stay nearly flush).
+const WHEEL_SIZE = 0.9, TYRE_WIDTH = 0.8;
+function wheelSpec(w) { w.x += w.w * (1 - TYRE_WIDTH) / 2; w.w *= TYRE_WIDTH; return w; }
 // body outline: the top line (front to back), a flat floor at y0, and round
-// cut-outs over each wheel
-function bodyOutline(top, y0, wheelZ, archR, wheelR) {
+// cut-outs over each wheel. The cut-outs are stretched along z by ARCH_KZ (see
+// bodyShell); capY(z), if given, keeps the cut-out below that height.
+let ARCH_KZ = 1;
+function bodyOutline(top, y0, wheelZ, archR, wheelR, capY) {
   const pts = [];
   const zs = [-wheelZ, wheelZ];
   pts.push([top[top.length - 1][0], y0]);
   for (const wz of zs) {
     const a0 = Math.asin(clamp((y0 - wheelR) / archR, -1, 1));
-    for (let k = 0; k <= 10; k++) {
-      const a = (Math.PI - a0) + (a0 - (Math.PI - a0)) * k / 10;
-      pts.push([wz + archR * Math.cos(a), wheelR + archR * Math.sin(a)]);
+    for (let k = 0; k <= 16; k++) {
+      const a = (Math.PI - a0) + (a0 - (Math.PI - a0)) * k / 16;
+      const z = wz + archR * ARCH_KZ * Math.cos(a);
+      let y = wheelR + archR * Math.sin(a);
+      if (capY) y = Math.min(y, capY(z));
+      pts.push([z, y]);
     }
   }
   pts.push([top[0][0], y0]);
   for (const p of top) pts.push(p);
   return pts;
+}
+// The main body of a car: its side profile extruded to `width`, with wheel arches.
+// Clipping fix (12-12):
+// - The extrude bevel grows the whole outline by `bevel`, which used to shrink every
+//   arch to about 1 cm over the tyre. Arches are now cut `bevel` bigger, so there is
+//   always at least ARCH_GAP of real room round the tyre.
+// - Cars squeezed under 4.5 m (designGeo loop) get their arches pre-stretched along z
+//   (ARCH_KZ), so the arch is round again after the squeeze instead of narrower than the tyre.
+// - Where the bonnet or deck is lower than the arch (low-nosed supercars), the tyre used
+//   to poke through it. The body is then built in three pieces: a centre section with the
+//   original line (its arch kept under the bonnet) and two side sections whose top line
+//   rises over each wheel as a rounded fender, at least ARCH_SKIN over the arch.
+const ARCH_GAP = 0.06, ARCH_SKIN = 0.05;
+// Chaikin corner cutting on an open side-profile line (ends kept): rounds the body in
+// the side view only, crisp across the car (Joshua 12-12: two axes, never three)
+function smoothLine(pts, n) {
+  for (let it = 0; it < n; it++) {
+    const out = [pts[0]];
+    for (let k = 0; k + 1 < pts.length; k++) {
+      const [z0, y0] = pts[k], [z1, y1] = pts[k + 1];
+      if (k > 0) out.push([0.75 * z0 + 0.25 * z1, 0.75 * y0 + 0.25 * y1]);
+      if (k + 2 < pts.length) out.push([0.25 * z0 + 0.75 * z1, 0.25 * y0 + 0.75 * y1]);
+    }
+    out.push(pts[pts.length - 1]); pts = out;
+  }
+  return pts;
+}
+function bodyShell(P, top, y0, WZ, archR, R, width, bevel) {
+  const b = bevel || 0;
+  if (P.smooth) top = smoothLine(top, P.smooth);
+  const ra = Math.max(archR, R + ARCH_GAP) + b;              // outline radius; the bevel brings it back to the real gap
+  const span = ra * ARCH_KZ;
+  const yTop = z => {
+    for (let k = 0; k + 1 < top.length; k++) {
+      const [z0, y0_] = top[k], [z1, y1] = top[k + 1];
+      if (z0 !== z1 && (z - z0) * (z - z1) <= 0) return y0_ + (y1 - y0_) * (z - z0) / (z1 - z0);
+    }
+    return null;
+  };
+  // the lowest top line that still covers the arch over each wheel
+  const need = z => {
+    let n = -9;
+    for (const wz of [-WZ, WZ]) {
+      const d = (z - wz) / span;
+      if (Math.abs(d) < 1) n = Math.max(n, R + (ra - b) * Math.sqrt(1 - d * d) + ARCH_SKIN - b);
+    }
+    return n;
+  };
+  let low = false;
+  for (const wz of [-WZ, WZ]) for (let z = wz - span; z <= wz + span; z += 0.02) { const y = yTop(z); if (y != null && y < need(z)) low = true; }
+  if (!low) { P.paint.push(profileGeo(bodyOutline(top, y0, WZ, ra, R), width, b)); return; }
+  // fender line: the top line, raised over the wheels and finely sampled there so it stays round
+  const fender = [];
+  for (let k = 0; k < top.length; k++) {
+    const [z0, ya] = top[k];
+    fender.push([z0, Math.max(ya, need(z0))]);
+    if (k + 1 === top.length) break;
+    const z1 = top[k + 1][0], n = Math.ceil(Math.abs(z1 - z0) / 0.04);
+    const near = [-WZ, WZ].some(wz => Math.max(z0, z1) > wz - span - 0.1 && Math.min(z0, z1) < wz + span + 0.1);
+    if (!near || Math.abs(z1 - z0) < 0.05) continue;
+    for (let i = 1; i < n; i++) { const z = z0 + (z1 - z0) * i / n, y = yTop(z); fender.push([z, Math.max(y, need(z))]); }
+  }
+  // the sides start just inside the tyres; the centre reaches under them so no seam shows
+  const inner = P.wheel.x - 0.1 - P.wheel.w / 2 - 0.02, half = width / 2;
+  const sideW = half - inner + 0.04;
+  // Joshua (12-12): the fenders are rounded in the side view only, with crisp edges across
+  // (no bevel, which made them look puffy). The outline is grown by `b` by hand instead, so
+  // they line up with the bevelled centre section.
+  const zEnd = Math.max(...fender.map(p => Math.abs(p[0])));
+  const grown = fender.map(([z, y]) => [Math.abs(z) > zEnd - 0.15 ? z + Math.sign(z) * b : z, y + b]);
+  for (const s of [-1, 1]) P.paint.push(profileGeo(bodyOutline(grown, y0 - b, WZ, ra - b, R), sideW, 0, s * (half - sideW / 2)));
+  // close the inner side of each fender above the bonnet, so you can't see into the
+  // arch from the bonnet side (Joshua 12-12): a thin wall between the bonnet line and the fender line
+  for (const wz of [-WZ, WZ]) {
+    const up = [], dn = [];
+    for (let z = wz + span + 0.1; z >= wz - span - 0.1; z -= 0.03) {
+      const yt = yTop(z);
+      if (yt == null) continue;
+      const yf = Math.max(yt, need(z)) + b;
+      if (yf - (yt + b) < 0.005) continue;
+      up.push([z, yf - 0.004]); dn.push([z, yt + b - 0.06]);
+    }
+    if (up.length > 2) for (const s of [-1, 1]) P.paint.push(profileGeo(up.concat(dn.reverse()), 0.02, 0, s * (inner - 0.03)));
+  }
+  const centreTop = top.map(([z, y]) => [z, y - 0.003]);
+  P.paint.push(profileGeo(bodyOutline(centreTop, y0, WZ, ra, R, z => { const y = yTop(z); return y == null ? 9 : y + 2 * b - 0.05; }), 2 * inner + 0.02, b));
+  (P.humps = P.humps || []).push({ inner, zones: [-WZ, WZ].map(wz => [wz - span, wz + span]) });
+}
+// a flare over one wheel (side view: len long, from y0 up to y1 over the wheel) with a
+// round cut-out ARCH_GAP clear of the tyre, so the tyre never shows through it (12-12).
+// Its top is a smooth hump (Joshua 12-12: the old box shape looked blocky), curved in
+// the side view only and flat across.
+function boxFlareGeo(z, len, y0, y1, R, width, x) {
+  const ra = R + ARCH_GAP, a0 = Math.asin(clamp((y0 - R) / ra, -1, 1)), L = len * ARCH_KZ, pts = [[z + L / 2, y0]];
+  const top = Math.min(y1, R + ra + 0.1);
+  for (let k = 0; k <= 20; k++) { const t = k / 20; pts.push([z + L / 2 - L * t, y0 + (top - y0) * Math.pow(Math.sin(Math.PI * t), 1.2)]); }
+  for (let k = 0; k <= 16; k++) { const a = (Math.PI - a0) + (a0 - (Math.PI - a0)) * k / 16; pts.push([z + ra * ARCH_KZ * Math.cos(a), R + ra * Math.sin(a)]); }
+  return profileGeo(pts, width, 0, x);
 }
 // a thin panel lying along the line (z1,y1)-(z2,y2) of the side view, pushed
 // `out` metres away from the car along that line's normal

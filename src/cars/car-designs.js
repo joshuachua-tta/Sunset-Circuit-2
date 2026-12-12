@@ -3,11 +3,12 @@ const DESIGNS = {
   // Shinobi Raijin: time-attack coupe. Bolt-on arch flares, swan-neck wing on
   // tall end plates, front canards, big splitter, roof scoop, slit lamps
   raijin(P) {
-    const W = 1.92, R = 0.4, WZ = 1.36;
-    P.wheel = { r: R, w: 0.36, x: 0.86, z: WZ, rim: 0xb08d57, spokes: 6 };
+    const W = 1.92, R = 0.4 * WHEEL_SIZE, WZ = 1.36;
+    P.smooth = 3;
+    P.wheel = wheelSpec({ r: R, w: 0.36, x: 0.86, z: WZ, rim: 0xb08d57, spokes: 6 });
     P.exhaust = [[0, 0.36, -2.28]];
     const top = [[2.15, 0.38], [2.13, 0.58], [1.95, 0.67], [1.05, 0.8], [0.75, 0.84], [-1.3, 0.9], [-1.95, 0.95], [-2.15, 0.9], [-2.17, 0.5], [-2.1, 0.36]];
-    P.paint.push(profileGeo(bodyOutline(top, 0.3, WZ, R + 0.07, R), W - 0.1, 0.05));
+    bodyShell(P, top, 0.3, WZ, R + 0.07, R, W - 0.1, 0.05);
     P.paint.push(profileGeo([[0.8, 0.84], [0.12, 1.24], [-0.72, 1.26], [-1.5, 0.92], [-1.5, 0.84]], 1.46, 0.04));
     P.glass.push(profileGeo([[0.58, 0.92], [0.12, 1.19], [-0.28, 1.2], [-0.28, 0.92]], 1.49, 0));
     P.glass.push(profileGeo([[-0.4, 0.92], [-0.4, 1.2], [-0.72, 1.21], [-1.3, 0.96], [-1.3, 0.92]], 1.49, 0));
@@ -15,7 +16,7 @@ const DESIGNS = {
     P.glass.push(slabGeo(-0.78, 1.28, -1.47, 0.95, 1.24, 0.02, 0.045));
     P.paint.push(boxGeo(0.34, 0.1, 0.42, 0, 1.3, -0.25));                    // roof scoop
     P.detail.push([boxGeo(0.26, 0.07, 0.03, 0, 1.31, -0.04), COL.grille]);
-    for (const s of [-1, 1]) for (const z of [WZ, -WZ]) P.paint.push(archGeo(R + 0.1, 0.07, s * 0.9, R, z));   // flares
+    for (const s of [-1, 1]) for (const z of [WZ, -WZ]) P.paint.push(archGeo(R + 0.12, 0.07, s * 0.9, R, z));   // flares
     // swan-neck wing: wide carbon blade hung from two necks, tall end plates
     P.detail.push([boxGeo(1.98, 0.045, 0.52, 0, 1.42, -2.0, -0.1), COL.carbon], [boxGeo(1.98, 0.03, 0.12, 0, 1.47, -2.24, -0.6), COL.carbon]);
     for (const s of [-1, 1]) {
@@ -55,11 +56,12 @@ const DESIGNS = {
   // Tempo Volta: mid-engine hypercar. Cab-forward teardrop canopy, louvred
   // engine deck, huge side intakes, split rear wing on twin pylons, Y lamps
   volta(P) {
-    const W = 1.98, R = 0.4, WZ = 1.4;
-    P.wheel = { r: R, w: 0.36, x: 0.88, z: WZ, rim: 0x26232c, spokes: 10 };
+    const W = 1.98, R = 0.4 * WHEEL_SIZE, WZ = 1.4;
+    P.smooth = 3;
+    P.wheel = wheelSpec({ r: R, w: 0.36, x: 0.88, z: WZ, rim: 0x26232c, spokes: 10 });
     P.exhaust = [[-0.12, 0.62, -2.18], [0.12, 0.62, -2.18]];
     const top = [[2.2, 0.32], [2.18, 0.48], [1.8, 0.6], [1.0, 0.76], [0.5, 0.8], [-0.9, 0.86], [-1.8, 0.9], [-2.15, 0.86], [-2.2, 0.58], [-2.15, 0.32]];
-    P.paint.push(profileGeo(bodyOutline(top, 0.28, WZ, R + 0.06, R), W - 0.1, 0.06));
+    bodyShell(P, top, 0.28, WZ, R + 0.06, R, W - 0.1, 0.06);
     P.paint.push(profileGeo([[1.05, 0.78], [0.35, 1.16], [-0.45, 1.18], [-1.6, 0.9], [-1.7, 0.85]], 1.36, 0.05));
     P.glass.push(profileGeo([[0.8, 0.86], [0.33, 1.12], [-0.4, 1.13], [-0.6, 0.86]], 1.39, 0));
     P.glass.push(slabGeo(1.02, 0.81, 0.33, 1.19, 1.22, 0.02, 0.045));
@@ -91,11 +93,12 @@ const DESIGNS = {
   // tyres in open arches, cab-forward roof with a scoop and light bar, spare
   // wheel on the rear deck, skid plates and mud flaps
   scorpion(P) {
-    const W = 1.98, R = 0.47, WZ = 1.42;
-    P.wheel = { r: R, w: 0.4, x: 0.86, z: WZ, rim: 0xf1efe9, spokes: 6 };
+    const W = 1.98, R = 0.47 * WHEEL_SIZE, WZ = 1.42;
+    P.smooth = 3;
+    P.wheel = wheelSpec({ r: R, w: 0.4, x: 0.86, z: WZ, rim: 0xf1efe9, spokes: 6 });
     P.exhaust = [[0.7, 0.62, -2.06]];
     const top = [[2.1, 0.66], [2.05, 0.94], [1.6, 1.03], [0.8, 1.12], [-1.6, 1.16], [-2.05, 1.12], [-2.1, 0.66]];
-    P.paint.push(profileGeo(bodyOutline(top, 0.58, WZ, R + 0.1, R), W - 0.1, 0.05));
+    bodyShell(P, top, 0.58, WZ, R + 0.1, R, W - 0.1, 0.05);
     P.paint.push(profileGeo([[0.85, 1.1], [0.3, 1.6], [-0.75, 1.62], [-1.05, 1.18], [-1.05, 1.1]], 1.52, 0.04));
     P.glass.push(profileGeo([[0.62, 1.18], [0.3, 1.52], [-0.72, 1.53], [-0.92, 1.18]], 1.55, 0));
     P.glass.push(slabGeo(0.84, 1.13, 0.3, 1.62, 1.38, 0.02, 0.045));
@@ -126,11 +129,12 @@ const DESIGNS = {
   // through the hood, bolt-on black arch flares, fastback roof, ducktail,
   // quad round lamps in a big grille, wide tail lamp bar, side pipes
   rocket(P) {
-    const W = 2.0, R = 0.42, WZ = 1.38;
-    P.wheel = { r: R, w: 0.38, x: 0.88, z: WZ, rim: 0xc9ccd6, spokes: 5 };
+    const W = 2.0, R = 0.42 * WHEEL_SIZE, WZ = 1.38;
+    P.smooth = 3;
+    P.wheel = wheelSpec({ r: R, w: 0.38, x: 0.88, z: WZ, rim: 0xc9ccd6, spokes: 5 });
     P.exhaust = [[-0.96, 0.32, -0.3], [0.96, 0.32, -0.3]];
     const top = [[2.15, 0.4], [2.15, 0.76], [2.0, 0.84], [0.7, 0.9], [0.5, 0.92], [-1.6, 0.96], [-2.05, 1.0], [-2.15, 0.94], [-2.15, 0.4]];
-    P.paint.push(profileGeo(bodyOutline(top, 0.3, WZ, R + 0.07, R), W - 0.12, 0.05));
+    bodyShell(P, top, 0.3, WZ, R + 0.07, R, W - 0.12, 0.05);
     P.paint.push(profileGeo([[0.55, 0.9], [0.0, 1.32], [-0.7, 1.34], [-1.75, 0.98], [-1.8, 0.94]], 1.5, 0.04));
     P.glass.push(profileGeo([[0.38, 0.98], [0.0, 1.27], [-0.62, 1.28], [-1.05, 1.06], [-1.05, 0.98]], 1.53, 0));
     P.glass.push(slabGeo(0.55, 0.92, 0.0, 1.34, 1.36, 0.02, 0.045));
@@ -140,7 +144,7 @@ const DESIGNS = {
     P.detail.push([boxGeo(0.56, 0.2, 0.62, 0, 1.0, 1.25), COL.chrome]);
     for (let k = 0; k < 5; k++) P.detail.push([boxGeo(0.58, 0.02, 0.03, 0, 0.95 + k * 0.035, 1.56), COL.trim]);
     P.detail.push([boxGeo(0.62, 0.2, 0.42, 0, 1.2, 1.3), COL.carbon], [boxGeo(0.5, 0.12, 0.03, 0, 1.22, 1.52), COL.grille]);
-    for (const s of [-1, 1]) for (const z of [WZ, -WZ]) P.detail.push([archGeo(R + 0.1, 0.075, s * 0.92, R, z), COL.carbon]);   // bolt-on flares
+    for (const s of [-1, 1]) for (const z of [WZ, -WZ]) P.detail.push([archGeo(R + 0.12, 0.075, s * 0.92, R, z), COL.carbon]);   // bolt-on flares
     // nose: big grille, quad round lamps, chin
     P.detail.push([boxGeo(1.5, 0.3, 0.04, 0, 0.6, 2.16), COL.grille], [boxGeo(1.9, 0.1, 0.14, 0, 0.38, 2.14), COL.carbon]);
     for (const x of [-0.6, -0.36, 0.36, 0.6]) P.light.push([cylGeo(0.09, 0.04, x, 0.62, 2.18, 'z', 14), COL.lamp]);
@@ -164,11 +168,12 @@ const DESIGNS = {
   },
   // Pegasus: low wedge drift car with a big rear wing, gold rims
   drifter(P) {
-    const W = 1.9, R = 0.4, WZ = 1.35;
-    P.wheel = { r: R, w: 0.34, x: 0.84, z: WZ, rim: 0xd9a441, spokes: 5 };
+    const W = 1.9, R = 0.4 * WHEEL_SIZE, WZ = 1.35;
+    P.smooth = 3;
+    P.wheel = wheelSpec({ r: R, w: 0.34, x: 0.84, z: WZ, rim: 0xd9a441, spokes: 5 });
     P.exhaust = [[-0.35, 0.37, -2.32], [0.35, 0.37, -2.32]];
     const top = [[2.15, 0.42], [2.12, 0.62], [1.9, 0.72], [1.0, 0.86], [0.7, 0.9], [-1.2, 0.94], [-1.9, 0.98], [-2.15, 0.92], [-2.18, 0.55], [-2.12, 0.38]];
-    P.paint.push(profileGeo(bodyOutline(top, 0.3, WZ, R + 0.07, R), W - 0.1, 0.05));
+    bodyShell(P, top, 0.3, WZ, R + 0.07, R, W - 0.1, 0.05);
     P.paint.push(profileGeo([[0.85, 0.86], [0.15, 1.3], [-0.8, 1.32], [-1.5, 0.94], [-1.5, 0.86]], 1.5, 0.04));
     // glass: side windows split by a pillar, windscreen, rear screen
     P.glass.push(profileGeo([[0.62, 0.95], [0.14, 1.24], [-0.25, 1.25], [-0.25, 0.95]], 1.53, 0));
@@ -208,11 +213,12 @@ const DESIGNS = {
   // (raised), tall glasshouse with a big sloped rear glass, black lower band and
   // bumpers, full-width tail lamp strip, small roof spoiler, 8-spoke rims
   minos(P) {
-    const W = 1.72, R = 0.34, WZ = 1.2;
-    P.wheel = { r: R, w: 0.3, x: 0.78, z: WZ, rim: 0xd5d8de, spokes: 8 };
+    const W = 1.72, R = 0.34 * WHEEL_SIZE, WZ = 1.2;
+    P.smooth = 3;
+    P.wheel = wheelSpec({ r: R, w: 0.3, x: 0.78, z: WZ, rim: 0xd5d8de, spokes: 8 });
     P.exhaust = [[0.5, 0.34, -2.1]];
     const top = [[2.0, 0.4], [2.0, 0.62], [1.9, 0.7], [0.75, 0.8], [0.55, 0.81], [-1.55, 0.86], [-1.95, 0.86], [-2.0, 0.8], [-2.0, 0.38]];
-    P.paint.push(profileGeo(bodyOutline(top, 0.3, WZ, R + 0.06, R), W - 0.1, 0.04));
+    bodyShell(P, top, 0.3, WZ, R + 0.06, R, W - 0.1, 0.04);
     P.paint.push(profileGeo([[0.6, 0.81], [0.05, 1.3], [-0.85, 1.32], [-1.9, 0.9], [-1.9, 0.84]], 1.52, 0.03));
     // glass: thin pillars, big windows, and a large sloping rear glass
     P.glass.push(profileGeo([[0.42, 0.88], [0.05, 1.24], [-0.4, 1.25], [-0.4, 0.88]], 1.59, 0));
@@ -244,18 +250,19 @@ const DESIGNS = {
   // Shinobi Kuruma: a boxy, high-powered coupe. Square shoulders, box flares,
   // bonnet vent, mesh grille, quad round tail lamps, mini boot spoiler
   kuruma(P) {
-    const W = 1.94, R = 0.39, WZ = 1.38;
-    P.wheel = { r: R, w: 0.36, x: 0.86, z: WZ, rim: 0x4a4752, spokes: 6 };
+    const W = 1.94, R = 0.39 * WHEEL_SIZE, WZ = 1.38;
+    P.smooth = 3;
+    P.wheel = wheelSpec({ r: R, w: 0.36, x: 0.86, z: WZ, rim: 0x4a4752, spokes: 6 });
     P.exhaust = [[0.6, 0.36, -2.3]];
     const top = [[2.22, 0.42], [2.22, 0.66], [2.04, 0.75], [0.75, 0.84], [0.48, 0.86], [-1.6, 0.9], [-2.14, 0.95], [-2.22, 0.93], [-2.24, 0.6], [-2.2, 0.38]];
-    P.paint.push(profileGeo(bodyOutline(top, 0.31, WZ, R + 0.07, R), W - 0.12, 0.04));
+    bodyShell(P, top, 0.31, WZ, R + 0.07, R, W - 0.12, 0.04);
     P.paint.push(profileGeo([[0.62, 0.86], [0.02, 1.3], [-1.0, 1.32], [-1.62, 0.98], [-1.62, 0.9]], 1.52, 0.03));
     P.glass.push(profileGeo([[0.44, 0.94], [0.02, 1.25], [-0.42, 1.26], [-0.42, 0.94]], 1.55, 0));
     P.glass.push(profileGeo([[-0.54, 0.94], [-0.54, 1.26], [-0.98, 1.27], [-1.4, 1.0], [-1.4, 0.94]], 1.55, 0));
     P.glass.push(slabGeo(0.6, 0.88, 0.0, 1.32, 1.36, 0.02, 0.04));
     P.glass.push(slabGeo(-1.04, 1.32, -1.58, 0.98, 1.3, 0.02, 0.04));
     // box flares over all four wheels
-    for (const s of [-1, 1]) for (const z of [-WZ, WZ]) P.paint.push(boxGeo(0.1, 0.26, 1.02, s * 0.9, 0.73, z));
+    for (const s of [-1, 1]) for (const z of [-WZ, WZ]) P.paint.push(boxFlareGeo(z, 1.1, 0.6, 0.9, R, 0.12, s * ((W - 0.12) / 2 - 0.06)));   // outer face flush with the body side (Joshua 12-12)
     // bonnet vent and a power bulge
     P.paint.push(slabGeo(1.7, 0.765, 0.9, 0.825, 0.7, 0.04, 0.04));
     P.detail.push([slabGeo(1.55, 0.785, 1.2, 0.81, 0.5, 0.02, 0.07), COL.grille]);
@@ -289,11 +296,12 @@ const DESIGNS = {
   // Tempo Mallardo: a sharp, angular mid-engine wedge with a louvred engine
   // cover, big black side intakes, thin lamps and a small lip spoiler
   mallardo(P) {
-    const W = 1.96, R = 0.37, WZ = 1.32;
-    P.wheel = { r: R, w: 0.34, x: 0.85, z: WZ, rim: 0x9a9ca6, spokes: 5 };
+    const W = 1.96, R = 0.37 * WHEEL_SIZE, WZ = 1.32;
+    P.smooth = 3;
+    P.wheel = wheelSpec({ r: R, w: 0.34, x: 0.85, z: WZ, rim: 0x9a9ca6, spokes: 5 });
     P.exhaust = [[-0.3, 0.42, -2.27], [0.3, 0.42, -2.27]];
     const top = [[2.15, 0.36], [2.13, 0.5], [1.85, 0.6], [0.8, 0.76], [-1.7, 0.86], [-2.08, 0.9], [-2.18, 0.86], [-2.2, 0.5], [-2.15, 0.32]];
-    P.paint.push(profileGeo(bodyOutline(top, 0.28, WZ, R + 0.06, R), W - 0.1, 0.04));
+    bodyShell(P, top, 0.28, WZ, R + 0.06, R, W - 0.1, 0.04);
     P.paint.push(profileGeo([[0.82, 0.76], [0.1, 1.15], [-0.55, 1.17], [-1.8, 0.9], [-1.8, 0.84]], 1.5, 0.03));
     P.glass.push(profileGeo([[0.62, 0.82], [0.1, 1.1], [-0.5, 1.12], [-0.9, 0.96], [-0.9, 0.82]], 1.53, 0));
     P.glass.push(slabGeo(0.8, 0.78, 0.08, 1.17, 1.34, 0.02, 0.04));
@@ -323,15 +331,16 @@ const DESIGNS = {
   // Tempo Zeno: a wind-tunnel hypercar. Race-car nose ridge between two hood
   // scoops, narrow canopy, huge side intakes, louvred tail, round lamps in mesh
   zeno(P) {
-    const W = 2.0, R = 0.38, WZ = 1.42;
-    P.wheel = { r: R, w: 0.36, x: 0.86, z: WZ, rim: 0x3a3742, spokes: 5 };
+    const W = 2.0, R = 0.38 * WHEEL_SIZE, WZ = 1.42;
+    P.smooth = 3;
+    P.wheel = wheelSpec({ r: R, w: 0.36, x: 0.86, z: WZ, rim: 0x3a3742, spokes: 5 });
     P.exhaust = [[-0.2, 0.5, -2.45], [0.2, 0.5, -2.45]];
     const top = [[2.3, 0.34], [2.28, 0.46], [2.0, 0.56], [1.2, 0.7], [0.9, 0.74], [-1.6, 0.88], [-2.2, 0.94], [-2.34, 0.9], [-2.36, 0.55], [-2.3, 0.32]];
-    P.paint.push(profileGeo(bodyOutline(top, 0.27, WZ, R + 0.06, R), W - 0.1, 0.05));
+    bodyShell(P, top, 0.27, WZ, R + 0.06, R, W - 0.1, 0.05);
     // nose ridge and the scoops either side of it
     P.paint.push(profileGeo([[2.32, 0.38], [2.3, 0.58], [2.0, 0.67], [1.15, 0.79], [1.15, 0.6]], 0.56, 0.04));
     for (const x of [-0.6, 0.6]) {
-      P.detail.push([slabGeo(2.12, 0.53, 1.45, 0.65, 0.44, 0.02, 0.06, x), COL.grille]);
+      P.detail.push([slabGeo(2.12, 0.53, 1.45, 0.65, 0.26, 0.02, 0.06, x * 0.68), COL.grille]);   // scoops sit inside the fender humps (12-12)
       P.light.push([slabGeo(1.42, 0.66, 1.18, 0.7, 0.26, 0.02, 0.07, x * 1.25), COL.lamp]);
       P.detail.push([boxGeo(0.5, 0.14, 0.04, x * 1.05, 0.42, 2.36), COL.grille]);
     }
@@ -359,11 +368,12 @@ const DESIGNS = {
   // Tempo Donza: a bubble-canopy brute. Long tail, tall rear wing, roof scoop,
   // clustered round headlamps, and four exhausts in a round centre outlet
   donza(P) {
-    const W = 1.98, R = 0.38, WZ = 1.45;
-    P.wheel = { r: R, w: 0.36, x: 0.86, z: WZ, rim: 0xc9ccd6, spokes: 7 };
+    const W = 1.98, R = 0.38 * WHEEL_SIZE, WZ = 1.45;
+    P.smooth = 3;
+    P.wheel = wheelSpec({ r: R, w: 0.36, x: 0.86, z: WZ, rim: 0xc9ccd6, spokes: 7 });
     P.exhaust = [[0, 0.62, -2.52], [-0.12, 0.5, -2.52], [0.12, 0.5, -2.52], [0, 0.38, -2.52]];
     const top = [[2.25, 0.36], [2.24, 0.5], [2.0, 0.6], [1.1, 0.72], [0.85, 0.74], [-1.4, 0.84], [-2.2, 0.86], [-2.42, 0.82], [-2.44, 0.5], [-2.38, 0.34]];
-    P.paint.push(profileGeo(bodyOutline(top, 0.28, WZ, R + 0.06, R), W - 0.1, 0.05));
+    bodyShell(P, top, 0.28, WZ, R + 0.06, R, W - 0.1, 0.05);
     P.paint.push(profileGeo([[0.95, 0.74], [0.35, 1.08], [-0.3, 1.16], [-1.2, 1.0], [-1.9, 0.86], [-1.9, 0.82]], 1.2, 0.06));
     P.glass.push(profileGeo([[0.8, 0.8], [0.35, 1.04], [-0.3, 1.12], [-0.95, 1.0], [-0.95, 0.82]], 1.34, 0));
     P.glass.push(slabGeo(0.93, 0.76, 0.33, 1.1, 1.1, 0.02, 0.06));
@@ -376,7 +386,7 @@ const DESIGNS = {
       P.detail.push([cylGeo(0.07, 0.04, s * 0.66 + dx, 0.46, 2.3, 'z', 12), COL.chrome]);
       P.light.push([cylGeo(0.055, 0.05, s * 0.66 + dx, 0.46, 2.305, 'z', 12), COL.lamp]);
     }
-    for (const x of [-0.6, 0.6]) P.detail.push([slabGeo(1.9, 0.62, 1.4, 0.69, 0.34, 0.02, 0.06, x), COL.grille]);
+    for (const x of [-0.6, 0.6]) P.detail.push([slabGeo(1.9, 0.62, 1.4, 0.69, 0.24, 0.02, 0.06, x * 0.68), COL.grille]);   // inside the fender humps (12-12)
     // tall rear wing
     for (const x of [-0.55, 0.55]) P.detail.push([boxGeo(0.06, 0.42, 0.12, x, 1.06, -2.15), COL.carbon]);
     P.detail.push([boxGeo(1.8, 0.05, 0.4, 0, 1.28, -2.15, -0.08), COL.carbon]);
@@ -400,10 +410,10 @@ const DESIGNS = {
   // Sand Lover Oasis: an open dune buggy. Low tub, tube roll cage, exposed rear
   // engine, roof light pod, tube bumpers and big off-road tyres
   oasis(P) {
-    const R = 0.48, WZ = 1.25;
-    P.wheel = { r: R, w: 0.42, x: 0.92, z: WZ, rim: 0xe8e4da, spokes: 6 };
+    const R = 0.48 * WHEEL_SIZE, WZ = 1.25;
+    P.wheel = wheelSpec({ r: R, w: 0.42, x: 0.92, z: WZ, rim: 0xe8e4da, spokes: 6 });
     P.exhaust = [[0.3, 0.98, -1.85]];
-    P.paint.push(profileGeo([[1.9, 0.5], [1.85, 0.75], [1.2, 0.86], [-1.2, 0.86], [-1.75, 0.8], [-1.85, 0.5], [-1.6, 0.35], [1.6, 0.35]], 1.3, 0.05));
+    P.paint.push(profileGeo([[1.9, 0.5], [1.85, 0.75], [1.2, 0.86], [-1.2, 0.86], [-1.75, 0.8], [-1.85, 0.5], [-1.6, 0.35], [1.6, 0.35]], 1.18, 0.05));   // tub 1.18 wide (was 1.3) so the tyres clear it (12-12)
     // seats
     for (const x of [-0.3, 0.3]) P.detail.push([boxGeo(0.44, 0.12, 0.5, x, 0.92, -0.25), COL.carbon], [boxGeo(0.44, 0.55, 0.1, x, 1.15, -0.5), COL.carbon]);
     // roll cage
@@ -432,11 +442,12 @@ const DESIGNS = {
   // Sand Lover Dune: a raised rally hatch. Roof scoop, bonnet light pod, big
   // hatch wing, flared arches, mud flaps, gold rims, door roundels
   dune(P) {
-    const W = 1.86, R = 0.42, WZ = 1.28;
-    P.wheel = { r: R, w: 0.36, x: 0.86, z: WZ, rim: 0xe8b547, spokes: 5 };
+    const W = 1.86, R = 0.42 * WHEEL_SIZE, WZ = 1.28;
+    P.smooth = 3;
+    P.wheel = wheelSpec({ r: R, w: 0.36, x: 0.86, z: WZ, rim: 0xe8b547, spokes: 5 });
     P.exhaust = [[0.55, 0.44, -2.1]];
     const top = [[2.0, 0.48], [2.0, 0.78], [1.85, 0.88], [0.95, 0.98], [0.7, 1.0], [-1.75, 1.04], [-1.95, 1.0], [-1.98, 0.48]];
-    P.paint.push(profileGeo(bodyOutline(top, 0.4, WZ, R + 0.07, R), W - 0.1, 0.05));
+    bodyShell(P, top, 0.4, WZ, R + 0.07, R, W - 0.1, 0.05);
     P.paint.push(profileGeo([[0.75, 1.0], [0.15, 1.52], [-1.55, 1.55], [-1.85, 1.1], [-1.85, 1.02]], 1.6, 0.05));
     P.glass.push(profileGeo([[0.56, 1.07], [0.15, 1.45], [-0.4, 1.47], [-0.4, 1.07]], 1.71, 0));
     P.glass.push(profileGeo([[-0.52, 1.07], [-0.52, 1.47], [-1.45, 1.49], [-1.62, 1.15], [-1.62, 1.07]], 1.71, 0));
@@ -456,7 +467,7 @@ const DESIGNS = {
     for (const x of [-0.64, 0.64]) P.light.push([boxGeo(0.3, 0.13, 0.04, x, 0.7, 2.06), COL.lamp]);
     P.detail.push([boxGeo(1.5, 0.05, 0.5, 0, 0.42, 1.88, 0.25), 0x8d8a95]);
     for (const s of [-1, 1]) {
-      for (const z of [-WZ, WZ]) P.detail.push([archGeo(R + 0.1, 0.06, s * 0.9, R, z), COL.carbon]);
+      for (const z of [-WZ, WZ]) P.detail.push([archGeo(R + 0.12, 0.06, s * 0.9, R, z), COL.carbon]);
       for (const z of [WZ - 0.6, -WZ - 0.6]) P.detail.push([boxGeo(0.36, 0.38, 0.03, s * 0.78, 0.34, z), COL.carbon]);
       P.detail.push([cylGeo(0.24, 0.012, s * 0.94, 0.74, -0.15, 'x', 18), COL.white]);
       P.detail.push([boxGeo(0.014, 0.14, 0.05, s * 0.947, 0.74, -0.15), COL.carbon]);
@@ -470,11 +481,12 @@ const DESIGNS = {
   // Patriot Buck: a 60s fastback. Long bonnet with a scoop, chrome bumpers,
   // round lamps, triple-bar tail lamps, side pipes, wire-look rims, roundels
   buck(P) {
-    const W = 1.84, R = 0.37, WZ = 1.32;
-    P.wheel = { r: R, w: 0.3, x: 0.82, z: WZ, rim: 0xd5d8de, spokes: 12 };
+    const W = 1.84, R = 0.37 * WHEEL_SIZE, WZ = 1.32;
+    P.smooth = 3;
+    P.wheel = wheelSpec({ r: R, w: 0.3, x: 0.82, z: WZ, rim: 0xd5d8de, spokes: 12 });
     P.exhaust = [[-0.86, 0.34, -0.9], [0.86, 0.34, -0.9]];
     const top = [[2.15, 0.42], [2.12, 0.7], [1.9, 0.78], [0.55, 0.84], [-1.5, 0.86], [-2.05, 0.86], [-2.12, 0.8], [-2.15, 0.4]];
-    P.paint.push(profileGeo(bodyOutline(top, 0.32, WZ, R + 0.07, R), W - 0.1, 0.07));
+    bodyShell(P, top, 0.32, WZ, R + 0.07, R, W - 0.1, 0.07);
     P.paint.push(profileGeo([[0.5, 0.84], [0.05, 1.22], [-0.5, 1.24], [-1.65, 0.9], [-1.65, 0.86]], 1.42, 0.06));
     P.glass.push(profileGeo([[0.34, 0.92], [0.05, 1.17], [-0.48, 1.18], [-0.95, 0.96], [-0.95, 0.92]], 1.55, 0));
     P.glass.push(slabGeo(0.48, 0.86, 0.04, 1.24, 1.26, 0.02, 0.06));
@@ -505,21 +517,18 @@ const DESIGNS = {
   // Patriot Eagle: a low, wide endurance racer. Flying buttresses, hood vent,
   // twin stripes nose to tail, big round tail lamps, centre exhausts
   eagle(P) {
-    const W = 2.0, R = 0.38, WZ = 1.4;
-    P.wheel = { r: R, w: 0.36, x: 0.86, z: WZ, rim: 0x3a3742, spokes: 6 };
+    const W = 2.0, R = 0.38 * WHEEL_SIZE, WZ = 1.4;
+    P.smooth = 3;
+    P.wheel = wheelSpec({ r: R, w: 0.36, x: 0.86, z: WZ, rim: 0x3a3742, spokes: 6 });
     P.exhaust = [[-0.16, 0.5, -2.36], [0.16, 0.5, -2.36]];
     const top = [[2.2, 0.38], [2.18, 0.52], [1.95, 0.62], [1.0, 0.74], [0.75, 0.76], [-1.6, 0.9], [-2.15, 0.98], [-2.26, 0.94], [-2.28, 0.55], [-2.22, 0.34]];
-    P.paint.push(profileGeo(bodyOutline(top, 0.27, WZ, R + 0.06, R), W - 0.1, 0.05));
+    bodyShell(P, top, 0.27, WZ, R + 0.06, R, W - 0.1, 0.05);
     P.paint.push(profileGeo([[0.8, 0.76], [0.15, 1.12], [-0.55, 1.13], [-0.9, 1.0], [-0.9, 0.86]], 1.4, 0.04));
     for (const x of [-0.62, 0.62]) P.paint.push(profileGeo([[-0.55, 1.13], [-0.62, 1.13], [-1.95, 0.97], [-1.95, 0.9], [-0.9, 0.88]], 0.14, 0.02, x));
     P.glass.push(profileGeo([[0.62, 0.82], [0.15, 1.07], [-0.5, 1.08], [-0.8, 0.96], [-0.8, 0.82]], 1.49, 0));
     P.glass.push(slabGeo(0.78, 0.78, 0.13, 1.13, 1.3, 0.02, 0.05));
     P.glass.push(boxGeo(0.9, 0.16, 0.02, 0, 1.0, -0.94));
-    for (const x of [-0.22, 0.22]) {
-      P.detail.push([stripGeo([[2.15, 0.54], [1.95, 0.62], [1.0, 0.74], [0.82, 0.76]], 0.06, 0.05, 0.24, x), COL.white]);
-      P.detail.push([stripGeo([[0.13, 1.12], [-0.55, 1.13]], 0.05, 0.05, 0.24, x), COL.white]);
-      P.detail.push([stripGeo([[-1.0, 0.86], [-1.6, 0.9], [-2.15, 0.98]], 0.06, 0.05, 0.24, x), COL.white]);
-    }
+    // (built-in stripes removed 12-12, Joshua: stripes come from the Garage only)
     P.detail.push([slabGeo(1.55, 0.67, 1.15, 0.72, 0.8, 0.02, 0.075), COL.grille]);
     // nose
     for (const x of [-0.66, 0.66]) P.light.push([slabGeo(2.12, 0.55, 1.9, 0.61, 0.38, 0.02, 0.07, x), COL.lamp]);
@@ -540,11 +549,12 @@ const DESIGNS = {
   // Pony: tall rally hatch, flared arches, roof rack with light bar, bull bar,
   // snorkel, mud flaps, spare wheel and white rally rims
   rally(P) {
-    const W = 1.95, R = 0.47, WZ = 1.3;
-    P.wheel = { r: R, w: 0.4, x: 0.88, z: WZ, rim: 0xf2efe6, spokes: 6 };
+    const W = 1.95, R = 0.47 * WHEEL_SIZE, WZ = 1.3;
+    P.smooth = 3;
+    P.wheel = wheelSpec({ r: R, w: 0.4, x: 0.88, z: WZ, rim: 0xf2efe6, spokes: 6 });
     P.exhaust = [[0.55, 0.44, -2.14]];
     const top = [[1.95, 0.42], [1.98, 0.85], [1.85, 1.0], [1.0, 1.08], [0.65, 1.1], [-1.85, 1.12], [-1.95, 1.05], [-1.95, 0.42]];
-    P.paint.push(profileGeo(bodyOutline(top, 0.38, WZ, R + 0.08, R), W - 0.12, 0.06));
+    bodyShell(P, top, 0.38, WZ, R + 0.08, R, W - 0.12, 0.06);
     P.paint.push(profileGeo([[0.72, 1.08], [0.22, 1.68], [-1.7, 1.7], [-1.86, 1.6], [-1.88, 1.08]], 1.75, 0.05));
     P.glass.push(profileGeo([[0.56, 1.16], [0.22, 1.58], [-0.35, 1.6], [-0.35, 1.16]], 1.79, 0));
     P.glass.push(profileGeo([[-0.5, 1.16], [-0.5, 1.6], [-1.55, 1.62], [-1.55, 1.16]], 1.79, 0));
@@ -591,21 +601,17 @@ const DESIGNS = {
   // Stallion: long, low grand tourer, fastback roof, twin stripes, side gills,
   // full-width tail lamp, quad exhausts, dark multi-spoke rims
   gt(P) {
-    const W = 1.92, R = 0.38, WZ = 1.45;
-    P.wheel = { r: R, w: 0.34, x: 0.84, z: WZ, rim: 0x6f6c78, spokes: 7 };
+    const W = 1.92, R = 0.38 * WHEEL_SIZE, WZ = 1.45;
+    P.smooth = 3;
+    P.wheel = wheelSpec({ r: R, w: 0.34, x: 0.84, z: WZ, rim: 0x6f6c78, spokes: 7 });
     P.exhaust = [[-0.5, 0.36, -2.41], [-0.33, 0.36, -2.41], [0.33, 0.36, -2.41], [0.5, 0.36, -2.41]];
     const top = [[2.28, 0.4], [2.26, 0.55], [2.0, 0.66], [0.6, 0.8], [0.3, 0.82], [-1.6, 0.84], [-2.15, 0.86], [-2.27, 0.92], [-2.3, 0.7], [-2.26, 0.38]];
-    P.paint.push(profileGeo(bodyOutline(top, 0.28, WZ, R + 0.07, R), W - 0.1, 0.05));
+    bodyShell(P, top, 0.28, WZ, R + 0.07, R, W - 0.1, 0.05);
     P.paint.push(profileGeo([[0.38, 0.8], [-0.25, 1.18], [-0.9, 1.2], [-1.95, 0.85], [-1.95, 0.8]], 1.44, 0.04));
     P.glass.push(profileGeo([[0.2, 0.88], [-0.24, 1.13], [-0.86, 1.14], [-1.38, 0.9], [-1.38, 0.88]], 1.48, 0));
     P.glass.push(slabGeo(0.36, 0.84, -0.22, 1.2, 1.3, 0.02, 0.045));
     P.glass.push(slabGeo(-0.95, 1.22, -1.75, 0.94, 1.22, 0.02, 0.045));
-    // twin stripes over hood, roof and boot lid
-    for (const x of [-0.27, 0.27]) {
-      P.detail.push([stripGeo([[2.0, 0.66], [0.6, 0.8], [0.32, 0.82]], 0.075, 0.06, 0.2, x), COL.white]);
-      P.detail.push([stripGeo([[-0.27, 1.19], [-0.88, 1.21]], 0.065, 0.06, 0.2, x), COL.white]);
-      P.detail.push([stripGeo([[-1.8, 0.845], [-2.15, 0.86]], 0.075, 0.06, 0.2, x), COL.white]);
-    }
+    // (built-in stripes removed 12-12, Joshua: stripes come from the Garage only)
     // nose: wide grille, thin lamps, lip
     P.detail.push([boxGeo(1.3, 0.14, 0.04, 0, 0.45, 2.33), COL.grille], [boxGeo(1.9, 0.05, 0.3, 0, 0.29, 2.18), COL.carbon]);
     for (const x of [-0.62, 0.62]) {

@@ -286,19 +286,68 @@ function snapToBody(parts, paintGeo) {
     if (move > 0) { geo.translate(-sx * move, 0, 0); geo.computeBoundingBox(); }
   }
 }
+// Parts that sat on the bonnet or deck where bodyShell raised a fender over a
+// wheel are lifted back onto the new surface, so they don't sink into it.
+function liftOntoFenders(P, parts, paintGeo) {
+  if (!P.humps) return;
+  const body = new THREE.Mesh(paintGeo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  const ray = new THREE.Raycaster(), box = new THREE.Box3(), c = new THREE.Vector3(), down = new THREE.Vector3(0, -1, 0);
+  for (const [geo] of parts) {
+    geo.computeBoundingBox(); box.copy(geo.boundingBox); box.getCenter(c);
+    if (box.max.y - box.min.y > 0.25) continue;
+    const ax = Math.min(Math.abs(box.min.x), Math.abs(box.max.x)) * (box.min.x * box.max.x > 0 ? 1 : 0);   // nearest |x| of the part
+    const hit = P.humps.some(h => ax > h.inner - 0.05 && h.zones.some(([a, b]) => c.z > a && c.z < b));
+    if (!hit) continue;
+    let surf = -9;
+    for (const [x, z] of [[c.x, c.z], [box.min.x, c.z], [box.max.x, c.z], [c.x, box.min.z], [c.x, box.max.z]]) {
+      ray.set(new THREE.Vector3(x, 3, z), down);
+      const h = ray.intersectObject(body)[0];
+      if (h && h.point.y > surf) surf = h.point.y;
+    }
+    if (surf > box.max.y - 0.01) geo.translate(0, surf - box.max.y + 0.012, 0);
+  }
+}
+// With a smoothed side profile (P.smooth) the nose and tail corners come down a
+// little: lamps lying on those slopes are moved so they sit on the new surface.
+function settleLamps(P, parts, paintGeo) {
+  if (!P.smooth) return;
+  const body = new THREE.Mesh(paintGeo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  const ray = new THREE.Raycaster(), box = new THREE.Box3(), c = new THREE.Vector3(), down = new THREE.Vector3(0, -1, 0);
+  for (const [geo] of parts) {
+    geo.computeBoundingBox(); box.copy(geo.boundingBox); box.getCenter(c);
+    if (box.max.y - box.min.y > 0.15 || box.max.x - box.min.x < 0.15 || Math.abs(c.z) < 1.3) continue;
+    let gap = -9;
+    for (const z of [box.min.z + 0.02, c.z, box.max.z - 0.02]) {
+      ray.set(new THREE.Vector3(c.x, 3, z), down);
+      const h = ray.intersectObject(body)[0];
+      if (h && h.face.normal.y > 0.3) gap = Math.max(gap, h.point.y - c.y);   // the highest surface under the lamp
+    }
+    if (gap === -9) continue;
+    if (Math.abs(gap) > 0.005 && Math.abs(gap) < 0.1) geo.translate(0, gap + 0.008, 0);
+  }
+}
+const designLen = P => {
+  const box = new THREE.Box3();
+  [...P.paint, ...P.glass, ...P.detail.map(d => d[0]), ...P.light.map(d => d[0])].forEach(g => { g.computeBoundingBox(); box.union(g.boundingBox); });
+  return box.max.z - box.min.z;
+};
+const squeezeOf = len => len > 4.3 ? (4.3 + (len - 4.3) * 0.32) / len : 1;
 for (const [id, build] of Object.entries(DESIGNS)) {
-  const P = { paint: [], glass: [], detail: [], light: [] };
+  ARCH_KZ = 1;
+  let P = { paint: [], glass: [], detail: [], light: [] };
   build(P);
-  { const bodyGeo = mergeGeos(P.paint.map(g => [g])); snapToBody(P.detail, bodyGeo); snapToBody(P.light, bodyGeo); }
+  // a car that gets squeezed below is built again with its arches pre-stretched,
+  // so they come out round (and wider than the tyre) after the squeeze
+  { const k0 = squeezeOf(designLen(P)); if (k0 < 1) { ARCH_KZ = 1 / k0; P = { paint: [], glass: [], detail: [], light: [] }; build(P); } }
+  ARCH_KZ = 1;
+  { const bodyGeo = mergeGeos(P.paint.map(g => [g])); snapToBody(P.detail, bodyGeo); snapToBody(P.light, bodyGeo); liftOntoFenders(P, P.detail, bodyGeo); liftOntoFenders(P, P.light, bodyGeo); settleLamps(P, P.light, bodyGeo); }
   // Joshua (11-30): no car longer than 4.5 m. Anything over 4.3 m is squeezed
   // front-to-back so the longest (4.86 m) comes out at 4.48 m, keeping the order.
   {
-    const box = new THREE.Box3();
     const all = [...P.paint, ...P.glass, ...P.detail.map(d => d[0]), ...P.light.map(d => d[0])];
-    all.forEach(g => { g.computeBoundingBox(); box.union(g.boundingBox); });
-    const len = box.max.z - box.min.z;
+    const len = designLen(P);
     if (len > 4.3) {
-      const k = (4.3 + (len - 4.3) * 0.32) / len;
+      const k = squeezeOf(len);
       // small parts (lamps, pipes, badges) slide with the body instead of being
       // squashed, so round tail lamps and exhausts stay round
       const small = new Set([...P.detail, ...P.light].map(d => d[0]).filter(g => g.boundingBox.max.z - g.boundingBox.min.z < 0.35));
@@ -323,6 +372,7 @@ for (const [id, build] of Object.entries(DESIGNS)) {
   };
 }
 
+const SUSP_UP = 0.04, SUSP_DOWN = 0.1;
 function makeCarModel(colour, design, custom) {
   design = design || 'drifter';
   const g = designGeo[design], w = g.wheel;
@@ -346,18 +396,30 @@ function makeCarModel(colour, design, custom) {
   const wheels = [], steerers = [], tyres = [], rims = [];
   const wg = wheelFor(design, 'stock');
   const wx = w.x - 0.1;                  // wheels tucked a little further under the body
+  // Wheels hang from the body like suspension (12-12): each pivot is a child of the
+  // chassis and only slides along the body's own up axis, re-solved every frame so the
+  // tyre stays on the road. Body roll, pitch and the rally landing dip used to swing the
+  // body sideways over fixed wheels and push the tyres out through the bodywork.
+  // A tyre rises at most SUSP_UP into its arch (less than the arch gap) and drops at most SUSP_DOWN.
+  const seatWheel = function () {
+    const e = chassis.rotation, cx = Math.cos(e.x), sx = Math.sin(e.x), sz = Math.sin(e.z), cz = Math.cos(e.z);
+    const y = (w.r - chassis.position.y - cx * sz * this.position.x + sx * this.position.z) / Math.max(0.5, cx * cz);
+    this.position.y = clamp(y, w.r - SUSP_DOWN, w.r + SUSP_UP);
+    THREE.Object3D.prototype.updateMatrix.call(this);
+  };
   for (const z of [w.z, -w.z]) for (const x of [-wx, wx]) {
     const pivot = new THREE.Group();
     pivot.position.set(x, w.r, z);
+    pivot.updateMatrix = seatWheel;
     const wheel = new THREE.Group(), tyre = new THREE.Mesh(wg.tyre, tyreMat), rim = new THREE.Mesh(wg.rim, parts.rims);
     wheel.add(tyre, rim); tyres.push(tyre); rims.push(rim);
-    pivot.add(wheel); group.add(pivot); wheels.push(wheel);
+    pivot.add(wheel); chassis.add(pivot); wheels.push(wheel);
     if (z > 0) steerers.push(pivot);
   }
   const shadow = new THREE.Mesh(shadowGeo, shadowMat);
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.1;
   group.add(shadow);
-  chassis.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  chassis.traverse(o => { if (o.isMesh && !tyres.includes(o) && !rims.includes(o)) o.castShadow = true; });
   const beam = new THREE.Mesh(beamGeo, beamMat.clone());
   beam.rotation.x = Math.PI / 2; beam.position.set(0, 0.16, w.z + w.r + 9.2);
   beam.visible = false;
