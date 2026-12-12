@@ -329,7 +329,7 @@ body.inmenu #topleft, body.inmenu #times, body.inmenu #map, body.inmenu #speedo,
 .perf { max-width: 560px; }
 .perfhead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 2px 0 6px; font-size: 13px; color: var(--dim); }
 .perfhead .pi { font-family: var(--display); color: var(--ink); } .perfhead .pi b { font-size: 20px; color: #ffb23e; } .perfhead .sp b { color: #5dff8a; font-size: 16px; }
-.prow { display: grid; grid-template-columns: 1fr 38px 30px; gap: 6px; align-items: center; }
+.prow { display: grid; grid-template-columns: 1fr 38px 30px 30px; gap: 6px; align-items: center; }
 .prow .mst { margin: 3px 0; } .prow > small { color: var(--dim); font-size: 11px; text-align: right; }
 .pbtn { width: 30px; height: 26px; padding: 0; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.3); color: var(--ink); font: 900 16px var(--display); cursor: pointer; }
 .pbtn.plus:not(:disabled) { border-color: #3ddc6a; color: #5dff8a; } .pbtn:disabled { opacity: 0.3; cursor: default; }
@@ -6302,11 +6302,13 @@ function buySkillPoint(c) {
   const u = profile.up[c.id] = upOf(c); u.sp++;
   saveProfile(); return price;
 }
-// add one stat point (upgrades are permanent, Joshua 12-12: no taking points back)
+// add (+1) or take back (-1) one stat point. Bought skill points are never refunded as credits
+// (Joshua 12-12), but taking a point back returns its SP to the car's free pool to spend elsewhere.
 function tuneStat(c, key, dir) {
   const u = profile.up[c.id] = upOf(c), now = u.s[key] || 0;
-  if (dir <= 0 || c.stats[key] >= STAT_MAX || spFree(c) < PI_COST[key]) return false;
-  u.s[key] = now + 1;
+  if (dir > 0 && (c.stats[key] >= STAT_MAX || spFree(c) < PI_COST[key])) return false;
+  if (dir < 0 && !now) return false;
+  if (now + dir) u.s[key] = now + dir; else delete u.s[key];
   applyUpgrades(c); saveProfile(); return true;
 }
 
@@ -8676,14 +8678,15 @@ function perfHTML() {
   return '<div class="perf"><div class="perfhead"><span class="pi">PI <b>' + piOf(c.stats) + '</b>' + (piOf(c.stats) > TIER_RULES[c.tier].pi ? ' <small>(' + TIER_RULES[c.tier].pi + ' + ' + (piOf(c.stats) - TIER_RULES[c.tier].pi) + ')</small>' : '') + '</span>' +
     '<span class="sp">Skill points <b>' + free + '</b> free · ' + u.sp + ' / ' + r.max + ' bought</span></div>' +
     STAT_KEYS.map(([key, label]) => {
-      const can = c.stats[key] < STAT_MAX && free >= PI_COST[key];
+      const add = u.s[key] || 0, can = c.stats[key] < STAT_MAX && free >= PI_COST[key];
       return '<div class="prow">' + statRow(c, key, label) + '<small>' + PI_COST[key] + ' SP</small>' +
+        '<button type="button" class="pbtn" data-tune="' + key + '" data-dir="-1"' + (add ? '' : ' disabled') + ' aria-label="Take back one ' + label + ' point">&minus;</button>' +
         '<button type="button" class="pbtn plus" data-tune="' + key + '" data-dir="1"' + (can ? '' : ' disabled') + ' aria-label="Add one ' + label + ' point">+</button></div>';
     }).join('') +
     '<div class="pbuy">' + (price ? '<button type="button" class="mbtn small' + (profile.credits < price ? ' poor' : '') + '" id="buysp">BUY SKILL POINT · ' + (price < spFull(c) ? '<s>' + spFull(c).toLocaleString('en-US') + '</s> ' : '') + price.toLocaleString('en-US') + ' cr</button>' +
         (price < spFull(c) ? '<span class="lineinfo phalf">Half price: another Tier ' + c.tier + ' car already bought point ' + (upOf(c).sp + 1) + '.</span>' : '')
       : '<span class="lineinfo">All ' + r.max + ' skill points bought for this car.</span>') +
-    '<span class="lineinfo">Skill points are extra PI for this car only. Speed costs 3, Accel, Handling and Nitro 2, Drift and Braking 1, up to 10. Upgrades are permanent, so choose carefully.</span></div></div>';
+    '<span class="lineinfo">Skill points are extra PI for this car only. Speed costs 3, Accel, Handling and Nitro 2, Drift and Braking 1, up to 10. Bought points stay with this car: tap &minus; to take a point off a stat and spend it somewhere else.</span></div></div>';
 }
 // Garage sections (Joshua 12-11): one open at a time, Vinyl first; the others show only a header with what you have on
 let garageSec = 'vinyl';

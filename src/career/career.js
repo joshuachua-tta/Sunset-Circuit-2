@@ -153,11 +153,13 @@ function buySkillPoint(c) {
   const u = profile.up[c.id] = upOf(c); u.sp++;
   saveProfile(); return price;
 }
-// add one stat point (upgrades are permanent, Joshua 12-12: no taking points back)
+// add (+1) or take back (-1) one stat point. Bought skill points are never refunded as credits
+// (Joshua 12-12), but taking a point back returns its SP to the car's free pool to spend elsewhere.
 function tuneStat(c, key, dir) {
   const u = profile.up[c.id] = upOf(c), now = u.s[key] || 0;
-  if (dir <= 0 || c.stats[key] >= STAT_MAX || spFree(c) < PI_COST[key]) return false;
-  u.s[key] = now + 1;
+  if (dir > 0 && (c.stats[key] >= STAT_MAX || spFree(c) < PI_COST[key])) return false;
+  if (dir < 0 && !now) return false;
+  if (now + dir) u.s[key] = now + dir; else delete u.s[key];
   applyUpgrades(c); saveProfile(); return true;
 }
 
