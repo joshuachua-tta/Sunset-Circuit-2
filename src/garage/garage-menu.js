@@ -14,23 +14,52 @@ function partColour(k) {
   if (custom[k] != null) return custom[k];
   return { stripe: COL.white, vinylc: 0xf2efe6, trim: COL.trim, chrome: COL.chrome, rims: designGeo[carType.id].wheel.rim, glass: 0x8899aa }[k] || custom.body;
 }
-let buyPending = null;                 // 'kind:id' waiting for a second tap to buy
+// Preview before buying (Joshua 12-12): tapping a look you don't have puts it on the car as a preview (never
+// saved); tapping it again buys it, if you have the level and the credits. Leaving the Garage, opening
+// another section or picking anything else puts your own looks back.
+let garagePeek = null;                 // 'kind:id' of the look being previewed
+const peekParts = () => { if (!garagePeek) return null; const i = garagePeek.indexOf(':'); return [garagePeek.slice(0, i), garagePeek.slice(i + 1)]; };
+function wearLooks() { const p = peekParts(); applyCustom(player.model, p ? Object.assign({}, custom, { [p[0]]: p[1] }) : custom); }
+function endPeek() { peekTag(); if (!garagePeek) return; garagePeek = null; applyCustom(player.model, custom); }
+// the label sits on the page (not in the menu panel) so it floats over the car
+function peekTag(html) { const old = document.querySelector('body > .gpeek'); if (old) old.remove(); if (html) document.body.insertAdjacentHTML('beforeend', html); }
+// can a second tap buy this look? ok + price, or why not
+function peekBuy(kind, id) {
+  const lv = unlockLevel(kind, id), a = achFor(kind, id), pr = presFor(kind, id);
+  if (a) return { ok: false, why: 'Achievement look: ' + a.desc };
+  if (pr) return { ok: false, why: 'Prestige look: reach prestige ' + pr.need };
+  if (unlockLv() < lv) return { ok: false, why: 'Unlocks at driver level ' + lv };
+  const price = cosPrice(lv);
+  if (profile.credits < price) return { ok: false, poor: true, price, why: 'Need ' + money(price - profile.credits) + ' more' };
+  return { ok: true, price };
+}
+// the label over the car while previewing
+function peekBanner() {
+  const p = peekParts();
+  if (!p) return '';
+  const b = peekBuy(p[0], p[1]);
+  return '<div class="gpeek' + (b.ok ? '' : ' no') + '"><b>PREVIEW</b><span>' + itemName(p[0], p[1]) + ' ' + KIND_NAMES[p[0]] + '</span><em>' +
+    (b.ok ? 'Tap it again to buy · ' + money(b.price) : b.why + (b.poor ? ' · costs ' + money(b.price) : '')) + '</em></div>';
+}
 function lockedChip(kind, id, attr, label, swatch) {
-  const lv = unlockLevel(kind, id), on = custom[kind] === id, have = hasCos(kind, id), a = achFor(kind, id);
+  const lv = unlockLevel(kind, id), on = custom[kind] === id, have = hasCos(kind, id), a = achFor(kind, id), peek = !have && garagePeek === kind + ':' + id;
   let cls = '', tip = '', tag = '';
-  if (!have) {
+  if (peek) {
+    const b = peekBuy(kind, id);
+    cls = ' peek' + (b.ok ? '' : ' poor'); tip = b.ok ? 'Tap again to buy for ' + money(b.price) : b.why;
+    tag = ' <small>' + (b.ok ? 'Tap again: ' + b.price.toLocaleString('en-US') + ' cr' : b.poor ? 'Need ' + (b.price - profile.credits).toLocaleString('en-US') + ' more' : 'Preview') + '</small>';
+  } else if (!have) {
     if (a) { const [d, t] = achProgress(a); cls = ' lockedchip achchip'; tip = a.name + ': ' + a.desc + ' (' + d + '/' + t + ')'; tag = ' <small>&#9733; ' + d + '/' + t + '</small>'; }
     else if (presFor(kind, id)) { const pr = presFor(kind, id); cls = ' lockedchip achchip'; tip = 'Prestige ' + pr.need + ' look'; tag = ' <small>&#9733;' + pr.need + '</small>'; }
     else if (unlockLv() < lv) { cls = ' lockedchip'; tip = 'Unlocks at driver level ' + lv; tag = ' <small>Lv ' + lv + '</small>'; }
     else {
-      const price = cosPrice(lv), sure = buyPending === kind + ':' + id;
-      cls = ' buychip' + (sure ? ' sure' : '') + (profile.credits < price ? ' poor' : '');
-      tip = 'Buy for ' + money(price);
-      tag = ' <small>' + (sure ? 'Tap again: ' : '') + price.toLocaleString('en-US') + ' cr</small>';
+      const price = cosPrice(lv);
+      cls = ' buychip' + (profile.credits < price ? ' poor' : '');
+      tip = 'Tap to preview, ' + money(price);
+      tag = ' <small>' + price.toLocaleString('en-US') + ' cr</small>';
     }
   } else if (a || presFor(kind, id)) tag = ' <small>&#9733;</small>';
-  const dis = !have && (a || presFor(kind, id) || unlockLv() < lv);
-  return '<button type="button" class="chip' + (on ? ' on' : '') + cls + '" data-' + attr + '="' + id + '"' + (dis ? ' aria-disabled="true"' : '') + (tip ? ' title="' + tip + '"' : '') + ' aria-pressed="' + on + '">' +
+  return '<button type="button" class="chip' + (on && !garagePeek ? ' on' : '') + cls + '" data-' + attr + '="' + id + '"' + (tip ? ' title="' + tip + '"' : '') + ' aria-pressed="' + on + '">' +
     (swatch ? '<i class="dot" style="background:' + swatch + '"></i>' : '') + label + tag + '</button>';
 }
 // a stat bar: factory part in blue, upgrades in green (Joshua 12-11)
@@ -121,7 +150,7 @@ function garageHTML() {
       ACHIEVEMENTS.map(a => { const [d, t] = achProgress(a), done = !!profile.ach[a.id];
         return '<div class="ach' + (done ? ' done' : '') + '"><b>' + (done ? '&#9733; ' : '') + a.name + '</b><span>' + a.desc + '</span><em>' + itemName(a.kind, a.item) + ' ' + KIND_NAMES[a.kind] +
           (done ? ' · earned' : ' · ' + d + ' / ' + t) + '</em><s><u style="width:' + Math.round(100 * Math.min(1, d / Math.max(1, t))) + '%"></u></s></div>'; }).join('') + '</div>') +
-    '<div class="nav"><button id="back" type="button">Done</button><span class="lineinfo">Race to earn XP: driver levels open new looks to buy with credits (tap twice to buy). &#9733; looks are earned through achievements. Looks and upgrades are saved per car.</span></div>';
+    '<div class="nav"><button id="back" type="button">Done</button><span class="lineinfo">Tap any look to preview it on your car, tap it again to buy it. Race to earn XP: driver levels open new looks to buy with credits. &#9733; looks are earned through achievements. Looks and upgrades are saved per car.</span></div>';
 }
 // the Vinyl part, when the vinyl is one of the full-colour ones, gets a single Hue slider instead
 const fixedVinyl = () => garagePart === 'vinylc' && VINYLS[custom.vinyl] && VINYLS[custom.vinyl].fixed;
@@ -133,10 +162,13 @@ function paintBars() {
 }
 let nitroPreview = 0;
 function setupGarage() {
+  if (garagePeek) wearLooks();
+  peekTag(peekBanner());
   paintBars();
   const onBar = () => {
     const hex = hslToHex(+$('c_h').value, $('c_s').value / 100, $('c_l').value / 100);
     setCustom({ [garagePart]: hex });
+    if (garagePeek) wearLooks();
     paintBars();
     const chip = $('panel').querySelector('[data-part="' + garagePart + '"] .dot');
     if (chip) chip.style.background = hexCss(hex);
@@ -144,29 +176,26 @@ function setupGarage() {
   };
   if ($('c_h')) for (const id of ['c_h', 'c_s', 'c_l']) $(id).addEventListener('input', onBar);
   if ($('c_vh')) {
-    $('c_vh').addEventListener('input', e => { setCustom({ vhue: +e.target.value }); $('vhreset').disabled = !+e.target.value; });
+    $('c_vh').addEventListener('input', e => { setCustom({ vhue: +e.target.value }); if (garagePeek) wearLooks(); $('vhreset').disabled = !+e.target.value; });
     $('vhreset').addEventListener('click', () => { setCustom({ vhue: 0 }); showMenu('garage'); focusSel('#c_vh'); });
   }
   const on = (sel, fn) => $('panel').querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
   const redo = sel => { showMenu('garage'); focusSel(sel); };
   on('[data-part]', b => { garagePart = b.dataset.part; redo('[data-part="' + garagePart + '"]'); });
-  on('[data-sec]', b => { const id = b.dataset.sec; garageSec = garageSec === id ? null : id; buyPending = null; if (garageSec && SEC_PART[id]) garagePart = SEC_PART[id]; redo('[data-sec="' + id + '"]'); });
+  on('[data-sec]', b => { const id = b.dataset.sec; garageSec = garageSec === id ? null : id; endPeek(); if (garageSec && SEC_PART[id]) garagePart = SEC_PART[id]; redo('[data-sec="' + id + '"]'); });
   on('#factory', () => { setCustom({ [garagePart]: null }); redo('[data-part="' + garagePart + '"]'); });
-  // a look you have: wear it. A level look you can afford: first tap asks, second tap buys and wears it.
+  // a look you have: wear it. A look you don't have: the first tap previews it on the car,
+  // the second buys and wears it (only with the level and the credits; locked looks stay a preview).
   const pick = (kind, id, after) => {
     const sel = '[data-' + kind + '="' + id + '"]', key = kind + ':' + id;
     if (!hasCos(kind, id)) {
-      const lv = unlockLevel(kind, id), a = achFor(kind, id);
-      if (a) { toast = a.name + ': ' + a.desc; toastTime = 3; return; }
-      if (presFor(kind, id)) { toast = 'Reach prestige ' + presFor(kind, id).need + ' to wear this'; toastTime = 2.5; return; }
-      if (unlockLv() < lv) { toast = 'Unlocks at driver level ' + lv; toastTime = 2; return; }
-      const price = cosPrice(lv);
-      if (profile.credits < price) { buyPending = null; toast = 'Needs ' + money(price) + ' (you have ' + money(profile.credits) + ')'; toastTime = 2.5; redo(sel); return; }
-      if (buyPending !== key) { buyPending = key; redo(sel); return; }
-      profile.credits -= price; profile.cos.push(key); saveProfile();
-      toast = 'Bought ' + itemName(kind, id) + ' for ' + money(price); toastTime = 2.5; beep(1320, 0.08);
+      if (garagePeek !== key) { garagePeek = key; if (after) after(); redo(sel); return; }
+      const b = peekBuy(kind, id);
+      if (!b.ok) { toast = b.why; toastTime = 2.5; beep(330, 0.08); redo(sel); return; }
+      profile.credits -= b.price; profile.cos.push(key); saveProfile();
+      toast = 'Bought ' + itemName(kind, id) + ' for ' + money(b.price); toastTime = 2.5; beep(1320, 0.08);
     }
-    buyPending = null;
+    garagePeek = null;
     setCustom({ [kind]: id }); if (after) after(); redo(sel);
   };
   on('[data-stripes]', b => pick('stripes', b.dataset.stripes));

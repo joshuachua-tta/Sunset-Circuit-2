@@ -186,7 +186,7 @@ body.cruise .hud:not(#flash), body.cruise #plates { opacity: 0; }
 .profile u { display: block; height: 100%; background: var(--accent); }
 .chips.wrap { flex-wrap: wrap; }
 .chip .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; border: 1px solid rgba(255,255,255,0.5); }
-.chip.lockedchip { opacity: 0.45; cursor: default; }
+.chip.lockedchip { opacity: 0.5; }
 .chip.achchip { opacity: 0.6; border-color: rgba(255,210,60,0.55); }
 .chip.buychip small { color: #ffd23a; }
 .chip.buychip.sure { border-color: #ffd23a; box-shadow: 0 0 0 2px rgba(255,210,60,0.45); }
@@ -335,6 +335,23 @@ body.inmenu #topleft, body.inmenu #times, body.inmenu #map, body.inmenu #speedo,
 .pbtn.plus:not(:disabled) { border-color: #3ddc6a; color: #5dff8a; } .pbtn:disabled { opacity: 0.3; cursor: default; }
 .pbuy { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 8px; } .pbuy .poor { opacity: 0.6; }
 #buysp s { opacity: 0.6; margin-right: 4px; } .pbuy .phalf { color: #5dff8a; }
+/* preview before buying (12-12): the look being tried on, and the label over the car */
+.chip.peek { opacity: 1; border-color: #ffd23a; color: #ffd23a; box-shadow: 0 0 0 2px rgba(255,210,60,0.45); }
+.chip.peek small { color: #ffd23a; }
+.chip.peek.poor { border-color: #ff7a7a; color: #ffb0b0; box-shadow: 0 0 0 2px rgba(255,122,122,0.35); }
+.chip.peek.poor small { color: #ff7a7a; }
+.gpeek { position: fixed; z-index: 30; right: 24px; bottom: 24px; max-width: min(460px, calc(100vw - 48px)); display: flex; flex-direction: column; gap: 2px;
+  padding: 10px 16px; border-radius: 14px; background: rgba(12, 14, 24, 0.86); border: 2px solid #ffd23a; box-shadow: 0 6px 24px rgba(0,0,0,0.45); pointer-events: none;
+  animation: gpeekin 0.18s ease-out; }
+.gpeek b { font: 900 13px var(--display); letter-spacing: 0.18em; color: #ffd23a; }
+.gpeek span { font: 700 17px var(--display); color: #fff; }
+.gpeek em { font: 600 14px var(--body); font-style: normal; color: #ffd23a; }
+.gpeek.no { border-color: #ff7a7a; } .gpeek.no b, .gpeek.no em { color: #ff9a9a; }
+@keyframes gpeekin { from { opacity: 0; transform: translateY(8px); } }
+@media (max-height: 500px) {   /* phones: a small label at the top right, clear of the chips */
+  .gpeek { top: 8px; bottom: auto; right: calc(8px + env(safe-area-inset-right)); padding: 6px 10px; border-radius: 10px; max-width: 300px; }
+  .gpeek b { font-size: 9px; } .gpeek span { font-size: 13px; } .gpeek em { font-size: 11px; }
+}
 /* ---- phone touch controls (Joshua 12-03): left half steers, right side Accel + Brake ---- */
 #touch, #tpause, #tmenu, #rotate { display: none; }
 body.touch #touch { display: block; position: fixed; inset: 0; z-index: 16; pointer-events: none;
@@ -785,6 +802,11 @@ svg.mi.gold { color: var(--accent); }
 @media (max-height: 500px) { .mmedals { height: 22px; bottom: 4px; } .mmd { height: 20px; min-width: 40px; font-size: 10px; } .mmset > small { font-size: 8px; } }
 .mprice s { opacity: 0.55; font-weight: 600; margin-right: 2px; }   /* 12-12 car tier discount */
 .mprice.disc { color: #5dff8a; }
+/* preview before buying (12-12) */
+.mtier.mprev { background: #ffd23a; color: #1a1408; }
+.mcc small.mhint { color: #ffd23a; font-weight: 700; }
+.mcc small.mhint.go { color: #5ad66f; }
+.mcc small.mhint.no { color: #ff7a7a; }
 </style>
 </head>
 <body>
@@ -7979,6 +8001,30 @@ function savedLine(def) {
 let menuStep = 'title';
 let carFrom = 'setup';                 // the car screen opened from the home screen's CHANGE returns home
 let carPeek = null;                    // a locked car you tapped on the car screen (shown, not chosen)
+// Preview before buying (Joshua 12-12): a locked car you tap is shown in 3D (its own model swaps in for
+// yours) with its stats; tapping it again buys it, if you can. peekArmed: the player tapped it (a make
+// tab with no car of yours previews its first car, but only a tap arms the buy).
+let peekOwn = null, peekArmed = false;
+function peekCar(c, armed) {
+  peekArmed = !!(c && armed);
+  if (c === carPeek) return;
+  if (peekOwn) { scene.remove(player.model.group); player.model.paint.dispose(); player.model = peekOwn; peekOwn.group.visible = true; peekOwn = null; }
+  carPeek = c;
+  if (!c) return;
+  peekOwn = player.model; peekOwn.group.visible = false;
+  player.model = makeCarModel(DEFAULT_CUSTOM.body, c.id, loadCustom(c.id));
+  if (player.x != null) placeModel(player);
+}
+function buyCar(c) {
+  const b = canBuy(c);
+  if (!b.ok) { toast = b.why || 'You can\'t buy this car yet'; toastTime = 2.5; beep(330, 0.08); return false; }
+  peekCar(null);
+  profile.credits -= carPrice(c); profile.owned.push(c.id); saveProfile();
+  const na = checkAch(), ml = checkMiles();
+  setCarType(c); refreshBest(); toast = c.makeName + ' ' + c.name + ' is yours!' + (na.length ? ' Achievement: ' + na.map(a => a.name).join(', ') + '!' : '') + (ml.length ? ' Milestone: +' + money(milesCr(ml)) : ''); toastTime = na.length || ml.length ? 4 : 2.5;
+  beep(1320, 0.08);
+  return true;
+}
 let profileRename = false;
 const MI = {                           // menu icons (24x24 line drawings)
   gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5l1.6 2.4 2.8-.8.6 2.8 2.7 1-.9 2.7 1.9 2.2-2.2 1.9.9 2.7-2.7 1-.6 2.8-2.8-.8L12 21.5l-1.6-2.4-2.8.8-.6-2.8-2.7-1 .9-2.7L3.3 11.2l2.2-1.9-.9-2.7 2.7-1 .6-2.8 2.8.8z"/>',
@@ -8113,10 +8159,18 @@ function ranksOpen() {
   if (!el.contains(document.activeElement)) $('lbclose').focus();
   lbFill($('lbbox'), lbBoard({ id }, ranks.diff), 'Top ' + LB.top + ' · ' + ranks.diff + (ranks.rev ? ' · reverse' : ''));
 }
+// the line under a car's name on the car screen: its tier, or what a second tap does while it is previewed
+function peekHint(c, own) {
+  if (own || c !== carPeek) return '<small>Tier ' + c.tier + '</small>';
+  if (!peekArmed) return '<small class="mhint">Tap to preview</small>';
+  const b = canBuy(c);
+  return b.ok ? '<small class="mhint go">Tap again to buy</small>' : '<small class="mhint no">' + b.why + '</small>';
+}
 function showMenu(step, back) {
   step = step || 'title';
   const moved = step !== menuStep || state !== 'menu' || back !== undefined;
-  if (step !== 'car') carPeek = null;
+  if (step !== 'car') peekCar(null);
+  if (step !== 'garage') endPeek();
   if (step !== 'profile') profileRename = false;
   if (step !== 'profile') prestigeSure = false;
   menuStep = step;
@@ -8199,7 +8253,7 @@ function showMenu(step, back) {
     html = topBar('car', 'YOUR CAR', carFrom === 'title' ? '' : crumbs('car')) +
       '<div class="mmakes">' + MAKES.map(m => '<button type="button" class="mmake' + (m.id === menuMake ? ' on' : '') + '" data-make="' + m.id + '" aria-pressed="' + (m.id === menuMake) + '" aria-label="' + m.name + '">' +
         '<svg viewBox="0 0 260 150" aria-hidden="true"><use href="#logo-' + m.id + '"/></svg></button>').join('') + '</div>' +
-      '<div class="mstats mpop"><h2>' + show.name + '<span class="mtier">TIER ' + show.tier + '</span><span class="mtier mpi">PI ' + piOf(show.stats) + '</span></h2>' +
+      '<div class="mstats mpop"><h2>' + show.name + '<span class="mtier">TIER ' + show.tier + '</span><span class="mtier mpi">PI ' + piOf(show.stats) + '</span>' + (show === carPeek ? '<span class="mtier mprev">PREVIEW</span>' : '') + '</h2>' +
         '<p class="msub">' + (show.blurb || mk.blurb) + '</p>' +
         STAT_KEYS.map(([key, label]) => statRow(show, key, label)).join('') +
         buy + '</div>' +
@@ -8207,7 +8261,7 @@ function showMenu(step, back) {
         const own = owns(c), on = c === show;
         if (c.soon) return '<button type="button" class="mcc soon" disabled>' + c.name + '<small>coming soon</small></button>';
         return '<button type="button" class="mcc' + (on ? ' on' : '') + (own ? '' : ' lock') + '" ' + (own ? 'data-car="' : 'data-peek="') + c.id + '" aria-pressed="' + (c === carType) + '">' +
-          (own ? '' : mi('lock', 'lk')) + (c === carType ? mi('check', 'lk ok') : '') + c.name + '<small>Tier ' + c.tier + '</small>' +
+          (own ? '' : mi('lock', 'lk')) + (c === carType ? mi('check', 'lk ok') : '') + c.name + peekHint(c, own) +
           (own ? '' : '<span class="mprice' + (carDiscounted(c) ? ' disc' : '') + '">' + coin + carPrice(c).toLocaleString('en-US') + '</span>') + '</button>';
       }).join('') + '</div>' +
       '<div class="mgo"><button id="togarage" class="mround big" type="button" aria-label="Garage">' + mi('wrench') + '<span class="mtip">GARAGE</span></button>' +
@@ -8273,9 +8327,13 @@ function showMenu(step, back) {
   on('[data-dir]', b => { reverseOn = b.dataset.dir === 'rev'; store.set('reverse', reverseOn ? 1 : 0); loadTrack(TRACK); showMenu('setup'); focusSel('[data-dir="' + b.dataset.dir + '"]'); });
   on('[data-crowd]', b => { crowdOn = b.dataset.crowd === 'on'; store.set('crowd', crowdOn ? 1 : 0); buildWorld(); fitMap(); showMenu(menuStep); focusSel('[data-crowd]'); });
   on('[data-diff]', b => { difficulty = b.dataset.diff; diffBeforeTrial = null; store.set('difficulty', difficulty); refreshBest(); showMenu('setup'); focusSel('[data-diff="' + difficulty + '"]'); });
-  on('[data-car]', b => { setCarType(CAR_TYPES.find(c => c.id === b.dataset.car)); carPeek = null; refreshBest(); showMenu('car'); focusSel('[data-car="' + carType.id + '"]'); });
-  on('[data-peek]', b => { carPeek = CAR_TYPES.find(c => c.id === b.dataset.peek); showMenu('car'); focusSel('[data-peek="' + carPeek.id + '"]'); });
-  on('[data-make]', b => { menuMake = b.dataset.make; carPeek = null; showMenu('car'); focusSel('[data-make="' + menuMake + '"]'); });
+  on('[data-car]', b => { peekCar(null); setCarType(CAR_TYPES.find(c => c.id === b.dataset.car)); refreshBest(); showMenu('car'); focusSel('[data-car="' + carType.id + '"]'); });
+  on('[data-peek]', b => {
+    const c = CAR_TYPES.find(t => t.id === b.dataset.peek);
+    if (c === carPeek && peekArmed) { if (buyCar(c)) { showMenu('car'); focusSel('[data-car="' + c.id + '"]'); } else showMenu('car'), focusSel('[data-peek="' + c.id + '"]'); return; }
+    peekCar(c, true); showMenu('car'); focusSel('[data-peek="' + c.id + '"]');
+  });
+  on('[data-make]', b => { menuMake = b.dataset.make; const ls = CAR_TYPES.filter(c => c.make === menuMake && !c.soon); peekCar(carType.make === menuMake || ls.some(owns) ? null : ls[0] || null); showMenu('car'); focusSel('[data-make="' + menuMake + '"]'); });
   on('#forget', () => { store.set('line-' + TRACK.id, ''); showMenu('setup'); focusSel('#go'); });
   on('#export', exportLines);
   on('#import', importLines);
@@ -8313,10 +8371,7 @@ function showMenu(step, back) {
   on('#togarage', () => { garageFrom = 'car'; garageSec = 'vinyl'; garagePart = 'vinylc'; showMenu('garage'); focusSel('[data-part]'); });
   on('[data-buy]', b => {
     const c = CAR_TYPES.find(t => t.id === b.dataset.buy);
-    if (!canBuy(c).ok) return;
-    profile.credits -= carPrice(c); profile.owned.push(c.id); saveProfile();
-    const na = checkAch(), ml = checkMiles();
-    setCarType(c); carPeek = null; refreshBest(); toast = c.makeName + ' ' + c.name + ' is yours!' + (na.length ? ' Achievement: ' + na.map(a => a.name).join(', ') + '!' : '') + (ml.length ? ' Milestone: +' + money(milesCr(ml)) : ''); toastTime = na.length || ml.length ? 4 : 2.5;
+    if (!buyCar(c)) return;
     showMenu('car'); focusSel('[data-car="' + c.id + '"]');
   });
   on('#go', () => { startAudio(); if (step === 'setup' && !test) { carFrom = 'setup'; menuMake = carType.make; showMenu('car'); focusSel('#go'); } else showLoading(); });
@@ -8450,23 +8505,52 @@ function partColour(k) {
   if (custom[k] != null) return custom[k];
   return { stripe: COL.white, vinylc: 0xf2efe6, trim: COL.trim, chrome: COL.chrome, rims: designGeo[carType.id].wheel.rim, glass: 0x8899aa }[k] || custom.body;
 }
-let buyPending = null;                 // 'kind:id' waiting for a second tap to buy
+// Preview before buying (Joshua 12-12): tapping a look you don't have puts it on the car as a preview (never
+// saved); tapping it again buys it, if you have the level and the credits. Leaving the Garage, opening
+// another section or picking anything else puts your own looks back.
+let garagePeek = null;                 // 'kind:id' of the look being previewed
+const peekParts = () => { if (!garagePeek) return null; const i = garagePeek.indexOf(':'); return [garagePeek.slice(0, i), garagePeek.slice(i + 1)]; };
+function wearLooks() { const p = peekParts(); applyCustom(player.model, p ? Object.assign({}, custom, { [p[0]]: p[1] }) : custom); }
+function endPeek() { peekTag(); if (!garagePeek) return; garagePeek = null; applyCustom(player.model, custom); }
+// the label sits on the page (not in the menu panel) so it floats over the car
+function peekTag(html) { const old = document.querySelector('body > .gpeek'); if (old) old.remove(); if (html) document.body.insertAdjacentHTML('beforeend', html); }
+// can a second tap buy this look? ok + price, or why not
+function peekBuy(kind, id) {
+  const lv = unlockLevel(kind, id), a = achFor(kind, id), pr = presFor(kind, id);
+  if (a) return { ok: false, why: 'Achievement look: ' + a.desc };
+  if (pr) return { ok: false, why: 'Prestige look: reach prestige ' + pr.need };
+  if (unlockLv() < lv) return { ok: false, why: 'Unlocks at driver level ' + lv };
+  const price = cosPrice(lv);
+  if (profile.credits < price) return { ok: false, poor: true, price, why: 'Need ' + money(price - profile.credits) + ' more' };
+  return { ok: true, price };
+}
+// the label over the car while previewing
+function peekBanner() {
+  const p = peekParts();
+  if (!p) return '';
+  const b = peekBuy(p[0], p[1]);
+  return '<div class="gpeek' + (b.ok ? '' : ' no') + '"><b>PREVIEW</b><span>' + itemName(p[0], p[1]) + ' ' + KIND_NAMES[p[0]] + '</span><em>' +
+    (b.ok ? 'Tap it again to buy · ' + money(b.price) : b.why + (b.poor ? ' · costs ' + money(b.price) : '')) + '</em></div>';
+}
 function lockedChip(kind, id, attr, label, swatch) {
-  const lv = unlockLevel(kind, id), on = custom[kind] === id, have = hasCos(kind, id), a = achFor(kind, id);
+  const lv = unlockLevel(kind, id), on = custom[kind] === id, have = hasCos(kind, id), a = achFor(kind, id), peek = !have && garagePeek === kind + ':' + id;
   let cls = '', tip = '', tag = '';
-  if (!have) {
+  if (peek) {
+    const b = peekBuy(kind, id);
+    cls = ' peek' + (b.ok ? '' : ' poor'); tip = b.ok ? 'Tap again to buy for ' + money(b.price) : b.why;
+    tag = ' <small>' + (b.ok ? 'Tap again: ' + b.price.toLocaleString('en-US') + ' cr' : b.poor ? 'Need ' + (b.price - profile.credits).toLocaleString('en-US') + ' more' : 'Preview') + '</small>';
+  } else if (!have) {
     if (a) { const [d, t] = achProgress(a); cls = ' lockedchip achchip'; tip = a.name + ': ' + a.desc + ' (' + d + '/' + t + ')'; tag = ' <small>&#9733; ' + d + '/' + t + '</small>'; }
     else if (presFor(kind, id)) { const pr = presFor(kind, id); cls = ' lockedchip achchip'; tip = 'Prestige ' + pr.need + ' look'; tag = ' <small>&#9733;' + pr.need + '</small>'; }
     else if (unlockLv() < lv) { cls = ' lockedchip'; tip = 'Unlocks at driver level ' + lv; tag = ' <small>Lv ' + lv + '</small>'; }
     else {
-      const price = cosPrice(lv), sure = buyPending === kind + ':' + id;
-      cls = ' buychip' + (sure ? ' sure' : '') + (profile.credits < price ? ' poor' : '');
-      tip = 'Buy for ' + money(price);
-      tag = ' <small>' + (sure ? 'Tap again: ' : '') + price.toLocaleString('en-US') + ' cr</small>';
+      const price = cosPrice(lv);
+      cls = ' buychip' + (profile.credits < price ? ' poor' : '');
+      tip = 'Tap to preview, ' + money(price);
+      tag = ' <small>' + price.toLocaleString('en-US') + ' cr</small>';
     }
   } else if (a || presFor(kind, id)) tag = ' <small>&#9733;</small>';
-  const dis = !have && (a || presFor(kind, id) || unlockLv() < lv);
-  return '<button type="button" class="chip' + (on ? ' on' : '') + cls + '" data-' + attr + '="' + id + '"' + (dis ? ' aria-disabled="true"' : '') + (tip ? ' title="' + tip + '"' : '') + ' aria-pressed="' + on + '">' +
+  return '<button type="button" class="chip' + (on && !garagePeek ? ' on' : '') + cls + '" data-' + attr + '="' + id + '"' + (tip ? ' title="' + tip + '"' : '') + ' aria-pressed="' + on + '">' +
     (swatch ? '<i class="dot" style="background:' + swatch + '"></i>' : '') + label + tag + '</button>';
 }
 // a stat bar: factory part in blue, upgrades in green (Joshua 12-11)
@@ -8557,7 +8641,7 @@ function garageHTML() {
       ACHIEVEMENTS.map(a => { const [d, t] = achProgress(a), done = !!profile.ach[a.id];
         return '<div class="ach' + (done ? ' done' : '') + '"><b>' + (done ? '&#9733; ' : '') + a.name + '</b><span>' + a.desc + '</span><em>' + itemName(a.kind, a.item) + ' ' + KIND_NAMES[a.kind] +
           (done ? ' · earned' : ' · ' + d + ' / ' + t) + '</em><s><u style="width:' + Math.round(100 * Math.min(1, d / Math.max(1, t))) + '%"></u></s></div>'; }).join('') + '</div>') +
-    '<div class="nav"><button id="back" type="button">Done</button><span class="lineinfo">Race to earn XP: driver levels open new looks to buy with credits (tap twice to buy). &#9733; looks are earned through achievements. Looks and upgrades are saved per car.</span></div>';
+    '<div class="nav"><button id="back" type="button">Done</button><span class="lineinfo">Tap any look to preview it on your car, tap it again to buy it. Race to earn XP: driver levels open new looks to buy with credits. &#9733; looks are earned through achievements. Looks and upgrades are saved per car.</span></div>';
 }
 // the Vinyl part, when the vinyl is one of the full-colour ones, gets a single Hue slider instead
 const fixedVinyl = () => garagePart === 'vinylc' && VINYLS[custom.vinyl] && VINYLS[custom.vinyl].fixed;
@@ -8569,10 +8653,13 @@ function paintBars() {
 }
 let nitroPreview = 0;
 function setupGarage() {
+  if (garagePeek) wearLooks();
+  peekTag(peekBanner());
   paintBars();
   const onBar = () => {
     const hex = hslToHex(+$('c_h').value, $('c_s').value / 100, $('c_l').value / 100);
     setCustom({ [garagePart]: hex });
+    if (garagePeek) wearLooks();
     paintBars();
     const chip = $('panel').querySelector('[data-part="' + garagePart + '"] .dot');
     if (chip) chip.style.background = hexCss(hex);
@@ -8580,29 +8667,26 @@ function setupGarage() {
   };
   if ($('c_h')) for (const id of ['c_h', 'c_s', 'c_l']) $(id).addEventListener('input', onBar);
   if ($('c_vh')) {
-    $('c_vh').addEventListener('input', e => { setCustom({ vhue: +e.target.value }); $('vhreset').disabled = !+e.target.value; });
+    $('c_vh').addEventListener('input', e => { setCustom({ vhue: +e.target.value }); if (garagePeek) wearLooks(); $('vhreset').disabled = !+e.target.value; });
     $('vhreset').addEventListener('click', () => { setCustom({ vhue: 0 }); showMenu('garage'); focusSel('#c_vh'); });
   }
   const on = (sel, fn) => $('panel').querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
   const redo = sel => { showMenu('garage'); focusSel(sel); };
   on('[data-part]', b => { garagePart = b.dataset.part; redo('[data-part="' + garagePart + '"]'); });
-  on('[data-sec]', b => { const id = b.dataset.sec; garageSec = garageSec === id ? null : id; buyPending = null; if (garageSec && SEC_PART[id]) garagePart = SEC_PART[id]; redo('[data-sec="' + id + '"]'); });
+  on('[data-sec]', b => { const id = b.dataset.sec; garageSec = garageSec === id ? null : id; endPeek(); if (garageSec && SEC_PART[id]) garagePart = SEC_PART[id]; redo('[data-sec="' + id + '"]'); });
   on('#factory', () => { setCustom({ [garagePart]: null }); redo('[data-part="' + garagePart + '"]'); });
-  // a look you have: wear it. A level look you can afford: first tap asks, second tap buys and wears it.
+  // a look you have: wear it. A look you don't have: the first tap previews it on the car,
+  // the second buys and wears it (only with the level and the credits; locked looks stay a preview).
   const pick = (kind, id, after) => {
     const sel = '[data-' + kind + '="' + id + '"]', key = kind + ':' + id;
     if (!hasCos(kind, id)) {
-      const lv = unlockLevel(kind, id), a = achFor(kind, id);
-      if (a) { toast = a.name + ': ' + a.desc; toastTime = 3; return; }
-      if (presFor(kind, id)) { toast = 'Reach prestige ' + presFor(kind, id).need + ' to wear this'; toastTime = 2.5; return; }
-      if (unlockLv() < lv) { toast = 'Unlocks at driver level ' + lv; toastTime = 2; return; }
-      const price = cosPrice(lv);
-      if (profile.credits < price) { buyPending = null; toast = 'Needs ' + money(price) + ' (you have ' + money(profile.credits) + ')'; toastTime = 2.5; redo(sel); return; }
-      if (buyPending !== key) { buyPending = key; redo(sel); return; }
-      profile.credits -= price; profile.cos.push(key); saveProfile();
-      toast = 'Bought ' + itemName(kind, id) + ' for ' + money(price); toastTime = 2.5; beep(1320, 0.08);
+      if (garagePeek !== key) { garagePeek = key; if (after) after(); redo(sel); return; }
+      const b = peekBuy(kind, id);
+      if (!b.ok) { toast = b.why; toastTime = 2.5; beep(330, 0.08); redo(sel); return; }
+      profile.credits -= b.price; profile.cos.push(key); saveProfile();
+      toast = 'Bought ' + itemName(kind, id) + ' for ' + money(b.price); toastTime = 2.5; beep(1320, 0.08);
     }
-    buyPending = null;
+    garagePeek = null;
     setCustom({ [kind]: id }); if (after) after(); redo(sel);
   };
   on('[data-stripes]', b => pick('stripes', b.dataset.stripes));

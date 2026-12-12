@@ -23,7 +23,7 @@
 .profile u { display: block; height: 100%; background: var(--accent); }
 .chips.wrap { flex-wrap: wrap; }
 .chip .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; border: 1px solid rgba(255,255,255,0.5); }
-.chip.lockedchip { opacity: 0.45; cursor: default; }
+.chip.lockedchip { opacity: 0.5; }
 .chip.achchip { opacity: 0.6; border-color: rgba(255,210,60,0.55); }
 .chip.buychip small { color: #ffd23a; }
 .chip.buychip.sure { border-color: #ffd23a; box-shadow: 0 0 0 2px rgba(255,210,60,0.45); }
@@ -172,3 +172,20 @@ body.inmenu #topleft, body.inmenu #times, body.inmenu #map, body.inmenu #speedo,
 .pbtn.plus:not(:disabled) { border-color: #3ddc6a; color: #5dff8a; } .pbtn:disabled { opacity: 0.3; cursor: default; }
 .pbuy { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 8px; } .pbuy .poor { opacity: 0.6; }
 #buysp s { opacity: 0.6; margin-right: 4px; } .pbuy .phalf { color: #5dff8a; }
+/* preview before buying (12-12): the look being tried on, and the label over the car */
+.chip.peek { opacity: 1; border-color: #ffd23a; color: #ffd23a; box-shadow: 0 0 0 2px rgba(255,210,60,0.45); }
+.chip.peek small { color: #ffd23a; }
+.chip.peek.poor { border-color: #ff7a7a; color: #ffb0b0; box-shadow: 0 0 0 2px rgba(255,122,122,0.35); }
+.chip.peek.poor small { color: #ff7a7a; }
+.gpeek { position: fixed; z-index: 30; right: 24px; bottom: 24px; max-width: min(460px, calc(100vw - 48px)); display: flex; flex-direction: column; gap: 2px;
+  padding: 10px 16px; border-radius: 14px; background: rgba(12, 14, 24, 0.86); border: 2px solid #ffd23a; box-shadow: 0 6px 24px rgba(0,0,0,0.45); pointer-events: none;
+  animation: gpeekin 0.18s ease-out; }
+.gpeek b { font: 900 13px var(--display); letter-spacing: 0.18em; color: #ffd23a; }
+.gpeek span { font: 700 17px var(--display); color: #fff; }
+.gpeek em { font: 600 14px var(--body); font-style: normal; color: #ffd23a; }
+.gpeek.no { border-color: #ff7a7a; } .gpeek.no b, .gpeek.no em { color: #ff9a9a; }
+@keyframes gpeekin { from { opacity: 0; transform: translateY(8px); } }
+@media (max-height: 500px) {   /* phones: a small label at the top right, clear of the chips */
+  .gpeek { top: 8px; bottom: auto; right: calc(8px + env(safe-area-inset-right)); padding: 6px 10px; border-radius: 10px; max-width: 300px; }
+  .gpeek b { font-size: 9px; } .gpeek span { font-size: 13px; } .gpeek em { font-size: 11px; }
+}

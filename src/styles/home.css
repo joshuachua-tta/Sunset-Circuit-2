@@ -290,3 +290,8 @@ svg.mi.gold { color: var(--accent); }
 @media (max-height: 500px) { .mmedals { height: 22px; bottom: 4px; } .mmd { height: 20px; min-width: 40px; font-size: 10px; } .mmset > small { font-size: 8px; } }
 .mprice s { opacity: 0.55; font-weight: 600; margin-right: 2px; }   /* 12-12 car tier discount */
 .mprice.disc { color: #5dff8a; }
+/* preview before buying (12-12) */
+.mtier.mprev { background: #ffd23a; color: #1a1408; }
+.mcc small.mhint { color: #ffd23a; font-weight: 700; }
+.mcc small.mhint.go { color: #5ad66f; }
+.mcc small.mhint.no { color: #ff7a7a; }

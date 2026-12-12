@@ -35,6 +35,30 @@ function savedLine(def) {
 let menuStep = 'title';
 let carFrom = 'setup';                 // the car screen opened from the home screen's CHANGE returns home
 let carPeek = null;                    // a locked car you tapped on the car screen (shown, not chosen)
+// Preview before buying (Joshua 12-12): a locked car you tap is shown in 3D (its own model swaps in for
+// yours) with its stats; tapping it again buys it, if you can. peekArmed: the player tapped it (a make
+// tab with no car of yours previews its first car, but only a tap arms the buy).
+let peekOwn = null, peekArmed = false;
+function peekCar(c, armed) {
+  peekArmed = !!(c && armed);
+  if (c === carPeek) return;
+  if (peekOwn) { scene.remove(player.model.group); player.model.paint.dispose(); player.model = peekOwn; peekOwn.group.visible = true; peekOwn = null; }
+  carPeek = c;
+  if (!c) return;
+  peekOwn = player.model; peekOwn.group.visible = false;
+  player.model = makeCarModel(DEFAULT_CUSTOM.body, c.id, loadCustom(c.id));
+  if (player.x != null) placeModel(player);
+}
+function buyCar(c) {
+  const b = canBuy(c);
+  if (!b.ok) { toast = b.why || 'You can\'t buy this car yet'; toastTime = 2.5; beep(330, 0.08); return false; }
+  peekCar(null);
+  profile.credits -= carPrice(c); profile.owned.push(c.id); saveProfile();
+  const na = checkAch(), ml = checkMiles();
+  setCarType(c); refreshBest(); toast = c.makeName + ' ' + c.name + ' is yours!' + (na.length ? ' Achievement: ' + na.map(a => a.name).join(', ') + '!' : '') + (ml.length ? ' Milestone: +' + money(milesCr(ml)) : ''); toastTime = na.length || ml.length ? 4 : 2.5;
+  beep(1320, 0.08);
+  return true;
+}
 let profileRename = false;
 const MI = {                           // menu icons (24x24 line drawings)
   gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5l1.6 2.4 2.8-.8.6 2.8 2.7 1-.9 2.7 1.9 2.2-2.2 1.9.9 2.7-2.7 1-.6 2.8-2.8-.8L12 21.5l-1.6-2.4-2.8.8-.6-2.8-2.7-1 .9-2.7L3.3 11.2l2.2-1.9-.9-2.7 2.7-1 .6-2.8 2.8.8z"/>',
@@ -169,10 +193,18 @@ function ranksOpen() {
   if (!el.contains(document.activeElement)) $('lbclose').focus();
   lbFill($('lbbox'), lbBoard({ id }, ranks.diff), 'Top ' + LB.top + ' · ' + ranks.diff + (ranks.rev ? ' · reverse' : ''));
 }
+// the line under a car's name on the car screen: its tier, or what a second tap does while it is previewed
+function peekHint(c, own) {
+  if (own || c !== carPeek) return '<small>Tier ' + c.tier + '</small>';
+  if (!peekArmed) return '<small class="mhint">Tap to preview</small>';
+  const b = canBuy(c);
+  return b.ok ? '<small class="mhint go">Tap again to buy</small>' : '<small class="mhint no">' + b.why + '</small>';
+}
 function showMenu(step, back) {
   step = step || 'title';
   const moved = step !== menuStep || state !== 'menu' || back !== undefined;
-  if (step !== 'car') carPeek = null;
+  if (step !== 'car') peekCar(null);
+  if (step !== 'garage') endPeek();
   if (step !== 'profile') profileRename = false;
   if (step !== 'profile') prestigeSure = false;
   menuStep = step;
@@ -255,7 +287,7 @@ function showMenu(step, back) {
     html = topBar('car', 'YOUR CAR', carFrom === 'title' ? '' : crumbs('car')) +
       '<div class="mmakes">' + MAKES.map(m => '<button type="button" class="mmake' + (m.id === menuMake ? ' on' : '') + '" data-make="' + m.id + '" aria-pressed="' + (m.id === menuMake) + '" aria-label="' + m.name + '">' +
         '<svg viewBox="0 0 260 150" aria-hidden="true"><use href="#logo-' + m.id + '"/></svg></button>').join('') + '</div>' +
-      '<div class="mstats mpop"><h2>' + show.name + '<span class="mtier">TIER ' + show.tier + '</span><span class="mtier mpi">PI ' + piOf(show.stats) + '</span></h2>' +
+      '<div class="mstats mpop"><h2>' + show.name + '<span class="mtier">TIER ' + show.tier + '</span><span class="mtier mpi">PI ' + piOf(show.stats) + '</span>' + (show === carPeek ? '<span class="mtier mprev">PREVIEW</span>' : '') + '</h2>' +
         '<p class="msub">' + (show.blurb || mk.blurb) + '</p>' +
         STAT_KEYS.map(([key, label]) => statRow(show, key, label)).join('') +
         buy + '</div>' +
@@ -263,7 +295,7 @@ function showMenu(step, back) {
         const own = owns(c), on = c === show;
         if (c.soon) return '<button type="button" class="mcc soon" disabled>' + c.name + '<small>coming soon</small></button>';
         return '<button type="button" class="mcc' + (on ? ' on' : '') + (own ? '' : ' lock') + '" ' + (own ? 'data-car="' : 'data-peek="') + c.id + '" aria-pressed="' + (c === carType) + '">' +
-          (own ? '' : mi('lock', 'lk')) + (c === carType ? mi('check', 'lk ok') : '') + c.name + '<small>Tier ' + c.tier + '</small>' +
+          (own ? '' : mi('lock', 'lk')) + (c === carType ? mi('check', 'lk ok') : '') + c.name + peekHint(c, own) +
           (own ? '' : '<span class="mprice' + (carDiscounted(c) ? ' disc' : '') + '">' + coin + carPrice(c).toLocaleString('en-US') + '</span>') + '</button>';
       }).join('') + '</div>' +
       '<div class="mgo"><button id="togarage" class="mround big" type="button" aria-label="Garage">' + mi('wrench') + '<span class="mtip">GARAGE</span></button>' +
@@ -329,9 +361,13 @@ function showMenu(step, back) {
   on('[data-dir]', b => { reverseOn = b.dataset.dir === 'rev'; store.set('reverse', reverseOn ? 1 : 0); loadTrack(TRACK); showMenu('setup'); focusSel('[data-dir="' + b.dataset.dir + '"]'); });
   on('[data-crowd]', b => { crowdOn = b.dataset.crowd === 'on'; store.set('crowd', crowdOn ? 1 : 0); buildWorld(); fitMap(); showMenu(menuStep); focusSel('[data-crowd]'); });
   on('[data-diff]', b => { difficulty = b.dataset.diff; diffBeforeTrial = null; store.set('difficulty', difficulty); refreshBest(); showMenu('setup'); focusSel('[data-diff="' + difficulty + '"]'); });
-  on('[data-car]', b => { setCarType(CAR_TYPES.find(c => c.id === b.dataset.car)); carPeek = null; refreshBest(); showMenu('car'); focusSel('[data-car="' + carType.id + '"]'); });
-  on('[data-peek]', b => { carPeek = CAR_TYPES.find(c => c.id === b.dataset.peek); showMenu('car'); focusSel('[data-peek="' + carPeek.id + '"]'); });
-  on('[data-make]', b => { menuMake = b.dataset.make; carPeek = null; showMenu('car'); focusSel('[data-make="' + menuMake + '"]'); });
+  on('[data-car]', b => { peekCar(null); setCarType(CAR_TYPES.find(c => c.id === b.dataset.car)); refreshBest(); showMenu('car'); focusSel('[data-car="' + carType.id + '"]'); });
+  on('[data-peek]', b => {
+    const c = CAR_TYPES.find(t => t.id === b.dataset.peek);
+    if (c === carPeek && peekArmed) { if (buyCar(c)) { showMenu('car'); focusSel('[data-car="' + c.id + '"]'); } else showMenu('car'), focusSel('[data-peek="' + c.id + '"]'); return; }
+    peekCar(c, true); showMenu('car'); focusSel('[data-peek="' + c.id + '"]');
+  });
+  on('[data-make]', b => { menuMake = b.dataset.make; const ls = CAR_TYPES.filter(c => c.make === menuMake && !c.soon); peekCar(carType.make === menuMake || ls.some(owns) ? null : ls[0] || null); showMenu('car'); focusSel('[data-make="' + menuMake + '"]'); });
   on('#forget', () => { store.set('line-' + TRACK.id, ''); showMenu('setup'); focusSel('#go'); });
   on('#export', exportLines);
   on('#import', importLines);
@@ -369,10 +405,7 @@ function showMenu(step, back) {
   on('#togarage', () => { garageFrom = 'car'; garageSec = 'vinyl'; garagePart = 'vinylc'; showMenu('garage'); focusSel('[data-part]'); });
   on('[data-buy]', b => {
     const c = CAR_TYPES.find(t => t.id === b.dataset.buy);
-    if (!canBuy(c).ok) return;
-    profile.credits -= carPrice(c); profile.owned.push(c.id); saveProfile();
-    const na = checkAch(), ml = checkMiles();
-    setCarType(c); carPeek = null; refreshBest(); toast = c.makeName + ' ' + c.name + ' is yours!' + (na.length ? ' Achievement: ' + na.map(a => a.name).join(', ') + '!' : '') + (ml.length ? ' Milestone: +' + money(milesCr(ml)) : ''); toastTime = na.length || ml.length ? 4 : 2.5;
+    if (!buyCar(c)) return;
     showMenu('car'); focusSel('[data-car="' + c.id + '"]');
   });
   on('#go', () => { startAudio(); if (step === 'setup' && !test) { carFrom = 'setup'; menuMake = carType.make; showMenu('car'); focusSel('#go'); } else showLoading(); });
