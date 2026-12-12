@@ -11,6 +11,7 @@ function tapKey(code) {
   window.dispatchEvent(new KeyboardEvent('keyup', { code }));
 }
 function padContainer() {
+  if (buyAsk) return $('buyask');
   if (state === 'loading') return $('loading');
   if (!$('lbview').classList.contains('hidden')) return $('lbview');
   if (state === 'menu' || state === 'finished') return $('panel');

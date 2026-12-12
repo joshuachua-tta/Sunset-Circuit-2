@@ -49,14 +49,20 @@ function peekCar(c, armed) {
   player.model = makeCarModel(DEFAULT_CUSTOM.body, c.id, loadCustom(c.id));
   if (player.x != null) placeModel(player);
 }
+// second tap (or BUY): the confirm card if you can afford it, else why not
+function askCar(c, sel) {
+  const b = canBuy(c);
+  if (!b.ok) { toast = b.why || 'You can\'t buy this car yet'; toastTime = 2.5; beep(330, 0.08); showMenu('car'); focusSel(sel); return; }
+  askBuy(c.makeName + ' ' + c.name, 'Tier ' + c.tier + ' car', carPrice(c), () => { if (buyCar(c)) { showMenu('car'); focusSel('[data-car="' + c.id + '"]'); } }, () => focusSel(sel));
+}
 function buyCar(c) {
   const b = canBuy(c);
   if (!b.ok) { toast = b.why || 'You can\'t buy this car yet'; toastTime = 2.5; beep(330, 0.08); return false; }
   peekCar(null);
   profile.credits -= carPrice(c); profile.owned.push(c.id); saveProfile();
   const na = checkAch(), ml = checkMiles();
-  setCarType(c); refreshBest(); toast = c.makeName + ' ' + c.name + ' is yours!' + (na.length ? ' Achievement: ' + na.map(a => a.name).join(', ') + '!' : '') + (ml.length ? ' Milestone: +' + money(milesCr(ml)) : ''); toastTime = na.length || ml.length ? 4 : 2.5;
-  beep(1320, 0.08);
+  setCarType(c); refreshBest();
+  if (na.length || ml.length) { toast = (na.length ? 'Achievement: ' + na.map(a => a.name).join(', ') + '! ' : '') + (ml.length ? 'Milestone: +' + money(milesCr(ml)) : ''); toastTime = 4; }
   return true;
 }
 let profileRename = false;
@@ -205,6 +211,7 @@ function showMenu(step, back) {
   const moved = step !== menuStep || state !== 'menu' || back !== undefined;
   if (step !== 'car') peekCar(null);
   if (step !== 'garage') endPeek();
+  closeBuy();
   if (step !== 'profile') profileRename = false;
   if (step !== 'profile') prestigeSure = false;
   menuStep = step;
@@ -364,7 +371,7 @@ function showMenu(step, back) {
   on('[data-car]', b => { peekCar(null); setCarType(CAR_TYPES.find(c => c.id === b.dataset.car)); refreshBest(); showMenu('car'); focusSel('[data-car="' + carType.id + '"]'); });
   on('[data-peek]', b => {
     const c = CAR_TYPES.find(t => t.id === b.dataset.peek);
-    if (c === carPeek && peekArmed) { if (buyCar(c)) { showMenu('car'); focusSel('[data-car="' + c.id + '"]'); } else showMenu('car'), focusSel('[data-peek="' + c.id + '"]'); return; }
+    if (c === carPeek && peekArmed) { askCar(c, '[data-peek="' + c.id + '"]'); return; }
     peekCar(c, true); showMenu('car'); focusSel('[data-peek="' + c.id + '"]');
   });
   on('[data-make]', b => { menuMake = b.dataset.make; const ls = CAR_TYPES.filter(c => c.make === menuMake && !c.soon); peekCar(carType.make === menuMake || ls.some(owns) ? null : ls[0] || null); showMenu('car'); focusSel('[data-make="' + menuMake + '"]'); });
@@ -404,9 +411,7 @@ function showMenu(step, back) {
   if ($('lbsetup')) lbFill($('lbsetup'), lbBoard(), 'Leaderboard · ' + lbEsc(TRACK.name) + ' · ' + difficulty + ' · top ' + LB.top);
   on('#togarage', () => { garageFrom = 'car'; garageSec = 'vinyl'; garagePart = 'vinylc'; showMenu('garage'); focusSel('[data-part]'); });
   on('[data-buy]', b => {
-    const c = CAR_TYPES.find(t => t.id === b.dataset.buy);
-    if (!buyCar(c)) return;
-    showMenu('car'); focusSel('[data-car="' + c.id + '"]');
+    askCar(CAR_TYPES.find(t => t.id === b.dataset.buy), '[data-buy]');
   });
   on('#go', () => { startAudio(); if (step === 'setup' && !test) { carFrom = 'setup'; menuMake = carType.make; showMenu('car'); focusSel('#go'); } else showLoading(); });
   const sel = $('panel').querySelector('.mtc.on');

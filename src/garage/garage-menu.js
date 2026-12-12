@@ -33,6 +33,45 @@ function peekBuy(kind, id) {
   if (profile.credits < price) return { ok: false, poor: true, price, why: 'Need ' + money(price - profile.credits) + ' more' };
   return { ok: true, price };
 }
+// Purchase confirm (Joshua 12-12, like a mobile game): the second tap on something you can afford opens
+// this card in front of a blurred screen, with your credits now and after. Cancel, Esc, gamepad B or a
+// tap outside the card closes it and nothing is bought. Only shown when you have the credits.
+let buyAsk = null;                     // { yes, back } while the card is open
+function askBuy(name, kind, price, yes, back) {
+  closeBuy();
+  const c = '<i class="mcoin" aria-hidden="true">c</i>', n = v => v.toLocaleString('en-US');
+  document.body.insertAdjacentHTML('beforeend', '<div id="buyask" class="buyask"><div class="bacard" role="dialog" aria-modal="true" aria-labelledby="baname">' +
+    '<div class="bahead">CONFIRM PURCHASE</div><h2 id="baname">' + name + '</h2><p class="basub">' + kind + '</p>' +
+    '<div class="barows"><div><span>Your credits</span><b>' + c + n(profile.credits) + '</b></div>' +
+      '<div><span>Price</span><b class="neg">&minus; ' + n(price) + '</b></div>' +
+      '<div class="bal"><span>After purchase</span><b>' + c + n(profile.credits - price) + '</b></div></div>' +
+    '<div class="babtns"><button type="button" class="mbtn small ghostb" id="bano">CANCEL</button><button type="button" class="mbtn small hot" id="bayes">BUY</button></div></div></div>');
+  buyAsk = { yes, back };
+  $('bano').addEventListener('click', () => closeBuy(true));
+  // Buy: a short fake "transaction" spinner (Joshua 12-12), then the purchase and a flash
+  $('bayes').addEventListener('click', () => {
+    if (!buyAsk || buyAsk.busy) return;
+    buyAsk.busy = true;
+    $('buyask').querySelector('.bacard').innerHTML = '<div class="baspin" aria-hidden="true"></div><div class="bawait">Processing purchase...</div>';
+    setTimeout(() => { const f = buyAsk && buyAsk.yes; buyAsk = null; const el = $('buyask'); if (el) el.remove(); if (f) f(); buyFlash(name); }, 500);
+  });
+  $('buyask').addEventListener('click', e => { if (e.target.id === 'buyask') closeBuy(true); });
+  $('bayes').focus();
+}
+function closeBuy(cancelled) {
+  if (buyAsk && buyAsk.busy) return;   // the purchase is going through
+  const el = $('buyask'); if (el) el.remove();
+  const a = buyAsk; buyAsk = null;
+  if (cancelled && a && a.back) a.back();
+}
+// "Purchase Successful!" with a white flash, light rays and a shine across the text
+function buyFlash(name) {
+  const old = $('buyok'); if (old) old.remove();
+  document.body.insertAdjacentHTML('beforeend', '<div id="buyok" class="buyok" aria-live="polite"><i class="bkflash"></i><i class="bkrays"></i>' +
+    '<div class="bktext"><b>PURCHASE SUCCESSFUL!</b><span>' + name + '</span></div></div>');
+  beep(988, 0.07); setTimeout(() => beep(1480, 0.12), 110);
+  setTimeout(() => { const el = $('buyok'); if (el) el.remove(); }, 1700);
+}
 // the label over the car while previewing
 function peekBanner() {
   const p = peekParts();
@@ -192,8 +231,12 @@ function setupGarage() {
       if (garagePeek !== key) { garagePeek = key; if (after) after(); redo(sel); return; }
       const b = peekBuy(kind, id);
       if (!b.ok) { toast = b.why; toastTime = 2.5; beep(330, 0.08); redo(sel); return; }
-      profile.credits -= b.price; profile.cos.push(key); saveProfile();
-      toast = 'Bought ' + itemName(kind, id) + ' for ' + money(b.price); toastTime = 2.5; beep(1320, 0.08);
+      askBuy(itemName(kind, id), KIND_NAMES[kind].replace(/^./, ch => ch.toUpperCase()), b.price, () => {
+        if (hasCos(kind, id) || profile.credits < b.price) return;
+        profile.credits -= b.price; profile.cos.push(key); saveProfile();
+        garagePeek = null; setCustom({ [kind]: id }); if (after) after(); redo(sel);
+      }, () => focusSel(sel));
+      return;
     }
     garagePeek = null;
     setCustom({ [kind]: id }); if (after) after(); redo(sel);
