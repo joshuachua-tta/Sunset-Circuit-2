@@ -86,6 +86,15 @@ const MI = {                           // menu icons (24x24 line drawings)
   road: '<path d="M8 3L4 21M16 3l4 18M12 4v3M12 10.5v3M12 17v3"/>',
   bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   pass: '<path d="M4 17l6-6 4 4 6-6M14 9h6v6"/>', pen: '<path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/>',
+  brush: '<path d="M19.5 3.5a1.6 1.6 0 012.3 2.3l-8.6 9.4-3.1-3.1z"/><path d="M9.6 12.6c-2.4-.3-4.3 1.4-4.3 3.6 0 1.6-1 2.6-2.8 3 1.4 1.3 3.2 1.8 5 1.8 3.1 0 5-2.2 4.6-5.1"/>',
+  drop: '<path d="M12 3s6 6.4 6 11a6 6 0 01-12 0c0-4.6 6-11 6-11z"/><path d="M9.2 14.2a2.9 2.9 0 002.8 3"/>',
+  sticker: '<path d="M4 4h16v10l-6 6H4z"/><path d="M14 20v-6h6"/><path d="M7.5 13c1.5-3.5 4.5-5.5 8.5-5.5"/>',
+  stripes: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 5v14M14 5v14"/>',
+  rim: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.6"/><path d="M12 3v6.4M12 14.6V21M3.4 10l6.1 1.3M14.5 12.7l6.1 1.3M6.3 18.9l4.1-4.7M13.6 9.8l4.1-4.7"/>',
+  decal: '<circle cx="12" cy="12" r="9"/><path d="M10.5 7.5l-1.2 9M14.9 7.5l-1.2 9M7.6 10.4h9M7.2 13.8h9"/>',
+  flame: '<path d="M12 2.5c.6 3.6 5.5 5.6 5.5 11a5.5 5.5 0 01-11 0c0-2.6 1.3-4.3 2.6-5.3-.1 2 .8 3.4 2.1 3.6.2-3.2-1-6 .8-9.3z"/>',
+  glow: '<path d="M4 13l2-5h11l3 5v3H4z"/><circle cx="7.5" cy="16" r="1.6"/><circle cx="16.5" cy="16" r="1.6"/><path d="M2.5 20.5h19M5.5 18.5L4 21M18.5 18.5L20 21"/>',
+  rotate: '<path d="M20 12a8 8 0 01-14.6 4.5M4 12a8 8 0 0114.6-4.5"/><path d="M19 3.5v4.3h-4.3M5 20.5v-4.3h4.3"/>',
   sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
   full: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>', unfull: '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>'
 };
@@ -170,7 +179,9 @@ function setDriverName(n) {             // same rules as the leaderboard's own n
 function menuBack() {
   const step = menuStep;
   if (step === 'title') return;
-  if (step === 'garage') { showMenu(garageFrom, true); focusSel(garageFrom === 'car' ? '#togarage' : '#garage'); return; }
+  if (step === 'garage' && garageView) { garageViewOff(); return; }          // VIEW -> back to the page you were on
+  if (step === 'garage' && garageTab === 'look' && garageSub) { closePage(); return; }   // a cosmetics page -> the buttons
+  if (step === 'garage') { showMenu(garageFrom, true); focusSel(garageFrom === 'car' ? (garageTab === 'perf' ? '#togarage' : '#topaint') : '#garage'); return; }
   if (step === 'miles') { showMenu('profile', true); focusSel('#milesbtn'); return; }
   if (step === 'car') { showMenu(carFrom, true); focusSel(carFrom === 'title' ? '#changecar' : '#go'); return; }
   showMenu('title', true);
@@ -239,7 +250,7 @@ function showMenu(step, back) {
         '<button type="button" class="mbtn mplay mpop" data-mode="race">' + mi('play', 'fill') + 'PLAY</button>' +
         '<div class="mtwo">' +
           '<button type="button" class="mtile mpop" data-mode="trial">' + mi('watch') + 'TIME TRIAL<small>Beat the clock</small></button>' +
-          '<button type="button" class="mtile hot mpop" id="garage">' + mi('wrench') + 'GARAGE<small>Tune &amp; paint</small></button>' +
+          '<button type="button" class="mtile hot mpop" id="garage">' + mi('wrench') + 'GARAGE<small>Upgrade &amp; paint</small></button>' +
         '</div></div>' +
       (devTools ? '<div class="mfiles">' + (anyLine ? '<button id="export" class="ghost small" type="button">Save my lines (.json)</button>' : '') +
         '<button id="import" class="ghost small" type="button">Load lines (.json)</button></div>' : '');
@@ -305,11 +316,12 @@ function showMenu(step, back) {
           (own ? '' : mi('lock', 'lk')) + (c === carType ? mi('check', 'lk ok') : '') + c.name + peekHint(c, own) +
           (own ? '' : '<span class="mprice' + (carDiscounted(c) ? ' disc' : '') + '">' + coin + carPrice(c).toLocaleString('en-US') + '</span>') + '</button>';
       }).join('') + '</div>' +
-      '<div class="mgo"><button id="togarage" class="mround big" type="button" aria-label="Garage">' + mi('wrench') + '<span class="mtip">GARAGE</span></button>' +
+      '<div class="mgo"><button id="togarage" class="mround big" type="button" aria-label="Performance upgrades">' + mi('wrench') + '<span class="mtip">UPGRADE</span></button>' +
+        '<button id="topaint" class="mround big" type="button" aria-label="Cosmetics">' + mi('brush') + '<span class="mtip">PAINT</span></button>' +
         (carFrom === 'title' ? '<button id="done" type="button" class="mbtn">' + mi('check') + 'DONE</button>'
           : '<button id="go" type="button" class="mbtn hot mrace">' + mi('flag', 'fill') + (trial ? 'START' : 'RACE!') + '</button>') + '</div>';
   } else if (step === 'garage') {
-    cls = 'wide mgarage';
+    cls = 'scr s-garage' + (garageView ? ' gviewing' : '');
     html = garageHTML();
   } else if (step === 'settings') {
     const cur = currentPreset();
@@ -382,7 +394,7 @@ function showMenu(step, back) {
   if ($('musicvol')) $('musicvol').addEventListener('input', e => { startAudio(); setMusicVolume(e.target.value / 100); });
   if ($('sfxvol')) $('sfxvol').addEventListener('input', e => { startAudio(); setSfxVolume(e.target.value / 100); });
   if (step === 'garage') setupGarage();
-  on('#garage', () => { garageFrom = 'title'; garageSec = 'vinyl'; garagePart = 'vinylc'; showMenu('garage'); focusSel('[data-part]'); });
+  on('#garage', () => openGarage('title'));
   on('#fullbtn', toggleFull);
   on('#settings', () => { startAudio(); showMenu('settings'); focusSel('#musicvol'); });
   on('#profilebtn', () => { showMenu('profile'); focusSel('#back'); });
@@ -409,7 +421,8 @@ function showMenu(step, back) {
   on('#allfx', () => { GFX_OPTS.forEach(([k]) => { if (!gfx[k]) setGfx(k, true); }); showMenu('settings'); focusSel('#allfx'); });
   on('#nofx', () => { GFX_OPTS.forEach(([k]) => { if (gfx[k]) setGfx(k, false); }); showMenu('settings'); focusSel('#nofx'); });
   if ($('lbsetup')) lbFill($('lbsetup'), lbBoard(), 'Leaderboard · ' + lbEsc(TRACK.name) + ' · ' + difficulty + ' · top ' + LB.top);
-  on('#togarage', () => { garageFrom = 'car'; garageSec = 'vinyl'; garagePart = 'vinylc'; showMenu('garage'); focusSel('[data-part]'); });
+  on('#togarage', () => openGarage('car', 'perf'));
+  on('#topaint', () => openGarage('car', 'look'));
   on('[data-buy]', b => {
     askCar(CAR_TYPES.find(t => t.id === b.dataset.buy), '[data-buy]');
   });

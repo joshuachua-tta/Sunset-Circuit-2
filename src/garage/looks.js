@@ -111,6 +111,15 @@ const NITRO_COLOURS = {
   white:   { name: 'White hot', outer: 0xd8e8ff, core: 0xffffff },
   gold:    { name: 'Gold',    outer: 0xffc030, core: 0xfff4c0 },
   rainbow: { name: 'Rainbow', outer: 0xff4040, core: 0xffffff },
+  // 12-12 (Joshua: double the nitro colours): 8 more, the last three two-tone
+  red:     { name: 'Racing Red', outer: 0xff2a2a, core: 0xffe2c8 },
+  cyan:    { name: 'Ice Cyan',   outer: 0x2ae8ff, core: 0xf2ffff },
+  lime:    { name: 'Toxic Lime', outer: 0x9cff1a, core: 0xf4ffd0 },
+  magenta: { name: 'Magenta',    outer: 0xff2bf0, core: 0xffe2fb },
+  teal:    { name: 'Teal',       outer: 0x00d6b4, core: 0xdcfff6 },
+  ember:   { name: 'Ember',      outer: 0xff4a10, core: 0xffe23a },
+  plasma:  { name: 'Plasma',     outer: 0x7a3dff, core: 0x6ff8ff },
+  aurora:  { name: 'Aurora',     outer: 0x30ffa0, core: 0xff7af0 },
   starfire: { name: 'Starfire', outer: 0xff4fd8, core: 0xfff2a0 },     // prestige 2
   eclipse:  { name: 'Eclipse',  outer: 0x5a22ff, core: 0xffd890 }      // prestige 4
 };

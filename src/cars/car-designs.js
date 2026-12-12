@@ -6,7 +6,7 @@ const DESIGNS = {
     const W = 1.92, R = 0.4 * WHEEL_SIZE, WZ = 1.36;
     P.smooth = 3;
     P.wheel = wheelSpec({ r: R, w: 0.36, x: 0.86, z: WZ, rim: 0xb08d57, spokes: 6 });
-    P.exhaust = [[0, 0.36, -2.28]];
+    P.exhaust = [[-0.455, 0.42, -2.34], [0.455, 0.42, -2.34]];
     const top = [[2.15, 0.38], [2.13, 0.58], [1.95, 0.67], [1.05, 0.8], [0.75, 0.84], [-1.3, 0.9], [-1.95, 0.95], [-2.15, 0.9], [-2.17, 0.5], [-2.1, 0.36]];
     bodyShell(P, top, 0.3, WZ, R + 0.07, R, W - 0.1, 0.05);
     P.paint.push(profileGeo([[0.8, 0.84], [0.12, 1.24], [-0.72, 1.26], [-1.5, 0.92], [-1.5, 0.84]], 1.46, 0.04));
@@ -45,7 +45,8 @@ const DESIGNS = {
     }
     P.detail.push([boxGeo(1.6, 0.14, 0.3, 0, 0.32, -2.15), COL.carbon]);
     for (const x of [-0.6, -0.3, 0.3, 0.6]) P.detail.push([boxGeo(0.03, 0.18, 0.32, x, 0.3, -2.16), COL.trim]);
-    P.detail.push([cylGeo(0.09, 0.2, 0, 0.36, -2.2, 'z', 12), COL.chrome], [cylGeo(0.065, 0.21, 0, 0.36, -2.2, 'z', 10), COL.grille]);
+    // twin exhausts under the orange lamps (Joshua 12-12), raised clear of the diffuser
+    for (const x of [-0.455, 0.455]) P.detail.push([cylGeo(0.08, 0.2, x, 0.42, -2.24, 'z', 12), COL.chrome], [cylGeo(0.058, 0.21, x, 0.42, -2.24, 'z', 10), COL.grille]);
     for (const s of [-1, 1]) {
       P.paint.push(boxGeo(0.18, 0.09, 0.14, s * 0.84, 0.97, 0.5));
       P.detail.push([boxGeo(0.07, 0.12, 1.5, s * 0.92, 0.33, 0), COL.carbon]);

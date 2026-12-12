@@ -87,6 +87,10 @@ function nitroPulse(p, dt) {
 // On screens 700 px and wider the results panel moves left and the car is framed on the right.
 const CRUISE_R = 8.5, CRUISE_UP = 2.3, CRUISE_SPIN = 0.3;   // metres, metres, radians per second
 let cruise = null;
+// Garage camera (12-12): eases between the slow orbit, the nitro page's rear three-quarter view and VIEW's free
+// camera, and shifts the picture so the car sits in the space right of the menu panel (phones too)
+let gcam = null, gshift = 0;
+const gcamP = new THREE.Vector3(), gcamL = new THREE.Vector3();
 function cruiseCamera(p, dt) {
   if (!cruise) cruise = { spin: 0, head: p.heading, shift: 0,
     off: camera.position.clone().sub(new THREE.Vector3(p.x, p.y, p.z)),
@@ -117,6 +121,8 @@ function cruiseCamera(p, dt) {
 function updateCamera(dt) {
   const p = player;
   nitroPulse(p, dt);
+  const inGarage = state === 'menu' && menuStep === 'garage';
+  if (!inGarage && (gcam || gshift)) { gcam = null; gshift = 0; camera.clearViewOffset(); }
   const cruising = state === 'finished';
   if (cruising !== document.body.classList.contains('cruise')) document.body.classList.toggle('cruise', cruising);
   if (!cruising && cruise) { cruise = null; camera.clearViewOffset(); }
@@ -124,16 +130,46 @@ function updateCamera(dt) {
   else
   if (state === 'menu' || state === 'loading') {                 // slow fly-round of your car
     // circle slowly round your car, so you can see its design and paint
-    const a = clock * 0.2, c = { x: player.x, y: player.y || 0, z: player.z }, garage = state === 'menu' && menuStep === 'garage';
-    const rad = garage ? 7 : 9;
-    camera.position.set(c.x + Math.cos(a) * rad, c.y + (garage ? 2.4 : 3.2), c.z + Math.sin(a) * rad);
-    // the Garage shows off a new nitro colour for a moment
+    const a = clock * 0.2, c = { x: player.x, y: player.y || 0, z: player.z }, garage = inGarage;
+    const view = garage && garageView, nitroCam = garage && !view && garageTab === 'look' && garageSub === 'nitro';
+    if (document.body.classList.contains('gview') !== view) document.body.classList.toggle('gview', view);
+    // the Garage shows off a new nitro colour for a moment, and boosts all the time on the Nitro colour page
+    if (garage && garageTab === 'look' && garageSub === 'nitro') nitroPreview = Math.max(nitroPreview, 0.1);   // keeps boosting in VIEW too
     if (nitroPreview > 0) nitroPreview -= dt;
     for (const f of player.model.flames) { f.visible = nitroPreview > 0; if (f.visible) { const k = 0.85 + Math.random() * 0.4; f.scale.set(k, k, 0.8 + Math.random() * 0.6); } }
     if (player.model.rainbow && nitroPreview > 0) player.model.flame.color.setHSL((clock * 0.8) % 1, 1, 0.55);
-    // on wide screens the menu sits on the left, so frame the car on the right
-    const wide = window.innerWidth >= 1100, fx = -Math.cos(a), fz = -Math.sin(a), k = wide ? 3.2 : 0;
-    camera.lookAt(c.x + fz * k, c.y + 0.8, c.z - fx * k);
+    if (garage) {
+      const phone = window.innerHeight <= 500;
+      if (view) {
+        const cp = Math.cos(gview.pitch);
+        gcamP.set(c.x + Math.sin(gview.yaw) * cp * gview.dist, c.y + 0.7 + Math.sin(gview.pitch) * gview.dist, c.z + Math.cos(gview.yaw) * cp * gview.dist);
+        gcamL.set(c.x, c.y + 0.7, c.z);
+      } else if (nitroCam) {             // low, behind and to one side, looking at the exhausts
+        const fx = Math.sin(player.heading), fz = Math.cos(player.heading), back = phone ? 5.6 : 3.6;
+        gcamP.set(c.x - fx * back + fz * 2, c.y + 0.8, c.z - fz * back - fx * 2);
+        gcamL.set(c.x - fx * 1.8, c.y + 0.35, c.z - fz * 1.8);
+      } else {
+        const rad = phone ? 8.5 : 7;
+        gcamP.set(c.x + Math.cos(a) * rad, c.y + 2.4, c.z + Math.sin(a) * rad);
+        gcamL.set(c.x, c.y + 0.8, c.z);
+      }
+      if (!gcam) gcam = { p: gcamP.clone(), l: gcamL.clone() };
+      const t = Math.min(1, (view ? 14 : 4) * dt);
+      gcam.p.lerp(gcamP, t); gcam.l.lerp(gcamL, t);
+      camera.position.copy(gcam.p); camera.lookAt(gcam.l);
+      // centre the car in the space right of the menu panel
+      const pn = view || document.body.classList.contains('peek') ? null : $('panel').querySelector('.gpanel');
+      const cw = canvas.clientWidth || window.innerWidth, ch = canvas.clientHeight || window.innerHeight;
+      const want = pn ? pn.getBoundingClientRect().right / 2 : 0;
+      gshift += (want - gshift) * Math.min(1, 5 * dt);
+      if (Math.abs(gshift) > 0.5) camera.setViewOffset(cw, ch, -gshift, 0, cw, ch); else camera.clearViewOffset();
+    } else {
+      const rad = 9;
+      camera.position.set(c.x + Math.cos(a) * rad, c.y + 3.2, c.z + Math.sin(a) * rad);
+      // on wide screens the menu sits on the left, so frame the car on the right
+      const wide = window.innerWidth >= 1100, fx = -Math.cos(a), fz = -Math.sin(a), k = wide ? 3.2 : 0;
+      camera.lookAt(c.x + fz * k, c.y + 0.8, c.z - fx * k);
+    }
     camera.fov = 60;
   } else if (camMode === 2) {
     const fx = Math.sin(p.heading), fz = Math.cos(p.heading);

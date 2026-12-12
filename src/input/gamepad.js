@@ -24,7 +24,7 @@ function padMove(dir) {
   const items = [...box.querySelectorAll('button, input, #wheel')].filter(el => el.offsetParent !== null && !el.disabled);
   if (!items.length) return;
   const cur = document.activeElement;
-  if (!box.contains(cur) || cur === box) { (box.querySelector('#go, .mplay, #done') || items[0]).focus(); return; }
+  if (!box.contains(cur) || cur === box) { (box.querySelector('#go, .mplay, #done, #gback, #gvback') || items[0]).focus(); return; }
   if (cur.type === 'range' && (dir === 'left' || dir === 'right')) {   // sliders: left/right change the value
     const step = +cur.step || 5;
     cur.value = clamp(+cur.value + (dir === 'right' ? step : -step), +cur.min, +cur.max);
@@ -83,6 +83,15 @@ function pollPad() {
 
   // menus
   const box = padContainer();
+  if (state === 'menu' && menuStep === 'garage') {        // Garage: LB / RB switch Performance / Cosmetics
+    if (hit(4)) garageTabTo('perf');
+    if (hit(5)) garageTabTo('look');
+    if (garageView && !buyAsk) {                           // VIEW: either stick turns the camera, triggers zoom
+      const tx = sx || deadzone(gp.axes[2] || 0, 0.2), ty = sy || deadzone(gp.axes[3] || 0, 0.2);
+      gview.yaw -= tx * 0.05; gview.pitch = clamp(gview.pitch + ty * 0.03, 0.03, 1.35);
+      gview.dist = clamp(gview.dist * (1 + (val(6) - val(7)) * 0.03), 3.5, 14);
+    }
+  }
   if (box) {
     if (hit(0)) {
       if (state === 'loading') beginRace();

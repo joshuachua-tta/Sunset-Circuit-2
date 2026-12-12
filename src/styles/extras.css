@@ -9,7 +9,7 @@
   font-size: 11px; line-height: 1.15; letter-spacing: 0.06em; text-transform: uppercase; touch-action: none;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #tpreview svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2; }
-body.touch.inmenu.garage #tpreview { display: flex; }
+/* 12-12: the Garage's VIEW button replaces Hold to preview (it covered the car on phones) */
 body.peek #tpreview { background: rgba(255, 178, 62, 0.55); border-color: var(--accent); }
 #panel, #testbtn { transition: opacity 0.15s; }
 body.peek #panel, body.peek #testbtn { opacity: 0; pointer-events: none; }

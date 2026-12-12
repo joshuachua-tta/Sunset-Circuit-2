@@ -19,7 +19,9 @@ const UNLOCK_ORDER = [
   ['finish', 'rust'], ['glow', 'magenta'], ['rim', 'starmesh'], ['vinyl', 'wings'], ['glow', 'white'], ['finish', 'neon'], ['vinyl', 'camo'],
   ['glow', 'blood'], ['finish', 'chrome'], ['glow', 'pulse'], ['nitro', 'rainbow'], ['glow', 'rainbow']
 ];
-const UNLOCKS = UNLOCK_ORDER.map(([kind, id], i) => [Math.round(2 + i * 98 / (UNLOCK_ORDER.length - 1)), kind, id]);
+// 12-12: the 8 new nitro colours get their own levels, so every older look keeps the level it had
+const NITRO_EXTRA = [[5, 'nitro', 'red'], [13, 'nitro', 'cyan'], [24, 'nitro', 'lime'], [36, 'nitro', 'magenta'], [50, 'nitro', 'teal'], [64, 'nitro', 'ember'], [72, 'nitro', 'plasma'], [88, 'nitro', 'aurora']];
+const UNLOCKS = UNLOCK_ORDER.map(([kind, id], i) => [Math.round(2 + i * 98 / (UNLOCK_ORDER.length - 1)), kind, id]).concat(NITRO_EXTRA).sort((a, b) => a[0] - b[0]);
 // the levels before 12-11: anything a driver could already use stays theirs for free
 const OLD_UNLOCKS = [[2, 'decal', 'circle'], [3, 'finish', 'matte'], [4, 'glow', 'orange'], [5, 'nitro', 'blue'], [6, 'rim', 'split'], [7, 'decal', 'square'],
   [8, 'glow', 'pink'], [9, 'nitro', 'green'], [10, 'finish', 'metallic'], [11, 'rim', 'six'], [12, 'glow', 'red'], [13, 'rim', 'dial'], [14, 'nitro', 'purple'],

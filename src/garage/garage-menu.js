@@ -1,6 +1,5 @@
 // ---------------------------------------------------------------- garage menu
 let garageFrom = 'title', garagePart = 'body';
-const GARAGE_PARTS = [['body', 'Body'], ['vinylc', 'Vinyl'], ['stripe', 'Stripes'], ['trim', 'Trim'], ['chrome', 'Chrome'], ['rims', 'Rims'], ['glass', 'Windows']];
 function profileStrip() {
   const need = xpToNext(profile.level);
   return '<div class="profile"><span><b>Driver level ' + profile.level + starsHTML() + '</b> · ' + profile.xp.toLocaleString('en-US') + ' / ' + need.toLocaleString('en-US') + ' XP</span>' +
@@ -106,22 +105,21 @@ function statRow(c, key, label) {
   const b = c.base[key], v = c.stats[key];
   return '<div class="mst"><span>' + label + '</span><s><u style="width:' + b * 10 + '%"></u>' + (v > b ? '<i style="width:' + (v - b) * 10 + '%"></i>' : '') + '</s><em' + (v > b ? ' class="up"' : '') + '>' + v + '</em></div>';
 }
-const perfHead = () => 'PI ' + piOf(carType.stats) + (spFree(carType) ? ' · ' + spFree(carType) + ' SP free' : '');
 // buying or spending a point redraws only the Performance box (Joshua 12-12: no full-screen refresh, scroll stays put)
 function refreshPerf(sel) {
   const box = $('panel').querySelector('.perf');
   if (!box) { showMenu('garage'); focusSel(sel); return; }
   box.outerHTML = perfHTML();
-  const h = $('panel').querySelector('[data-sec="perf"] span'); if (h) h.textContent = perfHead();
-  const cr = $('panel').querySelector('.profile .credits'); if (cr) cr.textContent = money(profile.credits);
+  const tabs = $('panel').querySelector('.gtabs'); if (tabs) { tabs.outerHTML = garageTabs(); bindTabs(); }
+  const cr = $('panel').querySelector('.mcred'); if (cr) cr.innerHTML = coin + Math.round(profile.credits).toLocaleString('en-US');
   bindPerf();
   const el = $('panel').querySelector(sel);
-  (el && !el.disabled ? el : $('buysp') || $('panel').querySelector('[data-sec="perf"]')).focus();
+  (el && !el.disabled ? el : $('buysp') || $('panel').querySelector('[data-gtab="perf"]')).focus();
 }
 function bindPerf() {
   $('panel').querySelectorAll('.perf [data-tune]').forEach(b => b.addEventListener('click', () => {
-    if (tuneStat(carType, b.dataset.tune, +b.dataset.dir)) beep(+b.dataset.dir > 0 ? 1100 : 700, 0.05);
-    refreshPerf('[data-tune="' + b.dataset.tune + '"][data-dir="' + b.dataset.dir + '"]');
+    if (tuneStat(carType, b.dataset.tune, +b.dataset.pdir)) beep(+b.dataset.pdir > 0 ? 1100 : 700, 0.05);
+    refreshPerf('[data-tune="' + b.dataset.tune + '"][data-pdir="' + b.dataset.pdir + '"]');
   }));
   if ($('buysp')) $('buysp').addEventListener('click', () => {
     const price = spPrice(carType);
@@ -138,17 +136,14 @@ function perfHTML() {
     STAT_KEYS.map(([key, label]) => {
       const add = u.s[key] || 0, can = c.stats[key] < STAT_MAX && free >= PI_COST[key];
       return '<div class="prow">' + statRow(c, key, label) + '<small>' + PI_COST[key] + ' SP</small>' +
-        '<button type="button" class="pbtn" data-tune="' + key + '" data-dir="-1"' + (add ? '' : ' disabled') + ' aria-label="Take back one ' + label + ' point">&minus;</button>' +
-        '<button type="button" class="pbtn plus" data-tune="' + key + '" data-dir="1"' + (can ? '' : ' disabled') + ' aria-label="Add one ' + label + ' point">+</button></div>';
+        '<button type="button" class="pbtn" data-tune="' + key + '" data-pdir="-1"' + (add ? '' : ' disabled') + ' aria-label="Take back one ' + label + ' point">&minus;</button>' +
+        '<button type="button" class="pbtn plus" data-tune="' + key + '" data-pdir="1"' + (can ? '' : ' disabled') + ' aria-label="Add one ' + label + ' point">+</button></div>';
     }).join('') +
     '<div class="pbuy">' + (price ? '<button type="button" class="mbtn small' + (profile.credits < price ? ' poor' : '') + '" id="buysp">BUY SKILL POINT · ' + (price < spFull(c) ? '<s>' + spFull(c).toLocaleString('en-US') + '</s> ' : '') + price.toLocaleString('en-US') + ' cr</button>' +
         (price < spFull(c) ? '<span class="lineinfo phalf">Half price: another Tier ' + c.tier + ' car already bought point ' + (upOf(c).sp + 1) + '.</span>' : '')
       : '<span class="lineinfo">All ' + r.max + ' skill points bought for this car.</span>') +
     '<span class="lineinfo">Skill points are extra PI for this car only. Speed costs 3, Accel, Handling and Nitro 2, Drift and Braking 1, up to 10. Bought points stay with this car: tap &minus; to take a point off a stat and spend it somewhere else.</span></div></div>';
 }
-// Garage sections (Joshua 12-11): one open at a time, Vinyl first; the others show only a header with what you have on
-let garageSec = 'vinyl';
-const SEC_PART = { vinyl: 'vinylc', stripes: 'stripe', rim: 'rims', finish: 'body' };        // opening these points the colour bars at their part
 // chips in level order (free first), achievement looks last (Joshua 12-11)
 // prestige looks come after those, and stay hidden until your first prestige
 const sortKey = (kind, id) => presFor(kind, id) ? 2e3 + presFor(kind, id).need : achFor(kind, id) ? 1e3 : unlockLevel(kind, id);
@@ -156,41 +151,135 @@ const byLevel = (kind, ids) => ids.filter(id => !presFor(kind, id) || prestiged(
   const la = sortKey(kind, a[0]), lb = sortKey(kind, b[0]);
   return la - lb || a[1] - b[1];
 }).map(x => x[0]);
-function gsec(id, title, now, body) {
-  const open = garageSec === id;
-  return '<div class="gsec' + (open ? ' open' : '') + '"><button type="button" class="gsec-h" data-sec="' + id + '" aria-expanded="' + open + '"><b>' + title + '</b><span>' + now + '</span><i>' + (open ? '&#9662;' : '&#9656;') + '</i></button>' +
-    (open ? '<div class="gsec-b">' + body() + '</div>' : '') + '</div>';
+// Garage split (Joshua 12-12): two menus, Performance and Cosmetics, as big tabs under the top bar
+// (cosmetics had grown too long to share one list). The car stays visible on the right, DONE sits bottom right.
+let garageTab = 'look';                // 'perf' or 'look'
+const garageScroll = {};               // each page keeps its scroll position while you tap around in it
+// Cosmetics v2 (Joshua 12-12): big buttons, one per kind of look. Body holds the four colour-only parts
+// (Chassis, Trim, Chrome, Windows). A page shows its colour bars (not Paint finish, Number decal, Nitro or
+// Underglow) and its looks. Inside a page BACK (bottom right, Esc, gamepad B) returns to the buttons.
+let garageSub = null, bodyPart = 'body';
+const BODY_PARTS = [['body', 'Chassis'], ['trim', 'Trim'], ['chrome', 'Chrome'], ['glass', 'Windows']];
+const COS_PAGES = [
+  ['finish', 'PAINT FINISH', 'drop', () => FINISHES[custom.finish].name],
+  ['body', 'BODY', 'car', () => 'Chassis, trim, chrome, windows'],
+  ['vinyl', 'VINYL', 'sticker', () => VINYL_NAMES[custom.vinyl]],
+  ['stripes', 'STRIPES', 'stripes', () => STRIPES[custom.stripes]],
+  ['rim', 'RIMS', 'rim', () => itemName('rim', custom.rim)],
+  ['decal', 'NUMBER DECAL', 'decal', () => custom.decal === 'none' ? 'None' : DECALS[custom.decal] + ' #' + custom.num],
+  ['nitro', 'NITRO COLOUR', 'flame', () => NITRO_COLOURS[custom.nitro].name],
+  ['glow', 'UNDERGLOW', 'glow', () => UNDERGLOW[custom.glow].name],
+  ['ach', 'ACHIEVEMENTS', 'medal', () => ACHIEVEMENTS.filter(a => profile.ach[a.id]).length + ' / ' + ACHIEVEMENTS.length + ' earned']
+];
+const PAGE_PART = { vinyl: 'vinylc', stripes: 'stripe', rim: 'rims' };        // the part the colour bars paint on each page
+const pagePart = () => garageSub === 'body' ? bodyPart : PAGE_PART[garageSub] || null;
+const gkey = () => garageTab === 'look' && garageSub ? 'look:' + garageSub : garageTab;
+// VIEW (Joshua 12-12): hides the menu and lets you turn the camera round the car (drag, pinch or wheel to zoom,
+// gamepad sticks + triggers); BACK returns to the page you were on
+let garageView = false;
+const gview = { yaw: 0, pitch: 0.3, dist: 7, pts: new Map(), pinch: 0 };
+function garageTabs() {
+  const free = spFree(carType);
+  const t = (id, icon, label, sub, badge) => '<button type="button" class="gtab' + (garageTab === id ? ' on' : '') + '" data-gtab="' + id + '" aria-pressed="' + (garageTab === id) + '">' +
+    mi(icon) + '<span><b>' + label + '</b><small>' + sub + '</small></span>' + (badge ? '<em class="gbadge" title="Skill points to spend">' + badge + '</em>' : '') + '</button>';
+  return '<div class="gtabs"><kbd class="gpadk">LB</kbd>' + t('perf', 'bolt', 'PERFORMANCE', 'PI ' + piOf(carType.stats) + ' · upgrades', free) +
+    t('look', 'brush', 'COSMETICS', 'Paint &amp; looks') + '<kbd class="gpadk">RB</kbd></div>';
 }
 function garageHTML() {
+  if (garageView) return '<div class="gvhint">' + mi('rotate') + (touch.on ? 'Drag to look around · pinch to zoom' : 'Drag to look around · scroll to zoom') + '</div>' +
+    '<div class="mgo"><button id="gvback" type="button" class="mbtn">' + mi('back') + 'BACK</button></div>';
+  const page = garageTab === 'look' && garageSub;
+  return topBar('garage', 'GARAGE') + garageTabs() +
+    '<div class="gpanel mpop"><div class="gbody"><div class="gcar"><b>' + carType.makeName + ' ' + carType.name + '</b><span class="mtier">TIER ' + carType.tier + '</span>' +
+      '<small>Driver level ' + profile.level + '</small></div>' +
+      (garageTab === 'perf' ? perfHTML() : lookHTML()) + '</div></div>' +
+    '<div class="mgo"><button id="gviewbtn" class="mround big" type="button" aria-label="View: turn the camera round the car">' + mi('rotate') + '<span class="mtip">VIEW</span></button>' +
+      (page ? '<button id="gback" type="button" class="mbtn">' + mi('back') + 'BACK</button>' : '<button id="done" type="button" class="mbtn">' + mi('check') + 'DONE</button>') + '</div>';
+}
+// switch tabs (tap, or LB / RB on a gamepad)
+function garageTabTo(id) {
+  if (id === garageTab || menuStep !== 'garage' || buyAsk || garageView) return;
+  endPeek(); garageTab = id; garageScroll[gkey()] = 0;
+  showMenu('garage', false); focusSel('[data-gtab="' + id + '"]');
+}
+function bindTabs() { $('panel').querySelectorAll('[data-gtab]').forEach(b => b.addEventListener('click', () => garageTabTo(b.dataset.gtab))); }
+// into the Garage from the home tile (last tab you used) or the car screen (its Upgrade / Paint button)
+function openGarage(from, tab) {
+  garageFrom = from; if (tab) garageTab = tab;
+  garageSub = null; garageView = false;
+  for (const k in garageScroll) delete garageScroll[k];
+  showMenu('garage'); focusSel(garageTab === 'perf' ? '[data-gtab="perf"]' : '[data-gpage]');
+}
+function openPage(id) {
+  endPeek(); garageSub = id;
+  if (pagePart()) garagePart = pagePart();
+  garageScroll[gkey()] = 0;
+  showMenu('garage', false); focusSel('.gbody [data-part], .gbody input, .gbody .chip, #gback');
+}
+function closePage() {
+  const was = garageSub;
+  endPeek(); garageSub = null;
+  showMenu('garage', true); focusSel('[data-gpage="' + was + '"]');
+}
+function garageViewOn() {
+  const c = player, dx = camera.position.x - c.x, dz = camera.position.z - c.z, dy = camera.position.y - (c.y || 0) - 0.7, d = Math.hypot(dx, dy, dz) || 7;
+  gview.yaw = Math.atan2(dx, dz); gview.dist = clamp(d, 4, 12); gview.pitch = clamp(Math.asin(clamp(dy / d, -1, 1)), 0.03, 1.35);
+  gview.pts.clear(); garageView = true;
+  showMenu('garage', false); focusSel('#gvback');
+}
+function garageViewOff() { garageView = false; showMenu('garage', true); focusSel('#gviewbtn'); }
+const inGarageView = () => garageView && state === 'menu' && menuStep === 'garage';
+window.addEventListener('pointerdown', e => { if (inGarageView() && !(e.target.closest && e.target.closest('button'))) { gview.pts.set(e.pointerId, [e.clientX, e.clientY]); gview.pinch = 0; } });
+window.addEventListener('pointermove', e => {
+  if (!inGarageView() || !gview.pts.has(e.pointerId)) return;
+  const [ox, oy] = gview.pts.get(e.pointerId);
+  gview.pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (gview.pts.size >= 2) {           // two fingers: pinch zoom
+    const [a, b] = [...gview.pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (gview.pinch) gview.dist = clamp(gview.dist * gview.pinch / d, 3.5, 14);
+    gview.pinch = d; return;
+  }
+  gview.yaw -= (e.clientX - ox) * 0.008;
+  gview.pitch = clamp(gview.pitch + (e.clientY - oy) * 0.006, 0.03, 1.35);
+});
+['pointerup', 'pointercancel'].forEach(ev => window.addEventListener(ev, e => { gview.pts.delete(e.pointerId); gview.pinch = 0; }));
+window.addEventListener('wheel', e => { if (inGarageView()) gview.dist = clamp(gview.dist * (1 + e.deltaY * 0.001), 3.5, 14); }, { passive: true });
+// the colour bars for the page's part (a Hue slider for full-colour vinyls)
+function barsHTML() {
   const [h, sat, l] = hexToHSL(partColour(garagePart));
   const factory = garagePart !== 'body' && custom[garagePart] != null;
-  return '<div class="steps"><span class="on">Garage</span></div><h1>' + carType.makeName + ' ' + carType.name + '</h1>' + profileStrip() +
-    '<div class="label">Colour</div><div class="chips wrap">' + GARAGE_PARTS.map(([k, label]) =>
-      '<button type="button" class="chip' + (k === garagePart ? ' on' : '') + '" data-part="' + k + '" aria-pressed="' + (k === garagePart) + '"><i class="dot" style="background:' + hexCss(partColour(k)) + '"></i>' + label + '</button>').join('') + '</div>' +
-    (fixedVinyl() ? '<div class="bars"><label><span>Hue</span><input type="range" id="c_vh" min="0" max="359" value="' + (custom.vhue || 0) + '" class="cbar hue" aria-label="Vinyl hue"></label>' +
+  return fixedVinyl() ? '<div class="bars"><label><span>Hue</span><input type="range" id="c_vh" min="0" max="359" value="' + (custom.vhue || 0) + '" class="cbar hue" aria-label="Vinyl hue"></label>' +
       '<button type="button" class="ghost small" id="vhreset"' + (custom.vhue ? '' : ' disabled') + '>Original colours</button><span class="lineinfo">' + VINYL_NAMES[custom.vinyl] + ' is full colour: slide to shift all its colours.</span></div>' :
     '<div class="bars">' +
       '<label><span>Colour</span><input type="range" id="c_h" min="0" max="360" value="' + Math.round(h) + '" class="cbar hue" aria-label="Colour"></label>' +
       '<label><span>Vivid</span><input type="range" id="c_s" min="0" max="100" value="' + Math.round(sat * 100) + '" class="cbar" aria-label="Vividness"></label>' +
       '<label><span>Shade</span><input type="range" id="c_l" min="0" max="100" value="' + Math.round(l * 100) + '" class="cbar" aria-label="Shade, dark to light"></label>' +
       (garagePart === 'body' ? '' : '<button type="button" class="ghost small" id="factory"' + (factory ? '' : ' disabled') + '>Factory colour</button>') +
-    '</div>') +
-    gsec('perf', 'Performance', perfHead(), perfHTML) +
-    gsec('vinyl', 'Vinyl', VINYL_NAMES[custom.vinyl], () => '<div class="chips wrap">' + byLevel('vinyl', Object.keys(VINYL_NAMES)).map(id => lockedChip('vinyl', id, 'vinyl', VINYL_NAMES[id] + (VINYLS[id] && VINYLS[id].fixed ? ' &#127912;' : ''))).join('') + '</div>') +
-    gsec('stripes', 'Stripes', STRIPES[custom.stripes], () => '<div class="chips wrap">' + byLevel('stripes', Object.keys(STRIPES)).map(id => lockedChip('stripes', id, 'stripes', STRIPES[id])).join('') + '</div>') +
-    gsec('finish', 'Paint finish', FINISHES[custom.finish].name, () => '<div class="chips wrap">' + byLevel('finish', Object.keys(FINISHES)).map(id => lockedChip('finish', id, 'finish', FINISHES[id].name)).join('') + '</div>') +
-    gsec('rim', 'Rims', itemName('rim', custom.rim), () => '<div class="chips wrap">' + byLevel('rim', Object.keys(RIM_STYLES)).map(id => lockedChip('rim', id, 'rim', itemName('rim', id))).join('') + '</div>') +
-    gsec('decal', 'Number decal', custom.decal === 'none' ? 'None' : DECALS[custom.decal] + ' #' + custom.num, () => '<div class="chips wrap">' + byLevel('decal', Object.keys(DECALS)).map(id => lockedChip('decal', id, 'decal', DECALS[id])).join('') +
-      '<label class="num">No. <input type="number" id="c_num" min="1" max="' + maxNum() + '" value="' + custom.num + '" aria-label="Car number"> <small>up to ' + maxNum() + ' (your level)</small></label></div>') +
-    gsec('nitro', 'Nitro colour', NITRO_COLOURS[custom.nitro].name, () => '<div class="chips wrap">' + byLevel('nitro', Object.keys(NITRO_COLOURS)).map(id => lockedChip('nitro', id, 'nitro', NITRO_COLOURS[id].name,
-      id === 'rainbow' ? 'linear-gradient(90deg,#f44,#fd4,#4f6,#4cf,#a4f)' : hexCss(NITRO_COLOURS[id].outer))).join('') + '</div>') +
-    gsec('glow', 'Underglow', UNDERGLOW[custom.glow].name, () => '<div class="chips wrap">' + byLevel('glow', Object.keys(UNDERGLOW)).map(id => id === 'none' ? lockedChip('glow', id, 'glow', 'Off') : lockedChip('glow', id, 'glow', UNDERGLOW[id].name,
-      UNDERGLOW[id].css || hexCss(UNDERGLOW[id].c))).join('') + '</div>') +
-    gsec('ach', 'Achievements', ACHIEVEMENTS.filter(a => profile.ach[a.id]).length + ' / ' + ACHIEVEMENTS.length, () => '<div class="achlist">' +
-      ACHIEVEMENTS.map(a => { const [d, t] = achProgress(a), done = !!profile.ach[a.id];
-        return '<div class="ach' + (done ? ' done' : '') + '"><b>' + (done ? '&#9733; ' : '') + a.name + '</b><span>' + a.desc + '</span><em>' + itemName(a.kind, a.item) + ' ' + KIND_NAMES[a.kind] +
-          (done ? ' · earned' : ' · ' + d + ' / ' + t) + '</em><s><u style="width:' + Math.round(100 * Math.min(1, d / Math.max(1, t))) + '%"></u></s></div>'; }).join('') + '</div>') +
-    '<div class="nav"><button id="back" type="button">Done</button><span class="lineinfo">Tap any look to preview it on your car, tap it again to buy it. Race to earn XP: driver levels open new looks to buy with credits. &#9733; looks are earned through achievements. Looks and upgrades are saved per car.</span></div>';
+    '</div>';
+}
+const chipsOf = (kind, ids, label, swatch) => '<div class="chips wrap">' + byLevel(kind, ids).map(id => lockedChip(kind, id, kind, label(id), swatch && swatch(id))).join('') + '</div>';
+const colourThen = looks => '<div class="label">Colour</div>' + barsHTML() + '<div class="label">Styles</div>' + looks;
+function pageHTML(id) {
+  if (id === 'finish') return chipsOf('finish', Object.keys(FINISHES), k => FINISHES[k].name);
+  if (id === 'body') return '<div class="gparts">' + BODY_PARTS.map(([k, label]) => '<button type="button" class="chip' + (k === bodyPart ? ' on' : '') + '" data-part="' + k + '" aria-pressed="' + (k === bodyPart) + '">' +
+      '<i class="dot" style="background:' + hexCss(partColour(k)) + '"></i>' + label + '</button>').join('') + '</div>' + barsHTML();
+  if (id === 'vinyl') return colourThen(chipsOf('vinyl', Object.keys(VINYL_NAMES), k => VINYL_NAMES[k] + (VINYLS[k] && VINYLS[k].fixed ? ' &#127912;' : '')));
+  if (id === 'stripes') return colourThen(chipsOf('stripes', Object.keys(STRIPES), k => STRIPES[k]));
+  if (id === 'rim') return colourThen(chipsOf('rim', Object.keys(RIM_STYLES), k => itemName('rim', k)));
+  if (id === 'decal') return chipsOf('decal', Object.keys(DECALS), k => DECALS[k]) +
+      '<label class="num">No. <input type="number" id="c_num" min="1" max="' + maxNum() + '" value="' + custom.num + '" aria-label="Car number"> <small>up to ' + maxNum() + ' (your level)</small></label>';
+  if (id === 'nitro') return '<p class="lineinfo">Your car is boosting so you can see the flame. Tap a colour to try it.</p>' + chipsOf('nitro', Object.keys(NITRO_COLOURS), k => NITRO_COLOURS[k].name,
+      k => k === 'rainbow' ? 'linear-gradient(90deg,#f44,#fd4,#4f6,#4cf,#a4f)' : 'radial-gradient(circle,' + hexCss(NITRO_COLOURS[k].core) + ' 25%,' + hexCss(NITRO_COLOURS[k].outer) + ' 70%)');
+  if (id === 'glow') return chipsOf('glow', Object.keys(UNDERGLOW), k => UNDERGLOW[k].name, k => k === 'none' ? null : UNDERGLOW[k].css || hexCss(UNDERGLOW[k].c));
+  return '<div class="achlist">' + ACHIEVEMENTS.map(a => { const [d, t] = achProgress(a), done = !!profile.ach[a.id];
+    return '<div class="ach' + (done ? ' done' : '') + '"><b>' + (done ? '&#9733; ' : '') + a.name + '</b><span>' + a.desc + '</span><em>' + itemName(a.kind, a.item) + ' ' + KIND_NAMES[a.kind] +
+      (done ? ' · earned' : ' · ' + d + ' / ' + t) + '</em><s><u style="width:' + Math.round(100 * Math.min(1, d / Math.max(1, t))) + '%"></u></s></div>'; }).join('') + '</div>';
+}
+function lookHTML() {
+  if (!garageSub) return '<div class="ggrid">' + COS_PAGES.map(([id, label, icon, now]) => '<button type="button" class="gtile" data-gpage="' + id + '">' + mi(icon) + '<b>' + label + '</b><small>' + now() + '</small></button>').join('') + '</div>' +
+    '<p class="lineinfo ghint">Tap any look to preview it on your car, tap it again to buy it. Race to earn XP: driver levels open new looks to buy with credits. &#9733; looks are earned through achievements. Looks are saved per car.</p>';
+  const [id, label, icon, now] = COS_PAGES.find(x => x[0] === garageSub);
+  return '<div class="gpagehead">' + mi(icon) + '<b>' + label + '</b><small>' + now() + '</small></div>' + pageHTML(id);
 }
 // the Vinyl part, when the vinyl is one of the full-colour ones, gets a single Hue slider instead
 const fixedVinyl = () => garagePart === 'vinylc' && VINYLS[custom.vinyl] && VINYLS[custom.vinyl].fixed;
@@ -202,8 +291,11 @@ function paintBars() {
 }
 let nitroPreview = 0;
 function setupGarage() {
+  bindTabs();
+  const gb = $('panel').querySelector('.gbody'), key = gkey();
+  if (gb) { gb.scrollTop = garageScroll[key] || 0; gb.addEventListener('scroll', () => { garageScroll[key] = gb.scrollTop; }, { passive: true }); }
   if (garagePeek) wearLooks();
-  peekTag(peekBanner());
+  peekTag(garageView ? '' : peekBanner());
   paintBars();
   const onBar = () => {
     const hex = hslToHex(+$('c_h').value, $('c_s').value / 100, $('c_l').value / 100);
@@ -221,8 +313,11 @@ function setupGarage() {
   }
   const on = (sel, fn) => $('panel').querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
   const redo = sel => { showMenu('garage'); focusSel(sel); };
-  on('[data-part]', b => { garagePart = b.dataset.part; redo('[data-part="' + garagePart + '"]'); });
-  on('[data-sec]', b => { const id = b.dataset.sec; garageSec = garageSec === id ? null : id; endPeek(); if (garageSec && SEC_PART[id]) garagePart = SEC_PART[id]; redo('[data-sec="' + id + '"]'); });
+  on('[data-part]', b => { bodyPart = garagePart = b.dataset.part; redo('[data-part="' + garagePart + '"]'); });
+  on('[data-gpage]', b => openPage(b.dataset.gpage));
+  on('#gback', closePage);
+  on('#gviewbtn', garageViewOn);
+  on('#gvback', garageViewOff);
   on('#factory', () => { setCustom({ [garagePart]: null }); redo('[data-part="' + garagePart + '"]'); });
   // a look you have: wear it. A look you don't have: the first tap previews it on the car,
   // the second buys and wears it (only with the level and the credits; locked looks stay a preview).
