@@ -44,7 +44,7 @@ body.fx-grade #view { filter: saturate(1.2) contrast(1.1) brightness(0.97); }
 #map { top: 16px; right: 18px; width: 150px; height: 150px; border-radius: 50%; border: 2px solid rgba(255, 246, 233, 0.35); }
 #speedo { right: 22px; bottom: 18px; text-align: right; }
 #speed { font-size: 68px; font-weight: 900; line-height: 0.95; }
-#nitrobar { width: 190px; height: 10px; margin: 8px 0 0 auto; border-radius: 5px;
+#nitrobar { width: 380px; height: 20px; margin: 8px 0 0 auto; border-radius: 10px;   /* 2x wider + 2x thicker (Joshua 12-12) */
             background: rgba(26, 14, 44, 0.7); overflow: hidden; }
 #nitrofill { height: 100%; width: 100%; background: var(--cool); transform-origin: left center; transition: opacity 0.2s; }
 #nitrobar { position: relative; }
@@ -52,7 +52,11 @@ body.test #nitrobar, body.test .nitrotile { display: none; }
 #testbtn { position: fixed; right: 12px; bottom: 10px; z-index: 30; font-size: 11px; padding: 4px 9px; margin: 0; opacity: 0.7; }
 #testbtn:hover, #testbtn:focus-visible { opacity: 1; }
 #testbtn.hidden { display: none; }
-#slipTag { color: var(--cool); margin-right: 12px; opacity: 0; transition: opacity 0.25s; }
+/* Slipstream tag just below the rear-view mirror, in the HUD font (Joshua 12-12); renderMirror() sets its top */
+#slipTag { top: 14px; left: 50%; transform: translateX(-50%); font-family: var(--display); font-weight: 700; font-size: 14px;
+           letter-spacing: 0.14em; text-transform: uppercase; color: var(--cool); text-shadow: 0 2px 6px rgba(20, 8, 30, 0.8);
+           opacity: 0; transition: opacity 0.25s; white-space: nowrap; }
+body.test #slipTag { display: none; }
 #nitromin { position: absolute; left: 10%; top: -2px; bottom: -2px; width: 2px; background: rgba(255,255,255,0.75); }
 #nitrobar.low #nitrofill { opacity: 0.4; }
 #keys { left: 18px; bottom: 16px; font-family: var(--body); font-size: 13px; color: var(--dim); line-height: 1.5; }

@@ -225,7 +225,7 @@ svg.mi.gold { color: var(--accent); }
   #panel .mttl h1 { font-size: 20px; } .mcrumbs { display: none; }
   .mlogo { top: 60px; width: 36vw; } .mver { display: none; }
   .mdock { right: calc(12px + env(safe-area-inset-right)); bottom: 12px; width: 42vw; gap: 10px; } .mtwo { gap: 10px; }
-  .mplay { font-size: 34px; padding: 14px 20px; } .mplay svg.mi { font-size: 28px; }
+  .mplay { font-size: 24px; padding: 8px 14px; border-radius: 16px; } .mplay svg.mi { font-size: 20px; }   /* smaller on phones (Joshua 12-12) */
   .mtile { padding: 8px 6px; font-size: 12px; } .mtile svg.mi { font-size: 24px; } .mtile small { display: none; }
   .mcarplate { left: calc(12px + env(safe-area-inset-left)); bottom: 12px; padding: 6px 10px 6px 6px; gap: 8px; } .mcarplate .mmk { width: 58px; height: 34px; }
   .mcarplate b { font-size: 15px; } .mcarplate small { font-size: 11px; } .mcarplate .mbtn { font-size: 11px; padding: 7px 10px; }
@@ -288,3 +288,5 @@ svg.mi.gold { color: var(--accent); }
 .mmd.bronze { background: radial-gradient(circle at 30% 30%, #ffd9b0, #d08a4c 45%, #7a4520); color: #2a1404; box-shadow: 0 0 8px rgba(208, 138, 76, 0.5); }
 .mmd.none { color: var(--dim); }
 @media (max-height: 500px) { .mmedals { height: 22px; bottom: 4px; } .mmd { height: 20px; min-width: 40px; font-size: 10px; } .mmset > small { font-size: 8px; } }
+.mprice s { opacity: 0.55; font-weight: 600; margin-right: 2px; }   /* 12-12 car tier discount */
+.mprice.disc { color: #5dff8a; }

@@ -30,14 +30,16 @@
   <span class="label">Race</span><span id="t_race">0:00.00</span>
   <span class="label">Lap</span><span id="t_lap">0:00.00</span>
   <span class="label">Best</span><span id="t_best">-</span>
+  <span class="label ghostrow">Ghost <b id="t_ghostname"></b></span><span id="t_ghost" class="ghostrow">-</span>
 </div>
 <canvas class="hud" id="map" width="300" height="300"></canvas>
 <div class="hud" id="speedo">
   <div id="speed">0</div>
   <div class="label">km/h</div>
   <div id="nitrobar"><div id="nitrofill"></div><i id="nitromin"></i></div>
-  <div class="label nitrotile" style="margin-top:4px"><span id="slipTag">Slipstream</span>Nitro</div>
+  <div class="label nitrotile" style="margin-top:4px">Nitro</div>
 </div>
+<div class="hud" id="slipTag">Slipstream</div>
 <div class="hud" id="keys">
   <b>W / S</b> or <b>arrows</b> accelerate and brake &nbsp; <b>A / D</b> steer<br>
   <b>Space</b> handbrake drift &nbsp; <b>Shift</b> nitro &nbsp; <b>C</b> camera (3 views) &nbsp; <b>V</b> mirror<br>
@@ -141,6 +143,7 @@
 // @include src/input/gamepad.js
 // @include src/core/version.js
 // @include src/online/leaderboard.js
+// @include src/online/ghost.js
 // @include src/input/touch.js
 // @include src/audio/sound.js
 // @include src/audio/music.js

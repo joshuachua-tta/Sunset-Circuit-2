@@ -38,20 +38,44 @@ function statRow(c, key, label) {
   const b = c.base[key], v = c.stats[key];
   return '<div class="mst"><span>' + label + '</span><s><u style="width:' + b * 10 + '%"></u>' + (v > b ? '<i style="width:' + (v - b) * 10 + '%"></i>' : '') + '</s><em' + (v > b ? ' class="up"' : '') + '>' + v + '</em></div>';
 }
+const perfHead = () => 'PI ' + piOf(carType.stats) + (spFree(carType) ? ' · ' + spFree(carType) + ' SP free' : '');
+// buying or spending a point redraws only the Performance box (Joshua 12-12: no full-screen refresh, scroll stays put)
+function refreshPerf(sel) {
+  const box = $('panel').querySelector('.perf');
+  if (!box) { showMenu('garage'); focusSel(sel); return; }
+  box.outerHTML = perfHTML();
+  const h = $('panel').querySelector('[data-sec="perf"] span'); if (h) h.textContent = perfHead();
+  const cr = $('panel').querySelector('.profile .credits'); if (cr) cr.textContent = money(profile.credits);
+  bindPerf();
+  const el = $('panel').querySelector(sel);
+  (el && !el.disabled ? el : $('buysp') || $('panel').querySelector('[data-sec="perf"]')).focus();
+}
+function bindPerf() {
+  $('panel').querySelectorAll('.perf [data-tune]').forEach(b => b.addEventListener('click', () => {
+    if (tuneStat(carType, b.dataset.tune, +b.dataset.dir)) beep(+b.dataset.dir > 0 ? 1100 : 700, 0.05);
+    refreshPerf('[data-tune="' + b.dataset.tune + '"][data-dir="' + b.dataset.dir + '"]');
+  }));
+  if ($('buysp')) $('buysp').addEventListener('click', () => {
+    const price = spPrice(carType);
+    if (profile.credits < price) { toast = 'Needs ' + money(price) + ' (you have ' + money(profile.credits) + ')'; toastTime = 2.5; return; }
+    if (buySkillPoint(carType)) { toast = '+1 skill point for the ' + carType.name + ' (' + money(price) + ')'; toastTime = 2; beep(1320, 0.08); }
+    refreshPerf('#buysp');
+  });
+}
 // Performance section: buy skill points for this car and spend them on its stats
 function perfHTML() {
   const c = carType, u = upOf(c), r = SKILL_PRICE[c.tier], price = spPrice(c), free = spFree(c);
   return '<div class="perf"><div class="perfhead"><span class="pi">PI <b>' + piOf(c.stats) + '</b>' + (piOf(c.stats) > TIER_RULES[c.tier].pi ? ' <small>(' + TIER_RULES[c.tier].pi + ' + ' + (piOf(c.stats) - TIER_RULES[c.tier].pi) + ')</small>' : '') + '</span>' +
     '<span class="sp">Skill points <b>' + free + '</b> free · ' + u.sp + ' / ' + r.max + ' bought</span></div>' +
     STAT_KEYS.map(([key, label]) => {
-      const add = u.s[key] || 0, can = c.stats[key] < STAT_MAX && free >= PI_COST[key];
+      const can = c.stats[key] < STAT_MAX && free >= PI_COST[key];
       return '<div class="prow">' + statRow(c, key, label) + '<small>' + PI_COST[key] + ' SP</small>' +
-        '<button type="button" class="pbtn" data-tune="' + key + '" data-dir="-1"' + (add ? '' : ' disabled') + ' aria-label="Take back one ' + label + ' point">&minus;</button>' +
         '<button type="button" class="pbtn plus" data-tune="' + key + '" data-dir="1"' + (can ? '' : ' disabled') + ' aria-label="Add one ' + label + ' point">+</button></div>';
     }).join('') +
-    '<div class="pbuy">' + (price ? '<button type="button" class="mbtn small' + (profile.credits < price ? ' poor' : '') + '" id="buysp">BUY SKILL POINT · ' + price.toLocaleString('en-US') + ' cr</button>'
+    '<div class="pbuy">' + (price ? '<button type="button" class="mbtn small' + (profile.credits < price ? ' poor' : '') + '" id="buysp">BUY SKILL POINT · ' + (price < spFull(c) ? '<s>' + spFull(c).toLocaleString('en-US') + '</s> ' : '') + price.toLocaleString('en-US') + ' cr</button>' +
+        (price < spFull(c) ? '<span class="lineinfo phalf">Half price: another Tier ' + c.tier + ' car already bought point ' + (upOf(c).sp + 1) + '.</span>' : '')
       : '<span class="lineinfo">All ' + r.max + ' skill points bought for this car.</span>') +
-    '<span class="lineinfo">Skill points are extra PI for this car only. Speed costs 3, Accel, Handling and Nitro 2, Drift and Braking 1, up to 10. Take a point back with &minus; to move it.</span></div></div>';
+    '<span class="lineinfo">Skill points are extra PI for this car only. Speed costs 3, Accel, Handling and Nitro 2, Drift and Braking 1, up to 10. Upgrades are permanent, so choose carefully.</span></div></div>';
 }
 // Garage sections (Joshua 12-11): one open at a time, Vinyl first; the others show only a header with what you have on
 let garageSec = 'vinyl';
@@ -82,7 +106,7 @@ function garageHTML() {
       '<label><span>Shade</span><input type="range" id="c_l" min="0" max="100" value="' + Math.round(l * 100) + '" class="cbar" aria-label="Shade, dark to light"></label>' +
       (garagePart === 'body' ? '' : '<button type="button" class="ghost small" id="factory"' + (factory ? '' : ' disabled') + '>Factory colour</button>') +
     '</div>') +
-    gsec('perf', 'Performance', 'PI ' + piOf(carType.stats) + (spFree(carType) ? ' · ' + spFree(carType) + ' SP free' : ''), perfHTML) +
+    gsec('perf', 'Performance', perfHead(), perfHTML) +
     gsec('vinyl', 'Vinyl', VINYL_NAMES[custom.vinyl], () => '<div class="chips wrap">' + byLevel('vinyl', Object.keys(VINYL_NAMES)).map(id => lockedChip('vinyl', id, 'vinyl', VINYL_NAMES[id] + (VINYLS[id] && VINYLS[id].fixed ? ' &#127912;' : ''))).join('') + '</div>') +
     gsec('stripes', 'Stripes', STRIPES[custom.stripes], () => '<div class="chips wrap">' + byLevel('stripes', Object.keys(STRIPES)).map(id => lockedChip('stripes', id, 'stripes', STRIPES[id])).join('') + '</div>') +
     gsec('finish', 'Paint finish', FINISHES[custom.finish].name, () => '<div class="chips wrap">' + byLevel('finish', Object.keys(FINISHES)).map(id => lockedChip('finish', id, 'finish', FINISHES[id].name)).join('') + '</div>') +
@@ -152,13 +176,7 @@ function setupGarage() {
   on('[data-decal]', b => pick('decal', b.dataset.decal));
   on('[data-glow]', b => pick('glow', b.dataset.glow));
   on('[data-nitro]', b => pick('nitro', b.dataset.nitro, () => { nitroPreview = 2.5; }));
-  on('[data-tune]', b => { if (tuneStat(carType, b.dataset.tune, +b.dataset.dir)) beep(+b.dataset.dir > 0 ? 1100 : 700, 0.05); redo('[data-tune="' + b.dataset.tune + '"][data-dir="' + b.dataset.dir + '"]'); });
-  on('#buysp', () => {
-    const price = spPrice(carType);
-    if (profile.credits < price) { toast = 'Needs ' + money(price) + ' (you have ' + money(profile.credits) + ')'; toastTime = 2.5; return; }
-    if (buySkillPoint(carType)) { toast = '+1 skill point for the ' + carType.name + ' (' + money(price) + ')'; toastTime = 2; beep(1320, 0.08); }
-    redo('#buysp');
-  });
+  bindPerf();
   if ($('c_num')) $('c_num').addEventListener('change', e => { const n = Math.max(1, Math.min(maxNum(), Math.round(+e.target.value) || 1)); e.target.value = n; setCustom({ num: n }); });
 }
 
@@ -207,7 +225,7 @@ function importLines() {
 
 function startRace() {
   LAPS = rolling() ? Infinity : RACE_LAPS[difficulty];
-  player.trialCr = 0; player.trialLaps = 0;
+  player.trialCr = 0; player.trialLaps = 0; player.bestGhost = null; ghostRec = null;
   $('laps').textContent = LAPS === Infinity ? '' : ' / ' + LAPS;
   shuffleField();
   chooseField();
@@ -225,6 +243,7 @@ function startRace() {
   $('flash').textContent = ''; flashTime = 0;
   $('panel').classList.add('hidden');
   document.body.classList.remove('inmenu');
+  ghostSetup();                            // Time Trial: the leaderboard ghost picked on the setup screen (if any)
   snapCamera();
 }
 
@@ -261,7 +280,7 @@ function finishRace() {
       '<div class="results"><table>' + rows + '</table></div><div id="lbres"></div>' + again;
     // online leaderboard: post the best counted lap (no R reset) of this run, then show the board
     const board = lbBoard();
-    lbSubmit(best != null ? board : null, best, carType.name, carType.id, lbLookOut(custom)).catch(() => 'offline')
+    lbSubmit(best != null ? board : null, best, carType.name, carType.id, lbLookOut(custom), player.bestGhost && player.bestGhost.lap === best ? player.bestGhost.g : null).catch(() => 'offline')
       .then(st => lbFill($('lbres'), board, 'Online leaderboard · ' + difficulty, st));
   } else {
     const order = standings();

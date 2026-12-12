@@ -48,3 +48,22 @@ table.lbt tr.gap td { text-align: center; color: var(--dim); border: 0; }
 #split.show { animation: splitShow 2.2s ease-out forwards; }
 @keyframes splitShow { 0% { opacity: 0; transform: translateY(6px); } 8% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; } }
 @media (max-height: 500px) { #split { font-size: 26px; top: 30%; } }
+/* leaderboard ghosts (Joshua 12-12): pick one row's ghost on the Time Trial setup screen */
+table.lbt.pick td:nth-child(4) { text-align: right; font-family: var(--display); }
+table.lbt td.lbg { width: 38px; text-align: center; padding: 2px 0 2px 6px; }
+.gbtn { width: 32px; height: 28px; padding: 0; border-radius: 8px; border: 2px solid rgba(255, 246, 233, 0.3); background: rgba(26, 14, 44, 0.5);
+  color: var(--ink); cursor: pointer; display: inline-grid; place-items: center; }
+.gbtn svg, .gnone svg { width: 18px; height: 18px; fill: currentColor; }
+.gbtn svg circle, .gnone svg circle { fill: rgba(26, 14, 44, 0.9); }
+.gbtn:hover, .gbtn:focus-visible { border-color: var(--cool); color: var(--cool); }
+.gbtn.on { background: var(--cool); border-color: var(--cool); color: #1a0e2c; }
+.gnone { display: inline-grid; place-items: center; width: 32px; height: 28px; opacity: 0.22; }
+table.lbt tr[data-gon] td { background: rgba(94, 216, 255, 0.12); }
+.ghostbar { display: flex; align-items: center; gap: 10px; margin: 8px 0 2px; font-size: 13px; color: var(--dim); }
+.ghostbar b { color: var(--cool); }
+.ghostbar .chip { flex: none; }
+/* the live gap to the ghost, under Best on the race HUD */
+#times .ghostrow { display: none; }
+body.ghoston #times .ghostrow { display: block; }
+#times .label.ghostrow b { font-weight: 600; color: var(--cool); text-transform: none; letter-spacing: 0; }
+#t_ghost.faster { color: #5dff8a; } #t_ghost.slower { color: var(--hot); }

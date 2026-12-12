@@ -39,7 +39,7 @@ body.touch.racing.paused #tmenu { display: flex; }
 #tmenu button.main { background: var(--accent); color: #1a0e2c; border-color: var(--accent); }
 body.touch.racing.paused #tpause { display: none; }
 body.touch #speedo { right: auto; left: 50%; transform: translateX(-50%); bottom: 10px; text-align: center; }
-body.touch #nitrobar { margin: 6px auto 0; width: 150px; }
+body.touch #nitrobar { margin: 6px auto 0; width: 300px; }
 body.touch #keys { display: none; }
 /* portrait phone: ask for landscape */
 @media (orientation: portrait) {
@@ -68,6 +68,7 @@ body.touch #keys { display: none; }
   #tpause { right: calc(118px + env(safe-area-inset-right)); top: 10px; }
   #speed { font-size: 40px; }
   #speedo .label { font-size: 10px; }
+  #slipTag { font-size: 12px; }
   #flash { font-size: 60px; }
   #notice { font-size: 20px; }
   .plate { font-size: 12px; }

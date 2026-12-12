@@ -114,11 +114,12 @@ function checkSplits(p) {
 
 // Called for every car after it moves: counts laps and records times.
 function countLaps(car) {
-  if (car.isPlayer) checkSplits(car);
+  if (car.isPlayer) { checkSplits(car); ghostRecTick(car); }
   // rolling start: the clock for lap 1 starts when you cross the line
   if (car.isPlayer && rolling() && !car.timing && state === 'race' && car.prog >= 0) {
     car.timing = true; car.lapStart = raceTime; flash('Timing', 0.8);
     if (mode === 'trial') car.nitro = 1;           // full nitro every time you cross the line
+    ghostRecStart(car);                            // record this lap for the leaderboard ghost
   }
   const done = Math.floor(car.prog / SAMPLES);
   if (done <= car.lapsDone) return;
@@ -132,8 +133,10 @@ function countLaps(car) {
     car.timing = true; car.lapStart = raceTime; car.wallHits = 0;
     return;
   }
+  const ghostData = car.isPlayer && mode === 'trial' ? ghostLapEnd(car) : null;   // this lap's recording
   const lapTime = raceTime - car.lapStart;
   car.lapStart = raceTime;
+  if (car.isPlayer && mode === 'trial') ghostRecStart(car);
   if (car.best == null || lapTime < car.best) car.best = lapTime;
   if (car.isPlayer) {
     const clean = player.rec.clean;
@@ -157,8 +160,10 @@ function countLaps(car) {
         (ml.length ? ' · ' + milesText(ml) + ' +' + money(milesCr(ml)) : ''); toastTime = na.length || ml.length ? 4 : 2.5;
       if (up.levels) beep(1560, 0.12);
       const okLaps = player.laps.filter(l => l.clean);
-      if (clean && okLaps.length && lapTime <= Math.min(...okLaps.map(l => l.t)))   // a new best this session: post it straight away
-        lbSubmit(lbBoard(), lapTime, carType.name, carType.id, lbLookOut(custom)).catch(() => {});
+      if (clean && okLaps.length && lapTime <= Math.min(...okLaps.map(l => l.t))) {   // a new best this session: post it straight away, with its ghost
+        player.bestGhost = ghostData ? { lap: lapTime, g: ghostData } : null;
+        lbSubmit(lbBoard(), lapTime, carType.name, carType.id, lbLookOut(custom), ghostData).catch(() => {});
+      }
     }
     if (taught) player.newLine = true;
     if (done < LAPS) {

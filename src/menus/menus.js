@@ -176,7 +176,7 @@ function showMenu(step, back) {
   if (step !== 'profile') profileRename = false;
   if (step !== 'profile') prestigeSure = false;
   menuStep = step;
-  state = 'menu'; paused = false;
+  state = 'menu'; paused = false; ghostClear();
   document.body.classList.add('inmenu');
   if (music.hold) restartMusic();          // back to the menu: the track preview plays again
   LAPS = TRACK.laps;
@@ -249,7 +249,7 @@ function showMenu(step, back) {
     let buy = '';
     if (!owns(show) && !show.soon) {
       const b = canBuy(show);
-      buy = '<div class="mbuy"><span class="mprice">' + coin + CAR_PRICES[show.id].toLocaleString('en-US') + '</span>' +
+      buy = '<div class="mbuy"><span class="mprice">' + coin + priceHTML(show) + '</span>' +
         (b.ok ? '<button type="button" class="mbtn small" data-buy="' + show.id + '">BUY</button>' : '<span class="mwhy">' + mi('lock') + b.why + '</span>') + '</div>';
     }
     html = topBar('car', 'YOUR CAR', carFrom === 'title' ? '' : crumbs('car')) +
@@ -264,7 +264,7 @@ function showMenu(step, back) {
         if (c.soon) return '<button type="button" class="mcc soon" disabled>' + c.name + '<small>coming soon</small></button>';
         return '<button type="button" class="mcc' + (on ? ' on' : '') + (own ? '' : ' lock') + '" ' + (own ? 'data-car="' : 'data-peek="') + c.id + '" aria-pressed="' + (c === carType) + '">' +
           (own ? '' : mi('lock', 'lk')) + (c === carType ? mi('check', 'lk ok') : '') + c.name + '<small>Tier ' + c.tier + '</small>' +
-          (own ? '' : '<span class="mprice">' + coin + CAR_PRICES[c.id].toLocaleString('en-US') + '</span>') + '</button>';
+          (own ? '' : '<span class="mprice' + (carDiscounted(c) ? ' disc' : '') + '">' + coin + carPrice(c).toLocaleString('en-US') + '</span>') + '</button>';
       }).join('') + '</div>' +
       '<div class="mgo"><button id="togarage" class="mround big" type="button" aria-label="Garage">' + mi('wrench') + '<span class="mtip">GARAGE</span></button>' +
         (carFrom === 'title' ? '<button id="done" type="button" class="mbtn">' + mi('check') + 'DONE</button>'
@@ -370,7 +370,7 @@ function showMenu(step, back) {
   on('[data-buy]', b => {
     const c = CAR_TYPES.find(t => t.id === b.dataset.buy);
     if (!canBuy(c).ok) return;
-    profile.credits -= CAR_PRICES[c.id]; profile.owned.push(c.id); saveProfile();
+    profile.credits -= carPrice(c); profile.owned.push(c.id); saveProfile();
     const na = checkAch(), ml = checkMiles();
     setCarType(c); carPeek = null; refreshBest(); toast = c.makeName + ' ' + c.name + ' is yours!' + (na.length ? ' Achievement: ' + na.map(a => a.name).join(', ') + '!' : '') + (ml.length ? ' Milestone: +' + money(milesCr(ml)) : ''); toastTime = na.length || ml.length ? 4 : 2.5;
     showMenu('car'); focusSel('[data-car="' + c.id + '"]');

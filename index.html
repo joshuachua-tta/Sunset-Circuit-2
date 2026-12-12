@@ -71,7 +71,7 @@ body.fx-grade #view { filter: saturate(1.2) contrast(1.1) brightness(0.97); }
 #map { top: 16px; right: 18px; width: 150px; height: 150px; border-radius: 50%; border: 2px solid rgba(255, 246, 233, 0.35); }
 #speedo { right: 22px; bottom: 18px; text-align: right; }
 #speed { font-size: 68px; font-weight: 900; line-height: 0.95; }
-#nitrobar { width: 190px; height: 10px; margin: 8px 0 0 auto; border-radius: 5px;
+#nitrobar { width: 380px; height: 20px; margin: 8px 0 0 auto; border-radius: 10px;   /* 2x wider + 2x thicker (Joshua 12-12) */
             background: rgba(26, 14, 44, 0.7); overflow: hidden; }
 #nitrofill { height: 100%; width: 100%; background: var(--cool); transform-origin: left center; transition: opacity 0.2s; }
 #nitrobar { position: relative; }
@@ -79,7 +79,11 @@ body.test #nitrobar, body.test .nitrotile { display: none; }
 #testbtn { position: fixed; right: 12px; bottom: 10px; z-index: 30; font-size: 11px; padding: 4px 9px; margin: 0; opacity: 0.7; }
 #testbtn:hover, #testbtn:focus-visible { opacity: 1; }
 #testbtn.hidden { display: none; }
-#slipTag { color: var(--cool); margin-right: 12px; opacity: 0; transition: opacity 0.25s; }
+/* Slipstream tag just below the rear-view mirror, in the HUD font (Joshua 12-12); renderMirror() sets its top */
+#slipTag { top: 14px; left: 50%; transform: translateX(-50%); font-family: var(--display); font-weight: 700; font-size: 14px;
+           letter-spacing: 0.14em; text-transform: uppercase; color: var(--cool); text-shadow: 0 2px 6px rgba(20, 8, 30, 0.8);
+           opacity: 0; transition: opacity 0.25s; white-space: nowrap; }
+body.test #slipTag { display: none; }
 #nitromin { position: absolute; left: 10%; top: -2px; bottom: -2px; width: 2px; background: rgba(255,255,255,0.75); }
 #nitrobar.low #nitrofill { opacity: 0.4; }
 #keys { left: 18px; bottom: 16px; font-family: var(--body); font-size: 13px; color: var(--dim); line-height: 1.5; }
@@ -325,11 +329,12 @@ body.inmenu #topleft, body.inmenu #times, body.inmenu #map, body.inmenu #speedo,
 .perf { max-width: 560px; }
 .perfhead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 2px 0 6px; font-size: 13px; color: var(--dim); }
 .perfhead .pi { font-family: var(--display); color: var(--ink); } .perfhead .pi b { font-size: 20px; color: #ffb23e; } .perfhead .sp b { color: #5dff8a; font-size: 16px; }
-.prow { display: grid; grid-template-columns: 1fr 38px 30px 30px; gap: 6px; align-items: center; }
+.prow { display: grid; grid-template-columns: 1fr 38px 30px; gap: 6px; align-items: center; }
 .prow .mst { margin: 3px 0; } .prow > small { color: var(--dim); font-size: 11px; text-align: right; }
 .pbtn { width: 30px; height: 26px; padding: 0; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.3); color: var(--ink); font: 900 16px var(--display); cursor: pointer; }
 .pbtn.plus:not(:disabled) { border-color: #3ddc6a; color: #5dff8a; } .pbtn:disabled { opacity: 0.3; cursor: default; }
 .pbuy { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 8px; } .pbuy .poor { opacity: 0.6; }
+#buysp s { opacity: 0.6; margin-right: 4px; } .pbuy .phalf { color: #5dff8a; }
 /* ---- phone touch controls (Joshua 12-03): left half steers, right side Accel + Brake ---- */
 #touch, #tpause, #tmenu, #rotate { display: none; }
 body.touch #touch { display: block; position: fixed; inset: 0; z-index: 16; pointer-events: none;
@@ -371,7 +376,7 @@ body.touch.racing.paused #tmenu { display: flex; }
 #tmenu button.main { background: var(--accent); color: #1a0e2c; border-color: var(--accent); }
 body.touch.racing.paused #tpause { display: none; }
 body.touch #speedo { right: auto; left: 50%; transform: translateX(-50%); bottom: 10px; text-align: center; }
-body.touch #nitrobar { margin: 6px auto 0; width: 150px; }
+body.touch #nitrobar { margin: 6px auto 0; width: 300px; }
 body.touch #keys { display: none; }
 /* portrait phone: ask for landscape */
 @media (orientation: portrait) {
@@ -400,6 +405,7 @@ body.touch #keys { display: none; }
   #tpause { right: calc(118px + env(safe-area-inset-right)); top: 10px; }
   #speed { font-size: 40px; }
   #speedo .label { font-size: 10px; }
+  #slipTag { font-size: 12px; }
   #flash { font-size: 60px; }
   #notice { font-size: 20px; }
   .plate { font-size: 12px; }
@@ -468,6 +474,25 @@ table.lbt tr.gap td { text-align: center; color: var(--dim); border: 0; }
 #split.show { animation: splitShow 2.2s ease-out forwards; }
 @keyframes splitShow { 0% { opacity: 0; transform: translateY(6px); } 8% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; } }
 @media (max-height: 500px) { #split { font-size: 26px; top: 30%; } }
+/* leaderboard ghosts (Joshua 12-12): pick one row's ghost on the Time Trial setup screen */
+table.lbt.pick td:nth-child(4) { text-align: right; font-family: var(--display); }
+table.lbt td.lbg { width: 38px; text-align: center; padding: 2px 0 2px 6px; }
+.gbtn { width: 32px; height: 28px; padding: 0; border-radius: 8px; border: 2px solid rgba(255, 246, 233, 0.3); background: rgba(26, 14, 44, 0.5);
+  color: var(--ink); cursor: pointer; display: inline-grid; place-items: center; }
+.gbtn svg, .gnone svg { width: 18px; height: 18px; fill: currentColor; }
+.gbtn svg circle, .gnone svg circle { fill: rgba(26, 14, 44, 0.9); }
+.gbtn:hover, .gbtn:focus-visible { border-color: var(--cool); color: var(--cool); }
+.gbtn.on { background: var(--cool); border-color: var(--cool); color: #1a0e2c; }
+.gnone { display: inline-grid; place-items: center; width: 32px; height: 28px; opacity: 0.22; }
+table.lbt tr[data-gon] td { background: rgba(94, 216, 255, 0.12); }
+.ghostbar { display: flex; align-items: center; gap: 10px; margin: 8px 0 2px; font-size: 13px; color: var(--dim); }
+.ghostbar b { color: var(--cool); }
+.ghostbar .chip { flex: none; }
+/* the live gap to the ghost, under Best on the race HUD */
+#times .ghostrow { display: none; }
+body.ghoston #times .ghostrow { display: block; }
+#times .label.ghostrow b { font-weight: 600; color: var(--cool); text-transform: none; letter-spacing: 0; }
+#t_ghost.faster { color: #5dff8a; } #t_ghost.slower { color: var(--hot); }
 /* ---------------------------------------------------------------- mobile-style menus (Joshua 12-11)
    #panel.scr turns the old floating panel into a full-screen layer: top bar, big thumb-sized buttons,
    icons, 180 ms slides. The garage keeps the side panel (the car must stay visible) with the new top look. */
@@ -695,7 +720,7 @@ svg.mi.gold { color: var(--accent); }
   #panel .mttl h1 { font-size: 20px; } .mcrumbs { display: none; }
   .mlogo { top: 60px; width: 36vw; } .mver { display: none; }
   .mdock { right: calc(12px + env(safe-area-inset-right)); bottom: 12px; width: 42vw; gap: 10px; } .mtwo { gap: 10px; }
-  .mplay { font-size: 34px; padding: 14px 20px; } .mplay svg.mi { font-size: 28px; }
+  .mplay { font-size: 24px; padding: 8px 14px; border-radius: 16px; } .mplay svg.mi { font-size: 20px; }   /* smaller on phones (Joshua 12-12) */
   .mtile { padding: 8px 6px; font-size: 12px; } .mtile svg.mi { font-size: 24px; } .mtile small { display: none; }
   .mcarplate { left: calc(12px + env(safe-area-inset-left)); bottom: 12px; padding: 6px 10px 6px 6px; gap: 8px; } .mcarplate .mmk { width: 58px; height: 34px; }
   .mcarplate b { font-size: 15px; } .mcarplate small { font-size: 11px; } .mcarplate .mbtn { font-size: 11px; padding: 7px 10px; }
@@ -758,6 +783,8 @@ svg.mi.gold { color: var(--accent); }
 .mmd.bronze { background: radial-gradient(circle at 30% 30%, #ffd9b0, #d08a4c 45%, #7a4520); color: #2a1404; box-shadow: 0 0 8px rgba(208, 138, 76, 0.5); }
 .mmd.none { color: var(--dim); }
 @media (max-height: 500px) { .mmedals { height: 22px; bottom: 4px; } .mmd { height: 20px; min-width: 40px; font-size: 10px; } .mmset > small { font-size: 8px; } }
+.mprice s { opacity: 0.55; font-weight: 600; margin-right: 2px; }   /* 12-12 car tier discount */
+.mprice.disc { color: #5dff8a; }
 </style>
 </head>
 <body>
@@ -776,14 +803,16 @@ svg.mi.gold { color: var(--accent); }
   <span class="label">Race</span><span id="t_race">0:00.00</span>
   <span class="label">Lap</span><span id="t_lap">0:00.00</span>
   <span class="label">Best</span><span id="t_best">-</span>
+  <span class="label ghostrow">Ghost <b id="t_ghostname"></b></span><span id="t_ghost" class="ghostrow">-</span>
 </div>
 <canvas class="hud" id="map" width="300" height="300"></canvas>
 <div class="hud" id="speedo">
   <div id="speed">0</div>
   <div class="label">km/h</div>
   <div id="nitrobar"><div id="nitrofill"></div><i id="nitromin"></i></div>
-  <div class="label nitrotile" style="margin-top:4px"><span id="slipTag">Slipstream</span>Nitro</div>
+  <div class="label nitrotile" style="margin-top:4px">Nitro</div>
 </div>
+<div class="hud" id="slipTag">Slipstream</div>
 <div class="hud" id="keys">
   <b>W / S</b> or <b>arrows</b> accelerate and brake &nbsp; <b>A / D</b> steer<br>
   <b>Space</b> handbrake drift &nbsp; <b>Shift</b> nitro &nbsp; <b>C</b> camera (3 views) &nbsp; <b>V</b> mirror<br>
@@ -5960,7 +5989,12 @@ for (const c of CAR_TYPES) {
 function upOf(c) { return profile.up[c.id] || { sp: 0, s: {} }; }
 function spSpent(c) { const s = upOf(c).s; return STAT_KEYS.reduce((a, [key]) => a + (s[key] || 0) * PI_COST[key], 0); }
 const spFree = c => upOf(c).sp - spSpent(c);
-const spPrice = c => { const r = SKILL_PRICE[c.tier], n = upOf(c).sp; return n >= r.max ? 0 : r.first + r.step * n; };
+// Joshua 12-12: skill point #N costs full price only the first time any car of the tier buys point #N;
+// on every other car of that tier, point #N is half price (from point 1 on). Points past the tier's
+// highest count on any car are full price again.
+const spFull = c => { const r = SKILL_PRICE[c.tier], n = upOf(c).sp; return n >= r.max ? 0 : r.first + r.step * n; };
+const spHalf = c => CAR_TYPES.some(t => t !== c && t.tier === c.tier && upOf(t).sp > upOf(c).sp);
+const spPrice = c => { const p = spFull(c); return p && spHalf(c) ? p / 2 : p; };
 // c.stats = factory stats + upgrades (max 10), and the physics follow them
 function applyUpgrades(c) {
   const s = upOf(c).s, k = {};
@@ -5975,22 +6009,27 @@ function buySkillPoint(c) {
   const u = profile.up[c.id] = upOf(c); u.sp++;
   saveProfile(); return price;
 }
-// add (+1) or take back (-1) one stat point; taking back refunds its skill points
+// add one stat point (upgrades are permanent, Joshua 12-12: no taking points back)
 function tuneStat(c, key, dir) {
   const u = profile.up[c.id] = upOf(c), now = u.s[key] || 0;
-  if (dir > 0 && (c.stats[key] >= STAT_MAX || spFree(c) < PI_COST[key])) return false;
-  if (dir < 0 && !now) return false;
-  if (now + dir) u.s[key] = now + dir; else delete u.s[key];
+  if (dir <= 0 || c.stats[key] >= STAT_MAX || spFree(c) < PI_COST[key]) return false;
+  u.s[key] = now + 1;
   applyUpgrades(c); saveProfile(); return true;
 }
 
 saveProfile();
 const owns = c => profile.owned.includes(c.id);
+// Car discount (Joshua 12-12): once you own a car of a tier, every other car of that tier is cheaper
+const CAR_DISCOUNT = { 2: 15000, 3: 25000, 4: 40000 };
+const carDiscounted = c => !!CAR_DISCOUNT[c.tier] && !owns(c) && CAR_TYPES.some(t => t !== c && t.tier === c.tier && owns(t));
+const carPrice = c => CAR_PRICES[c.id] - (carDiscounted(c) ? CAR_DISCOUNT[c.tier] : 0);
+// the price as HTML: the full price struck through when discounted
+const priceHTML = c => (carDiscounted(c) ? '<s>' + CAR_PRICES[c.id].toLocaleString('en-US') + '</s> ' : '') + carPrice(c).toLocaleString('en-US');
 function canBuy(c) {
   if (owns(c)) return { ok: false, why: '' };
   if (c.tier === 3 && CAR_TYPES.filter(t => t.tier === 2 && owns(t)).length < 2) return { ok: false, why: 'Needs two Tier 2 cars' };
   if (c.tier === 4 && CAR_TYPES.filter(t => t.tier === 3 && owns(t)).length < 2) return { ok: false, why: 'Needs two Tier 3 cars' };
-  if (profile.credits < CAR_PRICES[c.id]) return { ok: false, why: 'Need ' + money(CAR_PRICES[c.id] - profile.credits) + ' more' };
+  if (profile.credits < carPrice(c)) return { ok: false, why: 'Need ' + money(carPrice(c) - profile.credits) + ' more' };
   return { ok: true, why: '' };
 }
 // ---- Milestones (Joshua 12-11): small credit rewards (no XP) for everything you do, counted from your
@@ -6479,28 +6518,43 @@ async function lbPost(board, e) {
   const auth = await lbToken();
   const doc = 'projects/' + LB.project + '/databases/(default)/documents/boards/' + board + '/times/' + auth.uid;
   const fields = { name: { stringValue: e.name }, lap: { doubleValue: e.lap }, car: { stringValue: e.car }, ver: { stringValue: e.ver } };
-  const write = f => lbFetch(LB.docs + ':commit', { writes: [{ update: { name: doc, fields: f },
-    updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }] }] }, auth.id);
-  if (e.cid && e.look) {
-    try { await write(Object.assign({ cid: { stringValue: e.cid }, look: { stringValue: e.look } }, fields)); }
-    catch (err) { if (err.status === 403) await write(fields); else throw err; }   // older rules without car looks: post the time anyway
-  } else await write(fields);
+  const write = (f, extra) => lbFetch(LB.docs + ':commit', { writes: [{ update: { name: doc, fields: f },
+    updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }] }].concat(extra || []) }, auth.id);
+  const withLook = e.cid && e.look ? Object.assign({ cid: { stringValue: e.cid }, look: { stringValue: e.look } }, fields) : fields;
+  // ghosts (12-12): the lap's recording goes in boards/{board}/ghosts/{uid}, written in the same commit, and the
+  // time gets gh = the ghost's lap so the setup screen knows which rows have one. A re-post of the same lap
+  // (new name) keeps gh, since its ghost doc is still there.
+  const ghostLaps = lbJSON('lbGhostLap') || {};
+  const gh = e.ghost ? e.lap : ghostLaps[board] === e.lap ? e.lap : null;
+  const ghostWrite = e.ghost ? [{ update: { name: 'projects/' + LB.project + '/databases/(default)/documents/boards/' + board + '/ghosts/' + auth.uid,
+    fields: { lap: { doubleValue: e.lap }, g: { stringValue: e.ghost }, v: { integerValue: '1' } } } }] : null;
+  let posted = false;
+  if (gh != null) {
+    try { await write(Object.assign({ gh: { doubleValue: gh } }, withLook), ghostWrite); posted = true; }
+    catch (err) { if (err.status !== 403) throw err; }        // older rules without ghosts: post the time anyway
+    if (posted && e.ghost) { ghostLaps[board] = e.lap; store.set('lbGhostLap', JSON.stringify(ghostLaps)); }
+  }
+  if (!posted && withLook !== fields) {
+    try { await write(withLook); posted = true; }
+    catch (err) { if (err.status !== 403) throw err; }        // older rules without car looks
+  }
+  if (!posted) await write(fields);
   const mine = lbJSON('lbMine') || {}; mine[board] = e.lap; store.set('lbMine', JSON.stringify(mine));
   const cars = lbJSON('lbCars') || {}; cars[board] = e.car; store.set('lbCars', JSON.stringify(cars));
   const looks = lbJSON('lbLooks') || {}; looks[board] = { cid: e.cid || '', look: e.look || '' }; store.set('lbLooks', JSON.stringify(looks));
 }
 // keep a time to post; sends everything waiting, returns 'posted', 'offline' or 'noname'
-async function lbSubmit(board, lap, car, cid, look) {
+async function lbSubmit(board, lap, car, cid, look, ghost) {
   const pend = lbJSON('lbPending') || {};
   const mine = (lbJSON('lbMine') || {})[board];
-  if (board && lap && (mine == null || lap < mine) && (!pend[board] || lap < pend[board].lap)) pend[board] = { lap, car, cid: cid || '', look: look || '' };
+  if (board && lap && (mine == null || lap < mine) && (!pend[board] || lap < pend[board].lap)) pend[board] = { lap, car, cid: cid || '', look: look || '', ghost: ghost || '' };
   store.set('lbPending', JSON.stringify(pend));
   const name = lbName();
   if (!Object.keys(pend).length) return 'posted';
   if (!name) return 'noname';
   let ok = true;
   for (const b of Object.keys(pend)) {
-    try { await lbPost(b, { name, lap: pend[b].lap, car: pend[b].car, cid: pend[b].cid, look: pend[b].look, ver: SC2_VERSION.num }); delete pend[b]; }
+    try { await lbPost(b, { name, lap: pend[b].lap, car: pend[b].car, cid: pend[b].cid, look: pend[b].look, ghost: pend[b].ghost || '', ver: SC2_VERSION.num }); delete pend[b]; }
     catch (err) {
       if (err.status === 400) delete pend[b];   // a malformed time is dropped; anything else waits and retries later
       else ok = false;
@@ -6519,7 +6573,8 @@ async function lbLoad(board) {
     const nm = f.name ? f.name.stringValue : '?';
     return { name: lbBad(nm) ? 'Driver' : nm, lap: f.lap ? +(f.lap.doubleValue != null ? f.lap.doubleValue : f.lap.integerValue) : null,
       car: f.car ? f.car.stringValue.replace(new RegExp('^(' + MAKES.map(m => m.name).join('|') + ') '), '') : '', me: !!uid && r.document.name.endsWith('/' + uid),
-      cid: f.cid ? f.cid.stringValue : '', look: f.look ? f.look.stringValue : '' };
+      cid: f.cid ? f.cid.stringValue : '', look: f.look ? f.look.stringValue : '', uid: r.document.name.split('/').pop(),
+      ghost: !!f.gh && Math.abs(+(f.gh.doubleValue != null ? f.gh.doubleValue : f.gh.integerValue) - (f.lap ? +(f.lap.doubleValue != null ? f.lap.doubleValue : f.lap.integerValue) : -1)) < 0.002 };
   });
   let me = null;
   const myLap = (lbJSON('lbMine') || {})[board];
@@ -6542,11 +6597,46 @@ async function lbLoadCached(board) {
   lbCache[board] = { at: performance.now(), res };
   return res;
 }
-function lbTable(res) {
+// picker: the setup screen's board gets a ghost button on every row that has a recording
+function lbTable(res, picker) {
   if (!res.list.length) return '<p class="lineinfo">No times yet. Set the first one!</p>';
-  const row = (r, i) => '<tr' + (r.me ? ' class="me"' : '') + '><td>' + ordinal(i) + '</td><td>' + lbEsc(r.name) + '</td><td class="lbcar">' + lbEsc(r.car) + '</td><td>' + fmt(r.lap) + '</td></tr>';
-  return '<table class="lbt">' + res.list.map((r, i) => row(r, i + 1)).join('') +
-    (res.me ? '<tr class="gap"><td colspan="4">···</td></tr>' + row(res.me, res.me.rank) : '') + '</table>';
+  const on = r => picker && ghostPick && ghostPick.board === picker && ghostPick.uid === r.uid;
+  const gcell = (r, i) => !picker ? '' : '<td class="lbg">' + (r.ghost
+    ? '<button type="button" class="gbtn' + (on(r) ? ' on' : '') + '" data-ghost="' + i + '" aria-pressed="' + on(r) + '" title="Race this ghost">' + GHOST_ICON + '</button>'
+    : '<span class="gnone" title="No ghost saved with this time">' + GHOST_ICON + '</span>') + '</td>';
+  const row = (r, i, k) => '<tr' + (r.me ? ' class="me"' : '') + (on(r) ? ' data-gon="1"' : '') + '><td>' + ordinal(i) + '</td><td>' + lbEsc(r.name) + '</td><td class="lbcar">' + lbEsc(r.car) + '</td><td>' + fmt(r.lap) + '</td>' + (k == null ? (picker ? '<td></td>' : '') : gcell(r, k)) + '</tr>';
+  return '<table class="lbt' + (picker ? ' pick' : '') + '">' + res.list.map((r, i) => row(r, i + 1, i)).join('') +
+    (res.me ? '<tr class="gap"><td colspan="' + (picker ? 5 : 4) + '">···</td></tr>' + row(res.me, res.me.rank, null) : '') + '</table>';
+}
+const GHOST_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V10a7 7 0 0 1 14 0v11l-2.4-1.8L14.3 21 12 19.2 9.7 21l-2.3-1.8Z"/><circle cx="9.5" cy="10.5" r="1.4"/><circle cx="14.5" cy="10.5" r="1.4"/></svg>';
+// only the table and the picker redraw when a ghost is picked (the podium stays as it is)
+function ghostBind(box, res, board) {
+  const body = box.querySelector('.lbbody');
+  if (!body) return;
+  const redraw = focus => {
+    if (!body.isConnected) return;
+    body.innerHTML = ghostBar(res, board) + lbTable(res, board);
+    ghostBind(box, res, board);
+    const f = focus && body.querySelector(focus); if (f) f.focus();
+  };
+  body.querySelectorAll('[data-ghost]').forEach(b => b.addEventListener('click', () => {
+    const r = res.list[+b.dataset.ghost], sel = '[data-ghost="' + b.dataset.ghost + '"]';
+    if (ghostPick && ghostPick.board === board && ghostPick.uid === r.uid) { ghostChoose(null); redraw(sel); return; }   // tap again: no ghost
+    ghostChoose(r, board).then(() => redraw());
+    redraw(sel);
+  }));
+  const ng = body.querySelector('[data-noghost]');
+  if (ng) ng.addEventListener('click', () => { ghostChoose(null); redraw('[data-noghost]'); });
+}
+// the ghost picker under the setup board: 'No ghost' (default) or one row's ghost
+function ghostBar(res, board) {
+  const any = res && res.list.some(r => r.ghost);
+  const p = ghostPick && ghostPick.board === board ? ghostPick : null;
+  const what = !p ? (any ? 'Tap a ghost in the list to race against that lap.' : 'No ghosts on this board yet. Times set from now on save one.')
+    : p.status === 'loading' ? 'Loading ' + lbEsc(p.name) + '\u2019s ghost…'
+    : p.status === 'failed' ? 'Couldn\u2019t load that ghost. Pick another one.'
+    : 'Racing <b>' + lbEsc(p.name) + '</b>\u2019s ghost · ' + fmt(p.lap);
+  return '<div class="ghostbar"><button type="button" class="chip' + (p ? '' : ' on') + '" data-noghost aria-pressed="' + !p + '">No ghost</button><span>' + what + '</span></div>';
 }
 // fills a box with the board, the name form if needed, and the post status
 async function lbFill(box, board, title, status) {
@@ -6559,13 +6649,15 @@ async function lbFill(box, board, title, status) {
   box.innerHTML = '<div class="label">' + title + '</div><p class="lineinfo">Loading…</p>';
   let body;
   let res = null;
-  try { res = await (box.id === 'lbsetup' ? lbLoadCached(board) : lbLoad(board)); body = lbTable(res); }
+  const setup = box.id === 'lbsetup';
+  try { res = await (setup ? lbLoadCached(board) : lbLoad(board)); body = setup ? '<div class="lbbody">' + ghostBar(res, board) + lbTable(res, board) + '</div>' : lbTable(res); }
   catch (err) { body = '<p class="lineinfo">The leaderboard is offline right now.</p>'; }
   const top3 = res ? res.list.slice(0, 3) : [];
   const pod = top3.length ? '<div class="lbpod"><div class="pn">' + [1, 0, 2].map(k => top3[k]
     ? '<div class="p' + (k + 1) + '"><b>' + ordinal(k + 1) + ' ' + lbEsc(top3[k].name) + '</b><span>' + lbEsc(top3[k].car) + '</span></div>' : '<div></div>').join('') + '</div></div>' : '';
   box.innerHTML = '<div class="label">' + title + '</div>' + pod + body + msg + (status === 'noname' || box.dataset.rename ? ask : nameForm);
   if (top3.length) lbPodium(box.querySelector('.lbpod'), top3);
+  if (setup && res) ghostBind(box, res, board);
   const save = box.querySelector('[data-lbsave]');
   if (save) save.addEventListener('click', async () => {
     const n = lbCleanName($('lbNameIn').value);
@@ -6646,6 +6738,201 @@ function lbClose() { $('lbview').classList.add('hidden'); const b = $('lbbtn'); 
 window.addEventListener('keydown', e => { if (e.code === 'Escape' && !$('lbview').classList.contains('hidden')) { e.stopImmediatePropagation(); lbClose(); } }, true);
 setTimeout(() => { if (Object.keys(lbJSON('lbPending') || {}).length) lbSubmit().catch(() => {}); }, 3000);   // post any times left from an offline session
 
+// ---------------------------------------------------------------- leaderboard ghosts (Joshua 12-12)
+// Every Time Trial lap is recorded at 10 Hz (position, heading, slope and track
+// progress). When a lap posts to the leaderboard its recording goes with it, in
+// its own doc boards/{board}/ghosts/{uid} (a few KB of base64), so the board
+// itself stays light. On the Time Trial setup screen the player may pick ONE
+// ghost from the top 10 ('No ghost' is the default). It drives as a see-through
+// car in its owner's car and livery, never collides, and restarts every time
+// you start a lap. The HUD shows the live gap to it.
+const GHOST_HZ = 10, GHOST_Q = 0.05, GHOST_MAX_S = 600, GHOST_PROG = 4;
+let ghostRec = null;          // the lap being recorded
+let ghostPick = null;         // { board, uid, name, lap, cid, look, car, data, status } picked on the setup screen
+let ghost = null;             // the ghost in the current run
+
+function ghostPose(p, base) {
+  return { x: p.x, y: p.y || 0, z: p.z, yaw: p.heading + (p.slip || 0) + (p.wob || 0), tilt: p.tilt || 0, prog: p.prog - base * SAMPLES };
+}
+// a new lap starts: begin recording from the line
+function ghostRecStart(p) {
+  if (mode !== 'trial') { ghostRec = null; return; }
+  const pose = ghostPose(p, p.lapsDone);
+  ghostRec = { t0: raceTime, base: p.lapsDone, s: [pose], next: 1, prev: { t: 0, pose }, full: false };
+}
+// called after every physics step: adds the 10 Hz samples passed since the last
+// step, blended between the two steps so a sample lands at exactly k / 10 s
+function ghostRecTick(p) {
+  const r = ghostRec;
+  if (!r || r.full || state !== 'race') return;
+  const t = raceTime - r.t0, pose = ghostPose(p, r.base), a = r.prev;
+  while (r.next / GHOST_HZ <= t + 1e-9) {
+    const ts = r.next / GHOST_HZ, f = t > a.t ? clamp((ts - a.t) / (t - a.t), 0, 1) : 1, A = a.pose;
+    let dy = pose.yaw - A.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    r.s.push({ x: A.x + (pose.x - A.x) * f, y: A.y + (pose.y - A.y) * f, z: A.z + (pose.z - A.z) * f, yaw: A.yaw + dy * f,
+      tilt: A.tilt + (pose.tilt - A.tilt) * f, prog: A.prog + (pose.prog - A.prog) * f });
+    r.next++;
+    if (r.s.length > GHOST_MAX_S * GHOST_HZ) { r.full = true; break; }
+  }
+  r.prev = { t, pose };
+}
+// the lap just ended: returns its recording (base64) and starts the next one
+function ghostLapEnd(p) {
+  ghostRecTick(p);
+  const r = ghostRec;
+  const out = r && !r.full && r.s.length > 10 ? ghostEncode(r.s) : null;
+  ghostRec = null;
+  return out;
+}
+
+// Format v1, little-endian: byte 1, int32 x, y, z of the first sample (in 5 cm),
+// then 11 bytes per sample: int16 dx, dy, dz (5 cm), uint16 yaw (full turn = 65536),
+// int8 slope (0.004 rad), uint16 track progress x4 (wraps; read back as a delta).
+function ghostEncode(s) {
+  const buf = new ArrayBuffer(13 + s.length * 11), v = new DataView(buf);
+  const q = k => Math.round(k / GHOST_Q);
+  v.setUint8(0, 1);
+  let px = q(s[0].x), py = q(s[0].y), pz = q(s[0].z);
+  v.setInt32(1, px, true); v.setInt32(5, py, true); v.setInt32(9, pz, true);
+  const i16 = n => Math.max(-32768, Math.min(32767, n));
+  s.forEach((p, i) => {
+    const o = 13 + i * 11;
+    const dx = i16(q(p.x) - px), dy = i16(q(p.y) - py), dz = i16(q(p.z) - pz);
+    px += dx; py += dy; pz += dz;            // follow the stored values, so rounding never drifts
+    v.setInt16(o, dx, true); v.setInt16(o + 2, dy, true); v.setInt16(o + 4, dz, true);
+    v.setUint16(o + 6, ((Math.round(p.yaw / (2 * Math.PI) * 65536) % 65536) + 65536) % 65536, true);
+    v.setInt8(o + 8, Math.max(-127, Math.min(127, Math.round(p.tilt / 0.004))));
+    v.setUint16(o + 9, ((Math.round(p.prog * GHOST_PROG) % 65536) + 65536) % 65536, true);
+  });
+  let bin = '';
+  const u8 = new Uint8Array(buf);
+  for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+function ghostDecode(str) {
+  const bin = atob(str), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const v = new DataView(u8.buffer);
+  if (u8.length < 13 + 11 * 2 || v.getUint8(0) !== 1) throw new Error('bad ghost');
+  const n = Math.floor((u8.length - 13) / 11);
+  const X = new Float32Array(n), Y = new Float32Array(n), Z = new Float32Array(n), YAW = new Float32Array(n), TILT = new Float32Array(n), PROG = new Float32Array(n);
+  let px = v.getInt32(1, true), py = v.getInt32(5, true), pz = v.getInt32(9, true), yaw = 0, prog = 0, lastY = 0, lastP = 0;
+  for (let i = 0; i < n; i++) {
+    const o = 13 + i * 11;
+    px += v.getInt16(o, true); py += v.getInt16(o + 2, true); pz += v.getInt16(o + 4, true);
+    X[i] = px * GHOST_Q; Y[i] = py * GHOST_Q; Z[i] = pz * GHOST_Q;
+    const ry = v.getUint16(o + 6, true), rp = v.getUint16(o + 9, true);
+    if (i === 0) { yaw = ry / 65536 * 2 * Math.PI; prog = (rp > 32767 ? rp - 65536 : rp) / GHOST_PROG; }
+    else {
+      let d = ry - lastY; if (d > 32767) d -= 65536; if (d < -32768) d += 65536; yaw += d / 65536 * 2 * Math.PI;   // unwrapped, so it blends smoothly
+      let e = rp - lastP; if (e > 32767) e -= 65536; if (e < -32768) e += 65536; prog += e / GHOST_PROG;
+    }
+    lastY = ry; lastP = rp;
+    YAW[i] = yaw; TILT[i] = v.getInt8(o + 8) * 0.004; PROG[i] = prog;
+  }
+  return { n, X, Y, Z, YAW, TILT, PROG };
+}
+
+// ---- online: one ghost doc per leaderboard entry
+async function ghostFetch(board, uid) {
+  const j = await lbFetch(LB.docs + '/boards/' + board + '/ghosts/' + uid);
+  const f = j.fields || {};
+  const lap = f.lap ? +(f.lap.doubleValue != null ? f.lap.doubleValue : f.lap.integerValue) : null;
+  if (!f.g || !f.g.stringValue) throw new Error('no ghost');
+  return { lap, data: ghostDecode(f.g.stringValue) };
+}
+const ghostBoardOk = () => !!ghostPick && ghostPick.board === lbBoard();
+// the setup screen: pick a row's ghost (or none) and fetch it straight away
+async function ghostChoose(row, board) {
+  if (!row) { ghostPick = null; return; }
+  const pick = { board, uid: row.uid, name: row.name, lap: row.lap, cid: row.cid, look: row.look, car: row.car, data: null, status: 'loading' };
+  ghostPick = pick;
+  try {
+    const g = await ghostFetch(board, row.uid);
+    if (g.lap != null && Math.abs(g.lap - row.lap) > 0.002) throw new Error('old ghost');
+    pick.data = g.data; pick.status = 'ready';
+  } catch (err) { pick.status = 'failed'; }
+}
+
+// ---- the ghost car in a run
+function ghostClear() {
+  if (!ghost) return;
+  scene.remove(ghost.model.group);
+  ghost.mats.forEach(m => m.mat.dispose());
+  ghost = null;
+  document.body.classList.remove('ghoston');
+}
+function ghostSetup() {
+  ghostClear();
+  if (mode !== 'trial' || !ghostBoardOk() || !ghostPick.data) return;
+  const m = makeCarModel(0xffffff, lbCarId(ghostPick.cid, ghostPick.car), lbLookIn(ghostPick.look));
+  [m.cast, m.contact, m.beam, m.ug].forEach(o => { if (o) o.visible = false; });
+  (m.glows || []).forEach(sp => { sp.visible = false; });
+  (m.flames || []).forEach(f => { if (f) f.visible = false; });
+  if (m.flame) m.flame.visible = false;
+  // a depth-only copy of every part is drawn first, so only the ghost's outer surface shows
+  // (without it you see the far wheels and the cabin through the body, an x-ray look)
+  const depthMat = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true });
+  const mats = [{ mat: depthMat, base: 0, depth: true }], seen = new Map(), parts = [];
+  m.group.traverse(o => { if ((o.isMesh || o.isSprite) && o.visible) parts.push(o); });
+  parts.forEach(o => {
+    o.castShadow = false; o.receiveShadow = false; o.renderOrder = 2;
+    if (o.isMesh) { const d = new THREE.Mesh(o.geometry, depthMat); d.renderOrder = 1; o.add(d); }
+    const swap = mat => {
+      if (!seen.has(mat)) {
+        const c = mat.clone(); c.transparent = true; c.depthWrite = false;
+        seen.set(mat, c); mats.push({ mat: c, base: mat.transparent ? mat.opacity : 1 });
+      }
+      return seen.get(mat);
+    };
+    o.material = Array.isArray(o.material) ? o.material.map(swap) : swap(o.material);
+  });
+  ghost = { model: m, mats, d: ghostPick.data, lap: ghostPick.lap, name: ghostPick.name, op: -1 };
+  m.group.visible = false;
+  document.body.classList.add('ghoston');
+  $('t_ghostname').textContent = ghostPick.name;
+  $('t_ghost').textContent = '-'; $('t_ghost').classList.remove('faster', 'slower');
+}
+// where the ghost is t seconds into its lap
+function ghostAt(t) {
+  const d = ghost.d, f = clamp(t * GHOST_HZ, 0, d.n - 1), i = Math.min(d.n - 2, Math.floor(f)), k = f - i;
+  const L = (A) => A[i] + (A[i + 1] - A[i]) * k;
+  return { x: L(d.X), y: L(d.Y), z: L(d.Z), yaw: L(d.YAW), tilt: L(d.TILT) };
+}
+// the time at which the ghost reached track progress `pr` (binary search; progress only grows)
+function ghostTimeAt(pr) {
+  const P = ghost.d.PROG, n = ghost.d.n;
+  if (pr <= P[0]) return 0;
+  if (pr >= P[n - 1]) return (n - 1) / GHOST_HZ;
+  let lo = 0, hi = n - 1;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (P[mid] < pr) lo = mid; else hi = mid; }
+  const k = P[hi] > P[lo] ? (pr - P[lo]) / (P[hi] - P[lo]) : 0;
+  return (lo + k) / GHOST_HZ;
+}
+let ghostHudT = 0;
+function ghostUpdate(dt) {
+  if (!ghost) return;
+  const g = ghost.model.group;
+  const live = mode === 'trial' && (state === 'race' || state === 'finished') && player.timing;
+  const t = live ? raceTime - player.lapStart : 0;
+  if (!live || t > ghost.lap + 0.5) { g.visible = false; if (!live) $('t_ghost').textContent = '-'; return; }
+  const p = ghostAt(t);
+  g.position.set(p.x, p.y, p.z);
+  g.rotation.set(p.tilt, p.yaw, 0, 'YXZ');
+  g.visible = true;
+  // see-through, and fainter still when it is right on top of you so it never hides the road
+  const dist = Math.hypot(p.x - player.x, p.z - player.z);
+  const op = Math.round((0.16 + 0.26 * clamp((dist - 3) / 14, 0, 1)) * 100) / 100;
+  if (op !== ghost.op) { ghost.op = op; ghost.mats.forEach(m => { if (!m.depth) m.mat.opacity = m.base * op; }); }
+  // live gap: when did the ghost reach the point of the lap you are at now?
+  ghostHudT -= dt;
+  if (ghostHudT <= 0) {
+    ghostHudT = 0.1;
+    const gap = t - ghostTimeAt(player.prog - player.lapsDone * SAMPLES), el = $('t_ghost');
+    el.textContent = (gap < 0 ? '−' : '+') + Math.abs(gap).toFixed(2);
+    el.classList.toggle('faster', gap < 0); el.classList.toggle('slower', gap >= 0);
+  }
+}
 // ---------------------------------------------------------------- touch (phones)
 // Joshua 12-03: the left half of the screen is two steer buttons (left, right);
 // the right side has Brake and Accel. Slide your finger up on Accel (without
@@ -7604,7 +7891,7 @@ function showMenu(step, back) {
   if (step !== 'profile') profileRename = false;
   if (step !== 'profile') prestigeSure = false;
   menuStep = step;
-  state = 'menu'; paused = false;
+  state = 'menu'; paused = false; ghostClear();
   document.body.classList.add('inmenu');
   if (music.hold) restartMusic();          // back to the menu: the track preview plays again
   LAPS = TRACK.laps;
@@ -7677,7 +7964,7 @@ function showMenu(step, back) {
     let buy = '';
     if (!owns(show) && !show.soon) {
       const b = canBuy(show);
-      buy = '<div class="mbuy"><span class="mprice">' + coin + CAR_PRICES[show.id].toLocaleString('en-US') + '</span>' +
+      buy = '<div class="mbuy"><span class="mprice">' + coin + priceHTML(show) + '</span>' +
         (b.ok ? '<button type="button" class="mbtn small" data-buy="' + show.id + '">BUY</button>' : '<span class="mwhy">' + mi('lock') + b.why + '</span>') + '</div>';
     }
     html = topBar('car', 'YOUR CAR', carFrom === 'title' ? '' : crumbs('car')) +
@@ -7692,7 +7979,7 @@ function showMenu(step, back) {
         if (c.soon) return '<button type="button" class="mcc soon" disabled>' + c.name + '<small>coming soon</small></button>';
         return '<button type="button" class="mcc' + (on ? ' on' : '') + (own ? '' : ' lock') + '" ' + (own ? 'data-car="' : 'data-peek="') + c.id + '" aria-pressed="' + (c === carType) + '">' +
           (own ? '' : mi('lock', 'lk')) + (c === carType ? mi('check', 'lk ok') : '') + c.name + '<small>Tier ' + c.tier + '</small>' +
-          (own ? '' : '<span class="mprice">' + coin + CAR_PRICES[c.id].toLocaleString('en-US') + '</span>') + '</button>';
+          (own ? '' : '<span class="mprice' + (carDiscounted(c) ? ' disc' : '') + '">' + coin + carPrice(c).toLocaleString('en-US') + '</span>') + '</button>';
       }).join('') + '</div>' +
       '<div class="mgo"><button id="togarage" class="mround big" type="button" aria-label="Garage">' + mi('wrench') + '<span class="mtip">GARAGE</span></button>' +
         (carFrom === 'title' ? '<button id="done" type="button" class="mbtn">' + mi('check') + 'DONE</button>'
@@ -7798,7 +8085,7 @@ function showMenu(step, back) {
   on('[data-buy]', b => {
     const c = CAR_TYPES.find(t => t.id === b.dataset.buy);
     if (!canBuy(c).ok) return;
-    profile.credits -= CAR_PRICES[c.id]; profile.owned.push(c.id); saveProfile();
+    profile.credits -= carPrice(c); profile.owned.push(c.id); saveProfile();
     const na = checkAch(), ml = checkMiles();
     setCarType(c); carPeek = null; refreshBest(); toast = c.makeName + ' ' + c.name + ' is yours!' + (na.length ? ' Achievement: ' + na.map(a => a.name).join(', ') + '!' : '') + (ml.length ? ' Milestone: +' + money(milesCr(ml)) : ''); toastTime = na.length || ml.length ? 4 : 2.5;
     showMenu('car'); focusSel('[data-car="' + c.id + '"]');
@@ -7958,20 +8245,44 @@ function statRow(c, key, label) {
   const b = c.base[key], v = c.stats[key];
   return '<div class="mst"><span>' + label + '</span><s><u style="width:' + b * 10 + '%"></u>' + (v > b ? '<i style="width:' + (v - b) * 10 + '%"></i>' : '') + '</s><em' + (v > b ? ' class="up"' : '') + '>' + v + '</em></div>';
 }
+const perfHead = () => 'PI ' + piOf(carType.stats) + (spFree(carType) ? ' · ' + spFree(carType) + ' SP free' : '');
+// buying or spending a point redraws only the Performance box (Joshua 12-12: no full-screen refresh, scroll stays put)
+function refreshPerf(sel) {
+  const box = $('panel').querySelector('.perf');
+  if (!box) { showMenu('garage'); focusSel(sel); return; }
+  box.outerHTML = perfHTML();
+  const h = $('panel').querySelector('[data-sec="perf"] span'); if (h) h.textContent = perfHead();
+  const cr = $('panel').querySelector('.profile .credits'); if (cr) cr.textContent = money(profile.credits);
+  bindPerf();
+  const el = $('panel').querySelector(sel);
+  (el && !el.disabled ? el : $('buysp') || $('panel').querySelector('[data-sec="perf"]')).focus();
+}
+function bindPerf() {
+  $('panel').querySelectorAll('.perf [data-tune]').forEach(b => b.addEventListener('click', () => {
+    if (tuneStat(carType, b.dataset.tune, +b.dataset.dir)) beep(+b.dataset.dir > 0 ? 1100 : 700, 0.05);
+    refreshPerf('[data-tune="' + b.dataset.tune + '"][data-dir="' + b.dataset.dir + '"]');
+  }));
+  if ($('buysp')) $('buysp').addEventListener('click', () => {
+    const price = spPrice(carType);
+    if (profile.credits < price) { toast = 'Needs ' + money(price) + ' (you have ' + money(profile.credits) + ')'; toastTime = 2.5; return; }
+    if (buySkillPoint(carType)) { toast = '+1 skill point for the ' + carType.name + ' (' + money(price) + ')'; toastTime = 2; beep(1320, 0.08); }
+    refreshPerf('#buysp');
+  });
+}
 // Performance section: buy skill points for this car and spend them on its stats
 function perfHTML() {
   const c = carType, u = upOf(c), r = SKILL_PRICE[c.tier], price = spPrice(c), free = spFree(c);
   return '<div class="perf"><div class="perfhead"><span class="pi">PI <b>' + piOf(c.stats) + '</b>' + (piOf(c.stats) > TIER_RULES[c.tier].pi ? ' <small>(' + TIER_RULES[c.tier].pi + ' + ' + (piOf(c.stats) - TIER_RULES[c.tier].pi) + ')</small>' : '') + '</span>' +
     '<span class="sp">Skill points <b>' + free + '</b> free · ' + u.sp + ' / ' + r.max + ' bought</span></div>' +
     STAT_KEYS.map(([key, label]) => {
-      const add = u.s[key] || 0, can = c.stats[key] < STAT_MAX && free >= PI_COST[key];
+      const can = c.stats[key] < STAT_MAX && free >= PI_COST[key];
       return '<div class="prow">' + statRow(c, key, label) + '<small>' + PI_COST[key] + ' SP</small>' +
-        '<button type="button" class="pbtn" data-tune="' + key + '" data-dir="-1"' + (add ? '' : ' disabled') + ' aria-label="Take back one ' + label + ' point">&minus;</button>' +
         '<button type="button" class="pbtn plus" data-tune="' + key + '" data-dir="1"' + (can ? '' : ' disabled') + ' aria-label="Add one ' + label + ' point">+</button></div>';
     }).join('') +
-    '<div class="pbuy">' + (price ? '<button type="button" class="mbtn small' + (profile.credits < price ? ' poor' : '') + '" id="buysp">BUY SKILL POINT · ' + price.toLocaleString('en-US') + ' cr</button>'
+    '<div class="pbuy">' + (price ? '<button type="button" class="mbtn small' + (profile.credits < price ? ' poor' : '') + '" id="buysp">BUY SKILL POINT · ' + (price < spFull(c) ? '<s>' + spFull(c).toLocaleString('en-US') + '</s> ' : '') + price.toLocaleString('en-US') + ' cr</button>' +
+        (price < spFull(c) ? '<span class="lineinfo phalf">Half price: another Tier ' + c.tier + ' car already bought point ' + (upOf(c).sp + 1) + '.</span>' : '')
       : '<span class="lineinfo">All ' + r.max + ' skill points bought for this car.</span>') +
-    '<span class="lineinfo">Skill points are extra PI for this car only. Speed costs 3, Accel, Handling and Nitro 2, Drift and Braking 1, up to 10. Take a point back with &minus; to move it.</span></div></div>';
+    '<span class="lineinfo">Skill points are extra PI for this car only. Speed costs 3, Accel, Handling and Nitro 2, Drift and Braking 1, up to 10. Upgrades are permanent, so choose carefully.</span></div></div>';
 }
 // Garage sections (Joshua 12-11): one open at a time, Vinyl first; the others show only a header with what you have on
 let garageSec = 'vinyl';
@@ -8002,7 +8313,7 @@ function garageHTML() {
       '<label><span>Shade</span><input type="range" id="c_l" min="0" max="100" value="' + Math.round(l * 100) + '" class="cbar" aria-label="Shade, dark to light"></label>' +
       (garagePart === 'body' ? '' : '<button type="button" class="ghost small" id="factory"' + (factory ? '' : ' disabled') + '>Factory colour</button>') +
     '</div>') +
-    gsec('perf', 'Performance', 'PI ' + piOf(carType.stats) + (spFree(carType) ? ' · ' + spFree(carType) + ' SP free' : ''), perfHTML) +
+    gsec('perf', 'Performance', perfHead(), perfHTML) +
     gsec('vinyl', 'Vinyl', VINYL_NAMES[custom.vinyl], () => '<div class="chips wrap">' + byLevel('vinyl', Object.keys(VINYL_NAMES)).map(id => lockedChip('vinyl', id, 'vinyl', VINYL_NAMES[id] + (VINYLS[id] && VINYLS[id].fixed ? ' &#127912;' : ''))).join('') + '</div>') +
     gsec('stripes', 'Stripes', STRIPES[custom.stripes], () => '<div class="chips wrap">' + byLevel('stripes', Object.keys(STRIPES)).map(id => lockedChip('stripes', id, 'stripes', STRIPES[id])).join('') + '</div>') +
     gsec('finish', 'Paint finish', FINISHES[custom.finish].name, () => '<div class="chips wrap">' + byLevel('finish', Object.keys(FINISHES)).map(id => lockedChip('finish', id, 'finish', FINISHES[id].name)).join('') + '</div>') +
@@ -8072,13 +8383,7 @@ function setupGarage() {
   on('[data-decal]', b => pick('decal', b.dataset.decal));
   on('[data-glow]', b => pick('glow', b.dataset.glow));
   on('[data-nitro]', b => pick('nitro', b.dataset.nitro, () => { nitroPreview = 2.5; }));
-  on('[data-tune]', b => { if (tuneStat(carType, b.dataset.tune, +b.dataset.dir)) beep(+b.dataset.dir > 0 ? 1100 : 700, 0.05); redo('[data-tune="' + b.dataset.tune + '"][data-dir="' + b.dataset.dir + '"]'); });
-  on('#buysp', () => {
-    const price = spPrice(carType);
-    if (profile.credits < price) { toast = 'Needs ' + money(price) + ' (you have ' + money(profile.credits) + ')'; toastTime = 2.5; return; }
-    if (buySkillPoint(carType)) { toast = '+1 skill point for the ' + carType.name + ' (' + money(price) + ')'; toastTime = 2; beep(1320, 0.08); }
-    redo('#buysp');
-  });
+  bindPerf();
   if ($('c_num')) $('c_num').addEventListener('change', e => { const n = Math.max(1, Math.min(maxNum(), Math.round(+e.target.value) || 1)); e.target.value = n; setCustom({ num: n }); });
 }
 
@@ -8127,7 +8432,7 @@ function importLines() {
 
 function startRace() {
   LAPS = rolling() ? Infinity : RACE_LAPS[difficulty];
-  player.trialCr = 0; player.trialLaps = 0;
+  player.trialCr = 0; player.trialLaps = 0; player.bestGhost = null; ghostRec = null;
   $('laps').textContent = LAPS === Infinity ? '' : ' / ' + LAPS;
   shuffleField();
   chooseField();
@@ -8145,6 +8450,7 @@ function startRace() {
   $('flash').textContent = ''; flashTime = 0;
   $('panel').classList.add('hidden');
   document.body.classList.remove('inmenu');
+  ghostSetup();                            // Time Trial: the leaderboard ghost picked on the setup screen (if any)
   snapCamera();
 }
 
@@ -8181,7 +8487,7 @@ function finishRace() {
       '<div class="results"><table>' + rows + '</table></div><div id="lbres"></div>' + again;
     // online leaderboard: post the best counted lap (no R reset) of this run, then show the board
     const board = lbBoard();
-    lbSubmit(best != null ? board : null, best, carType.name, carType.id, lbLookOut(custom)).catch(() => 'offline')
+    lbSubmit(best != null ? board : null, best, carType.name, carType.id, lbLookOut(custom), player.bestGhost && player.bestGhost.lap === best ? player.bestGhost.g : null).catch(() => 'offline')
       .then(st => lbFill($('lbres'), board, 'Online leaderboard · ' + difficulty, st));
   } else {
     const order = standings();
@@ -8324,11 +8630,12 @@ function checkSplits(p) {
 
 // Called for every car after it moves: counts laps and records times.
 function countLaps(car) {
-  if (car.isPlayer) checkSplits(car);
+  if (car.isPlayer) { checkSplits(car); ghostRecTick(car); }
   // rolling start: the clock for lap 1 starts when you cross the line
   if (car.isPlayer && rolling() && !car.timing && state === 'race' && car.prog >= 0) {
     car.timing = true; car.lapStart = raceTime; flash('Timing', 0.8);
     if (mode === 'trial') car.nitro = 1;           // full nitro every time you cross the line
+    ghostRecStart(car);                            // record this lap for the leaderboard ghost
   }
   const done = Math.floor(car.prog / SAMPLES);
   if (done <= car.lapsDone) return;
@@ -8342,8 +8649,10 @@ function countLaps(car) {
     car.timing = true; car.lapStart = raceTime; car.wallHits = 0;
     return;
   }
+  const ghostData = car.isPlayer && mode === 'trial' ? ghostLapEnd(car) : null;   // this lap's recording
   const lapTime = raceTime - car.lapStart;
   car.lapStart = raceTime;
+  if (car.isPlayer && mode === 'trial') ghostRecStart(car);
   if (car.best == null || lapTime < car.best) car.best = lapTime;
   if (car.isPlayer) {
     const clean = player.rec.clean;
@@ -8367,8 +8676,10 @@ function countLaps(car) {
         (ml.length ? ' · ' + milesText(ml) + ' +' + money(milesCr(ml)) : ''); toastTime = na.length || ml.length ? 4 : 2.5;
       if (up.levels) beep(1560, 0.12);
       const okLaps = player.laps.filter(l => l.clean);
-      if (clean && okLaps.length && lapTime <= Math.min(...okLaps.map(l => l.t)))   // a new best this session: post it straight away
-        lbSubmit(lbBoard(), lapTime, carType.name, carType.id, lbLookOut(custom)).catch(() => {});
+      if (clean && okLaps.length && lapTime <= Math.min(...okLaps.map(l => l.t))) {   // a new best this session: post it straight away, with its ghost
+        player.bestGhost = ghostData ? { lap: lapTime, g: ghostData } : null;
+        lbSubmit(lbBoard(), lapTime, carType.name, carType.id, lbLookOut(custom), ghostData).catch(() => {});
+      }
     }
     if (taught) player.newLine = true;
     if (done < LAPS) {
@@ -9402,9 +9713,10 @@ function renderMirror() {
   const show = mirrorOn && !cineOn && (state === 'countdown' || state === 'race');   // no mirror on the cool-down lap (Joshua 12-11)
   box.style.display = show ? 'block' : 'none';
   $('notice').style.top = show ? 'calc(15% + 70px)' : '';
-  if (!show) return;
   const cw = canvas.clientWidth || window.innerWidth, ch = canvas.clientHeight || window.innerHeight;
   const w = Math.round(Math.min(360, cw * 0.3)), h = Math.round(w * 0.29), top = 13;
+  $('slipTag').style.top = show ? (10 + h + 6 + 6) + 'px' : '';   // just below the mirror
+  if (!show) return;
   box.style.width = (w + 6) + 'px'; box.style.height = (h + 6) + 'px';
   const p = player, fx = Math.sin(p.heading), fz = Math.cos(p.heading);
   mirrorCam.aspect = w / h;
@@ -9657,6 +9969,7 @@ function frame(now) {
         if (state === 'race' || state === 'finished') { collideCars(); cars.forEach(placeModel); }
       }
     }
+    ghostUpdate(dt);
     updateSmoke(dt);
     updateSparks(dt);
     updateFlashes(dt);

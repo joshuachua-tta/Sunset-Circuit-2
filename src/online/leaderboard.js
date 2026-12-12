@@ -75,28 +75,43 @@ async function lbPost(board, e) {
   const auth = await lbToken();
   const doc = 'projects/' + LB.project + '/databases/(default)/documents/boards/' + board + '/times/' + auth.uid;
   const fields = { name: { stringValue: e.name }, lap: { doubleValue: e.lap }, car: { stringValue: e.car }, ver: { stringValue: e.ver } };
-  const write = f => lbFetch(LB.docs + ':commit', { writes: [{ update: { name: doc, fields: f },
-    updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }] }] }, auth.id);
-  if (e.cid && e.look) {
-    try { await write(Object.assign({ cid: { stringValue: e.cid }, look: { stringValue: e.look } }, fields)); }
-    catch (err) { if (err.status === 403) await write(fields); else throw err; }   // older rules without car looks: post the time anyway
-  } else await write(fields);
+  const write = (f, extra) => lbFetch(LB.docs + ':commit', { writes: [{ update: { name: doc, fields: f },
+    updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }] }].concat(extra || []) }, auth.id);
+  const withLook = e.cid && e.look ? Object.assign({ cid: { stringValue: e.cid }, look: { stringValue: e.look } }, fields) : fields;
+  // ghosts (12-12): the lap's recording goes in boards/{board}/ghosts/{uid}, written in the same commit, and the
+  // time gets gh = the ghost's lap so the setup screen knows which rows have one. A re-post of the same lap
+  // (new name) keeps gh, since its ghost doc is still there.
+  const ghostLaps = lbJSON('lbGhostLap') || {};
+  const gh = e.ghost ? e.lap : ghostLaps[board] === e.lap ? e.lap : null;
+  const ghostWrite = e.ghost ? [{ update: { name: 'projects/' + LB.project + '/databases/(default)/documents/boards/' + board + '/ghosts/' + auth.uid,
+    fields: { lap: { doubleValue: e.lap }, g: { stringValue: e.ghost }, v: { integerValue: '1' } } } }] : null;
+  let posted = false;
+  if (gh != null) {
+    try { await write(Object.assign({ gh: { doubleValue: gh } }, withLook), ghostWrite); posted = true; }
+    catch (err) { if (err.status !== 403) throw err; }        // older rules without ghosts: post the time anyway
+    if (posted && e.ghost) { ghostLaps[board] = e.lap; store.set('lbGhostLap', JSON.stringify(ghostLaps)); }
+  }
+  if (!posted && withLook !== fields) {
+    try { await write(withLook); posted = true; }
+    catch (err) { if (err.status !== 403) throw err; }        // older rules without car looks
+  }
+  if (!posted) await write(fields);
   const mine = lbJSON('lbMine') || {}; mine[board] = e.lap; store.set('lbMine', JSON.stringify(mine));
   const cars = lbJSON('lbCars') || {}; cars[board] = e.car; store.set('lbCars', JSON.stringify(cars));
   const looks = lbJSON('lbLooks') || {}; looks[board] = { cid: e.cid || '', look: e.look || '' }; store.set('lbLooks', JSON.stringify(looks));
 }
 // keep a time to post; sends everything waiting, returns 'posted', 'offline' or 'noname'
-async function lbSubmit(board, lap, car, cid, look) {
+async function lbSubmit(board, lap, car, cid, look, ghost) {
   const pend = lbJSON('lbPending') || {};
   const mine = (lbJSON('lbMine') || {})[board];
-  if (board && lap && (mine == null || lap < mine) && (!pend[board] || lap < pend[board].lap)) pend[board] = { lap, car, cid: cid || '', look: look || '' };
+  if (board && lap && (mine == null || lap < mine) && (!pend[board] || lap < pend[board].lap)) pend[board] = { lap, car, cid: cid || '', look: look || '', ghost: ghost || '' };
   store.set('lbPending', JSON.stringify(pend));
   const name = lbName();
   if (!Object.keys(pend).length) return 'posted';
   if (!name) return 'noname';
   let ok = true;
   for (const b of Object.keys(pend)) {
-    try { await lbPost(b, { name, lap: pend[b].lap, car: pend[b].car, cid: pend[b].cid, look: pend[b].look, ver: SC2_VERSION.num }); delete pend[b]; }
+    try { await lbPost(b, { name, lap: pend[b].lap, car: pend[b].car, cid: pend[b].cid, look: pend[b].look, ghost: pend[b].ghost || '', ver: SC2_VERSION.num }); delete pend[b]; }
     catch (err) {
       if (err.status === 400) delete pend[b];   // a malformed time is dropped; anything else waits and retries later
       else ok = false;
@@ -115,7 +130,8 @@ async function lbLoad(board) {
     const nm = f.name ? f.name.stringValue : '?';
     return { name: lbBad(nm) ? 'Driver' : nm, lap: f.lap ? +(f.lap.doubleValue != null ? f.lap.doubleValue : f.lap.integerValue) : null,
       car: f.car ? f.car.stringValue.replace(new RegExp('^(' + MAKES.map(m => m.name).join('|') + ') '), '') : '', me: !!uid && r.document.name.endsWith('/' + uid),
-      cid: f.cid ? f.cid.stringValue : '', look: f.look ? f.look.stringValue : '' };
+      cid: f.cid ? f.cid.stringValue : '', look: f.look ? f.look.stringValue : '', uid: r.document.name.split('/').pop(),
+      ghost: !!f.gh && Math.abs(+(f.gh.doubleValue != null ? f.gh.doubleValue : f.gh.integerValue) - (f.lap ? +(f.lap.doubleValue != null ? f.lap.doubleValue : f.lap.integerValue) : -1)) < 0.002 };
   });
   let me = null;
   const myLap = (lbJSON('lbMine') || {})[board];
@@ -138,11 +154,46 @@ async function lbLoadCached(board) {
   lbCache[board] = { at: performance.now(), res };
   return res;
 }
-function lbTable(res) {
+// picker: the setup screen's board gets a ghost button on every row that has a recording
+function lbTable(res, picker) {
   if (!res.list.length) return '<p class="lineinfo">No times yet. Set the first one!</p>';
-  const row = (r, i) => '<tr' + (r.me ? ' class="me"' : '') + '><td>' + ordinal(i) + '</td><td>' + lbEsc(r.name) + '</td><td class="lbcar">' + lbEsc(r.car) + '</td><td>' + fmt(r.lap) + '</td></tr>';
-  return '<table class="lbt">' + res.list.map((r, i) => row(r, i + 1)).join('') +
-    (res.me ? '<tr class="gap"><td colspan="4">···</td></tr>' + row(res.me, res.me.rank) : '') + '</table>';
+  const on = r => picker && ghostPick && ghostPick.board === picker && ghostPick.uid === r.uid;
+  const gcell = (r, i) => !picker ? '' : '<td class="lbg">' + (r.ghost
+    ? '<button type="button" class="gbtn' + (on(r) ? ' on' : '') + '" data-ghost="' + i + '" aria-pressed="' + on(r) + '" title="Race this ghost">' + GHOST_ICON + '</button>'
+    : '<span class="gnone" title="No ghost saved with this time">' + GHOST_ICON + '</span>') + '</td>';
+  const row = (r, i, k) => '<tr' + (r.me ? ' class="me"' : '') + (on(r) ? ' data-gon="1"' : '') + '><td>' + ordinal(i) + '</td><td>' + lbEsc(r.name) + '</td><td class="lbcar">' + lbEsc(r.car) + '</td><td>' + fmt(r.lap) + '</td>' + (k == null ? (picker ? '<td></td>' : '') : gcell(r, k)) + '</tr>';
+  return '<table class="lbt' + (picker ? ' pick' : '') + '">' + res.list.map((r, i) => row(r, i + 1, i)).join('') +
+    (res.me ? '<tr class="gap"><td colspan="' + (picker ? 5 : 4) + '">···</td></tr>' + row(res.me, res.me.rank, null) : '') + '</table>';
+}
+const GHOST_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V10a7 7 0 0 1 14 0v11l-2.4-1.8L14.3 21 12 19.2 9.7 21l-2.3-1.8Z"/><circle cx="9.5" cy="10.5" r="1.4"/><circle cx="14.5" cy="10.5" r="1.4"/></svg>';
+// only the table and the picker redraw when a ghost is picked (the podium stays as it is)
+function ghostBind(box, res, board) {
+  const body = box.querySelector('.lbbody');
+  if (!body) return;
+  const redraw = focus => {
+    if (!body.isConnected) return;
+    body.innerHTML = ghostBar(res, board) + lbTable(res, board);
+    ghostBind(box, res, board);
+    const f = focus && body.querySelector(focus); if (f) f.focus();
+  };
+  body.querySelectorAll('[data-ghost]').forEach(b => b.addEventListener('click', () => {
+    const r = res.list[+b.dataset.ghost], sel = '[data-ghost="' + b.dataset.ghost + '"]';
+    if (ghostPick && ghostPick.board === board && ghostPick.uid === r.uid) { ghostChoose(null); redraw(sel); return; }   // tap again: no ghost
+    ghostChoose(r, board).then(() => redraw());
+    redraw(sel);
+  }));
+  const ng = body.querySelector('[data-noghost]');
+  if (ng) ng.addEventListener('click', () => { ghostChoose(null); redraw('[data-noghost]'); });
+}
+// the ghost picker under the setup board: 'No ghost' (default) or one row's ghost
+function ghostBar(res, board) {
+  const any = res && res.list.some(r => r.ghost);
+  const p = ghostPick && ghostPick.board === board ? ghostPick : null;
+  const what = !p ? (any ? 'Tap a ghost in the list to race against that lap.' : 'No ghosts on this board yet. Times set from now on save one.')
+    : p.status === 'loading' ? 'Loading ' + lbEsc(p.name) + '\u2019s ghost…'
+    : p.status === 'failed' ? 'Couldn\u2019t load that ghost. Pick another one.'
+    : 'Racing <b>' + lbEsc(p.name) + '</b>\u2019s ghost · ' + fmt(p.lap);
+  return '<div class="ghostbar"><button type="button" class="chip' + (p ? '' : ' on') + '" data-noghost aria-pressed="' + !p + '">No ghost</button><span>' + what + '</span></div>';
 }
 // fills a box with the board, the name form if needed, and the post status
 async function lbFill(box, board, title, status) {
@@ -155,13 +206,15 @@ async function lbFill(box, board, title, status) {
   box.innerHTML = '<div class="label">' + title + '</div><p class="lineinfo">Loading…</p>';
   let body;
   let res = null;
-  try { res = await (box.id === 'lbsetup' ? lbLoadCached(board) : lbLoad(board)); body = lbTable(res); }
+  const setup = box.id === 'lbsetup';
+  try { res = await (setup ? lbLoadCached(board) : lbLoad(board)); body = setup ? '<div class="lbbody">' + ghostBar(res, board) + lbTable(res, board) + '</div>' : lbTable(res); }
   catch (err) { body = '<p class="lineinfo">The leaderboard is offline right now.</p>'; }
   const top3 = res ? res.list.slice(0, 3) : [];
   const pod = top3.length ? '<div class="lbpod"><div class="pn">' + [1, 0, 2].map(k => top3[k]
     ? '<div class="p' + (k + 1) + '"><b>' + ordinal(k + 1) + ' ' + lbEsc(top3[k].name) + '</b><span>' + lbEsc(top3[k].car) + '</span></div>' : '<div></div>').join('') + '</div></div>' : '';
   box.innerHTML = '<div class="label">' + title + '</div>' + pod + body + msg + (status === 'noname' || box.dataset.rename ? ask : nameForm);
   if (top3.length) lbPodium(box.querySelector('.lbpod'), top3);
+  if (setup && res) ghostBind(box, res, board);
   const save = box.querySelector('[data-lbsave]');
   if (save) save.addEventListener('click', async () => {
     const n = lbCleanName($('lbNameIn').value);

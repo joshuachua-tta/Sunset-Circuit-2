@@ -133,7 +133,12 @@ for (const c of CAR_TYPES) {
 function upOf(c) { return profile.up[c.id] || { sp: 0, s: {} }; }
 function spSpent(c) { const s = upOf(c).s; return STAT_KEYS.reduce((a, [key]) => a + (s[key] || 0) * PI_COST[key], 0); }
 const spFree = c => upOf(c).sp - spSpent(c);
-const spPrice = c => { const r = SKILL_PRICE[c.tier], n = upOf(c).sp; return n >= r.max ? 0 : r.first + r.step * n; };
+// Joshua 12-12: skill point #N costs full price only the first time any car of the tier buys point #N;
+// on every other car of that tier, point #N is half price (from point 1 on). Points past the tier's
+// highest count on any car are full price again.
+const spFull = c => { const r = SKILL_PRICE[c.tier], n = upOf(c).sp; return n >= r.max ? 0 : r.first + r.step * n; };
+const spHalf = c => CAR_TYPES.some(t => t !== c && t.tier === c.tier && upOf(t).sp > upOf(c).sp);
+const spPrice = c => { const p = spFull(c); return p && spHalf(c) ? p / 2 : p; };
 // c.stats = factory stats + upgrades (max 10), and the physics follow them
 function applyUpgrades(c) {
   const s = upOf(c).s, k = {};
@@ -148,22 +153,27 @@ function buySkillPoint(c) {
   const u = profile.up[c.id] = upOf(c); u.sp++;
   saveProfile(); return price;
 }
-// add (+1) or take back (-1) one stat point; taking back refunds its skill points
+// add one stat point (upgrades are permanent, Joshua 12-12: no taking points back)
 function tuneStat(c, key, dir) {
   const u = profile.up[c.id] = upOf(c), now = u.s[key] || 0;
-  if (dir > 0 && (c.stats[key] >= STAT_MAX || spFree(c) < PI_COST[key])) return false;
-  if (dir < 0 && !now) return false;
-  if (now + dir) u.s[key] = now + dir; else delete u.s[key];
+  if (dir <= 0 || c.stats[key] >= STAT_MAX || spFree(c) < PI_COST[key]) return false;
+  u.s[key] = now + 1;
   applyUpgrades(c); saveProfile(); return true;
 }
 
 saveProfile();
 const owns = c => profile.owned.includes(c.id);
+// Car discount (Joshua 12-12): once you own a car of a tier, every other car of that tier is cheaper
+const CAR_DISCOUNT = { 2: 15000, 3: 25000, 4: 40000 };
+const carDiscounted = c => !!CAR_DISCOUNT[c.tier] && !owns(c) && CAR_TYPES.some(t => t !== c && t.tier === c.tier && owns(t));
+const carPrice = c => CAR_PRICES[c.id] - (carDiscounted(c) ? CAR_DISCOUNT[c.tier] : 0);
+// the price as HTML: the full price struck through when discounted
+const priceHTML = c => (carDiscounted(c) ? '<s>' + CAR_PRICES[c.id].toLocaleString('en-US') + '</s> ' : '') + carPrice(c).toLocaleString('en-US');
 function canBuy(c) {
   if (owns(c)) return { ok: false, why: '' };
   if (c.tier === 3 && CAR_TYPES.filter(t => t.tier === 2 && owns(t)).length < 2) return { ok: false, why: 'Needs two Tier 2 cars' };
   if (c.tier === 4 && CAR_TYPES.filter(t => t.tier === 3 && owns(t)).length < 2) return { ok: false, why: 'Needs two Tier 3 cars' };
-  if (profile.credits < CAR_PRICES[c.id]) return { ok: false, why: 'Need ' + money(CAR_PRICES[c.id] - profile.credits) + ' more' };
+  if (profile.credits < carPrice(c)) return { ok: false, why: 'Need ' + money(carPrice(c) - profile.credits) + ' more' };
   return { ok: true, why: '' };
 }
 // ---- Milestones (Joshua 12-11): small credit rewards (no XP) for everything you do, counted from your

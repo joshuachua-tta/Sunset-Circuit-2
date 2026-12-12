@@ -3,9 +3,10 @@ function renderMirror() {
   const show = mirrorOn && !cineOn && (state === 'countdown' || state === 'race');   // no mirror on the cool-down lap (Joshua 12-11)
   box.style.display = show ? 'block' : 'none';
   $('notice').style.top = show ? 'calc(15% + 70px)' : '';
-  if (!show) return;
   const cw = canvas.clientWidth || window.innerWidth, ch = canvas.clientHeight || window.innerHeight;
   const w = Math.round(Math.min(360, cw * 0.3)), h = Math.round(w * 0.29), top = 13;
+  $('slipTag').style.top = show ? (10 + h + 6 + 6) + 'px' : '';   // just below the mirror
+  if (!show) return;
   box.style.width = (w + 6) + 'px'; box.style.height = (h + 6) + 'px';
   const p = player, fx = Math.sin(p.heading), fz = Math.cos(p.heading);
   mirrorCam.aspect = w / h;
