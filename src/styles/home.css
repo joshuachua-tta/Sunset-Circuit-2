@@ -251,6 +251,9 @@ body.pad .gpadk { display: inline-block; }
 body.gview, body.gview #view { touch-action: none; }
 body.gview #tpreview { display: none !important; }
 body.gview #view { cursor: grab; }
+button.ach { width: 100%; text-align: left; font: inherit; color: var(--ink); cursor: pointer; transition: background 120ms, transform 90ms; }
+button.ach:hover { background: rgba(255, 255, 255, 0.1); } button.ach:active { transform: scale(0.98); }
+button.ach em::after { content: ' \203A'; }
 body .gpeek { top: calc(96px + env(safe-area-inset-top)); bottom: auto; right: calc(20px + env(safe-area-inset-right)); }   /* clear of VIEW / DONE */
 /* leaderboard card from the trophy */
 #lbview .mranks { width: min(560px, 100%); border-radius: 22px; background: #22113c; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); animation: mpop 0.2s var(--mease) both; }

@@ -272,8 +272,19 @@ function pageHTML(id) {
       k => k === 'rainbow' ? 'linear-gradient(90deg,#f44,#fd4,#4f6,#4cf,#a4f)' : 'radial-gradient(circle,' + hexCss(NITRO_COLOURS[k].core) + ' 25%,' + hexCss(NITRO_COLOURS[k].outer) + ' 70%)');
   if (id === 'glow') return chipsOf('glow', Object.keys(UNDERGLOW), k => UNDERGLOW[k].name, k => k === 'none' ? null : UNDERGLOW[k].css || hexCss(UNDERGLOW[k].c));
   return '<div class="achlist">' + ACHIEVEMENTS.map(a => { const [d, t] = achProgress(a), done = !!profile.ach[a.id];
-    return '<div class="ach' + (done ? ' done' : '') + '"><b>' + (done ? '&#9733; ' : '') + a.name + '</b><span>' + a.desc + '</span><em>' + itemName(a.kind, a.item) + ' ' + KIND_NAMES[a.kind] +
-      (done ? ' · earned' : ' · ' + d + ' / ' + t) + '</em><s><u style="width:' + Math.round(100 * Math.min(1, d / Math.max(1, t))) + '%"></u></s></div>'; }).join('') + '</div>';
+    return '<button type="button" class="ach' + (done ? ' done' : '') + '" data-achgo="' + a.kind + ':' + a.item + '"><b>' + (done ? '&#9733; ' : '') + a.name + '</b><span>' + a.desc + '</span><em>' + itemName(a.kind, a.item) + ' ' + KIND_NAMES[a.kind] +
+      (done ? ' · earned' : ' · ' + d + ' / ' + t) + '</em><s><u style="width:' + Math.round(100 * Math.min(1, d / Math.max(1, t))) + '%"></u></s></button>'; }).join('') + '</div>';
+}
+// an achievement card opens its look's page and puts the look on the car (Joshua 12-12)
+const KIND_PAGE = { vinyl: 'vinyl', finish: 'finish', glow: 'glow', decal: 'decal', stripes: 'stripes', rim: 'rim', nitro: 'nitro' };
+function achGo(key) {
+  const i = key.indexOf(':'), kind = key.slice(0, i), id = key.slice(i + 1), page = KIND_PAGE[kind];
+  if (!page) return;
+  openPage(page);
+  if (hasCos(kind, id)) { if (custom[kind] !== id) { setCustom({ [kind]: id }); showMenu('garage'); } }
+  else { garagePeek = key; showMenu('garage'); }
+  const el = $('panel').querySelector('[data-' + kind + '="' + id + '"]');
+  if (el) { el.focus(); el.scrollIntoView({ block: 'center' }); }
 }
 function lookHTML() {
   if (!garageSub) return '<div class="ggrid">' + COS_PAGES.map(([id, label, icon, now]) => '<button type="button" class="gtile" data-gpage="' + id + '">' + mi(icon) + '<b>' + label + '</b><small>' + now() + '</small></button>').join('') + '</div>' +
@@ -315,6 +326,7 @@ function setupGarage() {
   const redo = sel => { showMenu('garage'); focusSel(sel); };
   on('[data-part]', b => { bodyPart = garagePart = b.dataset.part; redo('[data-part="' + garagePart + '"]'); });
   on('[data-gpage]', b => openPage(b.dataset.gpage));
+  on('[data-achgo]', b => achGo(b.dataset.achgo));
   on('#gback', closePage);
   on('#gviewbtn', garageViewOn);
   on('#gvback', garageViewOff);
