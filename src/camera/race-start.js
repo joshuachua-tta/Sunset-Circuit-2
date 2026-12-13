@@ -3,9 +3,9 @@
 const INTRO_BY_DIFF = { Easy: 3, Medium: 4, Hard: 5 }, COUNT_T = 3.2, HANDOVER = 1;   // seconds easing into your own camera
 let intro = 0, introLen = 4, cineOn = false, cineFrom = null;
 // Steep banks (Twin Bowls, Joshua 12-13: OK for the camera to tilt with the bank): the chase and hood cams
-// roll with half the road's tilt under the car, smoothed. Every other track keeps a level camera.
+// roll with the road's full tilt under the car (1:1, Joshua 12-13), quickly smoothed. Every other track keeps a level camera.
 function bankCam(p, dt) {
-  camRoll = lerp(camRoll, STEEP && state !== 'garage' ? 0.5 * (p.bankRoll || 0) : 0, Math.min(1, 5 * dt));
+  camRoll = lerp(camRoll, STEEP && state !== 'garage' ? (p.bankRoll || 0) : 0, Math.min(1, 12 * dt));   // Joshua 12-13: full 1:1 roll, quick follow (was 0.5x at 5/s)
   if (Math.abs(camRoll) > 1e-4) camera.rotateZ(-camRoll);
 }
 function setCine(on) { cineOn = on; document.body.classList.toggle('cine', on); if (!on) updateCineBars(); }

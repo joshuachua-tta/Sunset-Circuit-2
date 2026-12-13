@@ -169,13 +169,13 @@ const TRACKS = [
     } },
   // Tundra Trails (Mountain Easy, 12-13; Joshua's pick: option C 'Twin Bowls'): a sunny ski resort. Two huge
   // 30 deg bowls you can take flat out like a bobsled run, a kink through an ice cave, one tight hairpin.
-  // def.steep: each corner's 4th number is its bank in degrees (Joshua 12-13: "banks as high as 30").
+  // def.steep: each corner's 4th number is its bank in degrees (Joshua 12-13: "banks as high as 30"; later 12-13: every bank halved, max 15).
   { id: 'skibowls', name: 'Tundra Trails', biome: 'Mountain', level: 'Easy', steep: true, music: 'chipBells', laps: 3, road: 12, grip: 1, grade: 0.05,
     hills: [[1, 2.2, 1], [2, 0.4, 0.3]],
     blurb: 'A sunny ski resort: two giant 30 degree bowls, the ice cave and one tight hairpin under the gondola.',
     start: [0, 0], scale: 1.249,
-    corners: [[240, 0, 110, 30], [310, 200, 110, 30], [170, 300, 60, 12], [60, 250, 70, 12], [-40, 330, 50, 10], [-290, 390, 26, 30],
-              [-180, 250, 60, 15], [-190, 40, 110, 30]],
+    corners: [[240, 0, 110, 15], [310, 200, 110, 15], [170, 300, 60, 6], [60, 250, 70, 6], [-40, 330, 50, 5], [-290, 390, 26, 15],
+              [-180, 250, 60, 7.5], [-190, 40, 110, 15]],
     tunnel: { from: [192, 284], to: [92, 265], dip: 3, style: 'ice' },
     ski: { gondola: [[-130, 470], [90, -230]], hills: [[88, -264, 184, 110], [-430, 330, 140, 60]] },
     theme: {
