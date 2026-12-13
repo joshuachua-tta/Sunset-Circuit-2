@@ -199,6 +199,8 @@ function glowPoints(list, colour, size) {
 // concrete walls (HW_WALL_H, a sloped safety-barrier foot, flat top), the deck slab's edge below
 // them, a dark underside, and a T-shaped pier (column + crosshead) every 10 samples (~30 m)
 // down to the city streets. The walls are the collision barriers (wallAt), as on every track.
+// highway at night (Joshua 12-13: much brighter, a cool daylight look on the track): road glow colour, its strength, concrete glow
+const HW_GLOW = [0xc4e2ff, 1.1, 0x4c5870];
 let concreteTex = null;
 function concreteTexture() {
   if (concreteTex) return concreteTex;
@@ -223,9 +225,15 @@ function concreteTexture() {
   return concreteTex;
 }
 function buildHighway(th) {
-  const WB = wallAt(0), W = WB + 0.45, D = 1.6, all = () => true;
+  // (12-13, City Hard: only the highway part of the lap is deck; piers keep off the roads below it)
+  let k0 = 0; while (!onHw(k0) && k0 < SAMPLES - 1) k0++;
+  const WB = wallAt(k0), W = WB + 0.45, D = 1.6, all = k => onHw(k) && onHw(wrap(k + 1));
+  const lowRoads = [];
+  for (let k = 0; k < SAMPLES; k += 2) lowRoads.push(k);
+  const clearBelow = (i, x, z) => lowRoads.every(k => Math.abs(loopDelta(k - i)) < 25 || H[k] > H[i] - 4 ||
+    (x - PX[k]) ** 2 + (z - PZ[k]) ** 2 > (wallAt(k) + 3) ** 2);
   const night = th.night || NEON(th);
-  const mat = lambert(0xffffff, Object.assign({ map: concreteTexture(), side: THREE.DoubleSide }, night ? { emissive: 0x2a2a34 } : {}));
+  const mat = lambert(0xffffff, Object.assign({ map: concreteTexture(), side: THREE.DoubleSide }, night ? { emissive: HW_GLOW[2] } : {}));
   const under = lambert(0x5a5c63, { side: THREE.DoubleSide });
   for (const sd of [1, -1]) {
     // wall: sloped foot, tall face, flat top, then the outer face runs down past the slab edge
@@ -237,7 +245,10 @@ function buildHighway(th) {
   // piers: a column from the street up to a crosshead that tilts with the deck's banking
   const cols = [], heads = [], m = new THREE.Matrix4(), xa = new THREE.Vector3(), ya = new THREE.Vector3(), za = new THREE.Vector3();
   for (let i = 0; i < SAMPLES; i += 10) {
+    if (!onHw(i)) continue;
     const top = H[i] - D, yaw = Math.atan2(TX[i], TZ[i]);
+    if (top < 1.2) continue;                                  // the low end of a ramp sits on the street
+    if (![-W + 1, 0, W - 1].every(o => clearBelow(i, PX[i] + NX[i] * o, PZ[i] + NZ[i] * o))) continue;   // no pier on a road below
     cols.push([PX[i], PZ[i], top - 1.3, yaw]);
     za.set(TX[i], 0, TZ[i]).normalize(); xa.set(NX[i], BANK[i], NZ[i]).normalize(); ya.crossVectors(za, xa).normalize();
     if (ya.y < 0) ya.negate();
@@ -263,7 +274,7 @@ function buildBridge(stone, c) {
   if (all[0] !== c) return;                       // a merged viaduct is built once, by its first crossing
   const lows = all.map(o => o.lo);
   const rail = id === 8 && !!TRACK.data.viaduct;  // the rail viaduct (Rattlesnake Rails): steel girders, lattice railings, sandstone piers
-  const mat = lambert(0xffffff, { map: rail ? sandstoneTexture() : stone, side: THREE.DoubleSide });
+  const mat = lambert(0xffffff, { map: rail || quarryInfo() ? sandstoneTexture() : stone, side: THREE.DoubleSide });   // (the quarry: sandstone too)
   const span = i => BR[i] === id && BR[wrap(i + 1)] === id;
   if (rail) {
     const steel = lambert(0xffffff, { map: girderTexture(), side: THREE.DoubleSide }), dark = lambert(0x3a2e28, { side: THREE.DoubleSide });

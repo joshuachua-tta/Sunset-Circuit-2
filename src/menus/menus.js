@@ -10,11 +10,11 @@ function miniMap(def, size) {
   g.beginPath();
   for (let i = 0; i <= T.n; i += 4) { const [x, y] = pt(i % T.n); i ? g.lineTo(x, y) : g.moveTo(x, y); }
   g.closePath(); g.stroke();
-  if (T.cross) {                                    // the bridge passes over: a gap either side of it
+  if (T.cross || T.TOP) {                                    // the bridge passes over: a gap either side of it
     for (const [wd, col] of [[9, '#1a0e2c'], [5, '#fff6e9']]) {
       g.lineWidth = wd; g.strokeStyle = col; g.lineCap = 'butt'; g.beginPath();
       let pen = false;
-      for (let i = 0; i < T.n; i++) { if (!T.BR[i]) { pen = false; continue; } const [x, y] = pt(i); pen ? g.lineTo(x, y) : g.moveTo(x, y); pen = true; }
+      for (let i = 0; i < T.n; i++) { if (!(T.TOP ? T.TOP[i] : T.BR[i])) { pen = false; continue; } const [x, y] = pt(i); pen ? g.lineTo(x, y) : g.moveTo(x, y); pen = true; }
       g.stroke();
     }
   }
@@ -285,7 +285,7 @@ function showMenu(step, back) {
       '<div class="mtabs">' + tabs + '</div>' +
       '<div class="mbody' + (trial ? ' withlb' : '') + '"><div class="mcards">' + cards + '</div>' +
         (trial ? '<div id="lbsetup" class="lbsetup mside"></div>' : '') + '</div>' +
-      (test ? '<p class="mnote">Track Test: the Pegasus at Hard speed, no nitro, no handbrake, rolling start, lap until you press Esc. Your fastest clean lap becomes the rivals\' line.</p>' : '') +
+      (test ? '<p class="mnote">Track Test: the Testca (Speed 10, Accel 10, Handling 3, Braking 4) at Hard speed, no nitro, no handbrake, rolling start, lap until you press Esc. Your fastest clean lap becomes the rivals\' line.</p>' : '') +
       (devTools ? '<p class="mnote">' + lineText + (line ? ' <button type="button" class="link" id="forget">Forget it</button>' : '') + '</p>' : '') +
       '<div class="mbar">' +
         (test ? '' : '<div><div class="mlab">Difficulty</div>' + seg(diffs, difficulty, 'diff') + '</div>') +

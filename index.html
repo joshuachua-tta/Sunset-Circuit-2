@@ -1000,6 +1000,14 @@ body .gpeek { top: calc(96px + env(safe-area-inset-top)); bottom: auto; right: c
    <path d="M130 70 L84 52 L130 86 L176 52Z" fill="#d8262f"/>
    <path d="M130 14 L136 32 L155 32 L140 43 L146 61 L130 50 L114 61 L120 43 L105 32 L124 32Z" fill="#1d2f6b" stroke="#f4ecdc" stroke-width="2.5"/>
    <text x="130" y="136" text-anchor="middle" font-family="Impact, Arial Black, Arial" font-size="28" letter-spacing="6" fill="#f4ecdc">PATRIOT</text>
+  </symbol><symbol id="logo-volta" viewBox="0 0 260 150">
+   <linearGradient id="voltag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ffbff"/><stop offset="1" stop-color="#1f8fff"/></linearGradient>
+   <g transform="translate(91 2) scale(0.65)">
+    <polygon points="60,8 109,36 109,94 60,122 11,94 11,36" fill="#0f1420" stroke="url(#voltag)" stroke-width="6" stroke-linejoin="round"/>
+    <polygon points="60,17 101,41 101,89 60,113 19,89 19,41" fill="none" stroke="url(#voltag)" stroke-width="1.2" opacity=".45"/>
+    <path transform="translate(0 5)" d="M26 30 L42 30 L60 78 L68 54 L61 54 L90 22 L80 46 L87 46 L64 96 L54 96 Z" fill="url(#voltag)" stroke="#0b0f18" stroke-width=".8" stroke-linejoin="round"/>
+   </g>
+   <text x="130" y="136" text-anchor="middle" font-family="Orbitron, Arial Black, Arial" font-weight="900" font-size="26" letter-spacing="8" fill="#9ffbff">VOLTA</text>
   </symbol></defs></svg>
 <!-- Sundown logo (Joshua picked 12-11): <svg><use href="#sc2-logo"/></svg> (640x300) and #sc2-icon (200x200) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1030,7 +1038,7 @@ body .gpeek { top: calc(96px + env(safe-area-inset-top)); bottom: auto; right: c
  </symbol>
 </defs></svg>
 <div id="panel"><h1>Sunset Circuit 2</h1><p>Loading...</p></div>
-<button id="testbtn" class="ghost small hidden" type="button" title="Drive the Pegasus to teach the rivals your racing line">Track test</button>
+<button id="testbtn" class="ghost small hidden" type="button" title="Drive the Testca to teach the rivals your racing line">Track test</button>
 
 <script>
 /**
@@ -1178,6 +1186,33 @@ const TRACKS = [
     corners: [[8, 83, 225], [64, 206, 68], [65, 306, 53], [-137, 303, 60], [-134, 108, 45], [176, 105, 71], [176, -111, 64], [79, -118, 113],
               [-64, -87, 113], [-172, -90, 45], [-169, -298, 56], [46, -298, 28], [-2, -105, 195]],
     theme: DESERT },
+  // Quarry Climb (Joshua's own layout + name, 12-13; Desert, Hard): a quarry. The lap runs through a big
+  // open pit (def.quarry.pit: the rim's outline; the ground outside it is depth m higher). The diagonal start
+  // straight is on the pit floor and goes UNDER the loop twice. Two cliffside shelves are cut into the pit
+  // wall (def.quarry.shelves: the left one, and the lower-right one that climbs into the mine); the mine shaft
+  // runs underground below the quarry's edge (def.tunnel style 'mine'); every other raised stretch hangs on
+  // a suspended rail viaduct (bridge id 8, as on Rattlesnake Rails; Joshua 12-13). def.levels sets the heights.
+  { id: 'quarry', name: 'Quarry Climb', biome: 'Desert', level: 'Hard', music: 'desertRock', laps: 3, road: 11, grip: 1, grade: 0.04,
+    hills: [[1, 0, 1]],
+    blurb: 'Under the rail viaducts, up the cliffside shelves and through the old mine shaft. 20 m of climb.',
+    start: [15, 4],
+    quarry: { depth: 35, pit: [[245, 0], [243, -25], [238, -50], [237, -75], [232, -101], [226, -126], [211, -147], [184, -160], [155, -167], [132, -177],
+      [117, -192], [105, -214], [110, -269], [84, -275], [54, -269], [27, -267], [3, -267], [-21, -269], [-44, -271], [-68, -272], [-92, -273],
+      [-118, -272], [-142, -269], [-167, -263], [-192, -257], [-219, -249], [-244, -238], [-262, -218], [-275, -194], [-292, -173], [-307, -152],
+      [-311, -124], [-313, -98], [-316, -73], [-323, -49], [-325, -24], [-324, 0], [-318, 24], [-309, 47], [-303, 70], [-302, 94], [-305, 121],
+      [-314, 155], [-322, 195], [-325, 235], [-306, 262], [-278, 278], [-242, 282], [-209, 284], [-179, 289], [-150, 292], [-123, 292], [-96, 292],
+      [-70, 290], [-44, 289], [-19, 289], [7, 289], [32, 285], [56, 274], [77, 260], [101, 251], [124, 240], [149, 230], [166, 210], [178, 186],
+      [190, 164], [204, 144], [219, 123], [229, 99], [235, 75], [242, 50], [246, 25]],
+      shelves: [{ from: [222, -26], to: [96, -272] }, { from: [-292, -18], to: [-243, 268] }] },
+    tunnel: { from: [99, -272], to: [-268, -203], dip: 0, style: 'mine' },
+    crosses: [{ at: [-48, -74], over: 'second', clear: 9, gap: 100 }, { at: [63, 63], over: 'first', clear: 9, gap: 100 }],
+    levels: [[15, 4, 0], [-48, -74, 0], [-48, -74, 10], [63, 63, 10], [222, -37, 10], [96, -274, 12], [-104, -351, 8], [-274, -196, 12],
+             [-292, -37, 5], [-192, 266, 18], [63, 63, 0]],
+    corners: [[-126, -197, 22], [0, -198, 24], [1, -117, 22], [-75, -40, 22], [-142, -40, 22], [-154, 22, 30], [-166, 124, 22], [-46, 149, 41],
+              [27, 68, 30], [139, 67, 37], [225, 16, 27], [221, -144, 30], [104, -166, 22], [101, -380, 33], [-104, -351, 59], [-318, -345, 33],
+              [-317, -215, 22], [-215, -173, 22], [-213, -86, 30], [-295, -40, 22], [-280, 74, 59], [-314, 268, 30], [-192, 268, 22], [-173, 228, 22],
+              [-86, 209, 22], [-27, 240, 22], [13, 237, 22], [31, 186, 22], [129, 203, 22], [132, 154, 22]],
+    theme: DESERT },
   { id: 'docks', n: 780, name: 'Midnight Docks', biome: 'City', level: 'Medium', bank: false, aiBoost: 1.24, music: 'darkTechno', laps: 3, road: 10.5, grip: 1, grade: 0.04, hills: [[2, 1.0, 1], [5, 0.3, 0.3]],
     blurb: 'A night street circuit of square corners and hairpins. Brake early.',
     start: [0, -50],
@@ -1194,6 +1229,23 @@ const TRACKS = [
     start: [-59, -181],
     corners: [[113, -181, 102], [350, -19, 43], [330, 85, 47], [128, -9, 77], [49, -10, 30], [48, 47, 34], [92, 194, 47],
               [-81, 191, 47], [-85, 60, 34], [-353, 49, 38], [-357, -183, 43]],
+    theme: CITY },
+  // City Hard (Joshua's own layout, 12-13; name to come): a street circuit that climbs onto an elevated
+  // highway for half the lap. def.levels sets the road height (keyframes in lap order, eased between them):
+  // streets at ground level, the highway about 10 m up, the two flyovers about 18 m up. def.highway.from/to
+  // marks the highway part (concrete deck on piers, tall walls, 10% narrower, banked); the rest is street
+  // with Midnight Docks' square 28 m corners. Crossings: the highway over the start straight, the bottom
+  // loop's exit over its entry, and the spiral's exit over both roads below it.
+  { id: 'cityhard', name: 'City Hard', biome: 'City', level: 'Hard', music: 'darkTechno', laps: 3, road: 11, grip: 1, grade: 0.04,
+    hills: [[1, 0, 1]], highway: { from: [-25, -8], to: [238, -45] },
+    levels: [[-25, -8, 0.5], [-319, -102, 9.5], [-168, -219, 9.5], [-168, -219, 18.5], [-7, -8, 9.5], [-7, 89, 9.5], [-38, 89, 9.5],
+             [-38, 89, 18.5], [-7, 89, 18.5], [238, -45, 0.5]],
+    blurb: 'Off the streets, up onto the highway, round the climbing spiral and back down into the hairpins.',
+    start: [77, -8],
+    corners: [[-319, -8, 85], [-321, -217, 47], [-81, -219, 26], [-81, -282, 26], [-168, -282, 26], [-168, -98, 34], [-7, -98, 47],
+              [-7, 191, 68], [-149, 191, 68], [-149, 51, 68], [-38, 51, 36], [-38, 157, 36], [-115, 157, 36], [-115, 89, 36],
+              [238, 88, 28], [238, -45, 28], [281, -45, 28], [281, -110, 28], [238, -110, 28], [238, -256, 28], [51, -256, 28],
+              [51, -194, 28], [187, -194, 28], [187, -132, 28], [51, -132, 28], [51, -70, 28], [187, -70, 28], [187, -8, 28]],
     theme: CITY },
   // Frostpeak Pass v2 (Joshua's own layout, 12-05): the start straight crosses a frozen lake on a long,
   // gently rising bridge (def.lake, the lowest part of the lap), the two spiky hairpins at the top are the
@@ -1323,11 +1375,42 @@ function computeTrack(def) {
   for (let i = 0; i < n; i++) steepest = Math.max(steepest, Math.abs(T.H[(i + 1) % n] - T.H[i]) / T.seg);
   const k = def.grade / steepest, low = Math.min(...T.H) * k;
   for (let i = 0; i < n; i++) T.H[i] = T.H[i] * k - low + 0.5;
-  // an elevated highway (Joshua 12-11, Skyway Loop): the whole lap is lifted onto a deck, the city ground stays at 0
-  if (def.highway) { for (let i = 0; i < n; i++) T.H[i] += def.highway.lift; T.highway = { lift: def.highway.lift }; }
+  // an elevated highway (Joshua 12-11, Skyway Loop): the whole lap is lifted onto a deck, the city ground stays at 0.
+  // Part of a lap (12-13, City Hard): def.levels sets the heights and highway.from/to says which part is deck.
+  if (def.levels) applyLevels(def, T);
+  T.HW = new Uint8Array(n);                                   // samples on the highway deck
+  if (def.highway) {
+    if (def.highway.from) {
+      const t0 = nearSample(def, T, def.highway.from), t1 = nearSample(def, T, def.highway.to);
+      for (let s = 0; s <= ((t1 - t0) % n + n) % n; s++) T.HW[(t0 + s) % n] = 1;
+      T.highway = { part: true };
+    } else {
+      for (let i = 0; i < n; i++) T.H[i] += def.highway.lift;
+      T.HW.fill(1); T.highway = { lift: def.highway.lift };
+    }
+  }
   T.BR = new Uint8Array(n); T.TUN = new Uint8Array(n);      // samples on a bridge span / inside a tunnel
   if (def.cross || def.crosses || def.tunnel || def.lake || def.volcano || def.viaduct) shapeLevels(def, T);
   T.climb = Math.max(...T.H) - Math.min(...T.H);
+  if (def.quarry) {                                          // the pit's rim outline, and the floor and rim heights
+    const sc = def.scale || 1, floor = Math.min(...T.H);
+    T.quarry = { pit: def.quarry.pit.map(([x, z]) => [x * sc, z * sc]), floor, rim: floor + def.quarry.depth };
+    // every raised stretch that is not a cliffside shelf or the mine shaft hangs on the rail viaduct (bridge id 8)
+    const shelf = new Uint8Array(n), wr = i => ((i % n) + n) % n;
+    for (const s of def.quarry.shelves || []) {
+      const a = nearSample(def, T, s.from), L = wr(nearSample(def, T, s.to) - a);
+      for (let k = 0; k <= L; k++) shelf[wr(a + k)] = 1;
+    }
+    for (let i = 0; i < n; i++) if (!T.TUN[i] && !shelf[i] && T.H[i] - floor > 2.5) T.BR[i] = 8;
+    for (const c of T.crosses || []) if (T.BR[c.up] === 8) c.id = 8;
+    const first = (T.crosses && T.crosses[0] && T.crosses[0].up) || T.BR.indexOf(8);
+    if (first >= 0 && T.BR[first] === 8) {
+      let t0 = first, len = 0;
+      while (T.BR[wr(t0 - 1)] === 8 && len < n) { t0 = wr(t0 - 1); len++; }
+      len = 0; while (T.BR[wr(t0 + len + 1)] === 8 && len < n) len++;
+      T.viaduct = { t0, len };
+    }
+  }
   // Banking: corners tilt the road a little, outside edge higher. BANK is the
   // rise per metre across the road (+ means the +N side is higher). It follows
   // how tight the bend is (up to about 4 degrees), is smoothed so it rolls
@@ -1345,6 +1428,7 @@ function computeTrack(def) {
     B = out;
   }
   for (let i = 0; i < n; i++) { const from = Math.min(i, n - i); B[i] *= clamp((from - 15) / 20, 0, 1); }
+  if (T.highway && T.highway.part) { const f = hwEase(T); for (let i = 0; i < n; i++) B[i] *= f[i]; }   // streets stay flat, the highway banks
   T.BANK = B;
   // Smoothed bend (1/radius, + toward +N), used to stop wide strips folding
   // over themselves on the inside of tight bends (that made jagged edges).
@@ -1360,7 +1444,60 @@ function computeTrack(def) {
   if (def.rally) rallyShape(def, T);
   if (T.lake && T.lake.shore) plankNarrow(def, T, 9);
   if (T.viaduct) plankNarrow(def, T, 8);            // the rail viaduct is 10% narrower too
+  if (T.highway && T.highway.part) { const f = hwEase(T); for (let i = 0; i < n; i++) T.RW[i] = def.road * lerp(1, PLANK_NARROW, f[i]); }   // the highway is 10% narrower
+  if (def.levels) findOvers(T);
   return T;
+}
+// Road heights from keyframes (City Hard, 12-13): def.levels = [[x, z, height], ...] in lap order from the start
+// line. Each keyframe is the first sample (after the one before) that passes within 12 m of its point, so a
+// point the road passes twice (a crossing) can be listed twice with two heights. Heights ease between keyframes.
+function applyLevels(def, T) {
+  const n = T.n, sc = def.scale || 1, keys = [];
+  let from = 0;
+  for (const [x, z, h] of def.levels) {
+    const d2 = i => (T.PX[i] - x * sc) ** 2 + (T.PZ[i] - z * sc) ** 2;
+    let k = -1;
+    for (let s = 0; s < n && k < 0; s++) {
+      const i = (from + s) % n;
+      if (d2(i) < 144) { k = i; for (let t = 1; t < 20; t++) if (d2((i + t) % n) < d2(k)) k = (i + t) % n; }
+    }
+    if (k < 0) throw new Error('def.levels point is not on the road: ' + x + ', ' + z);
+    keys.push([k, h]); from = (k + 5) % n;
+  }
+  for (let a = 0; a < keys.length; a++) {
+    const [k0, h0] = keys[a], [k1, h1] = keys[(a + 1) % keys.length], L = ((k1 - k0) % n + n) % n || n;
+    for (let s = 0; s < L; s++) T.H[(k0 + s) % n] = h0 + (h1 - h0) * (0.5 - 0.5 * Math.cos(Math.PI * s / L));
+  }
+}
+function nearSample(def, T, [x, z]) {
+  const sc = def.scale || 1; let b = 1e18, bi = 0;
+  for (let i = 0; i < T.n; i++) { const d = (T.PX[i] - x * sc) ** 2 + (T.PZ[i] - z * sc) ** 2; if (d < b) { b = d; bi = i; } }
+  return bi;
+}
+// 1 on the highway, easing to 0 over PLANK_EASE m of street either side (width and banking follow it)
+function hwEase(T) {
+  const n = T.n, gap = new Float32Array(n).fill(1e9);
+  for (let i = 0; i < n; i++) if (T.HW[i]) gap[i] = 0;
+  for (let pass = 0; pass < 2; pass++) for (let i = 0; i < 2 * n; i++) {
+    const a = i % n, b = (i + n - 1) % n, c = n - 1 - (i % n), d = (c + 1) % n;
+    gap[a] = Math.min(gap[a], gap[b] + 1); gap[c] = Math.min(gap[c], gap[d] + 1);
+  }
+  return Float32Array.from(gap, g => 1 - smooth01(g * T.seg / PLANK_EASE));
+}
+// Where a road on levels passes over another (12-13): T.overs = [{ up, lo }] (the higher and the lower sample),
+// and T.TOP marks 50 m of the upper road either side, so the minimaps can draw it on top.
+function findOvers(T) {
+  const n = T.n, apart = d => Math.min(((d % n) + n) % n, n - ((d % n) + n) % n);
+  T.overs = []; T.TOP = new Uint8Array(n);
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    if (apart(j - i) < 60 / T.seg || Math.abs(T.H[i] - T.H[j]) < 4) continue;
+    if ((T.PX[i] - T.PX[j]) ** 2 + (T.PZ[i] - T.PZ[j]) ** 2 > 36) continue;
+    const up = T.H[i] > T.H[j] ? i : j, lo = up === i ? j : i;
+    if (T.overs.some(o => apart(o.up - up) < 30 && apart(o.lo - lo) < 30)) continue;
+    T.overs.push({ up, lo });
+  }
+  const span = Math.round(50 / T.seg);
+  for (const o of T.overs) for (let k = -span; k <= span; k++) T.TOP[(o.up + k + n) % n] = 1;
 }
 // Lakeside plank bridges (Joshua 12-11): the road over the lake is 10% narrower (PLANK_NARROW),
 // easing in on the land over PLANK_EASE m before each bridge and back out after it.
@@ -1604,7 +1741,9 @@ function reverseData(T) {
     H: flip(T.H, 1), RW: Float32Array.from(flip(Array.from(T.RW), 1)), BANK: flip(T.BANK, -1), K: flip(T.K, -1), BR: Uint8Array.from(flip(Array.from(T.BR), 1)), TUN: Uint8Array.from(flip(Array.from(T.TUN), 1)),
     cross: T.cross && { up: at(T.cross.up), lo: at(T.cross.lo), id: T.cross.id }, crosses: (T.crosses || []).map(c => ({ up: at(c.up), lo: at(c.lo), id: c.id })),
     lake: T.lake && Object.assign({}, T.lake, { t0: at((T.lake.t0 + T.lake.len) % n) }), tun: T.tun && { t0: at((T.tun.t0 + T.tun.len) % n), len: T.tun.len },
-    viaduct: T.viaduct && { t0: at((T.viaduct.t0 + T.viaduct.len) % n), len: T.viaduct.len } });
+    viaduct: T.viaduct && { t0: at((T.viaduct.t0 + T.viaduct.len) % n), len: T.viaduct.len },
+    HW: T.HW && Uint8Array.from(flip(Array.from(T.HW), 1)), TOP: T.TOP && Uint8Array.from(flip(Array.from(T.TOP), 1)),
+    overs: T.overs && T.overs.map(o => ({ up: at(o.up), lo: at(o.lo) })) });
 }
 TRACKS.forEach(def => {
   const r = Object.create(def);
@@ -1623,11 +1762,13 @@ let TRACK, LAPS, ROAD_HALF, WALL, GRIP, SAMPLES, TRACK_LEN, SEG, PX, PZ, TX, TZ,
 // the barrier's distance from the centre line at sample k (closer in on bridges and in tunnels)
 const wallAt = k => WALLS[k];
 // Lakeside's bridges over the lake are wooden planks with low stone walls (Joshua 12-11)
-let PLANKS = false, VIADUCT = false, HIGHWAY = false;
+let PLANKS = false, VIADUCT = false, HIGHWAY = false, HWS = null;   // HWS: 1 on the highway deck (all of Skyway Loop, part of City Hard)
 const HW_SHOULDER = 0.6, HW_WALL_H = 1.5;   // highway: tarmac from the road edge out to the wall; wall height (others ~1.1 m)
 // (also the rail viaduct deck, bridge id 8: sleepers and rails barrier to barrier, no kerbs, its own railings;
 // and an elevated highway (Skyway Loop, 12-11): road from wall to wall all the way round, no grass or kerbs)
-const onPlanks = k => HIGHWAY || (PLANKS && BR[k] === 9) || (VIADUCT && BR[k] === 8);
+const onHw = k => HIGHWAY && HWS[k] === 1;
+let MINE = false;   // the quarry's mine shaft (12-13): rail track laid wall to wall inside, like the viaduct deck
+const onPlanks = k => onHw(k) || (PLANKS && BR[k] === 9) || (VIADUCT && BR[k] === 8) || (MINE && TUN[k] === 1);
 // a sideways offset, pulled in on the inside of a bend tighter than the offset
 const safeOff = (k, off) => (off * BEND[k] > 0 ? Math.sign(off) * Math.min(Math.abs(off), 0.85 / Math.abs(BEND[k])) : off);
 let LINE, LIMIT, CURVE, learned = null;   // CURVE: how sharply the rivals' line bends at each sample (1 / radius)
@@ -1645,12 +1786,24 @@ function useTrackData(def) {
   const T = def.data;
   SAMPLES = T.n; TRACK_LEN = T.len; SEG = T.seg;
   PX = T.PX; PZ = T.PZ; TX = T.TX; TZ = T.TZ; NX = T.NX; NZ = T.NZ; H = T.H; BANK = T.BANK; BEND = T.K; BR = T.BR; TUN = T.TUN;
-  RW = T.RW; RALLY = !!def.rally; PLANKS = !!(T.lake && T.lake.shore); VIADUCT = !!T.viaduct; HIGHWAY = !!T.highway;
+  RW = T.RW; RALLY = !!def.rally; PLANKS = !!(T.lake && T.lake.shore); VIADUCT = !!T.viaduct; HIGHWAY = !!T.highway; HWS = T.HW;
+  MINE = !!(def.tunnel && def.tunnel.style === 'mine');
   if (RALLY) {                     // rally: no grass verge, the barriers sit right at the road edge
     WALL = Math.max(...RW) + 0.6;
     if (!T.WALLS) T.WALLS = Float32Array.from(RW, w => w + 0.6);
   }
-  if (HIGHWAY && !T.WALLS) T.WALLS = Float32Array.from(RW, w => w + HW_SHOULDER);   // highway: the walls stand at the road's edge
+  if (HIGHWAY && !T.highway.part && !T.WALLS) T.WALLS = Float32Array.from(RW, w => w + HW_SHOULDER);   // highway: the walls stand at the road's edge
+  if (HIGHWAY && T.highway.part && !T.WALLS) {
+    // part highway (City Hard, 12-13): concrete walls at the road's edge on the deck, the street barriers out past
+    // the verge elsewhere, easing between the two over about 30 m of street
+    const n = T.n, gap = new Float32Array(n).fill(1e9);
+    for (let i = 0; i < n; i++) if (T.HW[i]) gap[i] = 0;
+    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < 2 * n; i++) {
+      const a = i % n, b = (i + n - 1) % n, c = (n - 1 - (i % n)), d = (c + 1) % n;
+      gap[a] = Math.min(gap[a], gap[b] + 1); gap[c] = Math.min(gap[c], gap[d] + 1);
+    }
+    T.WALLS = Float32Array.from(gap, (g, i) => lerp(RW[i] + HW_SHOULDER, WALL * RW[i] / def.road, smooth01(g / 10)));
+  }
   if (!T.WALLS) {
     // bridges and tunnels have no grass verge: the barriers close in to 1.2 m past the kerb,
     // easing in and out over about 30 m either side
@@ -2007,7 +2160,7 @@ function buildCrowd(rng) {
     for (let i = 0; i < SAMPLES; i++) {
       const x = PX[i] + NX[i] * side * (out0 + 2), z = PZ[i] + NZ[i] * side * (out0 + 2);
       let fine = side * BEND[i] <= 0 || (out0 + 3) * Math.abs(BEND[i]) < 0.85;   // no stand folding inside a hairpin
-      if (HIGHWAY || BR[i] || TUN[wrap(i - 10)] || TUN[wrap(i + 10)] || TUN[i]) fine = false;   // no stands on a bridge or by the cave
+      if (onHw(i) || BR[i] || TUN[wrap(i - 10)] || TUN[wrap(i + 10)] || TUN[i]) fine = false;   // no stands on a bridge or by the cave
       const V = volcanoInfo();
       if (V && Math.hypot(x - V.x, z - V.z) < V.R + 15) fine = false;               // nor in the volcano
       for (let k = 0; k < SAMPLES && fine; k += 2) {
@@ -2099,6 +2252,8 @@ function distToTrack(x, z) {
   if (TRACK.data.lake && lakeIn(x, z) > -8) return 0;    // nothing stands on the lake (trees, props, signs)
   const V = volcanoInfo();
   if (V && Math.hypot(x - V.x, z - V.z) < V.R + 40) return 0;   // nor on the volcano (bare rock)
+  const Q = quarryInfo();
+  if (Q) { const pd = polyDist(Q.pit, x, z); if (pd > -6 && pd < QUARRY_WALL + 4) return 0; }   // nor on the quarry's steep walls
   let nearest = 1e9;
   for (let i = 0; i < SAMPLES; i += 4) nearest = Math.min(nearest, Math.hypot(x - PX[i], z - PZ[i]));
   return nearest;
@@ -2111,6 +2266,7 @@ function distToTrack(x, z) {
 let TER = null;
 function terrainHeight(x, z, waterX) {
   if (HIGHWAY) return 0;                 // an elevated highway: flat city streets under the deck
+  if (quarryInfo()) return quarryHeight(x, z);   // the quarry: its own pit, benches and shelves (quarry.js)
   let nearest = 1e9, nearH = 0, wsum = 0, hsum = 0, cap = 1e9, gorge = 1e9;
   const vol = TRACK.volcano;
   for (let i = 0; i < SAMPLES; i += 3) {
@@ -2168,7 +2324,7 @@ function volcanoY(V, x, z) {
   return V.base + (top - V.base) * Math.pow(t, 1.5) + 1.6 * Math.sin(a * 29 + r * 0.15) * t * (1 - t) * 4;
 }
 function buildTerrain(minX, maxX, minZ, maxZ, material) {
-  const step = 10, pad = 520;
+  const Q = quarryInfo(), step = Q ? 5 : 10, pad = Q ? 200 : 520;   // (the quarry: a finer grid for the pit walls; the plain round it is flat)
   const x0 = minX - pad, z0 = minZ - pad;
   const nx = Math.ceil((maxX - minX + pad * 2) / step) + 1, nz = Math.ceil((maxZ - minZ + pad * 2) / step) + 1;
   const waterX = TRACK.theme.scenery === 'city' ? maxX + 120 : null;
@@ -2188,6 +2344,14 @@ function buildTerrain(minX, maxX, minZ, maxZ, material) {
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx);
   g.computeVertexNormals();
+  if (Q) {
+    // rock strata on the steep pit walls and bench faces, plain sand on the flat
+    buildQuarryPlain({ x0, z0, nx, nz, step }, material.clone());
+    const col = [], nrm = g.attributes.normal;
+    for (let k = 0; k < pos.length; k += 3) col.push(...quarryColour(pos[k + 1], 1 - nrm.getY(k / 3)));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    material.vertexColors = true;
+  }
   const V = volcanoInfo();
   if (V) {
     const col = [];
@@ -2267,7 +2431,7 @@ function buildWorldInner() {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(7000, 7000), lambert(0xffffff, { map: farTex }));
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(cx, th.island ? -9 : -0.15, cz);
-  world.add(ground);
+  if (!quarryInfo()) world.add(ground);           // (the quarry: the plain is at rim height, see buildQuarryPlain)
   const groundMat = lambert(0xffffff, { map: groundTex });
   buildTerrain(minX, maxX, minZ, maxZ, groundMat);
   // the strip between kerb and barrier, laid exactly on the track's height
@@ -2393,15 +2557,16 @@ function buildWorldInner() {
   const flat = { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
   ribbon(k => RW[k], k => -RW[k], 0.06, 0.06, lambert(0xffffff, Object.assign({ map: roadTex }, th.night ? { emissive: 0xffe2b8, emissiveMap: roadTex, emissiveIntensity: 0.55 } : {}, flat)),
          null, Math.round(TRACK_LEN / ROAD_TILE), false, k => !onPlanks(k));
-  if (HIGHWAY) ribbon(k => wallAt(k), k => -wallAt(k), 0.06, 0.06, lambert(0xffffff, Object.assign({ map: roadTex }, th.night || NEON(th) ? { emissive: 0xffe2b8, emissiveMap: roadTex, emissiveIntensity: 0.55 } : {}, flat)),
-         null, Math.round(TRACK_LEN / ROAD_TILE), false);   // highway: tarmac wall to wall, the edge lines just inside the walls
+  // (Joshua 12-13: the highway deck at night is lit up almost like daytime, in a cool white: HW_GLOW)
+  if (HIGHWAY) ribbon(k => wallAt(k), k => -wallAt(k), 0.06, 0.06, lambert(0xffffff, Object.assign({ map: roadTex }, th.night || NEON(th) ? { emissive: HW_GLOW[0], emissiveMap: roadTex, emissiveIntensity: HW_GLOW[1] } : {}, flat)),
+         null, Math.round(TRACK_LEN / ROAD_TILE), false, onHw);   // highway: tarmac wall to wall, the edge lines just inside the walls
   const plankMap = PLANKS ? plankTexture() : null;
   if (PLANKS) ribbon(k => wallAt(k), k => -wallAt(k), 0.06, 0.06, lambert(0xffffff, Object.assign({ map: plankMap }, th.night ? { emissive: 0xffe2b8, emissiveMap: plankMap, emissiveIntensity: 0.55 } : {}, flat)),
          null, Math.round(TRACK_LEN / PLANK_TILE), false, k => onPlanks(k) && BR[k] === 9);   // wooden deck, barrier to barrier
   if (VIADUCT) {                                   // rail viaduct deck (Joshua 12-11): sleepers and rails, barrier to barrier
     const vk = TRACK.data.viaduct.t0 + 5, railMap = railDeckTexture(wallAt(wrap(vk)), RW[wrap(vk)] / 2);
     ribbon(k => wallAt(k), k => -wallAt(k), 0.06, 0.06, lambert(0xffffff, Object.assign({ map: railMap }, th.night ? { emissive: 0xffe2b8, emissiveMap: railMap, emissiveIntensity: 0.55 } : {}, flat)),
-           null, Math.round(TRACK_LEN / RAIL_TILE), false, k => onPlanks(k) && BR[k] === 8);
+           null, Math.round(TRACK_LEN / RAIL_TILE), false, k => onPlanks(k) && (BR[k] === 8 || (MINE && TUN[k])));   // (and the mine shaft's rail track)
   }
 
   // kerbs, then the barriers
@@ -2433,6 +2598,7 @@ function buildWorldInner() {
   }
 
   if (HIGHWAY) buildHighway(th);
+  if (quarryInfo()) buildQuarryFaces();
   trains.length = 0;
   if (TRACK.rail) buildRailway(TRACK.rail);
   if (TRACK.data.cross || TRACK.data.tun || TRACK.data.lake) {
@@ -2469,7 +2635,7 @@ function buildWorldInner() {
   const postMat = lambert(0x2a2238);
   for (const side of [-1, 1]) {
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.7, 8, 0.7), postMat);
-    post.position.set(side * (HIGHWAY ? wallAt(0) + 0.22 : RW[0] + 2.2), 4, 0);   // (highway: on the walls)
+    post.position.set(side * (onHw(0) ? wallAt(0) + 0.22 : RW[0] + 2.2), 4, 0);   // (highway: on the walls)
     startGroup.add(post);
   }
   const beam = new THREE.Mesh(new THREE.BoxGeometry(RW[0] * 2 + 5.1, 1.6, 0.8),
@@ -2490,14 +2656,14 @@ function buildWorldInner() {
     const room = j => {
       const k0 = wrap(j);
       if (BEND[k0] > 0 && reach * BEND[k0] > 0.85) return false;       // don't fold up inside a tight bend
-      if (BR[k0] || HIGHWAY) return false;                              // nor on a bridge or a highway
+      if (BR[k0] || onHw(k0)) return false;                             // nor on a bridge or a highway
       const x = PX[k0] + NX[k0] * reach, z = PZ[k0] + NZ[k0] * reach;
       const V = volcanoInfo();
       if (V && Math.hypot(x - V.x, z - V.z) < V.R + 15) return false;  // nor in the volcano
       for (let k = 0; k < SAMPLES; k += 2) {
         if (Math.abs(loopDelta(k - k0)) < 25) continue;
         if ((x - PX[k]) ** 2 + (z - PZ[k]) ** 2 < (WALL + 4) ** 2) return false;
-        if (BR[k] && (x - PX[k]) ** 2 + (z - PZ[k]) ** 2 < (WALL + 30) ** 2) return false;   // keep clear of a bridge overhead
+        if ((BR[k] || onHw(k)) && (x - PX[k]) ** 2 + (z - PZ[k]) ** 2 < (WALL + 30) ** 2) return false;   // keep clear of a bridge overhead
       }
       return true;
     };
@@ -2631,11 +2797,13 @@ function buildWorldInner() {
       ([x, z, w, d, h], s, v, q) => { s.set(w, h + 6, d); v.set(x, groundAt(x, z) + h / 2 - 3, z); q.identity(); });
     if (!th.day) towers.material.emissiveIntensity = 0.9;
     // street lamps along both barriers
-    const lamps = [];
+    const lamps = [], underDeck = new Uint8Array(SAMPLES);
+    for (const o of TRACK.data.overs || []) for (let m = -10; m <= 10; m++) underDeck[wrap(o.lo + m)] = 1;
     for (let i = 0; i < SAMPLES; i += 14) for (const side of [-1, 1]) {
-      if (HIGHWAY && !th.day) break;                          // (highway at night: the overhead lights below instead)
-      const off = HIGHWAY ? wallAt(i) + 0.22 : WALL + 1.5;   // (highway: standing on the walls, from the wall top)
-      if ((i / 14) % 2 === (side > 0 ? 0 : 1)) lamps.push([PX[i] + NX[i] * side * off, PZ[i] + NZ[i] * side * off, H[i] + (HIGHWAY ? BANK[i] * side * wallAt(i) + HW_WALL_H : 0)]);
+      if (onHw(i) && !th.day) break;                          // (highway at night: the overhead lights below instead)
+      if (underDeck[i]) break;                                // (none under a highway passing over the street)
+      const off = onHw(i) ? wallAt(i) + 0.22 : WALL + 1.5;   // (highway: standing on the walls, from the wall top)
+      if ((i / 14) % 2 === (side > 0 ? 0 : 1)) lamps.push([PX[i] + NX[i] * side * off, PZ[i] + NZ[i] * side * off, H[i] + (onHw(i) ? BANK[i] * side * wallAt(i) + HW_WALL_H : 0)]);
     }
     instanced(new THREE.BoxGeometry(0.3, 7, 0.3), lambert(0x3a3550), lamps,
       ([x, z, y], s, v, q) => { s.setScalar(1); v.set(x, y + 3.2, z); q.identity(); });
@@ -2664,7 +2832,7 @@ function buildWorldInner() {
     // (12-11, every reverse at night) bridges get lamps too, standing on the parapet line; none on a
     // road that runs under a bridge (they would poke through the deck)
     const under = new Uint8Array(SAMPLES);
-    for (const c of TRACK.data.crosses || []) for (let m = -12; m <= 12; m++) under[wrap(c.lo + m)] = 1;
+    for (const c of (TRACK.data.crosses || []).concat(TRACK.data.overs || [])) for (let m = -12; m <= 12; m++) under[wrap(c.lo + m)] = 1;
     for (let i = 0; i < SAMPLES; i += STEP) {
       const side = (i / STEP) % 2 ? 1 : -1;
       if (TUN[i]) {                                     // tunnels without torches (the volcano): small lamps on the walls
@@ -2672,7 +2840,8 @@ function buildWorldInner() {
         continue;
       }
       if (under[i]) continue;
-      const off = HIGHWAY ? wallAt(i) + 0.22 : BR[i] ? wallAt(i) + 0.45 : wallAt(i) + 0.8 + (WALL - wallAt(i) > 0 && !RALLY ? WALL - wallAt(i) : 0);
+      if (HIGHWAY && !th.night && !onHw(i)) continue;   // (City Hard at night: the street keeps its own lamps)
+      const off = onHw(i) ? wallAt(i) + 0.22 : BR[i] ? wallAt(i) + 0.45 : wallAt(i) + 0.8 + (WALL - wallAt(i) > 0 && !RALLY ? WALL - wallAt(i) : 0);
       lamps.push({ i, side, x: PX[i] + NX[i] * side * off, z: PZ[i] + NZ[i] * side * off, y: H[i] + BANK[i] * side * Math.min(off, WALL), yaw: Math.atan2(TX[i], TZ[i]), off });
     }
     glowPoints(tunLights, 0xffc070, 2.6);
@@ -2890,6 +3059,8 @@ function glowPoints(list, colour, size) {
 // concrete walls (HW_WALL_H, a sloped safety-barrier foot, flat top), the deck slab's edge below
 // them, a dark underside, and a T-shaped pier (column + crosshead) every 10 samples (~30 m)
 // down to the city streets. The walls are the collision barriers (wallAt), as on every track.
+// highway at night (Joshua 12-13: much brighter, a cool daylight look on the track): road glow colour, its strength, concrete glow
+const HW_GLOW = [0xc4e2ff, 1.1, 0x4c5870];
 let concreteTex = null;
 function concreteTexture() {
   if (concreteTex) return concreteTex;
@@ -2914,9 +3085,15 @@ function concreteTexture() {
   return concreteTex;
 }
 function buildHighway(th) {
-  const WB = wallAt(0), W = WB + 0.45, D = 1.6, all = () => true;
+  // (12-13, City Hard: only the highway part of the lap is deck; piers keep off the roads below it)
+  let k0 = 0; while (!onHw(k0) && k0 < SAMPLES - 1) k0++;
+  const WB = wallAt(k0), W = WB + 0.45, D = 1.6, all = k => onHw(k) && onHw(wrap(k + 1));
+  const lowRoads = [];
+  for (let k = 0; k < SAMPLES; k += 2) lowRoads.push(k);
+  const clearBelow = (i, x, z) => lowRoads.every(k => Math.abs(loopDelta(k - i)) < 25 || H[k] > H[i] - 4 ||
+    (x - PX[k]) ** 2 + (z - PZ[k]) ** 2 > (wallAt(k) + 3) ** 2);
   const night = th.night || NEON(th);
-  const mat = lambert(0xffffff, Object.assign({ map: concreteTexture(), side: THREE.DoubleSide }, night ? { emissive: 0x2a2a34 } : {}));
+  const mat = lambert(0xffffff, Object.assign({ map: concreteTexture(), side: THREE.DoubleSide }, night ? { emissive: HW_GLOW[2] } : {}));
   const under = lambert(0x5a5c63, { side: THREE.DoubleSide });
   for (const sd of [1, -1]) {
     // wall: sloped foot, tall face, flat top, then the outer face runs down past the slab edge
@@ -2928,7 +3105,10 @@ function buildHighway(th) {
   // piers: a column from the street up to a crosshead that tilts with the deck's banking
   const cols = [], heads = [], m = new THREE.Matrix4(), xa = new THREE.Vector3(), ya = new THREE.Vector3(), za = new THREE.Vector3();
   for (let i = 0; i < SAMPLES; i += 10) {
+    if (!onHw(i)) continue;
     const top = H[i] - D, yaw = Math.atan2(TX[i], TZ[i]);
+    if (top < 1.2) continue;                                  // the low end of a ramp sits on the street
+    if (![-W + 1, 0, W - 1].every(o => clearBelow(i, PX[i] + NX[i] * o, PZ[i] + NZ[i] * o))) continue;   // no pier on a road below
     cols.push([PX[i], PZ[i], top - 1.3, yaw]);
     za.set(TX[i], 0, TZ[i]).normalize(); xa.set(NX[i], BANK[i], NZ[i]).normalize(); ya.crossVectors(za, xa).normalize();
     if (ya.y < 0) ya.negate();
@@ -2954,7 +3134,7 @@ function buildBridge(stone, c) {
   if (all[0] !== c) return;                       // a merged viaduct is built once, by its first crossing
   const lows = all.map(o => o.lo);
   const rail = id === 8 && !!TRACK.data.viaduct;  // the rail viaduct (Rattlesnake Rails): steel girders, lattice railings, sandstone piers
-  const mat = lambert(0xffffff, { map: rail ? sandstoneTexture() : stone, side: THREE.DoubleSide });
+  const mat = lambert(0xffffff, { map: rail || quarryInfo() ? sandstoneTexture() : stone, side: THREE.DoubleSide });   // (the quarry: sandstone too)
   const span = i => BR[i] === id && BR[wrap(i + 1)] === id;
   if (rail) {
     const steel = lambert(0xffffff, { map: girderTexture(), side: THREE.DoubleSide }), dark = lambert(0x3a2e28, { side: THREE.DoubleSide });
@@ -3428,7 +3608,7 @@ function hillY(k, off, y, x, z) {
 // height of the hill's surface at x, z (or -1e9 when not over the hill)
 function hillAt(x, z) {
   const tun = TRACK && TRACK.data.tun;
-  if (!tun) return -1e9;
+  if (!tun || (TRACK.tunnel && TRACK.tunnel.style === 'mine')) return -1e9;   // (the quarry's mine shaft has no hill over it)
   let best = 1e18, bk = -1;
   for (let s = 0; s <= tun.len; s++) { const k = wrap(tun.t0 + s), d = (x - PX[k]) ** 2 + (z - PZ[k]) ** 2; if (d < best) { best = d; bk = k; } }
   const along = (x - PX[bk]) * TX[bk] + (z - PZ[bk]) * TZ[bk];
@@ -3464,6 +3644,7 @@ function iceTexture() {
   return tex;
 }
 function buildTunnel(stone, groundTex) {
+  if (TRACK.tunnel && TRACK.tunnel.style === 'mine') return buildMineShaft(groundTex);   // the quarry (quarry.js)
   const { t0, len } = TRACK.data.tun, W = wallAt(t0) + 0.7, t1 = wrap(t0 + len);
   const ice = (TRACK.tunnel && TRACK.tunnel.style) === 'ice', wallTex = ice ? iceTexture() : stone;
   const inT = i => TUN[i] && TUN[wrap(i + 1)];
@@ -3561,6 +3742,211 @@ function buildTunnel(stone, groundTex) {
 // onto an embankment, and stops where another stretch of road gets in the way.
 // A freight train rolls across every so often, and honks when you're close.
 const trains = [];
+// ---------------------------------------------------------------- the quarry (Desert Hard, Joshua 12-13)
+// A big open pit (def.quarry): outside the rim outline the ground is flat at T.quarry.rim; inside, the
+// pit wall drops in three benches to the floor. Roads in the pit stand on rock benches and causeways
+// (the ground rises to meet any raised road and falls away from it), and are cut into the wall where
+// they run along it: those cliffside shelves get a vertical rock face (buildQuarryFaces). The mine shaft
+// (tunnel style 'mine') runs under the flat ground outside the rim.
+const QUARRY_WALL = 34;          // how far the pit wall reaches in from the rim (m)
+const quarryInfo = () => (TRACK && TRACK.data.quarry) || null;
+// the bare pit, before any road: rim height outside, three benches down the wall, the floor inside
+function quarryWallY(Q, x, z) {
+  const pd = polyDist(Q.pit, x, z);                      // + inside the pit
+  if (pd <= 0) return Q.rim;
+  const noise = 1.2 * Math.sin(x * 0.07 + z * 0.05) + 0.8 * Math.sin(x * 0.13 - z * 0.11);
+  if (pd >= QUARRY_WALL) return Q.floor - 0.45 + 0.25 * Math.sin(x * 0.05) * Math.sin(z * 0.04);
+  const u = (1 - pd / QUARRY_WALL) * 3, n = Math.floor(u), f = u - n;
+  const t = (n + smooth01((f - 0.3) / 0.7)) / 3;          // flat bench for the first 30%, then a steep face
+  return lerp(Q.floor - 0.45, Q.rim, t) + noise * Math.min(1, pd / 6) * Math.min(1, (QUARRY_WALL - pd) / 6);
+}
+function quarryHeight(x, z) {
+  const Q = quarryInfo();
+  let h = quarryWallY(Q, x, z), cap = 1e9, emb = -1e9;
+  for (let i = 0; i < SAMPLES; i += 2) {
+    if (BR[i] || TUN[i]) continue;                       // ground under a bridge follows the road below; the shaft is underground
+    const d2 = (x - PX[i]) ** 2 + (z - PZ[i]) ** 2;
+    if (d2 > (WALL + 60) ** 2) continue;
+    const out = Math.max(0, Math.sqrt(d2) - WALL - 1);
+    cap = Math.min(cap, H[i] - 0.45 + out);              // never above a road; the wall beside it rises 1:1 (the rock face hides it)
+    emb = Math.max(emb, H[i] - 0.45 - 1.2 * out);        // a raised road stands on a rock bench that falls away steeply
+  }
+  return Math.min(Math.max(h, emb), cap);
+}
+// rock strata for the pit walls: warm bands that follow the height, so benches line up all round
+function quarryColour(y, steep) {
+  const Q = quarryInfo(), b = (y - Q.floor) / 2.6;
+  const band = 0.5 + 0.5 * Math.sin(b * 2.1) * Math.sin(b * 0.7 + 1.3);
+  const rock = [lerp(0.98, 0.78, band), lerp(0.78, 0.5, band), lerp(0.62, 0.38, band)];
+  const k = smooth01((steep - 0.22) / 0.3), pit = smooth01((Q.rim - 4 - y) / 8);   // the pit floor: dustier, paler grey-tan
+  const base = [lerp(1, 0.93, pit), lerp(1, 0.86, pit), lerp(1, 0.8, pit)];
+  return [lerp(base[0], rock[0], k), lerp(base[1], rock[1], k), lerp(base[2], rock[2], k)];
+}
+// layered sandstone for the cut rock faces (v runs with world height)
+let quarryRockTex = null;
+function quarryRockTexture() {
+  if (quarryRockTex) return quarryRockTex;
+  quarryRockTex = canvasTexture(256, 256, (g, w, h) => {
+    let s = 9137; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    let y = 0;
+    while (y < h) {                                   // strata: bands of different sandstone
+      const bh = 10 + R() * 26, l = 40 + R() * 18;
+      g.fillStyle = 'hsl(' + (16 + R() * 14) + ',' + (40 + R() * 18) + '%,' + l + '%)'; g.fillRect(0, y, w, bh + 1);
+      y += bh;
+    }
+    for (let i = 0; i < 40; i++) {                    // vertical cracks and drill marks
+      const x = R() * w, y0 = R() * h, L = 20 + R() * 90;
+      g.fillStyle = 'rgba(40,18,8,0.35)'; g.fillRect(x, y0, 1 + R() * 1.5, L);
+    }
+    for (let i = 0; i < 5000; i++) { g.fillStyle = R() < 0.5 ? 'rgba(30,12,4,0.14)' : 'rgba(255,230,200,0.1)'; g.fillRect(R() * w, R() * h, 1 + R() * 2, 1 + R() * 2); }
+  });
+  quarryRockTex.wrapS = quarryRockTex.wrapT = THREE.RepeatWrapping;
+  return quarryRockTex;
+}
+// Cliffside shelves: wherever the pit wall stands higher than the road just past its barrier, a rock
+// face rises straight up from behind the barrier to the wall's own height, leaning back a little.
+function buildQuarryFaces() {
+  const Q = quarryInfo();
+  const pos = [], uv = [], idx = [];
+  for (const side of [1, -1]) {
+    const top = new Float32Array(SAMPLES);
+    for (let k = 0; k < SAMPLES; k++) {
+      if (BR[k] || TUN[k]) continue;
+      const o = side * (wallAt(k) + 10);
+      const behind = Math.min(quarryWallY(Q, PX[k] + NX[k] * o, PZ[k] + NZ[k] * o), H[k] + 26);
+      top[k] = behind - H[k];
+    }
+    // smooth the top edge, and only keep faces taller than 3 m
+    const sm = Float32Array.from(top, (_, k) => { let t = 0; for (let j = -3; j <= 3; j++) t += top[wrap(k + j)]; return t / 7; });
+    for (let k = 0; k < SAMPLES; k++) {
+      const j = wrap(k + 1);
+      if (sm[k] < 3 || sm[j] < 3 || BR[k] || TUN[k] || TUN[j]) continue;
+      const base = pos.length / 3;
+      for (const m of [k, j]) {
+        const o = safeOff(m, side * (wallAt(m) + 0.9)), lean = side * Math.min(4, sm[m] * 0.12);
+        const rough = 0.6 * Math.sin(m * 0.9) + 0.4 * Math.sin(m * 2.3);
+        const x0 = PX[m] + NX[m] * o, z0 = PZ[m] + NZ[m] * o, y0 = H[m] + BANK[m] * clamp(o, -WALL, WALL) - 1.5;
+        const x1 = PX[m] + NX[m] * (o + lean + side * rough), z1 = PZ[m] + NZ[m] * (o + lean + side * rough), y1 = H[m] + sm[m];
+        pos.push(x0, y0, z0, x1, y1, z1);
+        uv.push(m * SEG / 14, y0 / 14, m * SEG / 14, y1 / 14);
+      }
+      idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+    }
+  }
+  if (!idx.length) return;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  world.add(new THREE.Mesh(g, lambert(0xffffff, { map: quarryRockTexture(), side: THREE.DoubleSide })));
+}
+// The flat desert round the quarry: four big slabs at rim height round the terrain grid (a single
+// big plane would put a lid on the pit).
+function buildQuarryPlain(T, material) {
+  const Q = quarryInfo(), x0 = T.x0, z0 = T.z0, x1 = T.x0 + (T.nx - 1) * T.step, z1 = T.z0 + (T.nz - 1) * T.step, F = 3500;
+  const pos = [], uv = [], idx = [];
+  const slab = (ax, az, bx, bz) => {
+    const b = pos.length / 3;
+    for (const [x, z] of [[ax, az], [bx, az], [ax, bz], [bx, bz]]) { pos.push(x, Q.rim - 0.02, z); uv.push(x / 14, z / 14); }
+    idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
+  };
+  slab(x0 - F, z0 - F, x1 + F, z0); slab(x0 - F, z1, x1 + F, z1 + F);
+  slab(x0 - F, z0, x0, z1); slab(x1, z0, x1 + F, z1);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  world.add(new THREE.Mesh(g, material));
+}
+// The mine shaft (tunnel style 'mine', Joshua 12-13): a traditional rock cave held up by wooden beams,
+// with rail track laid wall to wall (onPlanks, the viaduct deck texture) and warm lantern light (the
+// hemisphere light turns amber inside, see updateTunnel). Rough rock lumps break up the bore, a timber
+// set (two posts, a cap beam and corner braces) stands every ~9 m, log guard rails run along both
+// barrier lines, and the mouths in the pit wall have heavy timber frames.
+function buildMineShaft(groundTex) {
+  const { t0, len } = TRACK.data.tun, W = wallAt(t0) + 1.4, t1 = wrap(t0 + len);
+  const inT = i => TUN[i] && TUN[wrap(i + 1)];
+  const rock = quarryRockTexture();
+  const inner = [[W, -1], [W * 1.04, 2.5], [W, 5.0], [W * 0.8, 7.0], [W * 0.45, 8.1], [0, 8.4], [-W * 0.45, 8.1], [-W * 0.8, 7.0], [-W, 5.0], [-W * 1.04, 2.5], [-W, -1]];
+  sweep(inner, inT, lambert(0xa0704c, { map: rock, side: THREE.DoubleSide, emissive: 0x3a1a08 }), null, 7);
+  const floor = lambert(0x7a5a3e, { map: groundTex, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  for (const sd of [1, -1]) sweep([[sd * (W - 1.5), 0.04], [sd * W, 0.04]], inT, floor, null, 6);
+  // the rock over the shaft, up to the ground (so nothing shows through from the pit)
+  const roof = [], RW2 = W + 6;
+  for (let o = RW2; o >= -RW2 - 0.01; o -= RW2 / 6) roof.push([o, 0]);
+  const roofY = (k, x, z) => Math.max(groundAt(x, z) - 0.3, H[k] + 9.5);
+  sweep(roof, inT, lambert(0xb08a6a, { map: rock, side: THREE.DoubleSide }), (k, p, x, z) => roofY(k, x, z), 12);
+  const wood = lambert(0x5a3820, { emissive: 0x1a0c04 }), dark = lambert(0x2e241e);
+  // log guard rails on the barrier lines
+  for (const sd of [1, -1]) {
+    const b = k => sd * wallAt(k);
+    sweep([[sd * (wallAt(t0)), 0.0], [sd * wallAt(t0), 0.7], [sd * (wallAt(t0) + 0.45), 0.7], [sd * (wallAt(t0) + 0.45), 0.0]], inT, wood, null, 3);
+  }
+  const posts = [], beams = [], braces = [], lamps = [], glows = [], lumps = [];
+  const e = new THREE.Euler(), yawAt = k => Math.atan2(TX[k], TZ[k]);
+  let R = 4242; const rnd = () => (R = (R * 16807) % 2147483647) / 2147483647;
+  for (let s = 2; s < len - 1; s += 3) {
+    const k = wrap(t0 + s), yaw = yawAt(k);
+    for (const sd of [1, -1]) {
+      const o = safeOff(k, sd * (W - 0.5)), x = PX[k] + NX[k] * o, z = PZ[k] + NZ[k] * o;
+      posts.push([x, H[k] + 3.4, z, yaw]);
+      const ob = safeOff(k, sd * (W - 1.3));
+      braces.push([PX[k] + NX[k] * ob, H[k] + 6.3, PZ[k] + NZ[k] * ob, yaw, sd]);
+    }
+    beams.push([PX[k], H[k] + 6.95, PZ[k], yaw, W * 2 - 0.2]);
+    if ((s / 3) % 2 === 0) {                           // an oil lantern hanging from every other cap beam
+      const sd = (s / 6) % 2 < 1 ? 1 : -1, o = safeOff(k, sd * W * 0.5), x = PX[k] + NX[k] * o, z = PZ[k] + NZ[k] * o;
+      lamps.push([x, H[k] + 6.1, z, yaw]); glows.push([x, H[k] + 6.1, z]);
+    }
+  }
+  for (let s = 1; s < len; s++) {                      // rock lumps on the walls and roof, so it reads as a cave
+    const k = wrap(t0 + s);
+    for (let n = 0; n < 2; n++) {
+      const a = rnd() * Math.PI, o = Math.cos(a) * W * 1.12, y = 0.6 + Math.sin(a) * 8.6;
+      const oo = safeOff(k, o);
+      lumps.push([PX[k] + NX[k] * oo, H[k] + y, PZ[k] + NZ[k] * oo, 0.7 + rnd() * 0.9, rnd() * 6]);
+    }
+  }
+  // the two mouths: a rock face filling the gap up to the ground, with the bore cut out, and a heavy timber frame
+  for (const [k, out] of [[t0, -1], [t1, 1]]) {
+    const outer = roof.map(([o]) => { const x = PX[k] + NX[k] * o, z = PZ[k] + NZ[k] * o; return new THREE.Vector2(o, roofY(k, x, z) - H[k] + 2); });
+    outer.push(new THREE.Vector2(-RW2, -3), new THREE.Vector2(RW2, -3));
+    const shape = new THREE.Shape(outer);
+    shape.holes.push(new THREE.Path(inner.map(([o, y]) => new THREE.Vector2(o, y))));
+    const g = new THREE.ShapeGeometry(shape), p = g.attributes.position, uv = g.attributes.uv;
+    for (let v = 0; v < p.count; v++) {
+      const o = p.getX(v), y = p.getY(v);
+      uv.setXY(v, o / 14, (H[k] + y) / 14);
+      p.setXYZ(v, PX[k] + NX[k] * o, H[k] + y, PZ[k] + NZ[k] * o);
+    }
+    g.computeVertexNormals();
+    world.add(new THREE.Mesh(g, lambert(0xffffff, { map: rock, side: THREE.DoubleSide })));
+    const frame = new THREE.Group();
+    frame.position.set(PX[k] + TX[k] * out * 0.8, H[k], PZ[k] + TZ[k] * out * 0.8);
+    frame.rotation.y = yawAt(k);
+    const box = (w, h, d, x, y, mt) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mt); b.position.set(x, y, 0); frame.add(b); };
+    for (const sd of [1, -1]) { box(1.2, 9.4, 1.2, sd * (W + 0.1), 4.2, wood); box(0.5, 2.4, 0.5, sd * (W - 1.3), 7.7, wood); }
+    box(W * 2 + 2.8, 1.3, 1.4, 0, 8.9, wood);
+    box(W * 1.1, 1.4, 0.3, 0, 10.3, dark);            // a dark sign board over the mouth
+    world.add(frame);
+    for (const sd of [1, -1]) { const o = sd * (W + 1.3), d = out * 1.4; glows.push([PX[k] + NX[k] * o + TX[k] * d, H[k] + 6, PZ[k] + NZ[k] * o + TZ[k] * d]); }
+  }
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3();
+  const place = (geo, mat, list, fit) => {
+    if (!list.length) return;
+    const im = new THREE.InstancedMesh(geo, mat, list.length);
+    list.forEach((it, n) => { fit(it); m.compose(v, q, sc); im.setMatrixAt(n, m); });
+    world.add(im);
+  };
+  place(new THREE.BoxGeometry(0.6, 6.8, 0.6), wood, posts, ([x, y, z, yaw]) => { v.set(x, y, z); q.setFromEuler(e.set(0, yaw, 0)); sc.set(1, 1, 1); });
+  place(new THREE.BoxGeometry(1, 0.65, 0.65), wood, beams, ([x, y, z, yaw, L]) => { v.set(x, y, z); q.setFromEuler(e.set(0, yaw, 0)); sc.set(L, 1, 1); });
+  place(new THREE.BoxGeometry(0.3, 1.9, 0.3), wood, braces, ([x, y, z, yaw, sd]) => { v.set(x, y, z); q.setFromEuler(e.set(0, yaw, sd * 0.75, 'YXZ')); sc.set(1, 1, 1); });
+  place(new THREE.DodecahedronGeometry(1, 0), lambert(0x9a6a48, { map: rock }), lumps, ([x, y, z, r, a]) => { v.set(x, y, z); q.setFromEuler(e.set(a, a * 1.7, 0)); sc.set(r, r * 0.8, r); });
+  place(new THREE.BoxGeometry(0.4, 0.55, 0.4), new THREE.MeshBasicMaterial({ color: 0xffc070 }), lamps, ([x, y, z]) => { v.set(x, y, z); q.identity(); sc.set(1, 1, 1); });
+  glowPoints(glows, 0xffa040, 5);
+}
 function buildRailway(spec) {
   const sc = TRACK.scale || 1;
   let k = 0, best = 1e18;
@@ -4092,12 +4478,12 @@ function buildChevrons(th) {
     }
     g.strokeStyle = '#ffffff'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6);
   });
-  const LEN = 3, GAP = 0.6, Y0 = 1.5, HGT = 1.2, BACK = HIGHWAY ? 0.22 : 0.5;   // (highway: on top of the wall)
+  const LEN = 3, GAP = 0.6, Y0 = 1.5, HGT = 1.2, BACK = k => (onHw(k) ? 0.22 : 0.5);   // (highway: on top of the wall)
   const df = LEN / SEG, step = (LEN + GAP) / SEG, pos = [], uv = [], idx = [], posts = [];
   const post = new THREE.BoxGeometry(0.14, Y0 + HGT, 0.14);
   const at = (f, side) => {
     const i = Math.floor(f), t = f - i, a = wrap(i), b = wrap(i + 1);
-    const oa = side * (wallAt(a) + BACK), ob = side * (wallAt(b) + BACK);
+    const oa = side * (wallAt(a) + BACK(a)), ob = side * (wallAt(b) + BACK(b));
     return [lerp(PX[a] + NX[a] * oa, PX[b] + NX[b] * ob, t), lerp(H[a] + BANK[a] * side * wallAt(a), H[b] + BANK[b] * side * wallAt(b), t), lerp(PZ[a] + NZ[a] * oa, PZ[b] + NZ[b] * ob, t)];
   };
   const board = (f0, side) => {
@@ -4188,7 +4574,7 @@ function buildProps(th, rng, instanced, up) {
   // billboards facing the road, on two legs (used on every track)
   const boards = along(22, 10, 13, (sc, i) => th.scenery === 'city' ? sc % 2 === 1 : sc === 1 || (sc === 3 && i % 44 === 0));
   // (highway, 12-11: the boards stand on tall legs from the street so they face the drivers up on the deck)
-  boards.forEach(b => { b.lift = HIGHWAY ? Math.max(0, H[b.i] - 3 - b.y) : 0; });
+  boards.forEach(b => { b.lift = onHw(b.i) ? Math.max(0, H[b.i] - 3 - b.y) : 0; });
   if (boards.length) {
     const atlas = adAtlas(), pool = adPool(th);
     // (Joshua 12-04: flat boards looked sunk into their legs) each board is now a solid
@@ -4315,7 +4701,7 @@ const softDot = canvasTexture(64, 64, (g, w, h) => {
   g.fillStyle = r; g.fillRect(0, 0, w, h);
 });
 // ---------------------------------------------------------------- car types
-// Four makes, three cars each, in four tiers. Performance Index (Joshua 12-11): every stat
+// Five makes (Volta, the electric make, added 12-13), four cars each, in four tiers. Performance Index (Joshua 12-11): every stat
 // point costs PI points (Speed 3, Accel 2, Handling 2, Drift 1, Nitro 2, Braking 1) and each
 // tier's base cars spend exactly their tier's PI, under per-tier caps (TIER_RULES). Players then
 // buy skill points per car (SKILL_PRICE) and spend them on stats up to 10, at the same PI cost.
@@ -4336,7 +4722,8 @@ const MAKES = [
   { id: 'shinobi', name: 'Shinobi', blurb: 'Light, twitchy Japanese sports cars. The best at drifting.' },
   { id: 'tempo', name: 'Tempo', blurb: 'Italian wedge supercars. Huge top speed, heavier in the turns.' },
   { id: 'sand', name: 'Sand Lover', blurb: 'Off-roaders. Quick off the line and sure-footed, but not fast flat out.' },
-  { id: 'patriot', name: 'Patriot', blurb: 'American muscle. Big shove off the line, and happy to slide.' }
+  { id: 'patriot', name: 'Patriot', blurb: 'American muscle. Big shove off the line, and happy to slide.' },
+  { id: 'volta', name: 'Volta', blurb: 'Electric cars. Instant shove and the biggest nitro tanks, but they hate to slide.' }
 ];
 const STAT_KEYS = [['top', 'Speed'], ['accel', 'Accel'], ['handle', 'Handling'], ['drift', 'Drift'], ['nitro', 'Nitro'], ['brake', 'Braking']];
 const PI_COST = { top: 3, accel: 2, handle: 2, drift: 1, nitro: 2, brake: 1 };   // PI points (and skill points) per stat point
@@ -4365,7 +4752,7 @@ const CAR_TYPES = [
     blurb: 'A wind-tunnel hypercar with a race-car nose. Untouchable flat out, less happy in tight turns.' },
   { id: 'donza', make: 'tempo', name: 'Donza', tier: 3, stats: { top: 8, accel: 7, handle: 4, drift: 5, nitro: 7, brake: 5 },
     blurb: 'A bubble-canopy brute with a giant wing and a quad-pipe roar. Fast, wild and a handful.' },
-  { id: 'volta', make: 'tempo', name: 'Volta', tier: 4, stats: { top: 9, accel: 8, handle: 5, drift: 5, nitro: 7, brake: 8 },
+  { id: 'volta', make: 'tempo', name: 'Lambda', tier: 4, stats: { top: 9, accel: 8, handle: 5, drift: 5, nitro: 7, brake: 8 },
     blurb: 'A mid-engine hypercar with a split rear wing. Flat out it is untouchable, and it finally turns in.' },
   { id: 'oasis', make: 'sand', name: 'Oasis', tier: 1, stats: { top: 4, accel: 5, handle: 6, drift: 3, nitro: 4, brake: 5 },
     blurb: 'An open dune buggy. Explodes off the line and turns on a coin, but tops out early.' },
@@ -4382,7 +4769,17 @@ const CAR_TYPES = [
   { id: 'eagle', make: 'patriot', name: 'Eagle', tier: 3, stats: { top: 7, accel: 8, handle: 6, drift: 6, nitro: 5, brake: 5 },
     blurb: 'A low, wide endurance racer with twin stripes. Patriot\'s quickest launch.' },
   { id: 'rocket', make: 'patriot', name: 'Rocket', tier: 4, stats: { top: 8, accel: 9, handle: 6, drift: 8, nitro: 6, brake: 6 },
-    blurb: 'Widebody drag muscle with a supercharger through the hood. A brutal launch and long, lazy slides.' }
+    blurb: 'Widebody drag muscle with a supercharger through the hood. A brutal launch and long, lazy slides.' },
+  // Volta (Joshua 12-13): electric. Top Accel for the tier, the biggest nitro tank, very little drift
+  // (so nitro refills slowly). Car id 'volta' above is still the Tempo Lambda (renamed 12-13, id kept for saves).
+  { id: 'dyna', make: 'volta', name: 'Dyna', tier: 1, stats: { top: 4, accel: 5, handle: 4, drift: 2, nitro: 7, brake: 4 },
+    blurb: 'An electric kei truck, first built from bricks by a student. Zippy off the line with a big battery for nitro.' },
+  { id: 'watta', make: 'volta', name: 'Watta', tier: 2, stats: { top: 5, accel: 6, handle: 5, drift: 2, nitro: 8, brake: 5 },
+    blurb: 'A cute retro city hatch with round eyes. Instant shove and long nitro, but it will not slide.' },
+  { id: 'ampera', make: 'volta', name: 'Ampera', tier: 3, stats: { top: 7, accel: 8, handle: 4, drift: 2, nitro: 9, brake: 5 },
+    blurb: 'A mid-engine electric supercar with silver side blades. Huge launch and a huge battery, heavy in the turns.' },
+  { id: 'omega', make: 'volta', name: 'Omega', tier: 4, stats: { top: 8, accel: 9, handle: 6, drift: 2, nitro: 9, brake: 6 },
+    blurb: 'An electric hypercar with air tunnels through its tail. Brutal launch and the longest nitro in the game.' }
 ];
 // physics settings from a set of stats (base, or base + the player's upgrades)
 function deriveCar(c, k) {
@@ -4401,9 +4798,11 @@ for (const c of CAR_TYPES) {
   Object.assign(c, { design: c.id, makeName: MAKES.find(m => m.id === c.make).name });
   deriveCar(c, k);
 }
-// Track Test always drives the old Pegasus (Speed 10, Accel 10, Handling 1, Drift 10, Nitro 5,
+// Track Test drives the Testca (Joshua 12-13), a test-only car: Speed 10, Accel 10, Handling 3, Braking 4
+// (drift and nitro left as before; Track Test has no handbrake or nitro). Was the old Pegasus (Handling 1, Braking 6).
+// Old note: Track Test always drove the old Pegasus (Speed 10, Accel 10, Handling 1, Drift 10, Nitro 5,
 // stock brakes), so recorded lines and the Hard AI target stay comparable with earlier laps.
-const TEST_STATS = { top: 10, accel: 10, handle: 1, drift: 10, nitro: 5, brake: 6 };
+const TEST_STATS = { top: 10, accel: 10, handle: 3, drift: 10, nitro: 5, brake: 4 };
 const BUILT_CARS = CAR_TYPES.filter(c => !c.soon);
 
 // Each design is built from side profiles (extruded across the car, with
@@ -4740,7 +5139,175 @@ function wheelGeo(r, w, rimCol, spokes, style) {
   return { tyre: mergeColoured(tyre), rim: mergeColoured(rim) };
 }
 
+// Volta (EV make) accents: cyan glow parts and cool white lamps
+const EV_CYAN = 0x3ff2ff, EV_LAMP = 0xe6f7ff;
 const DESIGNS = {
+  // ---- Volta (EV make, Joshua 12-13): closed or glossy-black noses, light bars, glass
+  // roofs, cyan charge accents. No exhausts: nitro fires from a cyan thruster slot.
+  // Volta Dyna (T1): an e-lorry (kei truck) after a student's brick-built model.
+  // Joshua 12-13: cargo bed 20% shorter, body 10% taller.
+  dyna(P) {
+    const W = 1.9, R = 0.38 * WHEEL_SIZE, WZ = 1.12;
+    const F = z => z - 0.16, B = z => -0.56 + (z + 0.4) * 0.805, H = y => y * 1.1;   // front shift, bed squeeze, height
+    P.smooth = 3;
+    P.wheel = wheelSpec({ r: R, w: 0.34, x: 0.85, z: WZ, rim: 0xb8bcc4, spokes: 5 });
+    P.exhaust = [[0, H(0.36), B(-2.06)]];
+    const top = [[F(2.02), H(0.36)], [F(2.04), H(0.6)], [F(1.9), H(0.78)], [F(1.5), H(0.88)], [F(1.2), H(0.9)], [F(-0.4), H(0.9)], [F(-0.42), H(0.74)], [B(-2.02), H(0.74)], [B(-2.04), H(0.36)]];
+    bodyShell(P, top, 0.3, WZ, R + 0.07, R, W - 0.1, 0.05);
+    // tall cab with a visor that overhangs the windscreen
+    P.paint.push(profileGeo([[F(1.22), H(0.88)], [F(0.96), H(1.42)], [F(1.06), H(1.46)], [F(1.0), H(1.58)], [F(0.8), H(1.62)], [F(-0.38), H(1.62)], [F(-0.38), H(0.88)]], 1.74, 0.04));
+    P.glass.push(slabGeo(F(1.2), H(0.92), F(0.95), H(1.44), 1.56, 0.02, 0.04));
+    P.glass.push(profileGeo([[F(1.06), H(0.98)], [F(0.9), H(1.4)], [F(0.42), H(1.42)], [F(0.42), H(0.98)]], 1.82, 0));
+    P.glass.push(profileGeo([[F(0.34), H(0.98)], [F(0.34), H(1.42)], [F(-0.12), H(1.42)], [F(-0.12), H(0.98)]], 1.82, 0));
+    P.glass.push(boxGeo(1.2, 0.34, 0.02, 0, H(1.24), F(-0.43)));
+    // bed (Joshua 12-13): open on top, but the walls and tailgate are solid and sit flush
+    // with the body sides and tail, overlapping the cab and each other so no gap shows
+    const b0 = F(-0.42), b1 = B(-2.04), top1 = H(0.74) + 0.3, tail = b1 - 0.05;
+    for (const s of [-1, 1]) P.paint.push(boxGeo(0.14, top1 - 0.5, b0 + 0.06 - tail, s * 0.83, (top1 + 0.5) / 2, (b0 + 0.06 + tail) / 2));
+    P.paint.push(boxGeo(1.8, top1 - 0.5, 0.14, 0, (top1 + 0.5) / 2, tail + 0.07));
+    P.detail.push([boxGeo(1.54, 0.02, b0 - tail - 0.16, 0, H(0.74) + 0.06, (b0 + tail) / 2 + 0.02), COL.trim]);
+    for (const k of [0.25, 0.5, 0.75]) P.detail.push([boxGeo(1.5, 0.025, 0.05, 0, H(0.74) + 0.075, b0 - (b0 - tail) * k), COL.carbon]);
+    // nose: clear corner lamps with amber markers, black bumper with slats
+    for (const s of [-1, 1]) {
+      P.light.push([boxGeo(0.4, 0.22, 0.08, s * 0.68, H(0.6), F(2.06)), EV_LAMP]);
+      P.light.push([boxGeo(0.05, 0.14, 0.14, s * 0.92, H(0.6), F(1.95)), COL.amber]);
+    }
+    P.detail.push([boxGeo(1.86, 0.22, 0.12, 0, H(0.38), F(2.0)), COL.carbon]);
+    for (const y of [0.34, 0.42]) P.detail.push([boxGeo(1.0, 0.025, 0.04, 0, H(y), F(2.07)), COL.grille]);
+    P.light.push([boxGeo(0.1, 0.1, 0.03, 0, H(0.67), F(2.06)), EV_CYAN]);
+    // tail: tall red lamps on the corners, plate, black bumper
+    for (const s of [-1, 1]) P.light.push([boxGeo(0.14, 0.32, 0.05, s * 0.8, H(0.72), b1 - 0.08), COL.red]);
+    P.detail.push([boxGeo(0.5, 0.14, 0.03, 0, H(0.56), b1 - 0.07), COL.plate], [boxGeo(1.86, 0.2, 0.12, 0, H(0.38), b1 - 0.02), COL.carbon]);
+    for (const s of [-1, 1]) {
+      P.detail.push([boxGeo(0.06, 0.15, 2 * (WZ - R) - 0.2, s * 0.93, H(0.36), 0), COL.carbon]);   // black sills
+      P.detail.push([boxGeo(0.012, 0.46, 0.012, s * 0.9, H(0.68), F(-0.36)), COL.trim]);
+      P.detail.push([boxGeo(0.015, 0.025, 0.14, s * 0.905, H(0.82), F(0.1)), COL.chrome]);
+      P.paint.push(boxGeo(0.14, 0.1, 0.1, s * 0.92, H(1.04), F(1.05)));
+    }
+    P.light.push([boxGeo(0.02, 0.08, 0.12, 0.925, H(0.8), F(-0.9) + 0.2), EV_CYAN]);   // charge port
+  },
+  // Volta Watta (T2): a cute, retro-modern electric city hatch. Short and upright,
+  // round lamps set in a glossy black face, glossy black tail with round lamps
+  watta(P) {
+    const W = 1.88, R = 0.39 * WHEEL_SIZE, WZ = 1.18;
+    P.smooth = 3;
+    P.wheel = wheelSpec({ r: R, w: 0.34, x: 0.85, z: WZ, rim: 0x3a3d44, spokes: 8 });
+    P.exhaust = [[0, 0.34, -1.9]];
+    const top = [[1.84, 0.36], [1.86, 0.7], [1.72, 0.84], [1.2, 0.88], [0.95, 0.9], [-1.6, 0.94], [-1.82, 0.9], [-1.84, 0.36]];
+    bodyShell(P, top, 0.3, WZ, R + 0.07, R, W - 0.1, 0.06);
+    P.paint.push(profileGeo([[0.98, 0.9], [0.4, 1.46], [-1.0, 1.5], [-1.5, 1.4], [-1.72, 1.02], [-1.74, 0.94]], 1.64, 0.07));
+    P.glass.push(profileGeo([[0.76, 0.98], [0.38, 1.4], [-0.95, 1.43], [-1.16, 1.3], [-1.18, 0.98]], 1.8, 0));
+    P.glass.push(slabGeo(0.96, 0.94, 0.4, 1.5, 1.5, 0.02, 0.07));
+    P.glass.push(slabGeo(-1.12, 1.49, -1.58, 1.33, 1.36, 0.02, 0.07));
+    // glossy black face with two round lamps, cyan charge flap in the bonnet
+    P.glass.push(slabGeo(1.88, 0.5, 1.8, 0.8, 1.56, 0.03, 0.07));
+    for (const s of [-1, 1]) {
+      P.light.push([new THREE.TorusGeometry(0.11, 0.022, 6, 24).translate(s * 0.56, 0.66, 1.95), EV_LAMP]);
+      P.light.push([cylGeo(0.045, 0.04, s * 0.56, 0.66, 1.94, 'z', 16), EV_LAMP]);
+    }
+    P.glass.push(slabGeo(1.6, 0.86, 1.35, 0.88, 0.34, 0.02, 0.07));
+    P.light.push([boxGeo(0.16, 0.015, 0.03, 0, 0.95, 1.5), EV_CYAN]);
+    P.detail.push([boxGeo(1.7, 0.16, 0.12, 0, 0.38, 1.86), COL.carbon]);
+    // tail: glossy black panel with round lamps, plate below
+    P.glass.push(slabGeo(-1.88, 0.6, -1.84, 0.86, 1.56, 0.03, 0.07));
+    for (const s of [-1, 1]) {
+      P.light.push([new THREE.TorusGeometry(0.1, 0.025, 6, 24).translate(s * 0.56, 0.74, -1.96), COL.red]);
+      P.light.push([cylGeo(0.04, 0.04, s * 0.56, 0.74, -1.95, 'z', 16), COL.red]);
+    }
+    P.detail.push([boxGeo(0.48, 0.13, 0.03, 0, 0.5, -1.91), COL.plate], [boxGeo(1.7, 0.14, 0.12, 0, 0.36, -1.86), COL.carbon]);
+    P.light.push([boxGeo(0.6, 0.03, 0.03, 0, 0.36, -1.93), EV_CYAN]);
+    for (const s of [-1, 1]) {
+      P.paint.push(boxGeo(0.12, 0.08, 0.1, s * 0.84, 1.02, 0.82));                       // camera mirrors
+      P.detail.push([boxGeo(0.06, 0.1, 1.3, s * 0.92, 0.33, 0), COL.carbon]);
+      P.detail.push([boxGeo(0.012, 0.36, 0.012, s * 0.93, 0.68, 0.0), COL.trim]);
+      P.detail.push([boxGeo(0.015, 0.02, 0.16, s * 0.935, 0.84, 0.35), COL.chrome], [boxGeo(0.015, 0.02, 0.16, s * 0.935, 0.86, -0.6), COL.chrome]);
+    }
+  },
+  // Volta Ampera (T3): a mid-engine electric supercar with a rounded arched roof,
+  // high squared tail, big dark single-frame grille, contrast side blades, no wing
+  ampera(P) {
+    const W = 1.96, R = 0.4 * WHEEL_SIZE, WZ = 1.34;
+    P.smooth = 3;
+    P.wheel = wheelSpec({ r: R, w: 0.36, x: 0.87, z: WZ, rim: 0xc9ccd6, spokes: 5 });
+    P.exhaust = [[0, 0.44, -2.14]];
+    const top = [[2.14, 0.36], [2.16, 0.56], [1.95, 0.7], [1.4, 0.8], [0.95, 0.86], [-1.2, 0.98], [-1.9, 1.02], [-2.1, 1.0], [-2.14, 0.7], [-2.1, 0.36]];
+    bodyShell(P, top, 0.3, WZ, R + 0.07, R, W - 0.1, 0.06);
+    // rounded dome cabin, glass all round, glass deck behind it between two sails
+    P.paint.push(profileGeo([[0.95, 0.86], [0.55, 1.14], [0.15, 1.28], [-0.35, 1.31], [-0.8, 1.24], [-1.15, 1.08], [-1.2, 0.96]], 1.5, 0.05));
+    P.glass.push(profileGeo([[0.75, 0.92], [0.5, 1.1], [0.12, 1.23], [-0.34, 1.25], [-0.72, 1.18], [-0.95, 1.04], [-0.98, 0.92]], 1.53, 0));
+    P.glass.push(slabGeo(0.94, 0.88, 0.3, 1.27, 1.32, 0.02, 0.05));
+    for (const s of [-1, 1]) P.paint.push(profileGeo([[-1.05, 1.12], [-1.95, 1.04], [-1.98, 1.0], [-1.05, 1.0]], 0.14, 0.02, s * 0.62));
+    P.glass.push(slabGeo(-1.15, 1.06, -1.9, 1.06, 1.06, 0.02, 0.0));
+    // side blades (chrome colour) with a small intake
+    for (const s of [-1, 1]) {
+      P.detail.push([profileGeo([[-0.2, 0.38], [-0.4, 1.02], [-0.92, 1.02], [-0.76, 0.38]], 0.05, 0, s * 0.955), COL.chrome]);
+      P.detail.push([profileGeo([[-0.5, 0.5], [-0.56, 0.74], [-0.76, 0.74], [-0.7, 0.5]], 0.05, 0, s * 0.975), COL.grille]);
+    }
+    // nose: big dark single-frame grille, angled lamps with a light line, splitter
+    P.detail.push([slabGeo(2.2, 0.32, 2.16, 0.62, 0.9, 0.04, 0.02), COL.grille], [boxGeo(0.94, 0.03, 0.04, 0, 0.63, 2.18), COL.chrome]);
+    for (let k = 0; k < 4; k++) P.detail.push([boxGeo(0.84, 0.015, 0.04, 0, 0.38 + k * 0.065, 2.21), COL.trim]);
+    for (const s of [-1, 1]) {
+      P.light.push([slabGeo(2.1, 0.64, 1.9, 0.72, 0.46, 0.02, 0.05, s * 0.68), EV_LAMP]);
+      P.light.push([boxGeo(0.36, 0.02, 0.04, s * 0.7, 0.58, 2.14), EV_LAMP]);
+      P.detail.push([boxGeo(0.22, 0.16, 0.04, s * 0.78, 0.38, 2.14), COL.grille]);
+    }
+    P.light.push([boxGeo(0.1, 0.1, 0.03, 0, 0.7, 2.18), EV_CYAN]);
+    P.detail.push([boxGeo(1.86, 0.04, 0.28, 0, 0.28, 2.06), COL.carbon]);
+    // tall squared tail: mesh panel, lamp strips top and sides, diffuser, thruster slot
+    P.detail.push([boxGeo(1.8, 0.36, 0.03, 0, 0.7, -2.18), COL.grille], [boxGeo(0.46, 0.12, 0.03, 0, 0.66, -2.19), COL.plate]);
+    for (const s of [-1, 1]) P.light.push([boxGeo(0.62, 0.05, 0.04, s * 0.58, 0.92, -2.18), COL.red], [boxGeo(0.05, 0.22, 0.04, s * 0.88, 0.82, -2.18), COL.red]);
+    P.detail.push([boxGeo(1.6, 0.14, 0.28, 0, 0.36, -2.02), COL.carbon]);
+    for (const x of [-0.5, -0.25, 0.25, 0.5]) P.detail.push([boxGeo(0.025, 0.18, 0.3, x, 0.36, -2.03), COL.trim]);
+    P.light.push([boxGeo(0.5, 0.035, 0.03, 0, 0.46, -2.2), EV_CYAN]);
+    for (const s of [-1, 1]) {
+      P.detail.push([boxGeo(0.06, 0.1, 1.5, s * 0.96, 0.34, 0), COL.carbon]);
+      P.light.push([boxGeo(0.02, 0.035, 1.2, s * 0.975, 0.32, 0.1), EV_CYAN]);
+      P.paint.push(boxGeo(0.14, 0.07, 0.12, s * 0.79, 0.95, 0.66));
+    }
+  },
+  // Volta Omega (T4): electric hypercar. A very low centre body between separate front
+  // fender pods and tall rear haunch pods, a narrow teardrop cockpit with a roof scoop,
+  // and venturi tunnels through each rear pod, framed in red light at the back
+  omega(P) {
+    const W = 2.0, R = 0.4 * WHEEL_SIZE, WZ = 1.42;
+    P.smooth = 3;
+    P.wheel = wheelSpec({ r: R, w: 0.37, x: 0.89, z: WZ, rim: 0x1c1e24, spokes: 14 });
+    P.exhaust = [[-0.72, 0.64, -2.36], [0.72, 0.64, -2.36]];
+    const top = [[2.24, 0.3], [2.22, 0.4], [1.8, 0.48], [1.1, 0.58], [0.7, 0.62], [-0.8, 0.7], [-1.8, 0.74], [-2.2, 0.72], [-2.24, 0.5], [-2.18, 0.3]];
+    bodyShell(P, top, 0.26, WZ, R + 0.06, R, W - 0.1, 0.06);
+    // fender pods: low rounded ones over the front wheels, tall haunches over the rear
+    for (const s of [-1, 1]) {
+      P.paint.push(profileGeo([[2.1, 0.42], [1.95, 0.62], [1.62, 0.78], [1.2, 0.8], [0.85, 0.7], [0.7, 0.5], [2.1, 0.42]], 0.44, 0.03, s * 0.75));
+      P.paint.push(profileGeo([[-0.3, 0.5], [-0.6, 0.8], [-1.1, 0.96], [-1.8, 1.0], [-2.28, 0.94], [-2.3, 0.5]], 0.46, 0.03, s * 0.75));
+    }
+    P.paint.push(profileGeo([[1.1, 0.6], [0.45, 1.06], [-0.4, 1.1], [-1.5, 0.82], [-1.6, 0.74]], 1.0, 0.06));
+    P.glass.push(profileGeo([[0.92, 0.68], [0.42, 1.03], [-0.38, 1.05], [-0.95, 0.84], [-1.0, 0.68]], 1.05, 0));
+    P.glass.push(slabGeo(1.08, 0.64, 0.42, 1.1, 0.88, 0.02, 0.06));
+    P.paint.push(boxGeo(0.26, 0.1, 0.5, 0, 1.14, -0.4));                     // roof scoop
+    P.detail.push([boxGeo(0.2, 0.07, 0.03, 0, 1.14, -0.14), COL.grille]);
+    // venturi tunnels: inlets on the haunch sides, exits in the pod tails ringed in red
+    for (const s of [-1, 1]) {
+      P.detail.push([profileGeo([[-0.6, 0.52], [-0.75, 0.8], [-1.25, 0.88], [-1.15, 0.52]], 0.05, 0, s * 0.985), COL.grille]);
+      P.detail.push([boxGeo(0.32, 0.3, 0.05, s * 0.75, 0.66, -2.33), COL.grille]);
+      P.light.push([boxGeo(0.4, 0.04, 0.04, s * 0.75, 0.84, -2.35), COL.red], [boxGeo(0.4, 0.04, 0.04, s * 0.75, 0.48, -2.35), COL.red]);
+      P.light.push([boxGeo(0.04, 0.4, 0.04, s * 0.57, 0.66, -2.35), COL.red], [boxGeo(0.04, 0.4, 0.04, s * 0.93, 0.66, -2.35), COL.red]);
+      P.light.push([boxGeo(0.24, 0.02, 0.02, s * 0.75, 0.66, -2.36), EV_CYAN]);
+    }
+    P.light.push([boxGeo(0.9, 0.03, 0.04, 0, 0.72, -2.27), COL.red]);       // thin centre lamp between the pods
+    P.detail.push([boxGeo(0.4, 0.11, 0.03, 0, 0.56, -2.27), COL.plate], [boxGeo(1.7, 0.12, 0.3, 0, 0.3, -2.07), COL.carbon]);
+    // nose: slim lamp slashes on the pods, a wide aperture between them, big splitter
+    for (const s of [-1, 1]) {
+      P.light.push([slabGeo(2.12, 0.46, 1.98, 0.6, 0.36, 0.015, 0.05, s * 0.75), EV_LAMP]);
+      P.detail.push([boxGeo(0.3, 0.12, 0.04, s * 0.75, 0.36, 2.16), COL.grille]);
+    }
+    P.detail.push([boxGeo(0.9, 0.1, 0.04, 0, 0.34, 2.24), COL.grille], [boxGeo(1.96, 0.04, 0.38, 0, 0.25, 2.12), COL.carbon]);
+    P.light.push([boxGeo(0.1, 0.1, 0.03, 0, 0.44, 2.25), EV_CYAN]);
+    for (const s of [-1, 1]) {
+      P.detail.push([boxGeo(0.06, 0.1, 1.5, s * 0.97, 0.3, 0), COL.carbon]);
+      P.light.push([boxGeo(0.02, 0.04, 1.3, s * 0.985, 0.28, 0), EV_CYAN]);
+      P.paint.push(boxGeo(0.12, 0.06, 0.1, s * 0.56, 0.78, 0.8));
+    }
+  },
   // ---- Tier 4 (Joshua 12-04): one flagship per make
   // Shinobi Raijin: time-attack coupe. Bolt-on arch flares, swan-neck wing on
   // tall end plates, front canards, big splitter, roof scoop, slit lamps
@@ -6134,7 +6701,7 @@ const glowTex = canvasTexture(128, 128, (g, w, h) => {
   g.fillStyle = gr; g.beginPath(); g.arc(0, 0, w * 0.5, 0, Math.PI * 2); g.fill(); g.restore();
 });
 const glowPoolGeo = new THREE.PlaneGeometry(3.0, 2.6);
-const DECALS = { none: 'None', circle: 'Roundel', square: 'Plate', bold: 'Racing', star: 'Star', shield: 'Shield', hex: 'Hex', bolt: 'Bolt Box', pixel: 'Pixel', diamond: 'Diamond', flag: 'Flag Tag',
+const DECALS = { none: 'None', circle: 'Roundel', square: 'Plate', bold: 'Racing', star: 'Star', shield: 'Shield', hex: 'Hex', bolt: 'Bolt Box', pixel: 'Pixel', diamond: 'Diamond', flag: 'Flag Tag', plug: 'Charge',
   // 12-12 rebalance: 10 more styles
   oval: 'Oval', outline: 'Outline', split: 'Split', stencil: 'Stencil', chequer: 'Chequer', speed: 'Speed', retro: 'Retro', tag: 'Graffiti', neon: 'Neon', badge: 'Rosette',
   carbon: 'Carbon Plate', gold: 'Gold Leaf' };      // 12-13: take levels 91 and 97 (Neon and Rosette became achievements)
@@ -6164,7 +6731,7 @@ function numberTexture0(style, num) {
 // number decals (12-11): 6 more styles
 function numberTexture(style, num) {
   if (DECALS_V3.includes(style)) return numberTexture3(style, num);
-  if (!['shield', 'hex', 'bolt', 'pixel', 'diamond', 'flag'].includes(style)) return numberTexture0(style, num);
+  if (!['shield', 'hex', 'bolt', 'pixel', 'diamond', 'flag', 'plug'].includes(style)) return numberTexture0(style, num);
   const key = style + num;
   if (decalTex[key]) return decalTex[key];
   return decalTex[key] = canvasTexture(128, 128, (g, w, h) => {
@@ -6174,6 +6741,14 @@ function numberTexture(style, num) {
     if (style === 'shield') { g.fillStyle = cream; g.beginPath(); g.moveTo(14, 12); g.lineTo(114, 12); g.lineTo(114, 62); g.quadraticCurveTo(110, 104, 64, 122); g.quadraticCurveTo(18, 104, 14, 62); g.closePath(); g.fill(); g.lineWidth = 6; g.strokeStyle = ink; g.stroke(); y = 62; }
     if (style === 'hex') { g.fillStyle = ink; g.beginPath(); for (let a = 0; a < 6; a++) g.lineTo(64 + Math.cos(a * Math.PI / 3) * 62, 64 + Math.sin(a * Math.PI / 3) * 62); g.fill(); g.fillStyle = '#3ff2ff'; g.beginPath(); for (let a = 0; a < 6; a++) g.lineTo(64 + Math.cos(a * Math.PI / 3) * 52, 64 + Math.sin(a * Math.PI / 3) * 52); g.fill(); }
     if (style === 'bolt') { g.fillStyle = '#ffd23a'; g.fillRect(6, 18, 116, 92); g.fillStyle = ink; g.beginPath(); g.moveTo(30, 18); g.lineTo(14, 66); g.lineTo(26, 66); g.lineTo(12, 110); g.lineTo(40, 56); g.lineTo(28, 56); g.lineTo(42, 18); g.fill(); g.textAlign = 'center'; size -= 6; y = 66; g.translate(10, 0); }
+    // Volta Garage (12-13): a dark battery with a cyan rim and terminal, a small V-bolt, cyan number
+    if (style === 'plug') {
+      g.fillStyle = '#3ff2ff'; g.fillRect(112, 48, 12, 32);
+      g.fillStyle = '#0f1420'; g.beginPath(); g.roundRect ? g.roundRect(4, 20, 108, 88, 18) : g.rect(4, 20, 108, 88); g.fill();
+      g.lineWidth = 6; g.strokeStyle = '#3ff2ff'; g.stroke();
+      g.fillStyle = '#3ff2ff'; g.beginPath(); g.moveTo(16, 34); g.lineTo(24, 34); g.lineTo(32, 58); g.lineTo(36, 46); g.lineTo(32, 46); g.lineTo(46, 30); g.lineTo(41, 42); g.lineTo(45, 42); g.lineTo(33, 70); g.lineTo(29, 70); g.closePath(); g.fill();
+      tx = '#e8fdff'; size -= 10; y = 70; g.translate(8, 0);
+    }
     if (style === 'diamond') { g.fillStyle = '#ff2d7a'; g.beginPath(); g.moveTo(64, 2); g.lineTo(126, 64); g.lineTo(64, 126); g.lineTo(2, 64); g.fill(); tx = cream; size -= 12; }
     if (style === 'flag') { for (let i = 0; i < 4; i++) for (let j = 0; j < 8; j++) { g.fillStyle = (i + j) % 2 ? ink : cream; g.fillRect(4 + i * 10, 20 + j * 11, 10, 11); } g.fillStyle = cream; g.fillRect(44, 20, 80, 88); g.translate(20, 0); size -= 10; }
     if (style === 'pixel') {
@@ -6202,9 +6777,10 @@ function animDecals(t) {
 function useDecalTex(m, tex) {
   const old = m.decalTex;
   if (old === tex) return;
-  if (old && old.userData.anim && --old.userData.users <= 0) animDecalTex.delete(old);
+  if (old && old.userData && old.userData.anim && --old.userData.users <= 0) animDecalTex.delete(old);
   m.decalTex = tex;
-  if (tex && tex.userData.anim) { tex.userData.users = (tex.userData.users || 0) + 1; animDecalTex.add(tex); }
+  // older decal textures have no userData (three r128 Textures start without it)
+  if (tex && tex.userData && tex.userData.anim) { tex.userData.users = (tex.userData.users || 0) + 1; animDecalTex.add(tex); }
 }
 function numberTexture3(style, num) {
   const key = style + num;
@@ -6424,7 +7000,8 @@ shuffleField();
 // Credits buy cars, XP raises your driver level, and levels unlock looks
 // for the Garage (Joshua's numbers, 2026-11-29). Saved in this browser.
 const CAR_PRICES = { kuruma: 38000, zeno: 40000, dune: 32000, gt: 35000, drifter: 80000, donza: 85000, rally: 70000, eagle: 75000,
-                     raijin: 135000, volta: 130000, scorpion: 120000, rocket: 125000 };   // Joshua 12-04: tier 3 70-85k, tier 4 120-135k
+                     raijin: 135000, volta: 130000, scorpion: 120000, rocket: 125000,   // Joshua 12-04: tier 3 70-85k, tier 4 120-135k
+                     watta: 34000, ampera: 78000, omega: 128000 };   // Volta (12-13); Dyna is tier 1, free
 // Joshua 12-11: every level look is spread over driver levels 2-100 (roughly simple to flashy),
 // and once your level reaches it you buy it for 1,000 + level x 200 cr. Level 1 looks are free.
 // The 16 achievement looks (ACHIEVEMENTS) are free, but only by earning them.
@@ -6474,6 +7051,7 @@ const ACHIEVEMENTS = [
   { id: 'shinobi',   name: 'Shinobi Garage',  desc: 'Own every Shinobi car',                                     kind: 'decal',   item: 'hex',       own: 'shinobi' },
   { id: 'tempo',     name: 'Tempo Garage',    desc: 'Own every Tempo car',                                       kind: 'decal',   item: 'bolt',      own: 'tempo' },
   { id: 'sand',      name: 'Sand Lover Garage', desc: 'Own every Sand Lover car',                                kind: 'decal',   item: 'flag',      own: 'sand' },
+  { id: 'volta',     name: 'Volta Garage',    desc: 'Own every Volta car',                                       kind: 'decal',   item: 'plug',      own: 'volta' },
   // Joshua 12-13: the two flashiest animated decals are earned, not bought
   { id: 'nightshift', name: 'Night Shift',    desc: 'Win 15 Hard races on reverse (night) tracks',               kind: 'decal',   item: 'neon',
     count: () => Object.keys(profile.stats.hardWins).filter(k => k.endsWith('-rev')).reduce((t, k) => t + profile.stats.hardWins[k], 0), goal: 15 },
@@ -6681,13 +7259,15 @@ function earn(credits) {
   saveProfile();
   return { levels: profile.level - from, unlocked };
 }
-function raceReward(place, field, diff) {
-  const finish = { Easy: 3000, Medium: 5000, Hard: 7000 }[diff] || 5000, overtakes = Math.max(0, field - place) * 100;
+// Joshua 12-13: finishing pays by distance driven, per full 100 m (Easy pays more per metre: its laps are slower)
+const RACE_PAY_100M = { Easy: 100, Medium: 90, Hard: 80 };
+function raceReward(place, field, diff, metres) {
+  const km = Math.floor(Math.max(0, metres || 0) / 100) / 10, finish = Math.round(km * 10) * (RACE_PAY_100M[diff] || 90), overtakes = Math.max(0, field - place) * 100;
   let bonus = 0;
   if (diff === 'Easy') bonus = [3000, 2000, 1000][place - 1] || 0;
   else if (diff === 'Hard') bonus = Math.max(0, 6000 - 300 * (place - 1));
   else bonus = Math.max(0, 4000 - 400 * (place - 1));
-  return { finish, overtakes, bonus, total: finish + overtakes + bonus };
+  return { km, finish, overtakes, bonus, total: finish + overtakes + bonus };
 }
 // looks are kept per car
 function loadCustom(id) {
@@ -6727,7 +7307,7 @@ const FOLDERS = [
   ['desert', 'Desert', 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJAAAABsCAQAAAAvH/NRAAAGcUlEQVR42u2d63HiMBDH/8mkgW1BLSgliBJ8JTglQAlOCVCCKQGXgEvAJaAS9j5gCAZk6xk/7sRkMnPnCPvHane1D/HGWMSQUFAQEHf/1qBBhQp1yMRvswdEyJBBGf9fo8YOFbTn/DznF/GaT2wzTpz7vcec8Sg+sss4svyXAK3ZfZzd5WiuS6tk31EsHxDxgUNGsXRAJYeOYsmACo4xrHXR3PygDGWUeTRWdg7kvAARjh1fOWRUWNlc9j4r+VlHwwMoZEuTIMIJFHG+Gp/LkqA8Kp7LBndBgAh5AuQLAiQj6p8fPURTAEQQEMHLQyW5Mzl0yUdyvyWDBLVxmT32ARKURi6r8eJB4sWeySvkwGCyjPu4jnLond8T6ozji2UhcfBaLBTZgv3MO5IOEigNb04oPZaLWBqgosfmEIoJOQ80BiA54MarJDYpyUgDaPjxM8cZdaLn10MzjwVIOeoUnQiRHkOCbCyOq1Vq0CQB1IyzxEZ5FM8d/SiAaIxH8Vpg9XIkqEoilQsCVCdAZLEznFPAbB99gS0OUFxFvbOZb06ANL6jzrYbz5NONXYR9dC3nTzOCxDwFcmjrmyl8WNiABQkCNposxp8RcitNviyvjZJ9cXJolJHPP2d7EQgDy+u8K8M6r63Q1TTR4IEFCQEGtTYR9tEqocQm8IBq5d64hsIiChp/HHyyp3lI+dzp/ZPeUnQ6UE+nv/m3Bsx9pWik2tMPEbxSR4BkOmBVU+F4skjRE9pS/AywxvLYB108Ch1It6mrU90zWqYY8nhMWbyiAtofOHTSgtqfOPTzjEMMfPKGIi/qOxxtrB/IJFBGTIl13SltylxA2T+/OVIgC6QagASEvIuPdSgQY069L4+IiyDqYRDUoTUZrfV+PUxFiD9rwGi/xK0SPn4PUB6qRL3X0nPHBAtExA5X09T1WbTMPPCuIlZKCDtKG35dO3h++j6QCPrAVQvRYLIW8ryniC8Hh/QR6KFMwxUQreBCvOoxl9isdI+whnQweKqPbCUJaYSaKt6boD6Qk8SeXQ1vgPmBahfYRYQN40RQ3NUcwSkB7SKavGES5JLcnhCS6weUNQHHJBH6cv5GjHG3R3Jz8vwGdl0+vTdmnpjt9WaFleFyQw3M6+TK84KqynhcW8Lj9na/2wEvqfg+YQBupSlxN+wVkHtmpMCBKyj9Hs1AHSs/Oe09mJhBUxXPKtkHTwT2It9R3Dj9DySQ76b1Z3t8TJzH/67+QorbAJ0By0d0LUsabNsSYpzPI5s617tm7cbQwXrIqzYKxevbpfNJcNVJnMmH7fHoi2aumbWNBrUaAYiD78O6NEy6eRgrjJrTjjWqKL0B41UaX8y1tEPnQeSc9mp1O6vbC17ColHOyYwDSDizAFN90CVbH6Azk6ABBeBp78cfCXpY/JmRCG3OoZAQ0PfqevHWRR2tj1iU9BBNhJEnFmc2nrkLecsmZgYrHoX4UROA44BSFgcpX3i4qEJQlnoqNJN+00RkI3GOXD21JiSpejamBogNWipzrx9qXAzR6Ut5gaIOB/UOGfeGh7MPd9ytjP+0wAkrcx4+bIZjgLSUdvh/rGxHUVh6f71+TEh2brTkH+UJt1mA4jaBs9ToCccfgB38RuAiAULlqxYWTVL3m81+hbY0PdhxMn19qhs/3gQgSAgbweRklOU8DEeRG21mXgIyO16IwMF1tHiEBtDUtRDVhSvuQzcG51eqkdixQUfmfnMxaAh3nLc8dKFdJEgAdVGYeIkmStUaFoJoU4cSWK4vnWb4PjkBpun9GXiUMOwJG1ZuTdrR5ceo+kfvhXJ20QHzfpjKhPfjbIFpBLfyvPmcxhT6PeyOJp+sw5SWI9yoGjTaidt1IRZ29+cuhBng9qU9pFYOx8mGh/Tvic3QW0beBpQujUbG+yeARHW0byLcEx1a+vM3ph46piPCeoJUB71yz1i3WbdcQnMqK4vMoZeh4O2Gs3tp+kuMYHtpI8xvn6lo01cmVpP/wfV9ecnc6fvoOg2p6fNqecM217mTWcabShfud5M9xVbnmpUyY6/fQmIUDz5pRcRa1owjWc9D912bXTbtcXRFhdQyavT3hiQt1z6D5Qm4SdEN00hI+DStyK+JHf8xhm2t0+jGaHi4l65iqAF+aNa9e13BEBqFCx9IRRqjbYvLt1+R+8+DqDpWq2uJRIde9R16u7NcyTJuY6/GIcRo4r270QAAAAASUVORK5CYII='],
   ['city', 'City', 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJAAAABWCAQAAACK/teaAAAD4ElEQVR42u1b3XmjMBDc+KOBaYEWaIGU4CvBLsFXgl2CXUJcglPCuYSjhNsScg9xPpBkZAn0C9JTMESgYTW7MxJvX+S9HehAPKsHEBET6J3uFLhVAe4BAsFBL+SgF+u2odKiA4QCUImgWY0LQAtuVfA7shJRteYsYjNYmDQ/bCe6CMcN3QZH79QpNdTqI0g8lxhjhSXpDOk6LEmjAJSsZMgrzXMBaBwY1kw5MaljDQCJEwovIknMYUnEWRV8Mm2FwlAsE6E4R+0aKml5yLpB72bfbUuN8bV3usYGCMEnysECoIs7gGo6PqFUHoXlSqdIPMJxphhoa9VvF400HOe+jac3k7UHNI2D4Og9dtQ9Vil+Jm8t0GYPL4ils6tQ85cHO/VZbWh3/JIm53F9doeO3t1PTKaTUH7iSbJJKM3z45hnwWgLkNjn0VcEsYD8XVnjbAzqD1gOzsULglb9eYugi2ScjhVo7DsNpyxWMXnQK/GDfFupC7M7YAHruKnh2u6Y3Uf4NC+rbdHuOEtDaka1YTN4LTz4W+85cfoAtS/gM2sNfRjG9VnJaskB5ItL2KBnzHWYct68EITEN84GuRj9Hj6CVmJ3uGp3Sa9DoO1PKRJrCwN1MXbHRcpq7WCa7hW7ozGY0FfpeDvgJ925oABh4nUYVfHmav4kSedeODPtJbFqZx1HXll9Tu5sQPtQjmB8ZcIAISDwjrJryrs74OQ1IDeAzN8qe+09OEAc4/GXmOblKQaNmHRveExQ8+eXM5UdfY7y3Q6SfBTB+pDubLYqVmtYqBFAqe0B2gWPIFgM1ax9aO52m8tBeYrMYE+9Sf0Bl6PmsUyAquBwsBSB0+gfqQM0vZ3oIsjQ1tBd1rVOMUlgdG4CQCyZEUw7xxtQ2MNe1j19DkAH3QZq/l3YbgP6Oy+COvot/dIaAhSTtnX7r3nes220w4RjVoif+xzbHbkmc4e6MLwfhMDwYF5MbaKkT+QTbVWUsOZgd9Nf2UoL00/+uwrOOjtpdR5OIhKao/G7vd4VpwDUdw5LwEwH2jhZ6RLvdh71BFQ1b7kNsFIe/4/UTQ4aq3ZuoGg4yG3djNx1v+80n70t4kusDlfc3cVkr7Dq3AFqvXwrePQS49+r931y2sa1O1JrHe2V2Mc4QHdFzR8N03KubAPh2yMla6uF4ufSaHZeZR9Hi5U0XwBKW6F7BIhLzOhJGhZCYWiT5wss9PuJ9HYHG3J/znFXD/T+k689KuXy7SMefuwOjFTKIuYc++tkT14AvX39K6ldV2eXNF/qoAJQAagAVAAqAC1YanQLrING7a+Rmr9fA5RXA7v/AVPu+uKFOJgAAAAASUVORK5CYII=']
 ];
-const FOLDER_OF = { sunset: 'forest', lakeside: 'forest', hillzone: 'forest', rattlesnake: 'desert', skyway: 'city', serpent: 'jungle', canopy: 'jungle', frostpeak: 'mountain', cove2: 'island', lagoon2: 'island', volcano2: 'island',
+const FOLDER_OF = { sunset: 'forest', lakeside: 'forest', hillzone: 'forest', rattlesnake: 'desert', quarry: 'desert', skyway: 'city', cityhard: 'city', serpent: 'jungle', canopy: 'jungle', frostpeak: 'mountain', cove2: 'island', lagoon2: 'island', volcano2: 'island',
   canyon: 'desert', docks: 'city' };
 const folderOf = def => FOLDER_OF[(def.base || def).id] || 'forest';
 let menuFolder = null;                 // the open folder on the track screen (null: the current track's)
@@ -6741,8 +7321,8 @@ function setCarType(type, keepSaved) {
   player.model = makeCarModel(player.colour, type.id, custom);
   if (player.x != null) placeModel(player);
 }
-// Track Test's car: the Pegasus body with the fixed old-Pegasus stats (TEST_STATS), whatever its tier or upgrades
-function testCar() { const c = Object.create(CAR_TYPES.find(t => t.id === 'drifter')); c.stats = Object.assign({}, TEST_STATS); deriveCar(c, c.stats); return c; }
+// Track Test's car: the Testca (Joshua 12-13), the Pegasus body with fixed TEST_STATS. Not buyable, not a rival, outside the PI rules.
+function testCar() { const c = Object.create(CAR_TYPES.find(t => t.id === 'drifter')); Object.assign(c, { name: 'Testca', makeName: 'Test' }); c.stats = Object.assign({}, TEST_STATS); deriveCar(c, c.stats); return c; }
 function setCustom(changes) {
   Object.assign(custom, changes);
   player.colour = custom.body;
@@ -7042,7 +7622,7 @@ window.addEventListener('keydown', startAudio, { once: true });
 // ---------------------------------------------------------------- version
 // Bump the number and give each update a one-word name (Joshua 12-04).
 // 0.x until the game is finished; 1.0 when it ships with Joshua's own soundtrack.
-const SC2_VERSION = { num: '0.11', name: 'Progression', date: '2026-12-11' };
+const SC2_VERSION = { num: '0.12', name: 'Volta', date: '2026-12-13' };
 document.title = 'Sunset Circuit 2 (v' + SC2_VERSION.num + ')';
 
 // ---------------------------------------------------------------- online leaderboard
@@ -8329,11 +8909,11 @@ function miniMap(def, size) {
   g.beginPath();
   for (let i = 0; i <= T.n; i += 4) { const [x, y] = pt(i % T.n); i ? g.lineTo(x, y) : g.moveTo(x, y); }
   g.closePath(); g.stroke();
-  if (T.cross) {                                    // the bridge passes over: a gap either side of it
+  if (T.cross || T.TOP) {                                    // the bridge passes over: a gap either side of it
     for (const [wd, col] of [[9, '#1a0e2c'], [5, '#fff6e9']]) {
       g.lineWidth = wd; g.strokeStyle = col; g.lineCap = 'butt'; g.beginPath();
       let pen = false;
-      for (let i = 0; i < T.n; i++) { if (!T.BR[i]) { pen = false; continue; } const [x, y] = pt(i); pen ? g.lineTo(x, y) : g.moveTo(x, y); pen = true; }
+      for (let i = 0; i < T.n; i++) { if (!(T.TOP ? T.TOP[i] : T.BR[i])) { pen = false; continue; } const [x, y] = pt(i); pen ? g.lineTo(x, y) : g.moveTo(x, y); pen = true; }
       g.stroke();
     }
   }
@@ -8604,7 +9184,7 @@ function showMenu(step, back) {
       '<div class="mtabs">' + tabs + '</div>' +
       '<div class="mbody' + (trial ? ' withlb' : '') + '"><div class="mcards">' + cards + '</div>' +
         (trial ? '<div id="lbsetup" class="lbsetup mside"></div>' : '') + '</div>' +
-      (test ? '<p class="mnote">Track Test: the Pegasus at Hard speed, no nitro, no handbrake, rolling start, lap until you press Esc. Your fastest clean lap becomes the rivals\' line.</p>' : '') +
+      (test ? '<p class="mnote">Track Test: the Testca (Speed 10, Accel 10, Handling 3, Braking 4) at Hard speed, no nitro, no handbrake, rolling start, lap until you press Esc. Your fastest clean lap becomes the rivals\' line.</p>' : '') +
       (devTools ? '<p class="mnote">' + lineText + (line ? ' <button type="button" class="link" id="forget">Forget it</button>' : '') + '</p>' : '') +
       '<div class="mbar">' +
         (test ? '' : '<div><div class="mlab">Difficulty</div>' + seg(diffs, difficulty, 'diff') + '</div>') +
@@ -9328,7 +9908,7 @@ function finishRace() {
     const order = standings();
     const place = order.indexOf(player) + 1;
     const before = { level: profile.level, xp: profile.xp };
-    const r = raceReward(place, cars.length, difficulty), up = earn(r.total);
+    const r = raceReward(place, cars.length, difficulty, LAPS * TRACK_LEN), up = earn(r.total);
     const st = profile.stats, tid = TRACK.id;
     st.races++; st.overtakes += Math.max(0, cars.length - place);
     if (place === 1) st.wins++;
@@ -9385,7 +9965,7 @@ function showXpScreen(before, r, up, newAch, miles) {
   $('panel').innerHTML = '<p class="kicker">Driver level</p>' +
     '<div class="lvl"><b id="lvlNum">' + before.level + '</b><span id="xpGain">+0 XP</span></div>' +
     '<div class="xpbar"><u id="xpFill"></u></div>' +
-    '<p class="xpline"><span id="xpText"></span><span class="cr">+' + money(r.total) + ' &nbsp;·&nbsp; Bank ' + money(profile.credits) + '</span></p>' +
+    '<p class="xpline"><span id="xpText"></span><span class="cr">' + (r.km != null ? r.km.toFixed(1) + ' km · +' + money(r.finish) + ' &nbsp;·&nbsp; ' : '') + '+' + money(r.total) + ' &nbsp;·&nbsp; Bank ' + money(profile.credits) + '</span></p>' +
     '<p class="levelup" id="unlockLine"></p>' +
     '<div class="endbtns" id="endBtns"><button id="go" type="button">Race again</button> <button id="menu" class="ghost" type="button">Main menu</button></div>';
   $('go').addEventListener('click', () => { startRace(); canvas.focus(); });
@@ -9822,7 +10402,7 @@ function updatePlayer(dt) {
   const base = m.chassis.userData.baseY ?? (m.chassis.userData.baseY = m.chassis.position.y);
   p.vibT = (p.vibT || 0) + dt;
   const t = p.vibT, kmh = sp * 3.6, v = air ? 0 : clamp((kmh - 100) / 200, 0, 1);
-  const deck = onPlanks(p.idx), planks = deck && !HIGHWAY;   // (highway: smooth tarmac wall to wall, no kerbs, no rattle)
+  const deck = onPlanks(p.idx), planks = deck && !onHw(p.idx);   // (highway: smooth tarmac wall to wall, no kerbs, no rattle)
   const onKerb = !RALLY && !deck && Math.abs(p.d) > RW[p.idx] && !offRoad;
   const surface = offRoad ? 3.2 : onKerb ? 2.2 : planks ? 1.5 : 1;   // plank bridges: a light board rattle     // rally: no extra rattle (Joshua 12-04: disorientating)
   const amp = 0.021 * v * surface;
@@ -10201,6 +10781,7 @@ function snapCamera() {
 function speedFov(p) { return Math.min(20, Math.abs(p.speed) * 3.6 * 20 / 250); }
 // Inside a tunnel the daylight fades (fully about 30 m in) and the car sounds pick up an echo.
 let tunnelK = 0;
+const MINE_WARM = new THREE.Color(0xffa04a);
 function updateTunnel(dt) {
   if (!paused) updateTrains(dt);
   if (lava && !paused) updateLava(dt);
@@ -10220,7 +10801,8 @@ function updateTunnel(dt) {
   tunnelK += (want - tunnelK) * Math.min(1, 3 * dt);
   const th = TRACK.theme;
   const ice = TRACK.tunnel && TRACK.tunnel.style === 'ice';      // ice glows: a lighter cave
-  hemi.intensity = th.hemi[2] * (1 - (ice ? 0.35 : 0.6) * tunnelK);
+  hemi.intensity = th.hemi[2] * (1 - (ice ? 0.35 : MINE ? 0.45 : 0.6) * tunnelK);
+  if (MINE) hemi.color.setHex(th.hemi[0]).lerp(MINE_WARM, 0.85 * tunnelK);   // the mine shaft: warm lantern light (Joshua 12-13)
   sunLight.intensity = th.light[1] * (1 - (ice ? 0.6 : 0.85) * tunnelK);
   // only touch the echo when it changes (an automation event every frame piles up)
   if (audio && audio.echo && Math.abs(tunnelK - (audio.echo.last || 0)) > 0.02) { audio.echo.last = tunnelK; audio.echo.gain.setTargetAtTime(0.55 * tunnelK, audio.ctx.currentTime, 0.1); }
@@ -10502,14 +11084,14 @@ function drawMap() {
   };
   road(Math.max(8, ROAD_HALF * 2 * s + 6), 'rgba(26,14,44,0.9)');
   road(Math.max(5, ROAD_HALF * 2 * s), 'rgba(255,246,233,0.85)');
-  if (TRACK.data.cross) {
+  if (TRACK.data.cross || TRACK.data.TOP) {
     // the bridge goes over the road below: redraw the span on top, with its own dark edge
     const span = (width, colour) => {
       g.strokeStyle = colour; g.lineWidth = width; g.lineCap = 'butt'; g.beginPath();
       let pen = false;
       for (let i = 0; i <= SAMPLES; i++) {
         const k = wrap(i);
-        if (!BR[k]) { pen = false; continue; }
+        if (!(TRACK.data.TOP ? TRACK.data.TOP[k] : BR[k])) { pen = false; continue; }
         const [x, y] = pt(PX[k], PZ[k]);
         pen ? g.lineTo(x, y) : g.moveTo(x, y); pen = true;
       }

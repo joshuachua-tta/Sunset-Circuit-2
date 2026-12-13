@@ -278,12 +278,12 @@ function buildChevrons(th) {
     }
     g.strokeStyle = '#ffffff'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6);
   });
-  const LEN = 3, GAP = 0.6, Y0 = 1.5, HGT = 1.2, BACK = HIGHWAY ? 0.22 : 0.5;   // (highway: on top of the wall)
+  const LEN = 3, GAP = 0.6, Y0 = 1.5, HGT = 1.2, BACK = k => (onHw(k) ? 0.22 : 0.5);   // (highway: on top of the wall)
   const df = LEN / SEG, step = (LEN + GAP) / SEG, pos = [], uv = [], idx = [], posts = [];
   const post = new THREE.BoxGeometry(0.14, Y0 + HGT, 0.14);
   const at = (f, side) => {
     const i = Math.floor(f), t = f - i, a = wrap(i), b = wrap(i + 1);
-    const oa = side * (wallAt(a) + BACK), ob = side * (wallAt(b) + BACK);
+    const oa = side * (wallAt(a) + BACK(a)), ob = side * (wallAt(b) + BACK(b));
     return [lerp(PX[a] + NX[a] * oa, PX[b] + NX[b] * ob, t), lerp(H[a] + BANK[a] * side * wallAt(a), H[b] + BANK[b] * side * wallAt(b), t), lerp(PZ[a] + NZ[a] * oa, PZ[b] + NZ[b] * ob, t)];
   };
   const board = (f0, side) => {
@@ -374,7 +374,7 @@ function buildProps(th, rng, instanced, up) {
   // billboards facing the road, on two legs (used on every track)
   const boards = along(22, 10, 13, (sc, i) => th.scenery === 'city' ? sc % 2 === 1 : sc === 1 || (sc === 3 && i % 44 === 0));
   // (highway, 12-11: the boards stand on tall legs from the street so they face the drivers up on the deck)
-  boards.forEach(b => { b.lift = HIGHWAY ? Math.max(0, H[b.i] - 3 - b.y) : 0; });
+  boards.forEach(b => { b.lift = onHw(b.i) ? Math.max(0, H[b.i] - 3 - b.y) : 0; });
   if (boards.length) {
     const atlas = adAtlas(), pool = adPool(th);
     // (Joshua 12-04: flat boards looked sunk into their legs) each board is now a solid

@@ -91,6 +91,33 @@ const TRACKS = [
     corners: [[8, 83, 225], [64, 206, 68], [65, 306, 53], [-137, 303, 60], [-134, 108, 45], [176, 105, 71], [176, -111, 64], [79, -118, 113],
               [-64, -87, 113], [-172, -90, 45], [-169, -298, 56], [46, -298, 28], [-2, -105, 195]],
     theme: DESERT },
+  // Quarry Climb (Joshua's own layout + name, 12-13; Desert, Hard): a quarry. The lap runs through a big
+  // open pit (def.quarry.pit: the rim's outline; the ground outside it is depth m higher). The diagonal start
+  // straight is on the pit floor and goes UNDER the loop twice. Two cliffside shelves are cut into the pit
+  // wall (def.quarry.shelves: the left one, and the lower-right one that climbs into the mine); the mine shaft
+  // runs underground below the quarry's edge (def.tunnel style 'mine'); every other raised stretch hangs on
+  // a suspended rail viaduct (bridge id 8, as on Rattlesnake Rails; Joshua 12-13). def.levels sets the heights.
+  { id: 'quarry', name: 'Quarry Climb', biome: 'Desert', level: 'Hard', music: 'desertRock', laps: 3, road: 11, grip: 1, grade: 0.04,
+    hills: [[1, 0, 1]],
+    blurb: 'Under the rail viaducts, up the cliffside shelves and through the old mine shaft. 20 m of climb.',
+    start: [15, 4],
+    quarry: { depth: 35, pit: [[245, 0], [243, -25], [238, -50], [237, -75], [232, -101], [226, -126], [211, -147], [184, -160], [155, -167], [132, -177],
+      [117, -192], [105, -214], [110, -269], [84, -275], [54, -269], [27, -267], [3, -267], [-21, -269], [-44, -271], [-68, -272], [-92, -273],
+      [-118, -272], [-142, -269], [-167, -263], [-192, -257], [-219, -249], [-244, -238], [-262, -218], [-275, -194], [-292, -173], [-307, -152],
+      [-311, -124], [-313, -98], [-316, -73], [-323, -49], [-325, -24], [-324, 0], [-318, 24], [-309, 47], [-303, 70], [-302, 94], [-305, 121],
+      [-314, 155], [-322, 195], [-325, 235], [-306, 262], [-278, 278], [-242, 282], [-209, 284], [-179, 289], [-150, 292], [-123, 292], [-96, 292],
+      [-70, 290], [-44, 289], [-19, 289], [7, 289], [32, 285], [56, 274], [77, 260], [101, 251], [124, 240], [149, 230], [166, 210], [178, 186],
+      [190, 164], [204, 144], [219, 123], [229, 99], [235, 75], [242, 50], [246, 25]],
+      shelves: [{ from: [222, -26], to: [96, -272] }, { from: [-292, -18], to: [-243, 268] }] },
+    tunnel: { from: [99, -272], to: [-268, -203], dip: 0, style: 'mine' },
+    crosses: [{ at: [-48, -74], over: 'second', clear: 9, gap: 100 }, { at: [63, 63], over: 'first', clear: 9, gap: 100 }],
+    levels: [[15, 4, 0], [-48, -74, 0], [-48, -74, 10], [63, 63, 10], [222, -37, 10], [96, -274, 12], [-104, -351, 8], [-274, -196, 12],
+             [-292, -37, 5], [-192, 266, 18], [63, 63, 0]],
+    corners: [[-126, -197, 22], [0, -198, 24], [1, -117, 22], [-75, -40, 22], [-142, -40, 22], [-154, 22, 30], [-166, 124, 22], [-46, 149, 41],
+              [27, 68, 30], [139, 67, 37], [225, 16, 27], [221, -144, 30], [104, -166, 22], [101, -380, 33], [-104, -351, 59], [-318, -345, 33],
+              [-317, -215, 22], [-215, -173, 22], [-213, -86, 30], [-295, -40, 22], [-280, 74, 59], [-314, 268, 30], [-192, 268, 22], [-173, 228, 22],
+              [-86, 209, 22], [-27, 240, 22], [13, 237, 22], [31, 186, 22], [129, 203, 22], [132, 154, 22]],
+    theme: DESERT },
   { id: 'docks', n: 780, name: 'Midnight Docks', biome: 'City', level: 'Medium', bank: false, aiBoost: 1.24, music: 'darkTechno', laps: 3, road: 10.5, grip: 1, grade: 0.04, hills: [[2, 1.0, 1], [5, 0.3, 0.3]],
     blurb: 'A night street circuit of square corners and hairpins. Brake early.',
     start: [0, -50],
@@ -107,6 +134,23 @@ const TRACKS = [
     start: [-59, -181],
     corners: [[113, -181, 102], [350, -19, 43], [330, 85, 47], [128, -9, 77], [49, -10, 30], [48, 47, 34], [92, 194, 47],
               [-81, 191, 47], [-85, 60, 34], [-353, 49, 38], [-357, -183, 43]],
+    theme: CITY },
+  // City Hard (Joshua's own layout, 12-13; name to come): a street circuit that climbs onto an elevated
+  // highway for half the lap. def.levels sets the road height (keyframes in lap order, eased between them):
+  // streets at ground level, the highway about 10 m up, the two flyovers about 18 m up. def.highway.from/to
+  // marks the highway part (concrete deck on piers, tall walls, 10% narrower, banked); the rest is street
+  // with Midnight Docks' square 28 m corners. Crossings: the highway over the start straight, the bottom
+  // loop's exit over its entry, and the spiral's exit over both roads below it.
+  { id: 'cityhard', name: 'City Hard', biome: 'City', level: 'Hard', music: 'darkTechno', laps: 3, road: 11, grip: 1, grade: 0.04,
+    hills: [[1, 0, 1]], highway: { from: [-25, -8], to: [238, -45] },
+    levels: [[-25, -8, 0.5], [-319, -102, 9.5], [-168, -219, 9.5], [-168, -219, 18.5], [-7, -8, 9.5], [-7, 89, 9.5], [-38, 89, 9.5],
+             [-38, 89, 18.5], [-7, 89, 18.5], [238, -45, 0.5]],
+    blurb: 'Off the streets, up onto the highway, round the climbing spiral and back down into the hairpins.',
+    start: [77, -8],
+    corners: [[-319, -8, 85], [-321, -217, 47], [-81, -219, 26], [-81, -282, 26], [-168, -282, 26], [-168, -98, 34], [-7, -98, 47],
+              [-7, 191, 68], [-149, 191, 68], [-149, 51, 68], [-38, 51, 36], [-38, 157, 36], [-115, 157, 36], [-115, 89, 36],
+              [238, 88, 28], [238, -45, 28], [281, -45, 28], [281, -110, 28], [238, -110, 28], [238, -256, 28], [51, -256, 28],
+              [51, -194, 28], [187, -194, 28], [187, -132, 28], [51, -132, 28], [51, -70, 28], [187, -70, 28], [187, -8, 28]],
     theme: CITY },
   // Frostpeak Pass v2 (Joshua's own layout, 12-05): the start straight crosses a frozen lake on a long,
   // gently rising bridge (def.lake, the lowest part of the lap), the two spiky hairpins at the top are the
@@ -236,11 +280,42 @@ function computeTrack(def) {
   for (let i = 0; i < n; i++) steepest = Math.max(steepest, Math.abs(T.H[(i + 1) % n] - T.H[i]) / T.seg);
   const k = def.grade / steepest, low = Math.min(...T.H) * k;
   for (let i = 0; i < n; i++) T.H[i] = T.H[i] * k - low + 0.5;
-  // an elevated highway (Joshua 12-11, Skyway Loop): the whole lap is lifted onto a deck, the city ground stays at 0
-  if (def.highway) { for (let i = 0; i < n; i++) T.H[i] += def.highway.lift; T.highway = { lift: def.highway.lift }; }
+  // an elevated highway (Joshua 12-11, Skyway Loop): the whole lap is lifted onto a deck, the city ground stays at 0.
+  // Part of a lap (12-13, City Hard): def.levels sets the heights and highway.from/to says which part is deck.
+  if (def.levels) applyLevels(def, T);
+  T.HW = new Uint8Array(n);                                   // samples on the highway deck
+  if (def.highway) {
+    if (def.highway.from) {
+      const t0 = nearSample(def, T, def.highway.from), t1 = nearSample(def, T, def.highway.to);
+      for (let s = 0; s <= ((t1 - t0) % n + n) % n; s++) T.HW[(t0 + s) % n] = 1;
+      T.highway = { part: true };
+    } else {
+      for (let i = 0; i < n; i++) T.H[i] += def.highway.lift;
+      T.HW.fill(1); T.highway = { lift: def.highway.lift };
+    }
+  }
   T.BR = new Uint8Array(n); T.TUN = new Uint8Array(n);      // samples on a bridge span / inside a tunnel
   if (def.cross || def.crosses || def.tunnel || def.lake || def.volcano || def.viaduct) shapeLevels(def, T);
   T.climb = Math.max(...T.H) - Math.min(...T.H);
+  if (def.quarry) {                                          // the pit's rim outline, and the floor and rim heights
+    const sc = def.scale || 1, floor = Math.min(...T.H);
+    T.quarry = { pit: def.quarry.pit.map(([x, z]) => [x * sc, z * sc]), floor, rim: floor + def.quarry.depth };
+    // every raised stretch that is not a cliffside shelf or the mine shaft hangs on the rail viaduct (bridge id 8)
+    const shelf = new Uint8Array(n), wr = i => ((i % n) + n) % n;
+    for (const s of def.quarry.shelves || []) {
+      const a = nearSample(def, T, s.from), L = wr(nearSample(def, T, s.to) - a);
+      for (let k = 0; k <= L; k++) shelf[wr(a + k)] = 1;
+    }
+    for (let i = 0; i < n; i++) if (!T.TUN[i] && !shelf[i] && T.H[i] - floor > 2.5) T.BR[i] = 8;
+    for (const c of T.crosses || []) if (T.BR[c.up] === 8) c.id = 8;
+    const first = (T.crosses && T.crosses[0] && T.crosses[0].up) || T.BR.indexOf(8);
+    if (first >= 0 && T.BR[first] === 8) {
+      let t0 = first, len = 0;
+      while (T.BR[wr(t0 - 1)] === 8 && len < n) { t0 = wr(t0 - 1); len++; }
+      len = 0; while (T.BR[wr(t0 + len + 1)] === 8 && len < n) len++;
+      T.viaduct = { t0, len };
+    }
+  }
   // Banking: corners tilt the road a little, outside edge higher. BANK is the
   // rise per metre across the road (+ means the +N side is higher). It follows
   // how tight the bend is (up to about 4 degrees), is smoothed so it rolls
@@ -258,6 +333,7 @@ function computeTrack(def) {
     B = out;
   }
   for (let i = 0; i < n; i++) { const from = Math.min(i, n - i); B[i] *= clamp((from - 15) / 20, 0, 1); }
+  if (T.highway && T.highway.part) { const f = hwEase(T); for (let i = 0; i < n; i++) B[i] *= f[i]; }   // streets stay flat, the highway banks
   T.BANK = B;
   // Smoothed bend (1/radius, + toward +N), used to stop wide strips folding
   // over themselves on the inside of tight bends (that made jagged edges).
@@ -273,7 +349,60 @@ function computeTrack(def) {
   if (def.rally) rallyShape(def, T);
   if (T.lake && T.lake.shore) plankNarrow(def, T, 9);
   if (T.viaduct) plankNarrow(def, T, 8);            // the rail viaduct is 10% narrower too
+  if (T.highway && T.highway.part) { const f = hwEase(T); for (let i = 0; i < n; i++) T.RW[i] = def.road * lerp(1, PLANK_NARROW, f[i]); }   // the highway is 10% narrower
+  if (def.levels) findOvers(T);
   return T;
+}
+// Road heights from keyframes (City Hard, 12-13): def.levels = [[x, z, height], ...] in lap order from the start
+// line. Each keyframe is the first sample (after the one before) that passes within 12 m of its point, so a
+// point the road passes twice (a crossing) can be listed twice with two heights. Heights ease between keyframes.
+function applyLevels(def, T) {
+  const n = T.n, sc = def.scale || 1, keys = [];
+  let from = 0;
+  for (const [x, z, h] of def.levels) {
+    const d2 = i => (T.PX[i] - x * sc) ** 2 + (T.PZ[i] - z * sc) ** 2;
+    let k = -1;
+    for (let s = 0; s < n && k < 0; s++) {
+      const i = (from + s) % n;
+      if (d2(i) < 144) { k = i; for (let t = 1; t < 20; t++) if (d2((i + t) % n) < d2(k)) k = (i + t) % n; }
+    }
+    if (k < 0) throw new Error('def.levels point is not on the road: ' + x + ', ' + z);
+    keys.push([k, h]); from = (k + 5) % n;
+  }
+  for (let a = 0; a < keys.length; a++) {
+    const [k0, h0] = keys[a], [k1, h1] = keys[(a + 1) % keys.length], L = ((k1 - k0) % n + n) % n || n;
+    for (let s = 0; s < L; s++) T.H[(k0 + s) % n] = h0 + (h1 - h0) * (0.5 - 0.5 * Math.cos(Math.PI * s / L));
+  }
+}
+function nearSample(def, T, [x, z]) {
+  const sc = def.scale || 1; let b = 1e18, bi = 0;
+  for (let i = 0; i < T.n; i++) { const d = (T.PX[i] - x * sc) ** 2 + (T.PZ[i] - z * sc) ** 2; if (d < b) { b = d; bi = i; } }
+  return bi;
+}
+// 1 on the highway, easing to 0 over PLANK_EASE m of street either side (width and banking follow it)
+function hwEase(T) {
+  const n = T.n, gap = new Float32Array(n).fill(1e9);
+  for (let i = 0; i < n; i++) if (T.HW[i]) gap[i] = 0;
+  for (let pass = 0; pass < 2; pass++) for (let i = 0; i < 2 * n; i++) {
+    const a = i % n, b = (i + n - 1) % n, c = n - 1 - (i % n), d = (c + 1) % n;
+    gap[a] = Math.min(gap[a], gap[b] + 1); gap[c] = Math.min(gap[c], gap[d] + 1);
+  }
+  return Float32Array.from(gap, g => 1 - smooth01(g * T.seg / PLANK_EASE));
+}
+// Where a road on levels passes over another (12-13): T.overs = [{ up, lo }] (the higher and the lower sample),
+// and T.TOP marks 50 m of the upper road either side, so the minimaps can draw it on top.
+function findOvers(T) {
+  const n = T.n, apart = d => Math.min(((d % n) + n) % n, n - ((d % n) + n) % n);
+  T.overs = []; T.TOP = new Uint8Array(n);
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    if (apart(j - i) < 60 / T.seg || Math.abs(T.H[i] - T.H[j]) < 4) continue;
+    if ((T.PX[i] - T.PX[j]) ** 2 + (T.PZ[i] - T.PZ[j]) ** 2 > 36) continue;
+    const up = T.H[i] > T.H[j] ? i : j, lo = up === i ? j : i;
+    if (T.overs.some(o => apart(o.up - up) < 30 && apart(o.lo - lo) < 30)) continue;
+    T.overs.push({ up, lo });
+  }
+  const span = Math.round(50 / T.seg);
+  for (const o of T.overs) for (let k = -span; k <= span; k++) T.TOP[(o.up + k + n) % n] = 1;
 }
 // Lakeside plank bridges (Joshua 12-11): the road over the lake is 10% narrower (PLANK_NARROW),
 // easing in on the land over PLANK_EASE m before each bridge and back out after it.

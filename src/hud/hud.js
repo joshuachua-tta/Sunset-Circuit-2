@@ -37,14 +37,14 @@ function drawMap() {
   };
   road(Math.max(8, ROAD_HALF * 2 * s + 6), 'rgba(26,14,44,0.9)');
   road(Math.max(5, ROAD_HALF * 2 * s), 'rgba(255,246,233,0.85)');
-  if (TRACK.data.cross) {
+  if (TRACK.data.cross || TRACK.data.TOP) {
     // the bridge goes over the road below: redraw the span on top, with its own dark edge
     const span = (width, colour) => {
       g.strokeStyle = colour; g.lineWidth = width; g.lineCap = 'butt'; g.beginPath();
       let pen = false;
       for (let i = 0; i <= SAMPLES; i++) {
         const k = wrap(i);
-        if (!BR[k]) { pen = false; continue; }
+        if (!(TRACK.data.TOP ? TRACK.data.TOP[k] : BR[k])) { pen = false; continue; }
         const [x, y] = pt(PX[k], PZ[k]);
         pen ? g.lineTo(x, y) : g.moveTo(x, y); pen = true;
       }

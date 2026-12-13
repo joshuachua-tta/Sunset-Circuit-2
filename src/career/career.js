@@ -2,7 +2,8 @@
 // Credits buy cars, XP raises your driver level, and levels unlock looks
 // for the Garage (Joshua's numbers, 2026-11-29). Saved in this browser.
 const CAR_PRICES = { kuruma: 38000, zeno: 40000, dune: 32000, gt: 35000, drifter: 80000, donza: 85000, rally: 70000, eagle: 75000,
-                     raijin: 135000, volta: 130000, scorpion: 120000, rocket: 125000 };   // Joshua 12-04: tier 3 70-85k, tier 4 120-135k
+                     raijin: 135000, volta: 130000, scorpion: 120000, rocket: 125000,   // Joshua 12-04: tier 3 70-85k, tier 4 120-135k
+                     watta: 34000, ampera: 78000, omega: 128000 };   // Volta (12-13); Dyna is tier 1, free
 // Joshua 12-11: every level look is spread over driver levels 2-100 (roughly simple to flashy),
 // and once your level reaches it you buy it for 1,000 + level x 200 cr. Level 1 looks are free.
 // The 16 achievement looks (ACHIEVEMENTS) are free, but only by earning them.
@@ -52,6 +53,7 @@ const ACHIEVEMENTS = [
   { id: 'shinobi',   name: 'Shinobi Garage',  desc: 'Own every Shinobi car',                                     kind: 'decal',   item: 'hex',       own: 'shinobi' },
   { id: 'tempo',     name: 'Tempo Garage',    desc: 'Own every Tempo car',                                       kind: 'decal',   item: 'bolt',      own: 'tempo' },
   { id: 'sand',      name: 'Sand Lover Garage', desc: 'Own every Sand Lover car',                                kind: 'decal',   item: 'flag',      own: 'sand' },
+  { id: 'volta',     name: 'Volta Garage',    desc: 'Own every Volta car',                                       kind: 'decal',   item: 'plug',      own: 'volta' },
   // Joshua 12-13: the two flashiest animated decals are earned, not bought
   { id: 'nightshift', name: 'Night Shift',    desc: 'Win 15 Hard races on reverse (night) tracks',               kind: 'decal',   item: 'neon',
     count: () => Object.keys(profile.stats.hardWins).filter(k => k.endsWith('-rev')).reduce((t, k) => t + profile.stats.hardWins[k], 0), goal: 15 },
@@ -259,13 +261,15 @@ function earn(credits) {
   saveProfile();
   return { levels: profile.level - from, unlocked };
 }
-function raceReward(place, field, diff) {
-  const finish = { Easy: 3000, Medium: 5000, Hard: 7000 }[diff] || 5000, overtakes = Math.max(0, field - place) * 100;
+// Joshua 12-13: finishing pays by distance driven, per full 100 m (Easy pays more per metre: its laps are slower)
+const RACE_PAY_100M = { Easy: 100, Medium: 90, Hard: 80 };
+function raceReward(place, field, diff, metres) {
+  const km = Math.floor(Math.max(0, metres || 0) / 100) / 10, finish = Math.round(km * 10) * (RACE_PAY_100M[diff] || 90), overtakes = Math.max(0, field - place) * 100;
   let bonus = 0;
   if (diff === 'Easy') bonus = [3000, 2000, 1000][place - 1] || 0;
   else if (diff === 'Hard') bonus = Math.max(0, 6000 - 300 * (place - 1));
   else bonus = Math.max(0, 4000 - 400 * (place - 1));
-  return { finish, overtakes, bonus, total: finish + overtakes + bonus };
+  return { km, finish, overtakes, bonus, total: finish + overtakes + bonus };
 }
 // looks are kept per car
 function loadCustom(id) {

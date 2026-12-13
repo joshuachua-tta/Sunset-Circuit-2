@@ -291,7 +291,7 @@ function updatePlayer(dt) {
   const base = m.chassis.userData.baseY ?? (m.chassis.userData.baseY = m.chassis.position.y);
   p.vibT = (p.vibT || 0) + dt;
   const t = p.vibT, kmh = sp * 3.6, v = air ? 0 : clamp((kmh - 100) / 200, 0, 1);
-  const deck = onPlanks(p.idx), planks = deck && !HIGHWAY;   // (highway: smooth tarmac wall to wall, no kerbs, no rattle)
+  const deck = onPlanks(p.idx), planks = deck && !onHw(p.idx);   // (highway: smooth tarmac wall to wall, no kerbs, no rattle)
   const onKerb = !RALLY && !deck && Math.abs(p.d) > RW[p.idx] && !offRoad;
   const surface = offRoad ? 3.2 : onKerb ? 2.2 : planks ? 1.5 : 1;   // plank bridges: a light board rattle     // rally: no extra rattle (Joshua 12-04: disorientating)
   const amp = 0.021 * v * surface;

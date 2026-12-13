@@ -1,4 +1,172 @@
+// Volta (EV make) accents: cyan glow parts and cool white lamps
+const EV_CYAN = 0x3ff2ff, EV_LAMP = 0xe6f7ff;
 const DESIGNS = {
+  // ---- Volta (EV make, Joshua 12-13): closed or glossy-black noses, light bars, glass
+  // roofs, cyan charge accents. No exhausts: nitro fires from a cyan thruster slot.
+  // Volta Dyna (T1): an e-lorry (kei truck) after a student's brick-built model.
+  // Joshua 12-13: cargo bed 20% shorter, body 10% taller.
+  dyna(P) {
+    const W = 1.9, R = 0.38 * WHEEL_SIZE, WZ = 1.12;
+    const F = z => z - 0.16, B = z => -0.56 + (z + 0.4) * 0.805, H = y => y * 1.1;   // front shift, bed squeeze, height
+    P.smooth = 3;
+    P.wheel = wheelSpec({ r: R, w: 0.34, x: 0.85, z: WZ, rim: 0xb8bcc4, spokes: 5 });
+    P.exhaust = [[0, H(0.36), B(-2.06)]];
+    const top = [[F(2.02), H(0.36)], [F(2.04), H(0.6)], [F(1.9), H(0.78)], [F(1.5), H(0.88)], [F(1.2), H(0.9)], [F(-0.4), H(0.9)], [F(-0.42), H(0.74)], [B(-2.02), H(0.74)], [B(-2.04), H(0.36)]];
+    bodyShell(P, top, 0.3, WZ, R + 0.07, R, W - 0.1, 0.05);
+    // tall cab with a visor that overhangs the windscreen
+    P.paint.push(profileGeo([[F(1.22), H(0.88)], [F(0.96), H(1.42)], [F(1.06), H(1.46)], [F(1.0), H(1.58)], [F(0.8), H(1.62)], [F(-0.38), H(1.62)], [F(-0.38), H(0.88)]], 1.74, 0.04));
+    P.glass.push(slabGeo(F(1.2), H(0.92), F(0.95), H(1.44), 1.56, 0.02, 0.04));
+    P.glass.push(profileGeo([[F(1.06), H(0.98)], [F(0.9), H(1.4)], [F(0.42), H(1.42)], [F(0.42), H(0.98)]], 1.82, 0));
+    P.glass.push(profileGeo([[F(0.34), H(0.98)], [F(0.34), H(1.42)], [F(-0.12), H(1.42)], [F(-0.12), H(0.98)]], 1.82, 0));
+    P.glass.push(boxGeo(1.2, 0.34, 0.02, 0, H(1.24), F(-0.43)));
+    // bed (Joshua 12-13): open on top, but the walls and tailgate are solid and sit flush
+    // with the body sides and tail, overlapping the cab and each other so no gap shows
+    const b0 = F(-0.42), b1 = B(-2.04), top1 = H(0.74) + 0.3, tail = b1 - 0.05;
+    for (const s of [-1, 1]) P.paint.push(boxGeo(0.14, top1 - 0.5, b0 + 0.06 - tail, s * 0.83, (top1 + 0.5) / 2, (b0 + 0.06 + tail) / 2));
+    P.paint.push(boxGeo(1.8, top1 - 0.5, 0.14, 0, (top1 + 0.5) / 2, tail + 0.07));
+    P.detail.push([boxGeo(1.54, 0.02, b0 - tail - 0.16, 0, H(0.74) + 0.06, (b0 + tail) / 2 + 0.02), COL.trim]);
+    for (const k of [0.25, 0.5, 0.75]) P.detail.push([boxGeo(1.5, 0.025, 0.05, 0, H(0.74) + 0.075, b0 - (b0 - tail) * k), COL.carbon]);
+    // nose: clear corner lamps with amber markers, black bumper with slats
+    for (const s of [-1, 1]) {
+      P.light.push([boxGeo(0.4, 0.22, 0.08, s * 0.68, H(0.6), F(2.06)), EV_LAMP]);
+      P.light.push([boxGeo(0.05, 0.14, 0.14, s * 0.92, H(0.6), F(1.95)), COL.amber]);
+    }
+    P.detail.push([boxGeo(1.86, 0.22, 0.12, 0, H(0.38), F(2.0)), COL.carbon]);
+    for (const y of [0.34, 0.42]) P.detail.push([boxGeo(1.0, 0.025, 0.04, 0, H(y), F(2.07)), COL.grille]);
+    P.light.push([boxGeo(0.1, 0.1, 0.03, 0, H(0.67), F(2.06)), EV_CYAN]);
+    // tail: tall red lamps on the corners, plate, black bumper
+    for (const s of [-1, 1]) P.light.push([boxGeo(0.14, 0.32, 0.05, s * 0.8, H(0.72), b1 - 0.08), COL.red]);
+    P.detail.push([boxGeo(0.5, 0.14, 0.03, 0, H(0.56), b1 - 0.07), COL.plate], [boxGeo(1.86, 0.2, 0.12, 0, H(0.38), b1 - 0.02), COL.carbon]);
+    for (const s of [-1, 1]) {
+      P.detail.push([boxGeo(0.06, 0.15, 2 * (WZ - R) - 0.2, s * 0.93, H(0.36), 0), COL.carbon]);   // black sills
+      P.detail.push([boxGeo(0.012, 0.46, 0.012, s * 0.9, H(0.68), F(-0.36)), COL.trim]);
+      P.detail.push([boxGeo(0.015, 0.025, 0.14, s * 0.905, H(0.82), F(0.1)), COL.chrome]);
+      P.paint.push(boxGeo(0.14, 0.1, 0.1, s * 0.92, H(1.04), F(1.05)));
+    }
+    P.light.push([boxGeo(0.02, 0.08, 0.12, 0.925, H(0.8), F(-0.9) + 0.2), EV_CYAN]);   // charge port
+  },
+  // Volta Watta (T2): a cute, retro-modern electric city hatch. Short and upright,
+  // round lamps set in a glossy black face, glossy black tail with round lamps
+  watta(P) {
+    const W = 1.88, R = 0.39 * WHEEL_SIZE, WZ = 1.18;
+    P.smooth = 3;
+    P.wheel = wheelSpec({ r: R, w: 0.34, x: 0.85, z: WZ, rim: 0x3a3d44, spokes: 8 });
+    P.exhaust = [[0, 0.34, -1.9]];
+    const top = [[1.84, 0.36], [1.86, 0.7], [1.72, 0.84], [1.2, 0.88], [0.95, 0.9], [-1.6, 0.94], [-1.82, 0.9], [-1.84, 0.36]];
+    bodyShell(P, top, 0.3, WZ, R + 0.07, R, W - 0.1, 0.06);
+    P.paint.push(profileGeo([[0.98, 0.9], [0.4, 1.46], [-1.0, 1.5], [-1.5, 1.4], [-1.72, 1.02], [-1.74, 0.94]], 1.64, 0.07));
+    P.glass.push(profileGeo([[0.76, 0.98], [0.38, 1.4], [-0.95, 1.43], [-1.16, 1.3], [-1.18, 0.98]], 1.8, 0));
+    P.glass.push(slabGeo(0.96, 0.94, 0.4, 1.5, 1.5, 0.02, 0.07));
+    P.glass.push(slabGeo(-1.12, 1.49, -1.58, 1.33, 1.36, 0.02, 0.07));
+    // glossy black face with two round lamps, cyan charge flap in the bonnet
+    P.glass.push(slabGeo(1.88, 0.5, 1.8, 0.8, 1.56, 0.03, 0.07));
+    for (const s of [-1, 1]) {
+      P.light.push([new THREE.TorusGeometry(0.11, 0.022, 6, 24).translate(s * 0.56, 0.66, 1.95), EV_LAMP]);
+      P.light.push([cylGeo(0.045, 0.04, s * 0.56, 0.66, 1.94, 'z', 16), EV_LAMP]);
+    }
+    P.glass.push(slabGeo(1.6, 0.86, 1.35, 0.88, 0.34, 0.02, 0.07));
+    P.light.push([boxGeo(0.16, 0.015, 0.03, 0, 0.95, 1.5), EV_CYAN]);
+    P.detail.push([boxGeo(1.7, 0.16, 0.12, 0, 0.38, 1.86), COL.carbon]);
+    // tail: glossy black panel with round lamps, plate below
+    P.glass.push(slabGeo(-1.88, 0.6, -1.84, 0.86, 1.56, 0.03, 0.07));
+    for (const s of [-1, 1]) {
+      P.light.push([new THREE.TorusGeometry(0.1, 0.025, 6, 24).translate(s * 0.56, 0.74, -1.96), COL.red]);
+      P.light.push([cylGeo(0.04, 0.04, s * 0.56, 0.74, -1.95, 'z', 16), COL.red]);
+    }
+    P.detail.push([boxGeo(0.48, 0.13, 0.03, 0, 0.5, -1.91), COL.plate], [boxGeo(1.7, 0.14, 0.12, 0, 0.36, -1.86), COL.carbon]);
+    P.light.push([boxGeo(0.6, 0.03, 0.03, 0, 0.36, -1.93), EV_CYAN]);
+    for (const s of [-1, 1]) {
+      P.paint.push(boxGeo(0.12, 0.08, 0.1, s * 0.84, 1.02, 0.82));                       // camera mirrors
+      P.detail.push([boxGeo(0.06, 0.1, 1.3, s * 0.92, 0.33, 0), COL.carbon]);
+      P.detail.push([boxGeo(0.012, 0.36, 0.012, s * 0.93, 0.68, 0.0), COL.trim]);
+      P.detail.push([boxGeo(0.015, 0.02, 0.16, s * 0.935, 0.84, 0.35), COL.chrome], [boxGeo(0.015, 0.02, 0.16, s * 0.935, 0.86, -0.6), COL.chrome]);
+    }
+  },
+  // Volta Ampera (T3): a mid-engine electric supercar with a rounded arched roof,
+  // high squared tail, big dark single-frame grille, contrast side blades, no wing
+  ampera(P) {
+    const W = 1.96, R = 0.4 * WHEEL_SIZE, WZ = 1.34;
+    P.smooth = 3;
+    P.wheel = wheelSpec({ r: R, w: 0.36, x: 0.87, z: WZ, rim: 0xc9ccd6, spokes: 5 });
+    P.exhaust = [[0, 0.44, -2.14]];
+    const top = [[2.14, 0.36], [2.16, 0.56], [1.95, 0.7], [1.4, 0.8], [0.95, 0.86], [-1.2, 0.98], [-1.9, 1.02], [-2.1, 1.0], [-2.14, 0.7], [-2.1, 0.36]];
+    bodyShell(P, top, 0.3, WZ, R + 0.07, R, W - 0.1, 0.06);
+    // rounded dome cabin, glass all round, glass deck behind it between two sails
+    P.paint.push(profileGeo([[0.95, 0.86], [0.55, 1.14], [0.15, 1.28], [-0.35, 1.31], [-0.8, 1.24], [-1.15, 1.08], [-1.2, 0.96]], 1.5, 0.05));
+    P.glass.push(profileGeo([[0.75, 0.92], [0.5, 1.1], [0.12, 1.23], [-0.34, 1.25], [-0.72, 1.18], [-0.95, 1.04], [-0.98, 0.92]], 1.53, 0));
+    P.glass.push(slabGeo(0.94, 0.88, 0.3, 1.27, 1.32, 0.02, 0.05));
+    for (const s of [-1, 1]) P.paint.push(profileGeo([[-1.05, 1.12], [-1.95, 1.04], [-1.98, 1.0], [-1.05, 1.0]], 0.14, 0.02, s * 0.62));
+    P.glass.push(slabGeo(-1.15, 1.06, -1.9, 1.06, 1.06, 0.02, 0.0));
+    // side blades (chrome colour) with a small intake
+    for (const s of [-1, 1]) {
+      P.detail.push([profileGeo([[-0.2, 0.38], [-0.4, 1.02], [-0.92, 1.02], [-0.76, 0.38]], 0.05, 0, s * 0.955), COL.chrome]);
+      P.detail.push([profileGeo([[-0.5, 0.5], [-0.56, 0.74], [-0.76, 0.74], [-0.7, 0.5]], 0.05, 0, s * 0.975), COL.grille]);
+    }
+    // nose: big dark single-frame grille, angled lamps with a light line, splitter
+    P.detail.push([slabGeo(2.2, 0.32, 2.16, 0.62, 0.9, 0.04, 0.02), COL.grille], [boxGeo(0.94, 0.03, 0.04, 0, 0.63, 2.18), COL.chrome]);
+    for (let k = 0; k < 4; k++) P.detail.push([boxGeo(0.84, 0.015, 0.04, 0, 0.38 + k * 0.065, 2.21), COL.trim]);
+    for (const s of [-1, 1]) {
+      P.light.push([slabGeo(2.1, 0.64, 1.9, 0.72, 0.46, 0.02, 0.05, s * 0.68), EV_LAMP]);
+      P.light.push([boxGeo(0.36, 0.02, 0.04, s * 0.7, 0.58, 2.14), EV_LAMP]);
+      P.detail.push([boxGeo(0.22, 0.16, 0.04, s * 0.78, 0.38, 2.14), COL.grille]);
+    }
+    P.light.push([boxGeo(0.1, 0.1, 0.03, 0, 0.7, 2.18), EV_CYAN]);
+    P.detail.push([boxGeo(1.86, 0.04, 0.28, 0, 0.28, 2.06), COL.carbon]);
+    // tall squared tail: mesh panel, lamp strips top and sides, diffuser, thruster slot
+    P.detail.push([boxGeo(1.8, 0.36, 0.03, 0, 0.7, -2.18), COL.grille], [boxGeo(0.46, 0.12, 0.03, 0, 0.66, -2.19), COL.plate]);
+    for (const s of [-1, 1]) P.light.push([boxGeo(0.62, 0.05, 0.04, s * 0.58, 0.92, -2.18), COL.red], [boxGeo(0.05, 0.22, 0.04, s * 0.88, 0.82, -2.18), COL.red]);
+    P.detail.push([boxGeo(1.6, 0.14, 0.28, 0, 0.36, -2.02), COL.carbon]);
+    for (const x of [-0.5, -0.25, 0.25, 0.5]) P.detail.push([boxGeo(0.025, 0.18, 0.3, x, 0.36, -2.03), COL.trim]);
+    P.light.push([boxGeo(0.5, 0.035, 0.03, 0, 0.46, -2.2), EV_CYAN]);
+    for (const s of [-1, 1]) {
+      P.detail.push([boxGeo(0.06, 0.1, 1.5, s * 0.96, 0.34, 0), COL.carbon]);
+      P.light.push([boxGeo(0.02, 0.035, 1.2, s * 0.975, 0.32, 0.1), EV_CYAN]);
+      P.paint.push(boxGeo(0.14, 0.07, 0.12, s * 0.79, 0.95, 0.66));
+    }
+  },
+  // Volta Omega (T4): electric hypercar. A very low centre body between separate front
+  // fender pods and tall rear haunch pods, a narrow teardrop cockpit with a roof scoop,
+  // and venturi tunnels through each rear pod, framed in red light at the back
+  omega(P) {
+    const W = 2.0, R = 0.4 * WHEEL_SIZE, WZ = 1.42;
+    P.smooth = 3;
+    P.wheel = wheelSpec({ r: R, w: 0.37, x: 0.89, z: WZ, rim: 0x1c1e24, spokes: 14 });
+    P.exhaust = [[-0.72, 0.64, -2.36], [0.72, 0.64, -2.36]];
+    const top = [[2.24, 0.3], [2.22, 0.4], [1.8, 0.48], [1.1, 0.58], [0.7, 0.62], [-0.8, 0.7], [-1.8, 0.74], [-2.2, 0.72], [-2.24, 0.5], [-2.18, 0.3]];
+    bodyShell(P, top, 0.26, WZ, R + 0.06, R, W - 0.1, 0.06);
+    // fender pods: low rounded ones over the front wheels, tall haunches over the rear
+    for (const s of [-1, 1]) {
+      P.paint.push(profileGeo([[2.1, 0.42], [1.95, 0.62], [1.62, 0.78], [1.2, 0.8], [0.85, 0.7], [0.7, 0.5], [2.1, 0.42]], 0.44, 0.03, s * 0.75));
+      P.paint.push(profileGeo([[-0.3, 0.5], [-0.6, 0.8], [-1.1, 0.96], [-1.8, 1.0], [-2.28, 0.94], [-2.3, 0.5]], 0.46, 0.03, s * 0.75));
+    }
+    P.paint.push(profileGeo([[1.1, 0.6], [0.45, 1.06], [-0.4, 1.1], [-1.5, 0.82], [-1.6, 0.74]], 1.0, 0.06));
+    P.glass.push(profileGeo([[0.92, 0.68], [0.42, 1.03], [-0.38, 1.05], [-0.95, 0.84], [-1.0, 0.68]], 1.05, 0));
+    P.glass.push(slabGeo(1.08, 0.64, 0.42, 1.1, 0.88, 0.02, 0.06));
+    P.paint.push(boxGeo(0.26, 0.1, 0.5, 0, 1.14, -0.4));                     // roof scoop
+    P.detail.push([boxGeo(0.2, 0.07, 0.03, 0, 1.14, -0.14), COL.grille]);
+    // venturi tunnels: inlets on the haunch sides, exits in the pod tails ringed in red
+    for (const s of [-1, 1]) {
+      P.detail.push([profileGeo([[-0.6, 0.52], [-0.75, 0.8], [-1.25, 0.88], [-1.15, 0.52]], 0.05, 0, s * 0.985), COL.grille]);
+      P.detail.push([boxGeo(0.32, 0.3, 0.05, s * 0.75, 0.66, -2.33), COL.grille]);
+      P.light.push([boxGeo(0.4, 0.04, 0.04, s * 0.75, 0.84, -2.35), COL.red], [boxGeo(0.4, 0.04, 0.04, s * 0.75, 0.48, -2.35), COL.red]);
+      P.light.push([boxGeo(0.04, 0.4, 0.04, s * 0.57, 0.66, -2.35), COL.red], [boxGeo(0.04, 0.4, 0.04, s * 0.93, 0.66, -2.35), COL.red]);
+      P.light.push([boxGeo(0.24, 0.02, 0.02, s * 0.75, 0.66, -2.36), EV_CYAN]);
+    }
+    P.light.push([boxGeo(0.9, 0.03, 0.04, 0, 0.72, -2.27), COL.red]);       // thin centre lamp between the pods
+    P.detail.push([boxGeo(0.4, 0.11, 0.03, 0, 0.56, -2.27), COL.plate], [boxGeo(1.7, 0.12, 0.3, 0, 0.3, -2.07), COL.carbon]);
+    // nose: slim lamp slashes on the pods, a wide aperture between them, big splitter
+    for (const s of [-1, 1]) {
+      P.light.push([slabGeo(2.12, 0.46, 1.98, 0.6, 0.36, 0.015, 0.05, s * 0.75), EV_LAMP]);
+      P.detail.push([boxGeo(0.3, 0.12, 0.04, s * 0.75, 0.36, 2.16), COL.grille]);
+    }
+    P.detail.push([boxGeo(0.9, 0.1, 0.04, 0, 0.34, 2.24), COL.grille], [boxGeo(1.96, 0.04, 0.38, 0, 0.25, 2.12), COL.carbon]);
+    P.light.push([boxGeo(0.1, 0.1, 0.03, 0, 0.44, 2.25), EV_CYAN]);
+    for (const s of [-1, 1]) {
+      P.detail.push([boxGeo(0.06, 0.1, 1.5, s * 0.97, 0.3, 0), COL.carbon]);
+      P.light.push([boxGeo(0.02, 0.04, 1.3, s * 0.985, 0.28, 0), EV_CYAN]);
+      P.paint.push(boxGeo(0.12, 0.06, 0.1, s * 0.56, 0.78, 0.8));
+    }
+  },
   // ---- Tier 4 (Joshua 12-04): one flagship per make
   // Shinobi Raijin: time-attack coupe. Bolt-on arch flares, swan-neck wing on
   // tall end plates, front canards, big splitter, roof scoop, slit lamps

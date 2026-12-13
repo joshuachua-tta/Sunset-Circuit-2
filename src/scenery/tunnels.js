@@ -11,7 +11,7 @@ function hillY(k, off, y, x, z) {
 // height of the hill's surface at x, z (or -1e9 when not over the hill)
 function hillAt(x, z) {
   const tun = TRACK && TRACK.data.tun;
-  if (!tun) return -1e9;
+  if (!tun || (TRACK.tunnel && TRACK.tunnel.style === 'mine')) return -1e9;   // (the quarry's mine shaft has no hill over it)
   let best = 1e18, bk = -1;
   for (let s = 0; s <= tun.len; s++) { const k = wrap(tun.t0 + s), d = (x - PX[k]) ** 2 + (z - PZ[k]) ** 2; if (d < best) { best = d; bk = k; } }
   const along = (x - PX[bk]) * TX[bk] + (z - PZ[bk]) * TZ[bk];
@@ -47,6 +47,7 @@ function iceTexture() {
   return tex;
 }
 function buildTunnel(stone, groundTex) {
+  if (TRACK.tunnel && TRACK.tunnel.style === 'mine') return buildMineShaft(groundTex);   // the quarry (quarry.js)
   const { t0, len } = TRACK.data.tun, W = wallAt(t0) + 0.7, t1 = wrap(t0 + len);
   const ice = (TRACK.tunnel && TRACK.tunnel.style) === 'ice', wallTex = ice ? iceTexture() : stone;
   const inT = i => TUN[i] && TUN[wrap(i + 1)];

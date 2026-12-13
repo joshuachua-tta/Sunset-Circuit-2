@@ -176,7 +176,7 @@ const glowTex = canvasTexture(128, 128, (g, w, h) => {
   g.fillStyle = gr; g.beginPath(); g.arc(0, 0, w * 0.5, 0, Math.PI * 2); g.fill(); g.restore();
 });
 const glowPoolGeo = new THREE.PlaneGeometry(3.0, 2.6);
-const DECALS = { none: 'None', circle: 'Roundel', square: 'Plate', bold: 'Racing', star: 'Star', shield: 'Shield', hex: 'Hex', bolt: 'Bolt Box', pixel: 'Pixel', diamond: 'Diamond', flag: 'Flag Tag',
+const DECALS = { none: 'None', circle: 'Roundel', square: 'Plate', bold: 'Racing', star: 'Star', shield: 'Shield', hex: 'Hex', bolt: 'Bolt Box', pixel: 'Pixel', diamond: 'Diamond', flag: 'Flag Tag', plug: 'Charge',
   // 12-12 rebalance: 10 more styles
   oval: 'Oval', outline: 'Outline', split: 'Split', stencil: 'Stencil', chequer: 'Chequer', speed: 'Speed', retro: 'Retro', tag: 'Graffiti', neon: 'Neon', badge: 'Rosette',
   carbon: 'Carbon Plate', gold: 'Gold Leaf' };      // 12-13: take levels 91 and 97 (Neon and Rosette became achievements)
@@ -206,7 +206,7 @@ function numberTexture0(style, num) {
 // number decals (12-11): 6 more styles
 function numberTexture(style, num) {
   if (DECALS_V3.includes(style)) return numberTexture3(style, num);
-  if (!['shield', 'hex', 'bolt', 'pixel', 'diamond', 'flag'].includes(style)) return numberTexture0(style, num);
+  if (!['shield', 'hex', 'bolt', 'pixel', 'diamond', 'flag', 'plug'].includes(style)) return numberTexture0(style, num);
   const key = style + num;
   if (decalTex[key]) return decalTex[key];
   return decalTex[key] = canvasTexture(128, 128, (g, w, h) => {
@@ -216,6 +216,14 @@ function numberTexture(style, num) {
     if (style === 'shield') { g.fillStyle = cream; g.beginPath(); g.moveTo(14, 12); g.lineTo(114, 12); g.lineTo(114, 62); g.quadraticCurveTo(110, 104, 64, 122); g.quadraticCurveTo(18, 104, 14, 62); g.closePath(); g.fill(); g.lineWidth = 6; g.strokeStyle = ink; g.stroke(); y = 62; }
     if (style === 'hex') { g.fillStyle = ink; g.beginPath(); for (let a = 0; a < 6; a++) g.lineTo(64 + Math.cos(a * Math.PI / 3) * 62, 64 + Math.sin(a * Math.PI / 3) * 62); g.fill(); g.fillStyle = '#3ff2ff'; g.beginPath(); for (let a = 0; a < 6; a++) g.lineTo(64 + Math.cos(a * Math.PI / 3) * 52, 64 + Math.sin(a * Math.PI / 3) * 52); g.fill(); }
     if (style === 'bolt') { g.fillStyle = '#ffd23a'; g.fillRect(6, 18, 116, 92); g.fillStyle = ink; g.beginPath(); g.moveTo(30, 18); g.lineTo(14, 66); g.lineTo(26, 66); g.lineTo(12, 110); g.lineTo(40, 56); g.lineTo(28, 56); g.lineTo(42, 18); g.fill(); g.textAlign = 'center'; size -= 6; y = 66; g.translate(10, 0); }
+    // Volta Garage (12-13): a dark battery with a cyan rim and terminal, a small V-bolt, cyan number
+    if (style === 'plug') {
+      g.fillStyle = '#3ff2ff'; g.fillRect(112, 48, 12, 32);
+      g.fillStyle = '#0f1420'; g.beginPath(); g.roundRect ? g.roundRect(4, 20, 108, 88, 18) : g.rect(4, 20, 108, 88); g.fill();
+      g.lineWidth = 6; g.strokeStyle = '#3ff2ff'; g.stroke();
+      g.fillStyle = '#3ff2ff'; g.beginPath(); g.moveTo(16, 34); g.lineTo(24, 34); g.lineTo(32, 58); g.lineTo(36, 46); g.lineTo(32, 46); g.lineTo(46, 30); g.lineTo(41, 42); g.lineTo(45, 42); g.lineTo(33, 70); g.lineTo(29, 70); g.closePath(); g.fill();
+      tx = '#e8fdff'; size -= 10; y = 70; g.translate(8, 0);
+    }
     if (style === 'diamond') { g.fillStyle = '#ff2d7a'; g.beginPath(); g.moveTo(64, 2); g.lineTo(126, 64); g.lineTo(64, 126); g.lineTo(2, 64); g.fill(); tx = cream; size -= 12; }
     if (style === 'flag') { for (let i = 0; i < 4; i++) for (let j = 0; j < 8; j++) { g.fillStyle = (i + j) % 2 ? ink : cream; g.fillRect(4 + i * 10, 20 + j * 11, 10, 11); } g.fillStyle = cream; g.fillRect(44, 20, 80, 88); g.translate(20, 0); size -= 10; }
     if (style === 'pixel') {
@@ -244,9 +252,10 @@ function animDecals(t) {
 function useDecalTex(m, tex) {
   const old = m.decalTex;
   if (old === tex) return;
-  if (old && old.userData.anim && --old.userData.users <= 0) animDecalTex.delete(old);
+  if (old && old.userData && old.userData.anim && --old.userData.users <= 0) animDecalTex.delete(old);
   m.decalTex = tex;
-  if (tex && tex.userData.anim) { tex.userData.users = (tex.userData.users || 0) + 1; animDecalTex.add(tex); }
+  // older decal textures have no userData (three r128 Textures start without it)
+  if (tex && tex.userData && tex.userData.anim) { tex.userData.users = (tex.userData.users || 0) + 1; animDecalTex.add(tex); }
 }
 function numberTexture3(style, num) {
   const key = style + num;

@@ -7,7 +7,7 @@ const softDot = canvasTexture(64, 64, (g, w, h) => {
   g.fillStyle = r; g.fillRect(0, 0, w, h);
 });
 // ---------------------------------------------------------------- car types
-// Four makes, three cars each, in four tiers. Performance Index (Joshua 12-11): every stat
+// Five makes (Volta, the electric make, added 12-13), four cars each, in four tiers. Performance Index (Joshua 12-11): every stat
 // point costs PI points (Speed 3, Accel 2, Handling 2, Drift 1, Nitro 2, Braking 1) and each
 // tier's base cars spend exactly their tier's PI, under per-tier caps (TIER_RULES). Players then
 // buy skill points per car (SKILL_PRICE) and spend them on stats up to 10, at the same PI cost.
@@ -28,7 +28,8 @@ const MAKES = [
   { id: 'shinobi', name: 'Shinobi', blurb: 'Light, twitchy Japanese sports cars. The best at drifting.' },
   { id: 'tempo', name: 'Tempo', blurb: 'Italian wedge supercars. Huge top speed, heavier in the turns.' },
   { id: 'sand', name: 'Sand Lover', blurb: 'Off-roaders. Quick off the line and sure-footed, but not fast flat out.' },
-  { id: 'patriot', name: 'Patriot', blurb: 'American muscle. Big shove off the line, and happy to slide.' }
+  { id: 'patriot', name: 'Patriot', blurb: 'American muscle. Big shove off the line, and happy to slide.' },
+  { id: 'volta', name: 'Volta', blurb: 'Electric cars. Instant shove and the biggest nitro tanks, but they hate to slide.' }
 ];
 const STAT_KEYS = [['top', 'Speed'], ['accel', 'Accel'], ['handle', 'Handling'], ['drift', 'Drift'], ['nitro', 'Nitro'], ['brake', 'Braking']];
 const PI_COST = { top: 3, accel: 2, handle: 2, drift: 1, nitro: 2, brake: 1 };   // PI points (and skill points) per stat point
@@ -57,7 +58,7 @@ const CAR_TYPES = [
     blurb: 'A wind-tunnel hypercar with a race-car nose. Untouchable flat out, less happy in tight turns.' },
   { id: 'donza', make: 'tempo', name: 'Donza', tier: 3, stats: { top: 8, accel: 7, handle: 4, drift: 5, nitro: 7, brake: 5 },
     blurb: 'A bubble-canopy brute with a giant wing and a quad-pipe roar. Fast, wild and a handful.' },
-  { id: 'volta', make: 'tempo', name: 'Volta', tier: 4, stats: { top: 9, accel: 8, handle: 5, drift: 5, nitro: 7, brake: 8 },
+  { id: 'volta', make: 'tempo', name: 'Lambda', tier: 4, stats: { top: 9, accel: 8, handle: 5, drift: 5, nitro: 7, brake: 8 },
     blurb: 'A mid-engine hypercar with a split rear wing. Flat out it is untouchable, and it finally turns in.' },
   { id: 'oasis', make: 'sand', name: 'Oasis', tier: 1, stats: { top: 4, accel: 5, handle: 6, drift: 3, nitro: 4, brake: 5 },
     blurb: 'An open dune buggy. Explodes off the line and turns on a coin, but tops out early.' },
@@ -74,7 +75,17 @@ const CAR_TYPES = [
   { id: 'eagle', make: 'patriot', name: 'Eagle', tier: 3, stats: { top: 7, accel: 8, handle: 6, drift: 6, nitro: 5, brake: 5 },
     blurb: 'A low, wide endurance racer with twin stripes. Patriot\'s quickest launch.' },
   { id: 'rocket', make: 'patriot', name: 'Rocket', tier: 4, stats: { top: 8, accel: 9, handle: 6, drift: 8, nitro: 6, brake: 6 },
-    blurb: 'Widebody drag muscle with a supercharger through the hood. A brutal launch and long, lazy slides.' }
+    blurb: 'Widebody drag muscle with a supercharger through the hood. A brutal launch and long, lazy slides.' },
+  // Volta (Joshua 12-13): electric. Top Accel for the tier, the biggest nitro tank, very little drift
+  // (so nitro refills slowly). Car id 'volta' above is still the Tempo Lambda (renamed 12-13, id kept for saves).
+  { id: 'dyna', make: 'volta', name: 'Dyna', tier: 1, stats: { top: 4, accel: 5, handle: 4, drift: 2, nitro: 7, brake: 4 },
+    blurb: 'An electric kei truck, first built from bricks by a student. Zippy off the line with a big battery for nitro.' },
+  { id: 'watta', make: 'volta', name: 'Watta', tier: 2, stats: { top: 5, accel: 6, handle: 5, drift: 2, nitro: 8, brake: 5 },
+    blurb: 'A cute retro city hatch with round eyes. Instant shove and long nitro, but it will not slide.' },
+  { id: 'ampera', make: 'volta', name: 'Ampera', tier: 3, stats: { top: 7, accel: 8, handle: 4, drift: 2, nitro: 9, brake: 5 },
+    blurb: 'A mid-engine electric supercar with silver side blades. Huge launch and a huge battery, heavy in the turns.' },
+  { id: 'omega', make: 'volta', name: 'Omega', tier: 4, stats: { top: 8, accel: 9, handle: 6, drift: 2, nitro: 9, brake: 6 },
+    blurb: 'An electric hypercar with air tunnels through its tail. Brutal launch and the longest nitro in the game.' }
 ];
 // physics settings from a set of stats (base, or base + the player's upgrades)
 function deriveCar(c, k) {
@@ -93,8 +104,10 @@ for (const c of CAR_TYPES) {
   Object.assign(c, { design: c.id, makeName: MAKES.find(m => m.id === c.make).name });
   deriveCar(c, k);
 }
-// Track Test always drives the old Pegasus (Speed 10, Accel 10, Handling 1, Drift 10, Nitro 5,
+// Track Test drives the Testca (Joshua 12-13), a test-only car: Speed 10, Accel 10, Handling 3, Braking 4
+// (drift and nitro left as before; Track Test has no handbrake or nitro). Was the old Pegasus (Handling 1, Braking 6).
+// Old note: Track Test always drove the old Pegasus (Speed 10, Accel 10, Handling 1, Drift 10, Nitro 5,
 // stock brakes), so recorded lines and the Hard AI target stay comparable with earlier laps.
-const TEST_STATS = { top: 10, accel: 10, handle: 1, drift: 10, nitro: 5, brake: 6 };
+const TEST_STATS = { top: 10, accel: 10, handle: 3, drift: 10, nitro: 5, brake: 4 };
 const BUILT_CARS = CAR_TYPES.filter(c => !c.soon);
 

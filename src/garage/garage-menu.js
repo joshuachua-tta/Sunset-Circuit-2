@@ -466,7 +466,7 @@ function finishRace() {
     const order = standings();
     const place = order.indexOf(player) + 1;
     const before = { level: profile.level, xp: profile.xp };
-    const r = raceReward(place, cars.length, difficulty), up = earn(r.total);
+    const r = raceReward(place, cars.length, difficulty, LAPS * TRACK_LEN), up = earn(r.total);
     const st = profile.stats, tid = TRACK.id;
     st.races++; st.overtakes += Math.max(0, cars.length - place);
     if (place === 1) st.wins++;

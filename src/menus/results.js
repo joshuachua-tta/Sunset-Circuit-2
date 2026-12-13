@@ -34,7 +34,7 @@ function showXpScreen(before, r, up, newAch, miles) {
   $('panel').innerHTML = '<p class="kicker">Driver level</p>' +
     '<div class="lvl"><b id="lvlNum">' + before.level + '</b><span id="xpGain">+0 XP</span></div>' +
     '<div class="xpbar"><u id="xpFill"></u></div>' +
-    '<p class="xpline"><span id="xpText"></span><span class="cr">+' + money(r.total) + ' &nbsp;·&nbsp; Bank ' + money(profile.credits) + '</span></p>' +
+    '<p class="xpline"><span id="xpText"></span><span class="cr">' + (r.km != null ? r.km.toFixed(1) + ' km · +' + money(r.finish) + ' &nbsp;·&nbsp; ' : '') + '+' + money(r.total) + ' &nbsp;·&nbsp; Bank ' + money(profile.credits) + '</span></p>' +
     '<p class="levelup" id="unlockLine"></p>' +
     '<div class="endbtns" id="endBtns"><button id="go" type="button">Race again</button> <button id="menu" class="ghost" type="button">Main menu</button></div>';
   $('go').addEventListener('click', () => { startRace(); canvas.focus(); });
