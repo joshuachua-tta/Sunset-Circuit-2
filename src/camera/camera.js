@@ -16,10 +16,11 @@ const MINE_WARM = new THREE.Color(0xffa04a);
 function updateTunnel(dt) {
   if (!paused) { updateTrains(dt); updateSki(dt); }
   if (lava && !paused) updateLava(dt);
+  updateShedRoof();                                   // Mountain Hard: no shed roof during the TV start
   const tun = TRACK && TRACK.data.tun;
   if (!tun && !(TRACK && TRACK.data.volc)) { tunnelK = 0; return; }
   let want = 0;
-  if (tun) {
+  if (tun && !(TRACK.data.tuns && TRACK.data.tuns.length > 1)) {
     const s = wrap(player.idx - tun.t0);
     if (s <= tun.len && state !== 'menu') want = clamp(Math.min(s, tun.len - s) * SEG / 30, 0, 1);
   } else if (TUN[player.idx] && state !== 'menu') {
@@ -31,7 +32,7 @@ function updateTunnel(dt) {
   }
   tunnelK += (want - tunnelK) * Math.min(1, 3 * dt);
   const th = TRACK.theme;
-  const ice = TRACK.tunnel && TRACK.tunnel.style === 'ice';      // ice glows: a lighter cave
+  const ice = (TRACK.tunnel && TRACK.tunnel.style === 'ice') || (TRACK.data.tuns || []).some(t => t.style === 'ice');      // ice glows: a lighter cave
   hemi.intensity = th.hemi[2] * (1 - (ice ? 0.35 : MINE ? 0.2 : 0.6) * tunnelK);
   if (MINE) hemi.color.setHex(th.hemi[0]).lerp(MINE_WARM, 0.85 * tunnelK);   // the mine shaft: warm lantern light (Joshua 12-13)
   sunLight.intensity = th.light[1] * (1 - (ice ? 0.6 : MINE ? 0.6 : 0.85) * tunnelK);

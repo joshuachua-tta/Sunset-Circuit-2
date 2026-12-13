@@ -5,10 +5,10 @@ function reverseData(T) {
   return Object.assign({}, T, { PX: flip(T.PX, 1), PZ: flip(T.PZ, 1), TX: flip(T.TX, -1), TZ: flip(T.TZ, -1), NX: flip(T.NX, -1), NZ: flip(T.NZ, -1),
     H: flip(T.H, 1), RW: Float32Array.from(flip(Array.from(T.RW), 1)), BANK: flip(T.BANK, -1), K: flip(T.K, -1), BR: Uint8Array.from(flip(Array.from(T.BR), 1)), TUN: Uint8Array.from(flip(Array.from(T.TUN), 1)),
     cross: T.cross && { up: at(T.cross.up), lo: at(T.cross.lo), id: T.cross.id }, crosses: (T.crosses || []).map(c => ({ up: at(c.up), lo: at(c.lo), id: c.id })),
-    lake: T.lake && Object.assign({}, T.lake, { t0: at((T.lake.t0 + T.lake.len) % n) }), tun: T.tun && { t0: at((T.tun.t0 + T.tun.len) % n), len: T.tun.len },
+    lake: T.lake && Object.assign({}, T.lake, { t0: at((T.lake.t0 + T.lake.len) % n) }), tun: T.tun && Object.assign({}, T.tun, { t0: at((T.tun.t0 + T.tun.len) % n) }), tuns: T.tuns && T.tuns.map(t => Object.assign({}, t, { t0: at((t.t0 + t.len) % n) })),
     viaduct: T.viaduct && { t0: at((T.viaduct.t0 + T.viaduct.len) % n), len: T.viaduct.len },
     HW: T.HW && Uint8Array.from(flip(Array.from(T.HW), 1)), TOP: T.TOP && Uint8Array.from(flip(Array.from(T.TOP), 1)),
-    overs: T.overs && T.overs.map(o => ({ up: at(o.up), lo: at(o.lo) })) });
+    overs: T.overs && T.overs.map(o => ({ up: at(o.up), lo: at(o.lo) })), SHED: T.SHED && Uint8Array.from(flip(Array.from(T.SHED), 1)) });
 }
 TRACKS.forEach(def => {
   const r = Object.create(def);
@@ -34,7 +34,9 @@ const HW_SHOULDER = 0.6, HW_WALL_H = 1.5;   // highway: tarmac from the road edg
 const onHw = k => HIGHWAY && HWS[k] === 1;
 let MINE = false, STEEP = false;   // STEEP: Twin Bowls' 30 deg banks (12-13): blended ride, bank grip, camera roll
 let camRoll = 0;   // the quarry's mine shaft (12-13): rail track laid wall to wall inside, like the viaduct deck
-const onPlanks = k => onHw(k) || (PLANKS && BR[k] === 9) || (VIADUCT && BR[k] === 8) || (MINE && TUN[k] === 1);
+const onPlanks = k => onHw(k) || (PLANKS && BR[k] === 9) || (VIADUCT && BR[k] === 8) || (MINE && TUN[k] === 1) || woodX(k);
+// timber crossing bridges (def.woodCross, Mountain Hard 12-13): plank deck wall to wall
+const woodX = k => !!(TRACK && TRACK.woodCross) && BR[k] >= 1 && BR[k] <= 7;
 // a sideways offset, pulled in on the inside of a bend tighter than the offset
 const safeOff = (k, off) => (off * BEND[k] > 0 ? Math.sign(off) * Math.min(Math.abs(off), 0.85 / Math.abs(BEND[k])) : off);
 let LINE, LIMIT, CURVE, learned = null;   // CURVE: how sharply the rivals' line bends at each sample (1 / radius)

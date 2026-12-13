@@ -276,6 +276,8 @@ function buildBridge(stone, c) {
   const rail = id === 8 && !!TRACK.data.viaduct;  // the rail viaduct (Rattlesnake Rails): steel girders, lattice railings, sandstone piers
   const mat = lambert(0xffffff, { map: rail || quarryInfo() ? sandstoneTexture() : stone, side: THREE.DoubleSide });   // (the quarry: sandstone too)
   const span = i => BR[i] === id && BR[wrap(i + 1)] === id;
+  const wood = !rail && !!TRACK.woodCross;          // timber bridges where the loops cross over (Mountain Hard)
+  const timber = wood ? lambert(0x9a6a44, { map: plankTexture(), side: THREE.DoubleSide }) : null, beam = wood ? lambert(0x5e3b22, { side: THREE.DoubleSide }) : null;
   if (rail) {
     const steel = lambert(0xffffff, { map: girderTexture(), side: THREE.DoubleSide }), dark = lambert(0x3a2e28, { side: THREE.DoubleSide });
     sweep([[W, 0.02], [W, -2.6], [-W, -2.6], [-W, 0.02]], span, steel, null, 6);          // box girder under the deck
@@ -285,6 +287,23 @@ function buildBridge(stone, c) {
       sweep([[sd * WB, 0], [sd * WB, 1.25]], span, latMat, null, 4);                         // open truss railing on the barrier line
       sweep([[sd * WB, 0], [sd * WB, 0.3], [sd * W, 0.3], [sd * W, 0.02]], span, dark, null, 4);   // kick plate + deck edge
       sweep([[sd * (WB - 0.08), 1.2], [sd * (WB - 0.08), 1.34], [sd * (WB + 0.14), 1.34], [sd * (WB + 0.14), 1.2]], span, steel, null, 4);   // top rail
+    }
+  } else if (wood) {
+    // a timber bridge (Mountain Hard, Joshua 12-13): plank deck (onPlanks), heavy edge beams, open wooden railings
+    sweep([[W, 0.02], [W, -1.5], [-W, -1.5], [-W, 0.02]], span, timber, null, 3);
+    for (const sd of [1, -1]) {
+      sweep([[sd * WB, 0], [sd * WB, 0.3], [sd * (WB + 0.2), 0.3], [sd * (WB + 0.2), 0]], span, beam, null, 4);                  // kick board
+      for (const y of [0.55, 1.05]) sweep([[sd * WB, y], [sd * WB, y + 0.16], [sd * (WB + 0.18), y + 0.16], [sd * (WB + 0.18), y]], span, timber, null, 4);   // rails
+    }
+    const posts = [];
+    for (let i = 0; i < SAMPLES; i++) if (span(i) && loopDelta(i - up) % 2 === 0) for (const sd of [1, -1]) {
+      const o = sd * (WB + 0.1); posts.push([PX[i] + NX[i] * o, H[i] + BANK[i] * o, PZ[i] + NZ[i] * o, Math.atan2(TX[i], TZ[i])]);
+    }
+    if (posts.length) {
+      const im = new THREE.InstancedMesh(new THREE.BoxGeometry(0.28, 1.35, 0.28).translate(0, 0.62, 0), beam, posts.length);
+      const m = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3(), upv = new THREE.Vector3(0, 1, 0);
+      posts.forEach(([x, y, z, h], k) => { q.setFromAxisAngle(upv, h); m.compose(v.set(x, y, z), q, one); im.setMatrixAt(k, m); });
+      world.add(im);
     }
   } else {
   sweep([[W, 1.35], [W, -1.8], [-W, -1.8], [-W, 1.35]], span, mat, null, 6);
@@ -324,15 +343,30 @@ function buildBridge(stone, c) {
     for (const sd of [1, -1]) {
       const x = PX[i] + NX[i] * sd * (WB - 1.5), z = PZ[i] + NZ[i] * sd * (WB - 1.5);
       if (lowerDist(x, z) < WALL + 2.5) continue;
-      const base = groundAt(x, z) - 1, top = H[i] + BANK[i] * sd * (WB - 1.5) - 1.8;
+      const base = groundAt(x, z) - 1, top = H[i] + BANK[i] * sd * (WB - 1.5) - (wood ? 1.5 : 1.8);
       if (top - base > 0.5) pillars.push([x, z, base, top, Math.atan2(TX[i], TZ[i])]);
     }
   }
   if (pillars.length) {
-    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(2.6, 1, 2.6).translate(0, 0.5, 0), mat, pillars.length);
+    const im = new THREE.InstancedMesh(wood ? new THREE.BoxGeometry(0.9, 1, 0.9).translate(0, 0.5, 0) : new THREE.BoxGeometry(2.6, 1, 2.6).translate(0, 0.5, 0), wood ? beam : mat, pillars.length);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3(), upv = new THREE.Vector3(0, 1, 0);
     pillars.forEach(([x, z, b, t, h], k) => { q.setFromAxisAngle(upv, h); m.compose(v.set(x, b, z), q, sc.set(1, t - b, 1)); im.setMatrixAt(k, m); });
     world.add(im);
+    if (wood) {
+      // trestle: a cap beam across under the deck and a tie every 4 m down each pair of legs
+      const ties = [];
+      for (let a = 0; a < pillars.length - 1; a++) {
+        const [x1, z1, b1, t1] = pillars[a], [x2, z2, b2, t2] = pillars[a + 1];
+        if (Math.hypot(x1 - x2, z1 - z2) > W * 2 + 1) continue;      // (only the two legs of one row)
+        const len = Math.hypot(x1 - x2, z1 - z2) + 0.9, h = Math.atan2(x2 - x1, z2 - z1) + Math.PI / 2;
+        for (let y = Math.min(t1, t2) - 0.3; y > Math.max(b1, b2) + 1; y -= 4) ties.push([(x1 + x2) / 2, y, (z1 + z2) / 2, h, len]);
+      }
+      if (ties.length) {
+        const ti = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.45, 0.5), beam, ties.length);
+        ties.forEach(([x, y, z, h, len], k) => { q.setFromAxisAngle(upv, h); m.compose(v.set(x, y, z), q, sc.set(len, 1, 1)); ti.setMatrixAt(k, m); });
+        world.add(ti);
+      }
+    }
   }
   // solid ends where the deck meets the embankments
   const lowY = Math.min(...lows.map(L => H[L])) - 3;

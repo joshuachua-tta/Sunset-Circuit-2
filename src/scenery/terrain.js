@@ -32,7 +32,7 @@ function terrainHeight(x, z, waterX) {
   if (TRACK.data.lake) {
     // the lake bed: the ground dips under the water inside the shore line
     const inside = lakeIn(x, z);
-    if (inside > -6) { const f = clamp((inside + 6) / 18, 0, 1); h = lerp(h, TRACK.data.lake.y - 3, f * f * (3 - 2 * f)); }
+    if (inside > -6) { const f = clamp((inside + 6) / (TRACK.data.lake.gorge ? 10 : 18), 0, 1); h = lerp(h, TRACK.data.lake.y - 3, f * f * (3 - 2 * f)); }   // a gorge: steeper sides
   }
   if (TRACK.theme.island) {
     // an island: sand runs out from the track, then the beach slopes into the sea
@@ -302,9 +302,9 @@ function buildWorldInner() {
   // (Joshua 12-13: the highway deck at night is lit up almost like daytime, in a cool white: HW_GLOW)
   if (HIGHWAY) ribbon(k => wallAt(k), k => -wallAt(k), 0.06, 0.06, lambert(0xffffff, Object.assign({ map: roadTex }, th.night || NEON(th) ? { emissive: HW_GLOW[0], emissiveMap: roadTex, emissiveIntensity: HW_GLOW[1] } : {}, flat)),
          null, Math.round(TRACK_LEN / ROAD_TILE), false, onHw);   // highway: tarmac wall to wall, the edge lines just inside the walls
-  const plankMap = PLANKS ? plankTexture() : null;
-  if (PLANKS) ribbon(k => wallAt(k), k => -wallAt(k), 0.06, 0.06, lambert(0xffffff, Object.assign({ map: plankMap }, th.night ? { emissive: 0xffe2b8, emissiveMap: plankMap, emissiveIntensity: 0.55 } : {}, flat)),
-         null, Math.round(TRACK_LEN / PLANK_TILE), false, k => onPlanks(k) && BR[k] === 9);   // wooden deck, barrier to barrier
+  const plankMap = PLANKS || TRACK.woodCross ? plankTexture() : null;
+  if (plankMap) ribbon(k => wallAt(k), k => -wallAt(k), 0.06, 0.06, lambert(0xffffff, Object.assign({ map: plankMap }, th.night ? { emissive: 0xffe2b8, emissiveMap: plankMap, emissiveIntensity: 0.55 } : {}, flat)),
+         null, Math.round(TRACK_LEN / PLANK_TILE), false, k => onPlanks(k) && (BR[k] === 9 || woodX(k)));   // wooden deck, barrier to barrier (and Mountain Hard's timber crossings)
   if (VIADUCT) {                                   // rail viaduct deck (Joshua 12-11): sleepers and rails, barrier to barrier
     const vk = TRACK.data.viaduct.t0 + 5, railMap = railDeckTexture(wallAt(wrap(vk)), RW[wrap(vk)] / 2);
     ribbon(k => wallAt(k), k => -wallAt(k), 0.06, 0.06, lambert(0xffffff, Object.assign({ map: railMap }, th.night ? { emissive: 0xffe2b8, emissiveMap: railMap, emissiveIntensity: 0.55 } : {}, flat)),
@@ -347,7 +347,9 @@ function buildWorldInner() {
     for (const c of TRACK.data.crosses || []) buildBridge(stone, c);
     if (TRACK.data.lake) buildLake(stone);
     if (TRACK.data.tun) buildTunnel(stone, groundTex);
+    if (TRACK.shed) buildShed(stone);
   }
+  if (TRACK.data.peaks) buildPeaks();             // Mountain Hard's tall peaks over the tunnels (peaks.js)
   if (TRACK.lighthouse) buildLighthouse(TRACK.lighthouse);
   if (TRACK.ski) buildSkiResort(th);
   lava = null;
@@ -447,7 +449,7 @@ function buildWorldInner() {
     while (spots.length < count && tries++ < count * 15) {
       const x = x0 + rng() * (x1 - x0), z = z0 + rng() * (z1 - z0), size = 0.8 + rng() * 0.9;
       const nearest = distToTrack(x, z);
-      if (nearest > WALL + clearance(size) && (nearest < nearBias || rng() < 0.35) && !skiBlocked(x, z)) spots.push([x, z, size, rng() * 6.28]);
+      if (nearest > WALL + clearance(size) && (nearest < nearBias || rng() < 0.35) && !skiBlocked(x, z) && !peakBlocked(x, z)) spots.push([x, z, size, rng() * 6.28]);
     }
     return spots;
   }
@@ -582,6 +584,7 @@ function buildWorldInner() {
         continue;
       }
       if (under[i]) continue;
+      if (TRACK.data.SHED && TRACK.data.SHED[i]) continue;   // under an avalanche shed: it has its own lights
       if (HIGHWAY && !th.night && !onHw(i)) continue;   // (City Hard at night: the street keeps its own lamps)
       const off = onHw(i) ? wallAt(i) + 0.22 : BR[i] ? wallAt(i) + 0.45 : wallAt(i) + 0.8 + (WALL - wallAt(i) > 0 && !RALLY ? WALL - wallAt(i) : 0);
       lamps.push({ i, side, x: PX[i] + NX[i] * side * off, z: PZ[i] + NZ[i] * side * off, y: H[i] + BANK[i] * side * Math.min(off, WALL), yaw: Math.atan2(TX[i], TZ[i]), off });

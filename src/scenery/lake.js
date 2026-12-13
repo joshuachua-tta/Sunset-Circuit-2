@@ -9,15 +9,95 @@ function polyDist(poly, x, z) {
   }
   return (inside ? 1 : -1) * Math.sqrt(d);
 }
-function lakeReach(s) { return LAKE_W * Math.sqrt(Math.max(0, Math.sin(Math.PI * s))); }   // s: 0..1 along the bridge
+function lakeReach(s) { const L = TRACK && TRACK.data.lake; return ((L && L.w) || LAKE_W) * Math.sqrt(Math.max(0, Math.sin(Math.PI * s))); }   // s: 0..1 along the bridge
 // how far inside the lake a point is (metres in from the shore, < 0 outside), and the nearest bridge sample
 function lakeIn(x, z) {
   const L = TRACK && TRACK.data.lake;
   if (!L) return -1e9;
   if (L.shore) return polyDist(L.shore, x, z);
+  const C = canyonInfo();
+  if (C) return canyonIn(C, x, z);
   let best = 1e18, bs = 0;
   for (let s = 0; s <= L.len; s += 2) { const k = wrap(L.t0 + s), d = (x - PX[k]) ** 2 + (z - PZ[k]) ** 2; if (d < best) { best = d; bs = s; } }
   return lakeReach(bs / Math.max(1, L.len)) - Math.sqrt(best);
+}
+// The canyon under Mountain Hard's start bridge (Joshua 12-13: "the bridge to hang over a huge gorge, about 100m
+// deep"): def.lake.canyon = its half width. It runs straight out under the middle of the bridge, away from the
+// rest of the track, winding a little once clear of it, with a rounded end at both ends (the inner one just past
+// the bridge). The ground drops to a frozen river 100 m down (terrainHeight); buildCanyon adds the rock walls.
+// Worked out on the forward track, so the reverse has the same canyon.
+let canyonFor = null, canyonC = null;
+function canyonInfo() {
+  const L = TRACK && TRACK.data.lake;
+  if (!L || !L.canyon) return null;
+  if (canyonFor === TRACK) return canyonC;
+  const B = (TRACK.base || TRACK).data, BL = B.lake, k = (BL.t0 + Math.round(BL.len / 2)) % B.n;
+  let cx = 0, cz = 0; for (let i = 0; i < B.n; i++) { cx += B.PX[i]; cz += B.PZ[i]; }
+  cx /= B.n; cz /= B.n;
+  let ox = B.NX[k], oz = B.NZ[k];
+  if ((B.PX[k] - cx) * ox + (B.PZ[k] - cz) * oz < 0) { ox = -ox; oz = -oz; }     // outward, away from the rest of the track
+  canyonFor = TRACK;
+  canyonC = { x: B.PX[k], z: B.PZ[k], ux: oz, uz: -ox, ox, oz, w: L.canyon, y: L.y, end: -40, far: 430, cap: 60 };
+  return canyonC;
+}
+// the canyon's centre line (sideways offset) and half width at distance v out from the bridge
+function canyonAt(C, v) {
+  const wig = smooth01((v - 60) / 120);
+  return [32 * Math.sin(v / 150 + 0.7) * wig, C.w * (1 + 0.1 * Math.sin(v / 85 + 1.3) * wig)];
+}
+// metres inside the canyon's edge (< 0 outside); the rounded ends count steeper
+function canyonIn(C, x, z) {
+  const dx = x - C.x, dz = z - C.z, u = dx * C.ux + dz * C.uz, v = dx * C.ox + dz * C.oz;
+  const vv = clamp(v, C.end, C.far), [uc, w] = canyonAt(C, vv);
+  if (v === vv) return w - Math.abs(u - uc);
+  return w * (1 - Math.hypot((u - uc) / w, (v - vv) / C.cap));
+}
+function buildCanyon(L, C) {
+  // the edge, all the way round: out along one side, round the far end, back along the other, round the inner end
+  const ring = [];
+  const pt = (v, side) => { const [uc, w] = canyonAt(C, v); return [uc + side * w, v]; };
+  for (let v = C.end; v <= C.far; v += 6) ring.push(pt(v, 1));
+  for (let a = 1; a < 12; a++) { const t = a / 12 * Math.PI, [uc, w] = canyonAt(C, C.far); ring.push([uc + w * Math.cos(t), C.far + C.cap * Math.sin(t)]); }
+  for (let v = C.far; v >= C.end; v -= 6) ring.push(pt(v, -1));
+  for (let a = 1; a < 12; a++) { const t = a / 12 * Math.PI, [uc, w] = canyonAt(C, C.end); ring.push([uc - w * Math.cos(t), C.end - C.cap * Math.sin(t)]); }
+  const world2 = ([u, v]) => [C.x + C.ux * u + C.ox * v, C.z + C.uz * u + C.oz * v];
+  const pts = ring.map(world2), N = pts.length, ROWS = 8, floor = L.y - 3;
+  const pos = [], col = [], idx = [];
+  for (let i = 0; i < N; i++) {
+    const [x, z] = pts[i], [xa, za] = pts[(i + N - 1) % N], [xb, zb] = pts[(i + 1) % N];
+    let tx = xb - xa, tz = zb - za; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
+    let nx = tz, nz = -tx;                                             // outward (away from the canyon's middle)
+    if (canyonIn(C, x + nx * 4, z + nz * 4) > canyonIn(C, x, z)) { nx = -nx; nz = -nz; }
+    const rim = terrainHeight(x + nx * 5, z + nz * 5);
+    for (let r = 0; r <= ROWS; r++) {
+      const t = r / ROWS, io = lerp(-5, 13, t) + (r && r < ROWS ? 2.6 * Math.sin(i * 1.7 + r * 2.3) + 1.4 * Math.sin(i * 0.43 + r) : 0);
+      const y = r === 0 ? rim + 0.3 : lerp(rim, floor - 1, Math.pow(t, 0.9)) + (r < ROWS ? 1.5 * Math.sin(i * 0.9 + r * 4.1) : 0);
+      pos.push(x - nx * io, y, z - nz * io);
+      // strata: bands of grey and brown-grey, a little snow caught on the top
+      const band = 0.5 + 0.5 * Math.sin(y * 0.45 + Math.sin(i * 0.2) * 1.5), shade = 0.82 + 0.12 * band, snow = r === 0 ? 1 : r === 1 ? 0.45 : 0;
+      col.push(lerp(0.4 * shade, 0.95, snow), lerp(0.4 * shade * 0.96, 0.96, snow), lerp(0.43 * shade * 0.92, 0.99, snow));
+    }
+  }
+  for (let i = 0; i < N; i++) for (let r = 0; r < ROWS; r++) {
+    const a = i * (ROWS + 1) + r, b = ((i + 1) % N) * (ROWS + 1) + r;
+    idx.push(a, a + 1, b, b, a + 1, b + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  world.add(new THREE.Mesh(g, lambert(0xffffff, { vertexColors: true, flatShading: true, side: THREE.DoubleSide })));
+  // the frozen river winding down the bottom
+  const rp = [], ri = [];
+  for (let v = C.end - 20, n = 0; v <= C.far + 30; v += 8, n++) {
+    const [uc, w] = canyonAt(C, clamp(v, C.end, C.far)), half = w * 0.28 * (1 + 0.25 * Math.sin(v / 37));
+    for (const sd of [-1, 1]) { const [x, z] = world2([uc + sd * half, v]); rp.push(x, L.y, z); }
+    if (n) { const a = rp.length / 3 - 4; ri.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  }
+  const rg = new THREE.BufferGeometry();
+  rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3));
+  rg.setIndex(ri); rg.computeVertexNormals();
+  world.add(new THREE.Mesh(rg, new THREE.MeshPhongMaterial({ color: 0x7fc0e0, shininess: 140, specular: 0xffffff, side: THREE.DoubleSide })));
 }
 // Things on an open-water lake (Joshua 12-05): sailboats, a few rowing boats, buoys in lines, a
 // wooden jetty with a moored boat, and lily pads near the banks. All static, all kept clear of the road.
@@ -113,12 +193,14 @@ function buildLake(stone) {
     water.position.y = L.y; world.add(water);
     lakeProps(L);
   }
-  if (!L.shore) for (let s = 0; s <= L.len; s += 2) {
+  const C = canyonInfo();
+  if (C) buildCanyon(L, C);
+  if (!L.shore && !C) for (let s = 0; s <= L.len; s += 2) {
     const k = wrap(L.t0 + s), r = lakeReach(s / L.len) + 14;
     for (const o of [-r, r]) { const x = PX[k] + NX[k] * o, z = PZ[k] + NZ[k] * o; pos.push(x, L.y, z); uv.push(x / 14, z / 14); }
     if (s) { const a = pos.length / 3 - 4; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
   }
-  if (!L.shore) for (const [k, dir] of [[L.t0, -1], [wrap(L.t0 + L.len), 1]]) {        // round caps under the banks
+  if (!L.shore && !C) for (const [k, dir] of [[L.t0, -1], [wrap(L.t0 + L.len), 1]]) {        // round caps under the banks
     const c = pos.length / 3; pos.push(PX[k], L.y, PZ[k]); uv.push(PX[k] / 14, PZ[k] / 14);
     for (let a = 0; a <= 12; a++) {
       const t = Math.PI * a / 12, ox = NX[k] * Math.cos(t) + TX[k] * dir * Math.sin(t), oz = NZ[k] * Math.cos(t) + TZ[k] * dir * Math.sin(t);
@@ -126,7 +208,7 @@ function buildLake(stone) {
       if (a) idx.push(c, c + a, c + a + 1);
     }
   }
-  if (!L.shore) {
+  if (!L.shore && !C) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
@@ -134,6 +216,28 @@ function buildLake(stone) {
   const water = new THREE.Mesh(g, new THREE.MeshPhongMaterial(L.ice ? { color: 0x7fc0e0, shininess: 140, specular: 0xffffff, side: THREE.DoubleSide }
     : { color: 0x2a8fb0, shininess: 90, specular: 0x9ff6ff, side: THREE.DoubleSide }));
   world.add(water);
+  }
+  // a gorge (Mountain Hard, 12-13): grey rock walls from just under the road down to the frozen river,
+  // following the lens of the ice either side of the bridge
+  if (L.gorge && !C) {
+    const rock = lambert(0x80858f, { side: THREE.DoubleSide, flatShading: true });   // plain grey granite (the stone texture is mossy)
+    for (const sd of [1, -1]) {
+      const gp = [], gu = [], gi = []; let prev = false;
+      for (let s = 0; s <= L.len; s += 2) {
+        if (lakeReach(s / L.len) < WALL + 2) { prev = false; continue; }   // (not near the bridge's ends, where the lens narrows)
+        const k = wrap(L.t0 + s), r = lakeReach(s / L.len) + 3, x = PX[k] + NX[k] * sd * r, z = PZ[k] + NZ[k] * sd * r;
+        const top = H[k] - 0.6, jag = 1.5 * Math.sin(s * 0.7 + sd) + 0.8 * Math.sin(s * 1.9);
+        gp.push(x + NX[k] * sd * jag, top, z + NZ[k] * sd * jag, x - NX[k] * sd * 2, L.y - 1, z - NZ[k] * sd * 2);
+        gu.push(s * SEG / 10, top / 10, s * SEG / 10, (L.y - 1) / 10);
+        if (prev) { const a = gp.length / 3 - 4; gi.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+        prev = true;
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(gu, 2));
+      g.setIndex(gi); g.computeVertexNormals();
+      world.add(new THREE.Mesh(g, rock));
+    }
   }
   // the deck and parapets
   const mat = lambert(0xffffff, { map: stone, side: THREE.DoubleSide });
@@ -171,15 +275,15 @@ function buildLake(stone) {
   // pillars standing in the water / ice, every 12 m or so
   const pillars = [];
   for (let i = 0; i < SAMPLES; i++) {
-    if (!(BR[i] === id && BR[wrap(i - 3)] === id && BR[wrap(i + 3)] === id) || loopDelta(i - k0) % 4 !== 0) continue;
+    if (!(BR[i] === id && BR[wrap(i - 3)] === id && BR[wrap(i + 3)] === id) || loopDelta(i - k0) % (C ? 10 : 4) !== 0) continue;   // (a canyon: tall piers every 30 m)
     for (const sd of [1, -1]) {
       const x = PX[i] + NX[i] * sd * (WB - 1.5), z = PZ[i] + NZ[i] * sd * (WB - 1.5);
-      const top = H[i] + BANK[i] * sd * (WB - 1.5) - 1.8, base = L.y - 2;
+      const top = H[i] + BANK[i] * sd * (WB - 1.5) - 1.8, base = C ? Math.min(groundAt(x, z), L.y) - 4 : L.y - 2;
       if (top - base > 0.5) pillars.push([x, z, base, top, Math.atan2(TX[i], TZ[i])]);
     }
   }
   if (pillars.length) {
-    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(2.6, 1, 2.6).translate(0, 0.5, 0), mat, pillars.length);
+    const im = new THREE.InstancedMesh(C ? new THREE.CylinderGeometry(2.2, 3.4, 1, 8).translate(0, 0.5, 0) : new THREE.BoxGeometry(2.6, 1, 2.6).translate(0, 0.5, 0), C ? lambert(0xa4a6ab, { flatShading: true }) : mat, pillars.length);   // (canyon piers: plain concrete)
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3(), upv = new THREE.Vector3(0, 1, 0);
     pillars.forEach(([x, z, b, t, h], k) => { q.setFromAxisAngle(upv, h); m.compose(v.set(x, b, z), q, sc.set(1, t - b, 1)); im.setMatrixAt(k, m); });
     world.add(im);

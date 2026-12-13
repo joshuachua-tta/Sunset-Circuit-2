@@ -8,7 +8,7 @@ const FOLDERS = [
   ['desert', 'Desert', 'data:image/png;base64,@asset(icons/biome-desert.png)'],
   ['city', 'City', 'data:image/png;base64,@asset(icons/biome-city.png)']
 ];
-const FOLDER_OF = { sunset: 'forest', lakeside: 'forest', hillzone: 'forest', rattlesnake: 'desert', quarry: 'desert', skyway: 'city', cityhard: 'city', serpent: 'jungle', canopy: 'jungle', frostpeak: 'mountain', skibowls: 'mountain', cove2: 'island', lagoon2: 'island', volcano2: 'island',
+const FOLDER_OF = { sunset: 'forest', lakeside: 'forest', hillzone: 'forest', rattlesnake: 'desert', quarry: 'desert', skyway: 'city', cityhard: 'city', serpent: 'jungle', canopy: 'jungle', frostpeak: 'mountain', skibowls: 'mountain', summit: 'mountain', cove2: 'island', lagoon2: 'island', volcano2: 'island',
   canyon: 'desert', docks: 'city' };
 const folderOf = def => FOLDER_OF[(def.base || def).id] || 'forest';
 let menuFolder = null;                 // the open folder on the track screen (null: the current track's)

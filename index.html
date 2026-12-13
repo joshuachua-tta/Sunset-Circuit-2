@@ -1280,6 +1280,31 @@ const TRACKS = [
       sun: [0xfffbea, 95, -900, 420, 1700], ground: ['#eef3f8', 'rgba(120,140,180,0.14)', 'rgba(255,255,255,0.55)'],
       road: '#3d3b46', walls: [[0.12, 0.45, 0.85], [0.95, 0.95, 0.97]], scenery: 'snowpines', far: 'peaks', farColour: 0x7f93bf
     } },
+  // Mountain Hard (Joshua's own sketch, 12-13; name to come): a summit pass. The start/finish is in the middle of
+  // a long bridge high over a ~100 m deep canyon (def.lake with depth + canyon: a frozen river at the bottom), an
+  // avalanche shed over the road on the bridge (def.shed, kept clear of the grid), smooth balloon hairpins at both
+  // ends of it, an ice tunnel through a tall peak at the S-bend, and two loops that spiral DOWN inside their own
+  // peaks (def.peaks; tunnels with peak: the road runs round inside the mountain) and come out under the road
+  // they went in on, which crosses over on a wooden bridge (def.woodCross). def.bankDeg: 5 deg on most bends
+  // (Joshua 12-13). def.levels: summit 62 m over the lowest point; 12 m clear at the loops.
+  { id: 'summit', name: 'Mountain Hard', biome: 'Mountain', level: 'Hard', music: 'chipBells', laps: 3, road: 11, grip: 0.9, grade: 0.05,
+    hills: [[1, 0, 1]],
+    blurb: 'Over the gorge, through the ice, and twice round the spiral loops on the way down.',
+    start: [-292, 3],
+    lake: {from: [-292, -188], to: [-292, 189], ice: true, depth: 100, canyon: 150},
+    bankDeg: 5, woodCross: true,
+    peaks: [{at: [-60, 296], R: 190, top: 175}, {at: [227, 89], R: 180, top: 165}, {at: [11, -85], R: 175, top: 150}],
+    tunnels: [{from: [-136, 277], to: [10, 334], style: 'ice', peak: 0}, {from: [236, 39], to: [177, 66], style: 'ice', peak: 1}, {from: [24, -121], to: [72, -80], style: 'ice', peak: 2}],
+    shed: [[[-292, -179], [-292, -140]], [[-292, 43], [-292, 179]]],
+    crosses: [{at: [177, 39], over: 'first', clear: 12, gap: 100}, {at: [91, -107], over: 'first', clear: 12, gap: 100}],
+    levels: [[-292, 3, 38], [-292, 183, 40], [-304, 361, 51], [-73, 280, 65], [155, 320, 79], [26, 156, 69], [104, 41, 63], [232, 148, 56], [177, 39, 50], [173, -68, 48], [-4, -130, 46], [1, -39, 41], [87, -113, 35], [-60, -309, 17], [-226, -272, 20], [-287, -354, 25], [-292, -195, 35]],
+    corners: [[-292, 221, 26], [-351, 286, 59], [-312, 377, 59], [-221, 345, 52], [-195, 276, 20], [-71, 278, 52], [0, 330, 39], [156, 341, 18], [153, 299, 18], [29, 221, 39], [23, 91, 46], [104, 39, 39], [286, 39, 55], [286, 148, 55], [177, 148, 55], [177, -71, 20], [-52, -146, 52], [-52, -39, 52], [52, -39, 52], [127, -195, 20], [127, -231, 26], [-62, -315, 26], [-130, -238, 33], [-231, -270, 20], [-229, -354, 46], [-338, -354, 46], [-338, -263, 39], [-292, -211, 23]],
+    theme: {
+      sky: [['#1d4f9e', 0], ['#4d86cf', 0.32], ['#bcd6f0', 0.5], ['#dfe8f4', 0.56], ['#dfe8f4', 1]],
+      fog: [0xdfe8f4, 120, 1200], hemi: [0xffffff, 0x6f7fa6, 1.0], light: [0xfff4e8, 0.9],
+      sun: [0xfff9ee, 90, -800, 380, 1700], ground: ['#e9eef5', 'rgba(110,130,170,0.16)', 'rgba(255,255,255,0.5)'],
+      road: '#3b3944', walls: [[0.2, 0.3, 0.5], [0.95, 0.95, 0.97]], scenery: 'snowpines', far: 'peaks', farColour: 0x6d7aa3
+    } },
   // ---- Island biome: three tracks over a tropical island (easy, medium, hard)
   // Coconut Cove v2 (Lighthouse Point, picked by Joshua 12-05): out along a headland, through a rock
   // arch, round one slow hairpin under the lighthouse at the tip and back; wide and fast everywhere else.
@@ -1408,7 +1433,7 @@ function computeTrack(def) {
     }
   }
   T.BR = new Uint8Array(n); T.TUN = new Uint8Array(n);      // samples on a bridge span / inside a tunnel
-  if (def.cross || def.crosses || def.tunnel || def.lake || def.volcano || def.viaduct) shapeLevels(def, T);
+  if (def.cross || def.crosses || def.tunnel || def.tunnels || def.lake || def.volcano || def.viaduct) shapeLevels(def, T);
   T.climb = Math.max(...T.H) - Math.min(...T.H);
   if (def.quarry) {                                          // the pit's rim outline, and the floor and rim heights
     const sc = def.scale || 1, floor = Math.min(...T.H);
@@ -1437,7 +1462,9 @@ function computeTrack(def) {
   for (let i = 0; i < n; i++) {
     const a = (i - 1 + n) % n, b = (i + 1) % n;
     const c = ((T.TX[b] - T.TX[a]) * T.NX[i] + (T.TZ[b] - T.TZ[a]) * T.NZ[i]) / (2 * T.seg);   // 1/radius, + bends toward +N
-    raw.push(def.bank === false ? 0 : def.rally ? clamp(-c * 22, -0.4, 0.4) : clamp(-c * 3, -0.08, 0.08));   // rally: up to about 20 deg
+    raw.push(def.bank === false ? 0 : def.rally ? clamp(-c * 22, -0.4, 0.4)   // rally: up to about 20 deg
+      : def.bankDeg ? -Math.sign(c) * 1.8 * Math.tan(def.bankDeg * Math.PI / 180) * smooth01((Math.abs(c) - 1 / 450) / (1 / 160 - 1 / 450))   // bankDeg: that bank on most bends, gentle to sharp
+      : clamp(-c * 3, -0.08, 0.08));
   }
   let B = def.steep ? steepBanks(def, T) : raw;
   for (let pass = 0; pass < 2; pass++) {
@@ -1445,6 +1472,7 @@ function computeTrack(def) {
     for (let i = 0; i < n; i++) { let t = 0; for (let k = -8; k <= 8; k++) t += B[(i + k + n) % n]; out.push(t / 17); }
     B = out;
   }
+  if (def.bankDeg) { const mx = Math.tan(def.bankDeg * Math.PI / 180); for (let i = 0; i < n; i++) B[i] = clamp(B[i], -mx, mx); }   // (raw x1.8 so short bends still reach it after smoothing)
   for (let i = 0; i < n; i++) { const from = Math.min(i, n - i); B[i] *= clamp((from - 15) / 20, 0, 1); }
   if (def.steep) {                                            // the ice cave stays flat, easing in over 12 samples either side
     const gap = new Float32Array(n).fill(1e9);
@@ -1474,6 +1502,19 @@ function computeTrack(def) {
   if (T.viaduct) plankNarrow(def, T, 8);            // the rail viaduct is 10% narrower too
   if (T.highway && T.highway.part) { const f = hwEase(T); for (let i = 0; i < n; i++) T.RW[i] = def.road * lerp(1, PLANK_NARROW, f[i]); }   // the highway is 10% narrower
   if (def.levels) findOvers(T);
+  if (def.shed) {                                   // avalanche sheds (Mountain Hard, 12-13): [from, to] spans in lap order
+    T.SHED = new Uint8Array(n);
+    for (const [a, b] of def.shed) { const t0 = nearSample(def, T, a), L = ((nearSample(def, T, b) - t0) % n + n) % n; for (let s = 0; s <= L; s++) T.SHED[(t0 + s) % n] = 1; }
+  }
+  if (def.peaks) {                                  // mountain peaks (Mountain Hard, 12-13): top = metres over the roads near the middle
+    const sc = def.scale || 1;
+    T.peaks = def.peaks.map(p => {
+      const x = p.at[0] * sc, z = p.at[1] * sc, R = p.R * sc; let sum = 0, cnt = 0;
+      for (let i = 0; i < n; i++) if (Math.hypot(T.PX[i] - x, T.PZ[i] - z) < R * 0.5) { sum += T.H[i]; cnt++; }
+      const road = cnt ? sum / cnt : T.H[0];
+      return { x, z, R, top: road + p.top, base: road - 18 };
+    });
+  }
   return T;
 }
 // Steep banks (Twin Bowls, 12-13): every sample in a bend takes the bank (degrees, the corner's 4th number) of the
@@ -1671,21 +1712,26 @@ function shapeLevels(def, T) {
     ups.forEach(c => { c.id = 8; });
     T.viaduct = { t0, len };
   }
-  if (def.tunnel) {
+  // def.tunnels (12-13, Mountain Hard): several tunnels, each { from, to, dip, style, hill } (hill = the
+  // height of a small mound over a short underpass, e.g. where a loop's upper road crosses over the ice)
+  const tunDefs = def.tunnels || (def.tunnel ? [def.tunnel] : []);
+  if (tunDefs.length) T.tuns = [];
+  for (const td of tunDefs) {
     const sc = def.scale || 1, near = ([x, z]) => {
       let b = 1e18, bi = 0;
       for (let i = 0; i < n; i++) { const d = (T.PX[i] - x * sc) ** 2 + (T.PZ[i] - z * sc) ** 2; if (d < b) { b = d; bi = i; } }
       return bi;
     };
-    const t0 = near(def.tunnel.from), len = wr(near(def.tunnel.to) - t0);
+    const t0 = near(td.from), len = wr(near(td.to) - t0);
     for (let s = 0; s <= len; s++) T.TUN[wr(t0 + s)] = 1;
-    const dip = def.tunnel.dip || 0, ramp = Math.round(110 / T.seg);
+    const dip = td.dip || 0, ramp = Math.round(110 / T.seg);
     for (let s = -ramp; s <= len + ramp; s++) {
       const f = s < 0 ? 1 + s / ramp : s > len ? 1 - (s - len) / ramp : 1;
       T.H[wr(t0 + s)] -= dip * (0.5 - 0.5 * Math.cos(Math.PI * f));
     }
-    T.tun = { t0, len };
+    T.tuns.push({ t0, len, style: td.style || '', hill: td.hill || 0, peak: td.peak != null ? td.peak : -1 });
   }
+  if (tunDefs.length) T.tun = T.tuns[0];
   const low = Math.min(...T.H), lift = def.lake ? 9 : 0;      // a lake needs room below the road for the water
   for (let i = 0; i < n; i++) T.H[i] += 0.5 + lift - low;
   // the volcano (12-08): its size and heights, and the road is a tunnel wherever the cone stands more
@@ -1736,7 +1782,7 @@ function shapeLevels(def, T) {
     const t0 = near(def.lake.from), len = wr(near(def.lake.to) - t0);
     let lowDeck = 1e9;
     for (let s = 0; s <= len; s++) { T.BR[wr(t0 + s)] = 9; lowDeck = Math.min(lowDeck, T.H[wr(t0 + s)]); }
-    T.lake = { t0, len, y: lowDeck - 6, ice: !!def.lake.ice };
+    T.lake = { t0, len, y: lowDeck - (def.lake.depth || 6), ice: !!def.lake.ice, w: def.lake.w || 0, gorge: !!def.lake.depth, canyon: def.lake.canyon || 0 };   // depth: a deep icy gorge (Mountain Hard)
   }
 }
 // Night and day versions of a theme for the reverse tracks (Joshua 12-11). Each biome gets its own
@@ -1782,10 +1828,10 @@ function reverseData(T) {
   return Object.assign({}, T, { PX: flip(T.PX, 1), PZ: flip(T.PZ, 1), TX: flip(T.TX, -1), TZ: flip(T.TZ, -1), NX: flip(T.NX, -1), NZ: flip(T.NZ, -1),
     H: flip(T.H, 1), RW: Float32Array.from(flip(Array.from(T.RW), 1)), BANK: flip(T.BANK, -1), K: flip(T.K, -1), BR: Uint8Array.from(flip(Array.from(T.BR), 1)), TUN: Uint8Array.from(flip(Array.from(T.TUN), 1)),
     cross: T.cross && { up: at(T.cross.up), lo: at(T.cross.lo), id: T.cross.id }, crosses: (T.crosses || []).map(c => ({ up: at(c.up), lo: at(c.lo), id: c.id })),
-    lake: T.lake && Object.assign({}, T.lake, { t0: at((T.lake.t0 + T.lake.len) % n) }), tun: T.tun && { t0: at((T.tun.t0 + T.tun.len) % n), len: T.tun.len },
+    lake: T.lake && Object.assign({}, T.lake, { t0: at((T.lake.t0 + T.lake.len) % n) }), tun: T.tun && Object.assign({}, T.tun, { t0: at((T.tun.t0 + T.tun.len) % n) }), tuns: T.tuns && T.tuns.map(t => Object.assign({}, t, { t0: at((t.t0 + t.len) % n) })),
     viaduct: T.viaduct && { t0: at((T.viaduct.t0 + T.viaduct.len) % n), len: T.viaduct.len },
     HW: T.HW && Uint8Array.from(flip(Array.from(T.HW), 1)), TOP: T.TOP && Uint8Array.from(flip(Array.from(T.TOP), 1)),
-    overs: T.overs && T.overs.map(o => ({ up: at(o.up), lo: at(o.lo) })) });
+    overs: T.overs && T.overs.map(o => ({ up: at(o.up), lo: at(o.lo) })), SHED: T.SHED && Uint8Array.from(flip(Array.from(T.SHED), 1)) });
 }
 TRACKS.forEach(def => {
   const r = Object.create(def);
@@ -1811,7 +1857,9 @@ const HW_SHOULDER = 0.6, HW_WALL_H = 1.5;   // highway: tarmac from the road edg
 const onHw = k => HIGHWAY && HWS[k] === 1;
 let MINE = false, STEEP = false;   // STEEP: Twin Bowls' 30 deg banks (12-13): blended ride, bank grip, camera roll
 let camRoll = 0;   // the quarry's mine shaft (12-13): rail track laid wall to wall inside, like the viaduct deck
-const onPlanks = k => onHw(k) || (PLANKS && BR[k] === 9) || (VIADUCT && BR[k] === 8) || (MINE && TUN[k] === 1);
+const onPlanks = k => onHw(k) || (PLANKS && BR[k] === 9) || (VIADUCT && BR[k] === 8) || (MINE && TUN[k] === 1) || woodX(k);
+// timber crossing bridges (def.woodCross, Mountain Hard 12-13): plank deck wall to wall
+const woodX = k => !!(TRACK && TRACK.woodCross) && BR[k] >= 1 && BR[k] <= 7;
 // a sideways offset, pulled in on the inside of a bend tighter than the offset
 const safeOff = (k, off) => (off * BEND[k] > 0 ? Math.sign(off) * Math.min(Math.abs(off), 0.85 / Math.abs(BEND[k])) : off);
 let LINE, LIMIT, CURVE, learned = null;   // CURVE: how sharply the rivals' line bends at each sample (1 / radius)
@@ -2336,7 +2384,7 @@ function terrainHeight(x, z, waterX) {
   if (TRACK.data.lake) {
     // the lake bed: the ground dips under the water inside the shore line
     const inside = lakeIn(x, z);
-    if (inside > -6) { const f = clamp((inside + 6) / 18, 0, 1); h = lerp(h, TRACK.data.lake.y - 3, f * f * (3 - 2 * f)); }
+    if (inside > -6) { const f = clamp((inside + 6) / (TRACK.data.lake.gorge ? 10 : 18), 0, 1); h = lerp(h, TRACK.data.lake.y - 3, f * f * (3 - 2 * f)); }   // a gorge: steeper sides
   }
   if (TRACK.theme.island) {
     // an island: sand runs out from the track, then the beach slopes into the sea
@@ -2606,9 +2654,9 @@ function buildWorldInner() {
   // (Joshua 12-13: the highway deck at night is lit up almost like daytime, in a cool white: HW_GLOW)
   if (HIGHWAY) ribbon(k => wallAt(k), k => -wallAt(k), 0.06, 0.06, lambert(0xffffff, Object.assign({ map: roadTex }, th.night || NEON(th) ? { emissive: HW_GLOW[0], emissiveMap: roadTex, emissiveIntensity: HW_GLOW[1] } : {}, flat)),
          null, Math.round(TRACK_LEN / ROAD_TILE), false, onHw);   // highway: tarmac wall to wall, the edge lines just inside the walls
-  const plankMap = PLANKS ? plankTexture() : null;
-  if (PLANKS) ribbon(k => wallAt(k), k => -wallAt(k), 0.06, 0.06, lambert(0xffffff, Object.assign({ map: plankMap }, th.night ? { emissive: 0xffe2b8, emissiveMap: plankMap, emissiveIntensity: 0.55 } : {}, flat)),
-         null, Math.round(TRACK_LEN / PLANK_TILE), false, k => onPlanks(k) && BR[k] === 9);   // wooden deck, barrier to barrier
+  const plankMap = PLANKS || TRACK.woodCross ? plankTexture() : null;
+  if (plankMap) ribbon(k => wallAt(k), k => -wallAt(k), 0.06, 0.06, lambert(0xffffff, Object.assign({ map: plankMap }, th.night ? { emissive: 0xffe2b8, emissiveMap: plankMap, emissiveIntensity: 0.55 } : {}, flat)),
+         null, Math.round(TRACK_LEN / PLANK_TILE), false, k => onPlanks(k) && (BR[k] === 9 || woodX(k)));   // wooden deck, barrier to barrier (and Mountain Hard's timber crossings)
   if (VIADUCT) {                                   // rail viaduct deck (Joshua 12-11): sleepers and rails, barrier to barrier
     const vk = TRACK.data.viaduct.t0 + 5, railMap = railDeckTexture(wallAt(wrap(vk)), RW[wrap(vk)] / 2);
     ribbon(k => wallAt(k), k => -wallAt(k), 0.06, 0.06, lambert(0xffffff, Object.assign({ map: railMap }, th.night ? { emissive: 0xffe2b8, emissiveMap: railMap, emissiveIntensity: 0.55 } : {}, flat)),
@@ -2651,7 +2699,9 @@ function buildWorldInner() {
     for (const c of TRACK.data.crosses || []) buildBridge(stone, c);
     if (TRACK.data.lake) buildLake(stone);
     if (TRACK.data.tun) buildTunnel(stone, groundTex);
+    if (TRACK.shed) buildShed(stone);
   }
+  if (TRACK.data.peaks) buildPeaks();             // Mountain Hard's tall peaks over the tunnels (peaks.js)
   if (TRACK.lighthouse) buildLighthouse(TRACK.lighthouse);
   if (TRACK.ski) buildSkiResort(th);
   lava = null;
@@ -2751,7 +2801,7 @@ function buildWorldInner() {
     while (spots.length < count && tries++ < count * 15) {
       const x = x0 + rng() * (x1 - x0), z = z0 + rng() * (z1 - z0), size = 0.8 + rng() * 0.9;
       const nearest = distToTrack(x, z);
-      if (nearest > WALL + clearance(size) && (nearest < nearBias || rng() < 0.35) && !skiBlocked(x, z)) spots.push([x, z, size, rng() * 6.28]);
+      if (nearest > WALL + clearance(size) && (nearest < nearBias || rng() < 0.35) && !skiBlocked(x, z) && !peakBlocked(x, z)) spots.push([x, z, size, rng() * 6.28]);
     }
     return spots;
   }
@@ -2886,6 +2936,7 @@ function buildWorldInner() {
         continue;
       }
       if (under[i]) continue;
+      if (TRACK.data.SHED && TRACK.data.SHED[i]) continue;   // under an avalanche shed: it has its own lights
       if (HIGHWAY && !th.night && !onHw(i)) continue;   // (City Hard at night: the street keeps its own lamps)
       const off = onHw(i) ? wallAt(i) + 0.22 : BR[i] ? wallAt(i) + 0.45 : wallAt(i) + 0.8 + (WALL - wallAt(i) > 0 && !RALLY ? WALL - wallAt(i) : 0);
       lamps.push({ i, side, x: PX[i] + NX[i] * side * off, z: PZ[i] + NZ[i] * side * off, y: H[i] + BANK[i] * side * Math.min(off, WALL), yaw: Math.atan2(TX[i], TZ[i]), off });
@@ -3182,6 +3233,8 @@ function buildBridge(stone, c) {
   const rail = id === 8 && !!TRACK.data.viaduct;  // the rail viaduct (Rattlesnake Rails): steel girders, lattice railings, sandstone piers
   const mat = lambert(0xffffff, { map: rail || quarryInfo() ? sandstoneTexture() : stone, side: THREE.DoubleSide });   // (the quarry: sandstone too)
   const span = i => BR[i] === id && BR[wrap(i + 1)] === id;
+  const wood = !rail && !!TRACK.woodCross;          // timber bridges where the loops cross over (Mountain Hard)
+  const timber = wood ? lambert(0x9a6a44, { map: plankTexture(), side: THREE.DoubleSide }) : null, beam = wood ? lambert(0x5e3b22, { side: THREE.DoubleSide }) : null;
   if (rail) {
     const steel = lambert(0xffffff, { map: girderTexture(), side: THREE.DoubleSide }), dark = lambert(0x3a2e28, { side: THREE.DoubleSide });
     sweep([[W, 0.02], [W, -2.6], [-W, -2.6], [-W, 0.02]], span, steel, null, 6);          // box girder under the deck
@@ -3191,6 +3244,23 @@ function buildBridge(stone, c) {
       sweep([[sd * WB, 0], [sd * WB, 1.25]], span, latMat, null, 4);                         // open truss railing on the barrier line
       sweep([[sd * WB, 0], [sd * WB, 0.3], [sd * W, 0.3], [sd * W, 0.02]], span, dark, null, 4);   // kick plate + deck edge
       sweep([[sd * (WB - 0.08), 1.2], [sd * (WB - 0.08), 1.34], [sd * (WB + 0.14), 1.34], [sd * (WB + 0.14), 1.2]], span, steel, null, 4);   // top rail
+    }
+  } else if (wood) {
+    // a timber bridge (Mountain Hard, Joshua 12-13): plank deck (onPlanks), heavy edge beams, open wooden railings
+    sweep([[W, 0.02], [W, -1.5], [-W, -1.5], [-W, 0.02]], span, timber, null, 3);
+    for (const sd of [1, -1]) {
+      sweep([[sd * WB, 0], [sd * WB, 0.3], [sd * (WB + 0.2), 0.3], [sd * (WB + 0.2), 0]], span, beam, null, 4);                  // kick board
+      for (const y of [0.55, 1.05]) sweep([[sd * WB, y], [sd * WB, y + 0.16], [sd * (WB + 0.18), y + 0.16], [sd * (WB + 0.18), y]], span, timber, null, 4);   // rails
+    }
+    const posts = [];
+    for (let i = 0; i < SAMPLES; i++) if (span(i) && loopDelta(i - up) % 2 === 0) for (const sd of [1, -1]) {
+      const o = sd * (WB + 0.1); posts.push([PX[i] + NX[i] * o, H[i] + BANK[i] * o, PZ[i] + NZ[i] * o, Math.atan2(TX[i], TZ[i])]);
+    }
+    if (posts.length) {
+      const im = new THREE.InstancedMesh(new THREE.BoxGeometry(0.28, 1.35, 0.28).translate(0, 0.62, 0), beam, posts.length);
+      const m = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3(), upv = new THREE.Vector3(0, 1, 0);
+      posts.forEach(([x, y, z, h], k) => { q.setFromAxisAngle(upv, h); m.compose(v.set(x, y, z), q, one); im.setMatrixAt(k, m); });
+      world.add(im);
     }
   } else {
   sweep([[W, 1.35], [W, -1.8], [-W, -1.8], [-W, 1.35]], span, mat, null, 6);
@@ -3230,15 +3300,30 @@ function buildBridge(stone, c) {
     for (const sd of [1, -1]) {
       const x = PX[i] + NX[i] * sd * (WB - 1.5), z = PZ[i] + NZ[i] * sd * (WB - 1.5);
       if (lowerDist(x, z) < WALL + 2.5) continue;
-      const base = groundAt(x, z) - 1, top = H[i] + BANK[i] * sd * (WB - 1.5) - 1.8;
+      const base = groundAt(x, z) - 1, top = H[i] + BANK[i] * sd * (WB - 1.5) - (wood ? 1.5 : 1.8);
       if (top - base > 0.5) pillars.push([x, z, base, top, Math.atan2(TX[i], TZ[i])]);
     }
   }
   if (pillars.length) {
-    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(2.6, 1, 2.6).translate(0, 0.5, 0), mat, pillars.length);
+    const im = new THREE.InstancedMesh(wood ? new THREE.BoxGeometry(0.9, 1, 0.9).translate(0, 0.5, 0) : new THREE.BoxGeometry(2.6, 1, 2.6).translate(0, 0.5, 0), wood ? beam : mat, pillars.length);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3(), upv = new THREE.Vector3(0, 1, 0);
     pillars.forEach(([x, z, b, t, h], k) => { q.setFromAxisAngle(upv, h); m.compose(v.set(x, b, z), q, sc.set(1, t - b, 1)); im.setMatrixAt(k, m); });
     world.add(im);
+    if (wood) {
+      // trestle: a cap beam across under the deck and a tie every 4 m down each pair of legs
+      const ties = [];
+      for (let a = 0; a < pillars.length - 1; a++) {
+        const [x1, z1, b1, t1] = pillars[a], [x2, z2, b2, t2] = pillars[a + 1];
+        if (Math.hypot(x1 - x2, z1 - z2) > W * 2 + 1) continue;      // (only the two legs of one row)
+        const len = Math.hypot(x1 - x2, z1 - z2) + 0.9, h = Math.atan2(x2 - x1, z2 - z1) + Math.PI / 2;
+        for (let y = Math.min(t1, t2) - 0.3; y > Math.max(b1, b2) + 1; y -= 4) ties.push([(x1 + x2) / 2, y, (z1 + z2) / 2, h, len]);
+      }
+      if (ties.length) {
+        const ti = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.45, 0.5), beam, ties.length);
+        ties.forEach(([x, y, z, h, len], k) => { q.setFromAxisAngle(upv, h); m.compose(v.set(x, y, z), q, sc.set(len, 1, 1)); ti.setMatrixAt(k, m); });
+        world.add(ti);
+      }
+    }
   }
   // solid ends where the deck meets the embankments
   const lowY = Math.min(...lows.map(L => H[L])) - 3;
@@ -3297,15 +3382,95 @@ function polyDist(poly, x, z) {
   }
   return (inside ? 1 : -1) * Math.sqrt(d);
 }
-function lakeReach(s) { return LAKE_W * Math.sqrt(Math.max(0, Math.sin(Math.PI * s))); }   // s: 0..1 along the bridge
+function lakeReach(s) { const L = TRACK && TRACK.data.lake; return ((L && L.w) || LAKE_W) * Math.sqrt(Math.max(0, Math.sin(Math.PI * s))); }   // s: 0..1 along the bridge
 // how far inside the lake a point is (metres in from the shore, < 0 outside), and the nearest bridge sample
 function lakeIn(x, z) {
   const L = TRACK && TRACK.data.lake;
   if (!L) return -1e9;
   if (L.shore) return polyDist(L.shore, x, z);
+  const C = canyonInfo();
+  if (C) return canyonIn(C, x, z);
   let best = 1e18, bs = 0;
   for (let s = 0; s <= L.len; s += 2) { const k = wrap(L.t0 + s), d = (x - PX[k]) ** 2 + (z - PZ[k]) ** 2; if (d < best) { best = d; bs = s; } }
   return lakeReach(bs / Math.max(1, L.len)) - Math.sqrt(best);
+}
+// The canyon under Mountain Hard's start bridge (Joshua 12-13: "the bridge to hang over a huge gorge, about 100m
+// deep"): def.lake.canyon = its half width. It runs straight out under the middle of the bridge, away from the
+// rest of the track, winding a little once clear of it, with a rounded end at both ends (the inner one just past
+// the bridge). The ground drops to a frozen river 100 m down (terrainHeight); buildCanyon adds the rock walls.
+// Worked out on the forward track, so the reverse has the same canyon.
+let canyonFor = null, canyonC = null;
+function canyonInfo() {
+  const L = TRACK && TRACK.data.lake;
+  if (!L || !L.canyon) return null;
+  if (canyonFor === TRACK) return canyonC;
+  const B = (TRACK.base || TRACK).data, BL = B.lake, k = (BL.t0 + Math.round(BL.len / 2)) % B.n;
+  let cx = 0, cz = 0; for (let i = 0; i < B.n; i++) { cx += B.PX[i]; cz += B.PZ[i]; }
+  cx /= B.n; cz /= B.n;
+  let ox = B.NX[k], oz = B.NZ[k];
+  if ((B.PX[k] - cx) * ox + (B.PZ[k] - cz) * oz < 0) { ox = -ox; oz = -oz; }     // outward, away from the rest of the track
+  canyonFor = TRACK;
+  canyonC = { x: B.PX[k], z: B.PZ[k], ux: oz, uz: -ox, ox, oz, w: L.canyon, y: L.y, end: -40, far: 430, cap: 60 };
+  return canyonC;
+}
+// the canyon's centre line (sideways offset) and half width at distance v out from the bridge
+function canyonAt(C, v) {
+  const wig = smooth01((v - 60) / 120);
+  return [32 * Math.sin(v / 150 + 0.7) * wig, C.w * (1 + 0.1 * Math.sin(v / 85 + 1.3) * wig)];
+}
+// metres inside the canyon's edge (< 0 outside); the rounded ends count steeper
+function canyonIn(C, x, z) {
+  const dx = x - C.x, dz = z - C.z, u = dx * C.ux + dz * C.uz, v = dx * C.ox + dz * C.oz;
+  const vv = clamp(v, C.end, C.far), [uc, w] = canyonAt(C, vv);
+  if (v === vv) return w - Math.abs(u - uc);
+  return w * (1 - Math.hypot((u - uc) / w, (v - vv) / C.cap));
+}
+function buildCanyon(L, C) {
+  // the edge, all the way round: out along one side, round the far end, back along the other, round the inner end
+  const ring = [];
+  const pt = (v, side) => { const [uc, w] = canyonAt(C, v); return [uc + side * w, v]; };
+  for (let v = C.end; v <= C.far; v += 6) ring.push(pt(v, 1));
+  for (let a = 1; a < 12; a++) { const t = a / 12 * Math.PI, [uc, w] = canyonAt(C, C.far); ring.push([uc + w * Math.cos(t), C.far + C.cap * Math.sin(t)]); }
+  for (let v = C.far; v >= C.end; v -= 6) ring.push(pt(v, -1));
+  for (let a = 1; a < 12; a++) { const t = a / 12 * Math.PI, [uc, w] = canyonAt(C, C.end); ring.push([uc - w * Math.cos(t), C.end - C.cap * Math.sin(t)]); }
+  const world2 = ([u, v]) => [C.x + C.ux * u + C.ox * v, C.z + C.uz * u + C.oz * v];
+  const pts = ring.map(world2), N = pts.length, ROWS = 8, floor = L.y - 3;
+  const pos = [], col = [], idx = [];
+  for (let i = 0; i < N; i++) {
+    const [x, z] = pts[i], [xa, za] = pts[(i + N - 1) % N], [xb, zb] = pts[(i + 1) % N];
+    let tx = xb - xa, tz = zb - za; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
+    let nx = tz, nz = -tx;                                             // outward (away from the canyon's middle)
+    if (canyonIn(C, x + nx * 4, z + nz * 4) > canyonIn(C, x, z)) { nx = -nx; nz = -nz; }
+    const rim = terrainHeight(x + nx * 5, z + nz * 5);
+    for (let r = 0; r <= ROWS; r++) {
+      const t = r / ROWS, io = lerp(-5, 13, t) + (r && r < ROWS ? 2.6 * Math.sin(i * 1.7 + r * 2.3) + 1.4 * Math.sin(i * 0.43 + r) : 0);
+      const y = r === 0 ? rim + 0.3 : lerp(rim, floor - 1, Math.pow(t, 0.9)) + (r < ROWS ? 1.5 * Math.sin(i * 0.9 + r * 4.1) : 0);
+      pos.push(x - nx * io, y, z - nz * io);
+      // strata: bands of grey and brown-grey, a little snow caught on the top
+      const band = 0.5 + 0.5 * Math.sin(y * 0.45 + Math.sin(i * 0.2) * 1.5), shade = 0.82 + 0.12 * band, snow = r === 0 ? 1 : r === 1 ? 0.45 : 0;
+      col.push(lerp(0.4 * shade, 0.95, snow), lerp(0.4 * shade * 0.96, 0.96, snow), lerp(0.43 * shade * 0.92, 0.99, snow));
+    }
+  }
+  for (let i = 0; i < N; i++) for (let r = 0; r < ROWS; r++) {
+    const a = i * (ROWS + 1) + r, b = ((i + 1) % N) * (ROWS + 1) + r;
+    idx.push(a, a + 1, b, b, a + 1, b + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  world.add(new THREE.Mesh(g, lambert(0xffffff, { vertexColors: true, flatShading: true, side: THREE.DoubleSide })));
+  // the frozen river winding down the bottom
+  const rp = [], ri = [];
+  for (let v = C.end - 20, n = 0; v <= C.far + 30; v += 8, n++) {
+    const [uc, w] = canyonAt(C, clamp(v, C.end, C.far)), half = w * 0.28 * (1 + 0.25 * Math.sin(v / 37));
+    for (const sd of [-1, 1]) { const [x, z] = world2([uc + sd * half, v]); rp.push(x, L.y, z); }
+    if (n) { const a = rp.length / 3 - 4; ri.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  }
+  const rg = new THREE.BufferGeometry();
+  rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3));
+  rg.setIndex(ri); rg.computeVertexNormals();
+  world.add(new THREE.Mesh(rg, new THREE.MeshPhongMaterial({ color: 0x7fc0e0, shininess: 140, specular: 0xffffff, side: THREE.DoubleSide })));
 }
 // Things on an open-water lake (Joshua 12-05): sailboats, a few rowing boats, buoys in lines, a
 // wooden jetty with a moored boat, and lily pads near the banks. All static, all kept clear of the road.
@@ -3401,12 +3566,14 @@ function buildLake(stone) {
     water.position.y = L.y; world.add(water);
     lakeProps(L);
   }
-  if (!L.shore) for (let s = 0; s <= L.len; s += 2) {
+  const C = canyonInfo();
+  if (C) buildCanyon(L, C);
+  if (!L.shore && !C) for (let s = 0; s <= L.len; s += 2) {
     const k = wrap(L.t0 + s), r = lakeReach(s / L.len) + 14;
     for (const o of [-r, r]) { const x = PX[k] + NX[k] * o, z = PZ[k] + NZ[k] * o; pos.push(x, L.y, z); uv.push(x / 14, z / 14); }
     if (s) { const a = pos.length / 3 - 4; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
   }
-  if (!L.shore) for (const [k, dir] of [[L.t0, -1], [wrap(L.t0 + L.len), 1]]) {        // round caps under the banks
+  if (!L.shore && !C) for (const [k, dir] of [[L.t0, -1], [wrap(L.t0 + L.len), 1]]) {        // round caps under the banks
     const c = pos.length / 3; pos.push(PX[k], L.y, PZ[k]); uv.push(PX[k] / 14, PZ[k] / 14);
     for (let a = 0; a <= 12; a++) {
       const t = Math.PI * a / 12, ox = NX[k] * Math.cos(t) + TX[k] * dir * Math.sin(t), oz = NZ[k] * Math.cos(t) + TZ[k] * dir * Math.sin(t);
@@ -3414,7 +3581,7 @@ function buildLake(stone) {
       if (a) idx.push(c, c + a, c + a + 1);
     }
   }
-  if (!L.shore) {
+  if (!L.shore && !C) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
@@ -3422,6 +3589,28 @@ function buildLake(stone) {
   const water = new THREE.Mesh(g, new THREE.MeshPhongMaterial(L.ice ? { color: 0x7fc0e0, shininess: 140, specular: 0xffffff, side: THREE.DoubleSide }
     : { color: 0x2a8fb0, shininess: 90, specular: 0x9ff6ff, side: THREE.DoubleSide }));
   world.add(water);
+  }
+  // a gorge (Mountain Hard, 12-13): grey rock walls from just under the road down to the frozen river,
+  // following the lens of the ice either side of the bridge
+  if (L.gorge && !C) {
+    const rock = lambert(0x80858f, { side: THREE.DoubleSide, flatShading: true });   // plain grey granite (the stone texture is mossy)
+    for (const sd of [1, -1]) {
+      const gp = [], gu = [], gi = []; let prev = false;
+      for (let s = 0; s <= L.len; s += 2) {
+        if (lakeReach(s / L.len) < WALL + 2) { prev = false; continue; }   // (not near the bridge's ends, where the lens narrows)
+        const k = wrap(L.t0 + s), r = lakeReach(s / L.len) + 3, x = PX[k] + NX[k] * sd * r, z = PZ[k] + NZ[k] * sd * r;
+        const top = H[k] - 0.6, jag = 1.5 * Math.sin(s * 0.7 + sd) + 0.8 * Math.sin(s * 1.9);
+        gp.push(x + NX[k] * sd * jag, top, z + NZ[k] * sd * jag, x - NX[k] * sd * 2, L.y - 1, z - NZ[k] * sd * 2);
+        gu.push(s * SEG / 10, top / 10, s * SEG / 10, (L.y - 1) / 10);
+        if (prev) { const a = gp.length / 3 - 4; gi.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+        prev = true;
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(gu, 2));
+      g.setIndex(gi); g.computeVertexNormals();
+      world.add(new THREE.Mesh(g, rock));
+    }
   }
   // the deck and parapets
   const mat = lambert(0xffffff, { map: stone, side: THREE.DoubleSide });
@@ -3459,15 +3648,15 @@ function buildLake(stone) {
   // pillars standing in the water / ice, every 12 m or so
   const pillars = [];
   for (let i = 0; i < SAMPLES; i++) {
-    if (!(BR[i] === id && BR[wrap(i - 3)] === id && BR[wrap(i + 3)] === id) || loopDelta(i - k0) % 4 !== 0) continue;
+    if (!(BR[i] === id && BR[wrap(i - 3)] === id && BR[wrap(i + 3)] === id) || loopDelta(i - k0) % (C ? 10 : 4) !== 0) continue;   // (a canyon: tall piers every 30 m)
     for (const sd of [1, -1]) {
       const x = PX[i] + NX[i] * sd * (WB - 1.5), z = PZ[i] + NZ[i] * sd * (WB - 1.5);
-      const top = H[i] + BANK[i] * sd * (WB - 1.5) - 1.8, base = L.y - 2;
+      const top = H[i] + BANK[i] * sd * (WB - 1.5) - 1.8, base = C ? Math.min(groundAt(x, z), L.y) - 4 : L.y - 2;
       if (top - base > 0.5) pillars.push([x, z, base, top, Math.atan2(TX[i], TZ[i])]);
     }
   }
   if (pillars.length) {
-    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(2.6, 1, 2.6).translate(0, 0.5, 0), mat, pillars.length);
+    const im = new THREE.InstancedMesh(C ? new THREE.CylinderGeometry(2.2, 3.4, 1, 8).translate(0, 0.5, 0) : new THREE.BoxGeometry(2.6, 1, 2.6).translate(0, 0.5, 0), C ? lambert(0xa4a6ab, { flatShading: true }) : mat, pillars.length);   // (canyon piers: plain concrete)
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3(), upv = new THREE.Vector3(0, 1, 0);
     pillars.forEach(([x, z, b, t, h], k) => { q.setFromAxisAngle(upv, h); m.compose(v.set(x, b, z), q, sc.set(1, t - b, 1)); im.setMatrixAt(k, m); });
     world.add(im);
@@ -3641,30 +3830,38 @@ function buildLighthouse(at) {
 // The temple cave: a vaulted stone tunnel with a jungle hill over it, carved
 // portals with torches at both ends, and torches along the walls inside.
 const HILL_W = 38;      // how far the hill spreads past the tunnel walls (m)
-function hillProfile() {
-  const W = wallAt(TRACK.data.tun.t0) + 0.7;
-  return [[W + HILL_W, null], [W + 24, 9], [W + 12, 17], [W + 2, 21], [0, 22], [-(W + 2), 21], [-(W + 12), 17], [-(W + 24), 9], [-(W + HILL_W), null]];
+// Tunnels (12-13: a track can have several, TRACK.data.tuns; each { t0, len, style, hill }). A tunnel with
+// `hill` gets a small, low mound (that many metres high) instead of the big hill: an underpass where a
+// loop's upper road crosses over the ice on a bridge (Mountain Hard).
+const tunList = () => (TRACK && (TRACK.data.tuns || (TRACK.data.tun ? [TRACK.data.tun] : []))) || [];
+function hillProfile(tun) {
+  const W = wallAt(tun.t0) + 0.7, k = tun.hill ? tun.hill / 21 : 1, f = tun.hill ? 0.6 : 1;
+  return [[W + HILL_W * f, null], [W + 24 * f, 9 * k], [W + 12 * f, 17 * k], [W + 2, 21 * k], [0, 22 * k], [-(W + 2), 21 * k], [-(W + 12 * f), 17 * k], [-(W + 24 * f), 9 * k], [-(W + HILL_W * f), null]];
 }
-function hillY(k, off, y, x, z) {
+function hillY(k, off, y, x, z, tun) {
   if (y == null) return groundAt(x, z) - 2;                   // the hill's foot, buried in the ground
-  const tun = TRACK.data.tun, s = wrap(k - tun.t0) / Math.max(1, tun.len);
-  const hf = 0.8 + 0.4 * Math.sin(Math.PI * s), noise = 2.2 * Math.sin(k * 0.13 + off * 0.05) + 1.3 * Math.sin(k * 0.31 - off * 0.11);
+  const s = wrap(k - tun.t0) / Math.max(1, tun.len), small = !!tun.hill;
+  const hf = small ? 1 : 0.8 + 0.4 * Math.sin(Math.PI * s), noise = (small ? 0.3 : 1) * (2.2 * Math.sin(k * 0.13 + off * 0.05) + 1.3 * Math.sin(k * 0.31 - off * 0.11));
   return H[k] + y * hf + noise * y / 15;
 }
-// height of the hill's surface at x, z (or -1e9 when not over the hill)
+// height of the hill's surface at x, z (or -1e9 when not over any tunnel's hill)
 function hillAt(x, z) {
-  const tun = TRACK && TRACK.data.tun;
-  if (!tun || (TRACK.tunnel && TRACK.tunnel.style === 'mine')) return -1e9;   // (the quarry's mine shaft has no hill over it)
+  if (!TRACK || (TRACK.tunnel && TRACK.tunnel.style === 'mine')) return -1e9;   // (the quarry's mine shaft has no hill over it)
+  let top = peakAt(x, z);                                    // (the tall peaks over Mountain Hard's tunnels, peaks.js)
+  for (const tun of tunList()) if (tunPeak(tun) < 0) top = Math.max(top, hillAtOne(tun, x, z));
+  return top;
+}
+function hillAtOne(tun, x, z) {
   let best = 1e18, bk = -1;
   for (let s = 0; s <= tun.len; s++) { const k = wrap(tun.t0 + s), d = (x - PX[k]) ** 2 + (z - PZ[k]) ** 2; if (d < best) { best = d; bk = k; } }
   const along = (x - PX[bk]) * TX[bk] + (z - PZ[bk]) * TZ[bk];
   if ((bk === tun.t0 && along < 0) || (bk === wrap(tun.t0 + tun.len) && along > 0)) return -1e9;
-  const d = Math.abs((x - PX[bk]) * NX[bk] + (z - PZ[bk]) * NZ[bk]), prof = hillProfile().slice(0, 5).reverse();   // centre outwards
+  const d = Math.abs((x - PX[bk]) * NX[bk] + (z - PZ[bk]) * NZ[bk]), prof = hillProfile(tun).slice(0, 5).reverse();   // centre outwards
   for (let p = 0; p < prof.length - 1; p++) {
     const [o0, y0] = prof[p], [o1, y1] = prof[p + 1];
     if (d >= Math.abs(o0) && d <= Math.abs(o1)) {
       const t = (d - Math.abs(o0)) / (Math.abs(o1) - Math.abs(o0));
-      return lerp(hillY(bk, o0, y0, x, z), hillY(bk, o1, y1, x, z), t);
+      return lerp(hillY(bk, o0, y0, x, z, tun), hillY(bk, o1, y1, x, z, tun), t);
     }
   }
   return -1e9;
@@ -3691,24 +3888,42 @@ function iceTexture() {
 }
 function buildTunnel(stone, groundTex) {
   if (TRACK.tunnel && TRACK.tunnel.style === 'mine') return buildMineShaft(groundTex);   // the quarry (quarry.js)
-  const { t0, len } = TRACK.data.tun, W = wallAt(t0) + 0.7, t1 = wrap(t0 + len);
-  const ice = (TRACK.tunnel && TRACK.tunnel.style) === 'ice', wallTex = ice ? iceTexture() : stone;
-  const inT = i => TUN[i] && TUN[wrap(i + 1)];
+  let iceTex = null;
+  for (const tun of tunList()) {
+    const ice = tun.style === 'ice' || (TRACK.tunnel && TRACK.tunnel.style) === 'ice';
+    buildOneTunnel(tun, ice ? (iceTex = iceTex || iceTexture()) : stone, ice, groundTex);
+  }
+}
+function buildOneTunnel(tun, wallTex, ice, groundTex) {
+  const { t0, len } = tun, W = wallAt(t0) + 0.7, t1 = wrap(t0 + len);
+  const inT = i => wrap(i - t0) < len && TUN[i] && TUN[wrap(i + 1)];
   const inner = [[W, -1], [W, 4.6], [W * 0.75, 7.0], [W * 0.4, 8.2], [0, 8.6], [-W * 0.4, 8.2], [-W * 0.75, 7.0], [-W, 4.6], [-W, -1]];
   const archY = o => { o = Math.abs(o); for (let p = 4; p > 1; p--) { const [a, ya] = inner[p], [b, yb] = inner[p - 1]; if (o >= a && o <= b) return lerp(ya, yb, (o - a) / (b - a)); } return 4.6; };
   sweep(inner, inT, lambert(ice ? 0xd6f2ff : 0xb9ad98, { map: wallTex, side: THREE.DoubleSide, emissive: ice ? 0x1a3a52 : 0x2a1406 }), null, 6);
   // packed earth (or ice) instead of grass between the kerbs and the walls
   const floor = lambert(ice ? 0xe4f3fa : 0x9a8466, { map: wallTex, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   for (const sd of [1, -1]) sweep([[sd * (ROAD_HALF + KERB), 0.04], [sd * W, 0.04]], inT, floor, null, 6);
-  const hill = hillProfile();
-  const grass = lambert(ice ? 0xffffff : 0xcfe6bf, { map: groundTex, side: THREE.DoubleSide });
-  sweep(hill, inT, grass, (k, p, x, z) => hillY(k, hill[p][0], hill[p][1], x, z), 14);
+  const pk = tunPeak(tun), pkOut = { hole: false };
+  let hill, topY;
+  if (pk >= 0) {
+    // through a tall peak (peaks.js): the roof is a strip following the mountain's surface over the hole in its mesh
+    const RW = W + 8; hill = [];
+    for (let o = RW; o >= -RW - 0.01; o -= RW / 7) hill.push([o, 0]);
+    topY = (k, o, y, x, z) => Math.max(peakCut(pk, x, z, pkOut) + 0.3, H[k] + 9.6);
+    sweep(hill, inT, lambert(0xb8e2fa, { map: wallTex, flatShading: true, emissive: 0x1a3a52, side: THREE.DoubleSide }), (k, p, x, z) => topY(k, hill[p][0], 0, x, z), 14);
+  } else {
+    hill = hillProfile(tun);
+    topY = (k, o, y, x, z) => hillY(k, o, y, x, z, tun);
+    const grass = lambert(ice ? 0xffffff : 0xcfe6bf, { map: groundTex, side: THREE.DoubleSide });
+    sweep(hill, inT, grass, (k, p, x, z) => hillY(k, hill[p][0], hill[p][1], x, z, tun), 14);
+  }
   const stoneMat = lambert(ice ? 0xd2efff : 0xffffff, { map: wallTex, side: THREE.DoubleSide });
   const flames = [], brackets = [], glows = [], icicles = [], crystals = [];
   // the two portals: a face filling the hill's end, with the arch cut out
   for (const [k, out] of [[t0, -1], [t1, 1]]) {
-    const outer = hill.map(([o, y]) => { const x = PX[k] + NX[k] * o, z = PZ[k] + NZ[k] * o; return new THREE.Vector2(o, hillY(k, o, y, x, z) - H[k]); });
-    outer.push(new THREE.Vector2(-(W + 1), -3), new THREE.Vector2(W + 1, -3));
+    const outer = hill.map(([o, y]) => { const x = PX[k] + NX[k] * o, z = PZ[k] + NZ[k] * o; return new THREE.Vector2(o, topY(k, o, y, x, z) - H[k]); });
+    if (pk >= 0) outer.push(new THREE.Vector2(hill[hill.length - 1][0], -3), new THREE.Vector2(hill[0][0], -3));
+    else outer.push(new THREE.Vector2(-(W + 1), -3), new THREE.Vector2(W + 1, -3));
     const shape = new THREE.Shape(outer);
     shape.holes.push(new THREE.Path(inner.map(([o, y]) => new THREE.Vector2(o, y))));
     const g = new THREE.ShapeGeometry(shape), p = g.attributes.position, uv = g.attributes.uv;
@@ -3718,7 +3933,7 @@ function buildTunnel(stone, groundTex) {
       p.setXYZ(v, PX[k] + NX[k] * o, H[k] + y, PZ[k] + NZ[k] * o);
     }
     g.computeVertexNormals();
-    world.add(new THREE.Mesh(g, stoneMat));
+    world.add(new THREE.Mesh(g, pk >= 0 ? lambert(0x9fd2f2, { map: wallTex, flatShading: true, emissive: 0x1a3a52, side: THREE.DoubleSide }) : stoneMat));   // (a peak's mouth: ice, like the peak)
     if (ice) {
       // icicles hanging round the mouth of the cave
       for (let n = 0; n < 18; n++) {
@@ -3788,6 +4003,162 @@ function buildTunnel(stone, groundTex) {
 // onto an embankment, and stops where another stretch of road gets in the way.
 // A freight train rolls across every so often, and honks when you're close.
 const trains = [];
+// Avalanche sheds (Mountain Hard, Joshua's sketch 12-13): a concrete gallery over the road on the long
+// bridge. A solid wall on the mountain side (the side the rest of the track lies on), square columns on
+// the open side every ~6 m, a roof sloping down to the open side with snow piled on top, and small
+// lamps under the roof (lit at night). TRACK.data.SHED marks the samples (def.shed [from, to] spans).
+const SHED_H = 7.2;
+// The roof (with its snow and lamps) is hidden while the TV start runs (cineOn): the grid pan looks
+// straight down from 13 m, and in reverse the grid stands under the shed. It comes back at GO, under the white flash.
+let shedRoof = null;
+function updateShedRoof() { if (shedRoof) shedRoof.visible = !cineOn; }
+function buildShed(stone) {
+  shedRoof = null;
+  const S = TRACK.data.SHED; if (!S) return;
+  const roofGroup = new THREE.Group();
+  let cx = 0, cz = 0; for (let i = 0; i < SAMPLES; i++) { cx += PX[i]; cz += PZ[i]; } cx /= SAMPLES; cz /= SAMPLES;
+  const keep = i => S[i] && S[wrap(i + 1)];
+  let mid = 0; for (let i = 0; i < SAMPLES; i++) if (S[i]) { mid = i; break; }
+  const sd = Math.sign((cx - PX[mid]) * NX[mid] + (cz - PZ[mid]) * NZ[mid]) || 1;   // the mountain side
+  const tex = concreteTexture(), conc = lambert(0xd9d6cf, { map: tex, side: THREE.DoubleSide }), dark = lambert(0x8f8a84, { map: tex, side: THREE.DoubleSide });
+  const snow = lambert(0xffffff, { side: THREE.DoubleSide });
+  const WB = wallAt(mid), Wi = sd * (WB + 0.8), Wo = -sd * (WB + 1.3);
+  // the mountain-side wall, from the deck edge up to the roof
+  sweep([[sd * WB, 0], [sd * WB, SHED_H], [Wi, SHED_H], [Wi, -1.8], [sd * WB, -1.8]], keep, conc, null, 6);
+  // the roof slab, sloping down to the open side, with its underside darker
+  const roofMeshes = [];
+  roofMeshes.push(sweep([[Wi, SHED_H + 0.9], [Wo, SHED_H + 0.4], [Wo, SHED_H - 0.4]], keep, conc, null, 6));
+  roofMeshes.push(sweep([[Wo, SHED_H - 0.4], [Wi, SHED_H]], keep, dark, null, 6));
+  // snow on the roof
+  roofMeshes.push(sweep([[Wi, SHED_H + 0.9], [Wi + -sd * 0.6, SHED_H + 1.6], [Wo + sd * 0.6, SHED_H + 1.0], [Wo, SHED_H + 0.4]], keep, snow, null, 6));
+  for (const m of roofMeshes) if (m) { world.remove(m); roofGroup.add(m); }
+  world.add(roofGroup); shedRoof = roofGroup;
+  // columns on the open side, and a lamp under the roof every other one
+  const cols = [], lights = [];
+  for (let i = 0; i < SAMPLES; i++) {
+    if (!keep(i) || i % 2) continue;
+    const o = -sd * (WB + 0.6), x = PX[i] + NX[i] * o, z = PZ[i] + NZ[i] * o;
+    cols.push([x, z, H[i] + BANK[i] * o - 1.8, H[i] + SHED_H - 0.3, Math.atan2(TX[i], TZ[i])]);
+    if (i % 4 === 0) lights.push([PX[i] + NX[i] * sd * WB * 0.5, H[i] + SHED_H - 0.7, PZ[i] + NZ[i] * sd * WB * 0.5]);
+  }
+  if (cols.length) {
+    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 1, 0.9).translate(0, 0.5, 0), conc, cols.length);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3(), upv = new THREE.Vector3(0, 1, 0);
+    cols.forEach(([x, z, b, t, h], k) => { q.setFromAxisAngle(upv, h); m.compose(v.set(x, b, z), q, sc.set(1, t - b, 1)); im.setMatrixAt(k, m); });
+    world.add(im);
+  }
+  const lampMat = new THREE.MeshBasicMaterial({ color: TRACK.theme.night ? 0xfff0c8 : 0xd8d4c8 });
+  if (lights.length) {
+    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1.2, 0.12, 0.4), lampMat, lights.length), m = new THREE.Matrix4();
+    lights.forEach(([x, y, z], k) => { m.makeTranslation(x, y, z); im.setMatrixAt(k, m); });
+    roofGroup.add(im);
+    if (TRACK.theme.night) { glowPoints(lights, 0xffd79a, 3); const gl = world.children[world.children.length - 1]; world.remove(gl); roofGroup.add(gl); }
+  }
+}
+// Mountain peaks (Mountain Hard, Joshua 12-13: "tunnels going through actual mountain tops that are also quite
+// tall"). TRACK.data.peaks: [{ x, z, R, top, base }] (see computeTrack). Each peak is its own mesh, a polar grid
+// like the volcano's cone: a pointed snowy top with ridges running down, cut down beside any open road (a cutting
+// that rises 1.25 : 1 from just past the barrier) and holed over its tunnels (tunnels with peak: the roof is a strip
+// following the mountain's surface, see buildOneTunnel). The terrain stays under it.
+const peakList = () => (TRACK && TRACK.data.peaks) || [];
+let peakNear = null, peakNearFor = null;
+// road samples near each peak (worked out once per track and direction)
+function peakSamples() {
+  if (peakNearFor === TRACK) return peakNear;
+  peakNearFor = TRACK;
+  peakNear = peakList().map(P => { const near = []; for (let i = 0; i < SAMPLES; i++) if (Math.hypot(PX[i] - P.x, PZ[i] - P.z) < P.R * 1.2 + WALL + 60) near.push(i); return near; });
+  return peakNear;
+}
+// the mountain's own surface (no cuttings), or -1e9 outside it
+function peakRaw(P, x, z) {
+  const dx = x - P.x, dz = z - P.z, r = Math.hypot(dx, dz), a = Math.atan2(dz, dx);
+  const R = P.R * (1 + 0.12 * Math.sin(3 * a + P.x * 0.01) + 0.06 * Math.sin(7 * a + P.z * 0.01));
+  const t = r / R;
+  if (t >= 1) return -1e9;
+  const ridge = Math.abs(Math.sin(2.5 * a + 0.8 * Math.sin(r * 0.025) + P.x * 0.013));   // ridges and gullies running down from the top
+  return P.base + (P.top - P.base) * Math.pow(1 - t, 1.35) + 11 * (ridge - 0.5) * Math.sin(Math.PI * t) + 1.6 * Math.sin(r * 0.21 + a * 5) * t;
+}
+// the surface with the cuttings beside open road, and whether the point is over a tunnel (a hole in the mesh)
+function peakCut(p, x, z, out) {
+  const P = peakList()[p], near = peakSamples()[p];
+  let y = peakRaw(P, x, z);
+  out.hole = false;
+  if (y < -1e8) return y;
+  // the nearest road sample, and the nearest on another part of the lap (where two roads pass, as at a crossing)
+  let b1 = 1e18, k1 = -1, b2 = 1e18, k2 = -1;
+  for (const i of near) { const d = (x - PX[i]) ** 2 + (z - PZ[i]) ** 2; if (d < b1) { b1 = d; k1 = i; } }
+  if (k1 < 0) return y;
+  for (const i of near) { if (Math.abs(loopDelta(i - k1)) < 25) continue; const d = (x - PX[i]) ** 2 + (z - PZ[i]) ** 2; if (d < b2) { b2 = d; k2 = i; } }
+  for (const [k, b] of [[k1, b1], [k2, b2]]) {
+    if (k < 0 || b > (WALL + 130) ** 2) continue;
+    const lat = Math.abs((x - PX[k]) * NX[k] + (z - PZ[k]) * NZ[k]);
+    if (TUN[k]) {
+      if (lat < wallAt(k) + 2.2 && b < (wallAt(k) + 4) ** 2 + 30) out.hole = true;
+      // near a mouth the mountain climbs away from the portal's top instead of standing over it as a cliff
+      const tun = tunList().find(t => wrap(k - t.t0) <= t.len);
+      if (tun) { const din = Math.min(wrap(k - tun.t0), tun.len - wrap(k - tun.t0)) * SEG; y = Math.min(y, H[k] + 10.5 + 1.1 * din + 1.25 * Math.max(0, lat - wallAt(k) - 3)); }
+    }
+    else y = Math.min(y, H[k] - 2 + 1.25 * Math.max(0, lat - WALL - 3));
+  }
+  return y;
+}
+const peakTmp = { hole: false };
+// height of the mountains at x, z (cut, ignoring tunnel holes), or -1e9 off them (hillAt uses this)
+function peakAt(x, z) {
+  let top = -1e9;
+  peakList().forEach((P, p) => { if (Math.hypot(x - P.x, z - P.z) < P.R * 1.2) top = Math.max(top, peakCut(p, x, z, peakTmp)); });
+  return top;
+}
+// no trees on the bare rock and snow above the tree line
+function peakBlocked(x, z) {
+  for (const P of peakList()) {
+    const y = peakRaw(P, x, z);
+    if (y > -1e8 && y > P.base + 0.42 * (P.top - P.base)) return true;
+  }
+  return false;
+}
+// the ice the peaks are made of: the tunnels' ice texture and glow (tunnels.js), tinted per vertex
+let peakIce = null;
+function peakIceMat() {
+  if (!peakIce || peakIce.userData.track !== TRACK) { peakIce = lambert(0xffffff, { map: iceTexture(), vertexColors: true, flatShading: true, emissive: 0x1a3a52, side: THREE.DoubleSide }); peakIce.userData.track = TRACK; }
+  return peakIce;
+}
+// which peak a tunnel runs through (-1 for none)
+function tunPeak(tun) { return tun && tun.peak != null && tun.peak >= 0 && peakList()[tun.peak] ? tun.peak : -1; }
+function buildPeaks() {
+  const out = { hole: false };
+  peakList().forEach((P, p) => {
+    const rOut = P.R * 1.2, dr = 3, nr = Math.ceil(rOut / dr), na = 240;
+    const pos = [], uv = [], hole = [], idx = [];
+    for (let j = 0; j < nr; j++) for (let a = 0; a < na; a++) {
+      const r = 1 + j * dr, t = a / na * Math.PI * 2, x = P.x + Math.cos(t) * r, z = P.z + Math.sin(t) * r;
+      let y = peakCut(p, x, z, out);
+      if (y < -1e8) y = P.base - 6;                     // past the edge: tucked under the ground
+      pos.push(x, y, z); uv.push(x / 12, (z + y) / 12); hole.push(out.hole);
+    }
+    for (let j = 0; j < nr - 1; j++) for (let a = 0; a < na; a++) {
+      const i0 = j * na + a, i1 = j * na + (a + 1) % na, i2 = i0 + na, i3 = i1 + na;
+      if (hole[i0] || hole[i1] || hole[i2] || hole[i3]) continue;
+      idx.push(i0, i2, i1, i1, i2, i3);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    // ice mountains (Joshua 12-13: blue, matching the ice tunnels): deep blue ice on the steep faces, paler
+    // frosted ice on the gentler slopes and the top
+    const nrm = g.attributes.normal, col = [];
+    for (let v = 0; v < pos.length / 3; v++) {
+      const y = pos[v * 3 + 1], ny = nrm.getY(v), x = pos[v * 3], z = pos[v * 3 + 2];
+      const frost = Math.max(smooth01((ny - 0.6) / 0.16), smooth01((y - (P.top - 16)) / 8) * smooth01((ny - 0.35) / 0.2));
+      const grain = 0.92 + 0.08 * Math.sin(x * 0.37 + z * 0.23) * Math.sin(y * 0.5);
+      col.push(lerp(0.62 * grain, 0.9, frost), lerp(0.84 * grain, 0.97, frost), lerp(0.98 * grain, 1.0, frost));
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    world.add(new THREE.Mesh(g, peakIceMat()));
+  });
+}
 // ---------------------------------------------------------------- the quarry (Desert Hard, Joshua 12-13)
 // A big open pit (def.quarry): outside the rim outline the ground is flat at T.quarry.rim; inside, the
 // pit wall drops in three benches to the floor. Roads in the pit stand on rock benches (the ground rises
@@ -7536,7 +7907,7 @@ const FOLDERS = [
   ['desert', 'Desert', 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJAAAABsCAQAAAAvH/NRAAAGcUlEQVR42u2d63HiMBDH/8mkgW1BLSgliBJ8JTglQAlOCVCCKQGXgEvAJaAS9j5gCAZk6xk/7sRkMnPnCPvHane1D/HGWMSQUFAQEHf/1qBBhQp1yMRvswdEyJBBGf9fo8YOFbTn/DznF/GaT2wzTpz7vcec8Sg+sss4svyXAK3ZfZzd5WiuS6tk31EsHxDxgUNGsXRAJYeOYsmACo4xrHXR3PygDGWUeTRWdg7kvAARjh1fOWRUWNlc9j4r+VlHwwMoZEuTIMIJFHG+Gp/LkqA8Kp7LBndBgAh5AuQLAiQj6p8fPURTAEQQEMHLQyW5Mzl0yUdyvyWDBLVxmT32ARKURi6r8eJB4sWeySvkwGCyjPu4jnLond8T6ozji2UhcfBaLBTZgv3MO5IOEigNb04oPZaLWBqgosfmEIoJOQ80BiA54MarJDYpyUgDaPjxM8cZdaLn10MzjwVIOeoUnQiRHkOCbCyOq1Vq0CQB1IyzxEZ5FM8d/SiAaIxH8Vpg9XIkqEoilQsCVCdAZLEznFPAbB99gS0OUFxFvbOZb06ANL6jzrYbz5NONXYR9dC3nTzOCxDwFcmjrmyl8WNiABQkCNposxp8RcitNviyvjZJ9cXJolJHPP2d7EQgDy+u8K8M6r63Q1TTR4IEFCQEGtTYR9tEqocQm8IBq5d64hsIiChp/HHyyp3lI+dzp/ZPeUnQ6UE+nv/m3Bsx9pWik2tMPEbxSR4BkOmBVU+F4skjRE9pS/AywxvLYB108Ch1It6mrU90zWqYY8nhMWbyiAtofOHTSgtqfOPTzjEMMfPKGIi/qOxxtrB/IJFBGTIl13SltylxA2T+/OVIgC6QagASEvIuPdSgQY069L4+IiyDqYRDUoTUZrfV+PUxFiD9rwGi/xK0SPn4PUB6qRL3X0nPHBAtExA5X09T1WbTMPPCuIlZKCDtKG35dO3h++j6QCPrAVQvRYLIW8ryniC8Hh/QR6KFMwxUQreBCvOoxl9isdI+whnQweKqPbCUJaYSaKt6boD6Qk8SeXQ1vgPmBahfYRYQN40RQ3NUcwSkB7SKavGES5JLcnhCS6weUNQHHJBH6cv5GjHG3R3Jz8vwGdl0+vTdmnpjt9WaFleFyQw3M6+TK84KqynhcW8Lj9na/2wEvqfg+YQBupSlxN+wVkHtmpMCBKyj9Hs1AHSs/Oe09mJhBUxXPKtkHTwT2It9R3Dj9DySQ76b1Z3t8TJzH/67+QorbAJ0By0d0LUsabNsSYpzPI5s617tm7cbQwXrIqzYKxevbpfNJcNVJnMmH7fHoi2aumbWNBrUaAYiD78O6NEy6eRgrjJrTjjWqKL0B41UaX8y1tEPnQeSc9mp1O6vbC17ColHOyYwDSDizAFN90CVbH6Azk6ABBeBp78cfCXpY/JmRCG3OoZAQ0PfqevHWRR2tj1iU9BBNhJEnFmc2nrkLecsmZgYrHoX4UROA44BSFgcpX3i4qEJQlnoqNJN+00RkI3GOXD21JiSpejamBogNWipzrx9qXAzR6Ut5gaIOB/UOGfeGh7MPd9ytjP+0wAkrcx4+bIZjgLSUdvh/rGxHUVh6f71+TEh2brTkH+UJt1mA4jaBs9ToCccfgB38RuAiAULlqxYWTVL3m81+hbY0PdhxMn19qhs/3gQgSAgbweRklOU8DEeRG21mXgIyO16IwMF1tHiEBtDUtRDVhSvuQzcG51eqkdixQUfmfnMxaAh3nLc8dKFdJEgAdVGYeIkmStUaFoJoU4cSWK4vnWb4PjkBpun9GXiUMOwJG1ZuTdrR5ceo+kfvhXJ20QHzfpjKhPfjbIFpBLfyvPmcxhT6PeyOJp+sw5SWI9yoGjTaidt1IRZ29+cuhBng9qU9pFYOx8mGh/Tvic3QW0beBpQujUbG+yeARHW0byLcEx1a+vM3ph46piPCeoJUB71yz1i3WbdcQnMqK4vMoZeh4O2Gs3tp+kuMYHtpI8xvn6lo01cmVpP/wfV9ecnc6fvoOg2p6fNqecM217mTWcabShfud5M9xVbnmpUyY6/fQmIUDz5pRcRa1owjWc9D912bXTbtcXRFhdQyavT3hiQt1z6D5Qm4SdEN00hI+DStyK+JHf8xhm2t0+jGaHi4l65iqAF+aNa9e13BEBqFCx9IRRqjbYvLt1+R+8+DqDpWq2uJRIde9R16u7NcyTJuY6/GIcRo4r270QAAAAASUVORK5CYII='],
   ['city', 'City', 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJAAAABWCAQAAACK/teaAAAD4ElEQVR42u1b3XmjMBDc+KOBaYEWaIGU4CvBLsFXgl2CXUJcglPCuYSjhNsScg9xPpBkZAn0C9JTMESgYTW7MxJvX+S9HehAPKsHEBET6J3uFLhVAe4BAsFBL+SgF+u2odKiA4QCUImgWY0LQAtuVfA7shJRteYsYjNYmDQ/bCe6CMcN3QZH79QpNdTqI0g8lxhjhSXpDOk6LEmjAJSsZMgrzXMBaBwY1kw5MaljDQCJEwovIknMYUnEWRV8Mm2FwlAsE6E4R+0aKml5yLpB72bfbUuN8bV3usYGCMEnysECoIs7gGo6PqFUHoXlSqdIPMJxphhoa9VvF400HOe+jac3k7UHNI2D4Og9dtQ9Vil+Jm8t0GYPL4ils6tQ85cHO/VZbWh3/JIm53F9doeO3t1PTKaTUH7iSbJJKM3z45hnwWgLkNjn0VcEsYD8XVnjbAzqD1gOzsULglb9eYugi2ScjhVo7DsNpyxWMXnQK/GDfFupC7M7YAHruKnh2u6Y3Uf4NC+rbdHuOEtDaka1YTN4LTz4W+85cfoAtS/gM2sNfRjG9VnJaskB5ItL2KBnzHWYct68EITEN84GuRj9Hj6CVmJ3uGp3Sa9DoO1PKRJrCwN1MXbHRcpq7WCa7hW7ozGY0FfpeDvgJ925oABh4nUYVfHmav4kSedeODPtJbFqZx1HXll9Tu5sQPtQjmB8ZcIAISDwjrJryrs74OQ1IDeAzN8qe+09OEAc4/GXmOblKQaNmHRveExQ8+eXM5UdfY7y3Q6SfBTB+pDubLYqVmtYqBFAqe0B2gWPIFgM1ax9aO52m8tBeYrMYE+9Sf0Bl6PmsUyAquBwsBSB0+gfqQM0vZ3oIsjQ1tBd1rVOMUlgdG4CQCyZEUw7xxtQ2MNe1j19DkAH3QZq/l3YbgP6Oy+COvot/dIaAhSTtnX7r3nes220w4RjVoif+xzbHbkmc4e6MLwfhMDwYF5MbaKkT+QTbVWUsOZgd9Nf2UoL00/+uwrOOjtpdR5OIhKao/G7vd4VpwDUdw5LwEwH2jhZ6RLvdh71BFQ1b7kNsFIe/4/UTQ4aq3ZuoGg4yG3djNx1v+80n70t4kusDlfc3cVkr7Dq3AFqvXwrePQS49+r931y2sa1O1JrHe2V2Mc4QHdFzR8N03KubAPh2yMla6uF4ufSaHZeZR9Hi5U0XwBKW6F7BIhLzOhJGhZCYWiT5wss9PuJ9HYHG3J/znFXD/T+k689KuXy7SMefuwOjFTKIuYc++tkT14AvX39K6ldV2eXNF/qoAJQAagAVAAqAC1YanQLrING7a+Rmr9fA5RXA7v/AVPu+uKFOJgAAAAASUVORK5CYII=']
 ];
-const FOLDER_OF = { sunset: 'forest', lakeside: 'forest', hillzone: 'forest', rattlesnake: 'desert', quarry: 'desert', skyway: 'city', cityhard: 'city', serpent: 'jungle', canopy: 'jungle', frostpeak: 'mountain', skibowls: 'mountain', cove2: 'island', lagoon2: 'island', volcano2: 'island',
+const FOLDER_OF = { sunset: 'forest', lakeside: 'forest', hillzone: 'forest', rattlesnake: 'desert', quarry: 'desert', skyway: 'city', cityhard: 'city', serpent: 'jungle', canopy: 'jungle', frostpeak: 'mountain', skibowls: 'mountain', summit: 'mountain', cove2: 'island', lagoon2: 'island', volcano2: 'island',
   canyon: 'desert', docks: 'city' };
 const folderOf = def => FOLDER_OF[(def.base || def).id] || 'forest';
 let menuFolder = null;                 // the open folder on the track screen (null: the current track's)
@@ -11019,10 +11390,11 @@ const MINE_WARM = new THREE.Color(0xffa04a);
 function updateTunnel(dt) {
   if (!paused) { updateTrains(dt); updateSki(dt); }
   if (lava && !paused) updateLava(dt);
+  updateShedRoof();                                   // Mountain Hard: no shed roof during the TV start
   const tun = TRACK && TRACK.data.tun;
   if (!tun && !(TRACK && TRACK.data.volc)) { tunnelK = 0; return; }
   let want = 0;
-  if (tun) {
+  if (tun && !(TRACK.data.tuns && TRACK.data.tuns.length > 1)) {
     const s = wrap(player.idx - tun.t0);
     if (s <= tun.len && state !== 'menu') want = clamp(Math.min(s, tun.len - s) * SEG / 30, 0, 1);
   } else if (TUN[player.idx] && state !== 'menu') {
@@ -11034,7 +11406,7 @@ function updateTunnel(dt) {
   }
   tunnelK += (want - tunnelK) * Math.min(1, 3 * dt);
   const th = TRACK.theme;
-  const ice = TRACK.tunnel && TRACK.tunnel.style === 'ice';      // ice glows: a lighter cave
+  const ice = (TRACK.tunnel && TRACK.tunnel.style === 'ice') || (TRACK.data.tuns || []).some(t => t.style === 'ice');      // ice glows: a lighter cave
   hemi.intensity = th.hemi[2] * (1 - (ice ? 0.35 : MINE ? 0.2 : 0.6) * tunnelK);
   if (MINE) hemi.color.setHex(th.hemi[0]).lerp(MINE_WARM, 0.85 * tunnelK);   // the mine shaft: warm lantern light (Joshua 12-13)
   sunLight.intensity = th.light[1] * (1 - (ice ? 0.6 : MINE ? 0.6 : 0.85) * tunnelK);

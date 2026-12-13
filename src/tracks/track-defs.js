@@ -184,6 +184,31 @@ const TRACKS = [
       sun: [0xfffbea, 95, -900, 420, 1700], ground: ['#eef3f8', 'rgba(120,140,180,0.14)', 'rgba(255,255,255,0.55)'],
       road: '#3d3b46', walls: [[0.12, 0.45, 0.85], [0.95, 0.95, 0.97]], scenery: 'snowpines', far: 'peaks', farColour: 0x7f93bf
     } },
+  // Mountain Hard (Joshua's own sketch, 12-13; name to come): a summit pass. The start/finish is in the middle of
+  // a long bridge high over a ~100 m deep canyon (def.lake with depth + canyon: a frozen river at the bottom), an
+  // avalanche shed over the road on the bridge (def.shed, kept clear of the grid), smooth balloon hairpins at both
+  // ends of it, an ice tunnel through a tall peak at the S-bend, and two loops that spiral DOWN inside their own
+  // peaks (def.peaks; tunnels with peak: the road runs round inside the mountain) and come out under the road
+  // they went in on, which crosses over on a wooden bridge (def.woodCross). def.bankDeg: 5 deg on most bends
+  // (Joshua 12-13). def.levels: summit 62 m over the lowest point; 12 m clear at the loops.
+  { id: 'summit', name: 'Mountain Hard', biome: 'Mountain', level: 'Hard', music: 'chipBells', laps: 3, road: 11, grip: 0.9, grade: 0.05,
+    hills: [[1, 0, 1]],
+    blurb: 'Over the gorge, through the ice, and twice round the spiral loops on the way down.',
+    start: [-292, 3],
+    lake: {from: [-292, -188], to: [-292, 189], ice: true, depth: 100, canyon: 150},
+    bankDeg: 5, woodCross: true,
+    peaks: [{at: [-60, 296], R: 190, top: 175}, {at: [227, 89], R: 180, top: 165}, {at: [11, -85], R: 175, top: 150}],
+    tunnels: [{from: [-136, 277], to: [10, 334], style: 'ice', peak: 0}, {from: [236, 39], to: [177, 66], style: 'ice', peak: 1}, {from: [24, -121], to: [72, -80], style: 'ice', peak: 2}],
+    shed: [[[-292, -179], [-292, -140]], [[-292, 43], [-292, 179]]],
+    crosses: [{at: [177, 39], over: 'first', clear: 12, gap: 100}, {at: [91, -107], over: 'first', clear: 12, gap: 100}],
+    levels: [[-292, 3, 38], [-292, 183, 40], [-304, 361, 51], [-73, 280, 65], [155, 320, 79], [26, 156, 69], [104, 41, 63], [232, 148, 56], [177, 39, 50], [173, -68, 48], [-4, -130, 46], [1, -39, 41], [87, -113, 35], [-60, -309, 17], [-226, -272, 20], [-287, -354, 25], [-292, -195, 35]],
+    corners: [[-292, 221, 26], [-351, 286, 59], [-312, 377, 59], [-221, 345, 52], [-195, 276, 20], [-71, 278, 52], [0, 330, 39], [156, 341, 18], [153, 299, 18], [29, 221, 39], [23, 91, 46], [104, 39, 39], [286, 39, 55], [286, 148, 55], [177, 148, 55], [177, -71, 20], [-52, -146, 52], [-52, -39, 52], [52, -39, 52], [127, -195, 20], [127, -231, 26], [-62, -315, 26], [-130, -238, 33], [-231, -270, 20], [-229, -354, 46], [-338, -354, 46], [-338, -263, 39], [-292, -211, 23]],
+    theme: {
+      sky: [['#1d4f9e', 0], ['#4d86cf', 0.32], ['#bcd6f0', 0.5], ['#dfe8f4', 0.56], ['#dfe8f4', 1]],
+      fog: [0xdfe8f4, 120, 1200], hemi: [0xffffff, 0x6f7fa6, 1.0], light: [0xfff4e8, 0.9],
+      sun: [0xfff9ee, 90, -800, 380, 1700], ground: ['#e9eef5', 'rgba(110,130,170,0.16)', 'rgba(255,255,255,0.5)'],
+      road: '#3b3944', walls: [[0.2, 0.3, 0.5], [0.95, 0.95, 0.97]], scenery: 'snowpines', far: 'peaks', farColour: 0x6d7aa3
+    } },
   // ---- Island biome: three tracks over a tropical island (easy, medium, hard)
   // Coconut Cove v2 (Lighthouse Point, picked by Joshua 12-05): out along a headland, through a rock
   // arch, round one slow hairpin under the lighthouse at the tip and back; wide and fast everywhere else.
@@ -312,7 +337,7 @@ function computeTrack(def) {
     }
   }
   T.BR = new Uint8Array(n); T.TUN = new Uint8Array(n);      // samples on a bridge span / inside a tunnel
-  if (def.cross || def.crosses || def.tunnel || def.lake || def.volcano || def.viaduct) shapeLevels(def, T);
+  if (def.cross || def.crosses || def.tunnel || def.tunnels || def.lake || def.volcano || def.viaduct) shapeLevels(def, T);
   T.climb = Math.max(...T.H) - Math.min(...T.H);
   if (def.quarry) {                                          // the pit's rim outline, and the floor and rim heights
     const sc = def.scale || 1, floor = Math.min(...T.H);
@@ -341,7 +366,9 @@ function computeTrack(def) {
   for (let i = 0; i < n; i++) {
     const a = (i - 1 + n) % n, b = (i + 1) % n;
     const c = ((T.TX[b] - T.TX[a]) * T.NX[i] + (T.TZ[b] - T.TZ[a]) * T.NZ[i]) / (2 * T.seg);   // 1/radius, + bends toward +N
-    raw.push(def.bank === false ? 0 : def.rally ? clamp(-c * 22, -0.4, 0.4) : clamp(-c * 3, -0.08, 0.08));   // rally: up to about 20 deg
+    raw.push(def.bank === false ? 0 : def.rally ? clamp(-c * 22, -0.4, 0.4)   // rally: up to about 20 deg
+      : def.bankDeg ? -Math.sign(c) * 1.8 * Math.tan(def.bankDeg * Math.PI / 180) * smooth01((Math.abs(c) - 1 / 450) / (1 / 160 - 1 / 450))   // bankDeg: that bank on most bends, gentle to sharp
+      : clamp(-c * 3, -0.08, 0.08));
   }
   let B = def.steep ? steepBanks(def, T) : raw;
   for (let pass = 0; pass < 2; pass++) {
@@ -349,6 +376,7 @@ function computeTrack(def) {
     for (let i = 0; i < n; i++) { let t = 0; for (let k = -8; k <= 8; k++) t += B[(i + k + n) % n]; out.push(t / 17); }
     B = out;
   }
+  if (def.bankDeg) { const mx = Math.tan(def.bankDeg * Math.PI / 180); for (let i = 0; i < n; i++) B[i] = clamp(B[i], -mx, mx); }   // (raw x1.8 so short bends still reach it after smoothing)
   for (let i = 0; i < n; i++) { const from = Math.min(i, n - i); B[i] *= clamp((from - 15) / 20, 0, 1); }
   if (def.steep) {                                            // the ice cave stays flat, easing in over 12 samples either side
     const gap = new Float32Array(n).fill(1e9);
@@ -378,6 +406,19 @@ function computeTrack(def) {
   if (T.viaduct) plankNarrow(def, T, 8);            // the rail viaduct is 10% narrower too
   if (T.highway && T.highway.part) { const f = hwEase(T); for (let i = 0; i < n; i++) T.RW[i] = def.road * lerp(1, PLANK_NARROW, f[i]); }   // the highway is 10% narrower
   if (def.levels) findOvers(T);
+  if (def.shed) {                                   // avalanche sheds (Mountain Hard, 12-13): [from, to] spans in lap order
+    T.SHED = new Uint8Array(n);
+    for (const [a, b] of def.shed) { const t0 = nearSample(def, T, a), L = ((nearSample(def, T, b) - t0) % n + n) % n; for (let s = 0; s <= L; s++) T.SHED[(t0 + s) % n] = 1; }
+  }
+  if (def.peaks) {                                  // mountain peaks (Mountain Hard, 12-13): top = metres over the roads near the middle
+    const sc = def.scale || 1;
+    T.peaks = def.peaks.map(p => {
+      const x = p.at[0] * sc, z = p.at[1] * sc, R = p.R * sc; let sum = 0, cnt = 0;
+      for (let i = 0; i < n; i++) if (Math.hypot(T.PX[i] - x, T.PZ[i] - z) < R * 0.5) { sum += T.H[i]; cnt++; }
+      const road = cnt ? sum / cnt : T.H[0];
+      return { x, z, R, top: road + p.top, base: road - 18 };
+    });
+  }
   return T;
 }
 // Steep banks (Twin Bowls, 12-13): every sample in a bend takes the bank (degrees, the corner's 4th number) of the
@@ -575,21 +616,26 @@ function shapeLevels(def, T) {
     ups.forEach(c => { c.id = 8; });
     T.viaduct = { t0, len };
   }
-  if (def.tunnel) {
+  // def.tunnels (12-13, Mountain Hard): several tunnels, each { from, to, dip, style, hill } (hill = the
+  // height of a small mound over a short underpass, e.g. where a loop's upper road crosses over the ice)
+  const tunDefs = def.tunnels || (def.tunnel ? [def.tunnel] : []);
+  if (tunDefs.length) T.tuns = [];
+  for (const td of tunDefs) {
     const sc = def.scale || 1, near = ([x, z]) => {
       let b = 1e18, bi = 0;
       for (let i = 0; i < n; i++) { const d = (T.PX[i] - x * sc) ** 2 + (T.PZ[i] - z * sc) ** 2; if (d < b) { b = d; bi = i; } }
       return bi;
     };
-    const t0 = near(def.tunnel.from), len = wr(near(def.tunnel.to) - t0);
+    const t0 = near(td.from), len = wr(near(td.to) - t0);
     for (let s = 0; s <= len; s++) T.TUN[wr(t0 + s)] = 1;
-    const dip = def.tunnel.dip || 0, ramp = Math.round(110 / T.seg);
+    const dip = td.dip || 0, ramp = Math.round(110 / T.seg);
     for (let s = -ramp; s <= len + ramp; s++) {
       const f = s < 0 ? 1 + s / ramp : s > len ? 1 - (s - len) / ramp : 1;
       T.H[wr(t0 + s)] -= dip * (0.5 - 0.5 * Math.cos(Math.PI * f));
     }
-    T.tun = { t0, len };
+    T.tuns.push({ t0, len, style: td.style || '', hill: td.hill || 0, peak: td.peak != null ? td.peak : -1 });
   }
+  if (tunDefs.length) T.tun = T.tuns[0];
   const low = Math.min(...T.H), lift = def.lake ? 9 : 0;      // a lake needs room below the road for the water
   for (let i = 0; i < n; i++) T.H[i] += 0.5 + lift - low;
   // the volcano (12-08): its size and heights, and the road is a tunnel wherever the cone stands more
@@ -640,7 +686,7 @@ function shapeLevels(def, T) {
     const t0 = near(def.lake.from), len = wr(near(def.lake.to) - t0);
     let lowDeck = 1e9;
     for (let s = 0; s <= len; s++) { T.BR[wr(t0 + s)] = 9; lowDeck = Math.min(lowDeck, T.H[wr(t0 + s)]); }
-    T.lake = { t0, len, y: lowDeck - 6, ice: !!def.lake.ice };
+    T.lake = { t0, len, y: lowDeck - (def.lake.depth || 6), ice: !!def.lake.ice, w: def.lake.w || 0, gorge: !!def.lake.depth, canyon: def.lake.canyon || 0 };   // depth: a deep icy gorge (Mountain Hard)
   }
 }
 // Night and day versions of a theme for the reverse tracks (Joshua 12-11). Each biome gets its own
