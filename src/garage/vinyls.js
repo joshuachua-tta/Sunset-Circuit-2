@@ -55,9 +55,6 @@ const VINYLS = {
     g.strokeStyle = '#fff'; g.lineCap = 'round';
     for (const [y, w] of [[300, 9], [320, 5]]) { g.lineWidth = w; g.beginPath(); g.moveTo(120, y + 30); g.bezierCurveTo(60, y + 30, 60, y - 20, 120, y - 6); g.lineTo(980, y); g.stroke(); }
   } },
-  hash: { name: 'Hash Marks', side: g => {
-    for (let k = 0; k < 3; k++) { const x = 300 + k * 46; vPoly(g, [[x, 250], [x + 26, 250], [x - 34, 430], [x - 60, 430]]); fillOut(g, 6); }
-  } },
   speed: { name: 'Speed Lines', side: g => {
     [[255, 18, 140], [300, 26, 60], [345, 18, 200], [385, 12, 110]].forEach(([y, h, x0]) => {
       g.beginPath(); g.moveTo(x0, y); g.lineTo(1024, y - 4); g.lineTo(1024, y + h + 4); g.lineTo(x0 + 60, y + h); g.closePath(); fillOut(g, 5);
@@ -73,10 +70,6 @@ const VINYLS = {
   } },
   twotone: { name: 'Two-Tone', side: g => { vPoly(g, [[0, 330], [1024, 290], [1024, 500], [0, 500]]); fillOut(g, 0); g.fillStyle = V_OUT; g.fillRect(0, 0, 0, 0);
     g.strokeStyle = V_OUT; g.lineWidth = 6; g.beginPath(); g.moveTo(0, 330); g.lineTo(1024, 290); g.stroke(); } },
-  dots: { name: 'Halftone', side: g => {
-    g.fillStyle = '#fff';
-    for (let x = 1004; x > 300; x -= 26) for (let y = 236; y < 450; y += 26) { const r = 11 * Math.pow((x - 300) / 704, 0.8); if (r > 1.2) { g.beginPath(); g.arc(x + (y / 26 % 2) * 13, y, r, 0, 7); g.fill(); } }
-  } },
   chequer: { name: 'Chequer Fade', side: g => {
     for (let x = 0; x < 1024; x += 32) for (let y = 236; y < 450; y += 32) if (((x + y) / 32) % 2 === 0) {
       const t = 1 - x / 1024, s = 32 * Math.min(1, t * 1.5); if (s > 3) { g.fillStyle = '#fff'; g.fillRect(x + (32 - s) / 2, y + (32 - s) / 2, s, s); }
@@ -129,21 +122,11 @@ const VINYLS = {
   wings: { name: 'Wings', side: g => {
     for (let k = 0; k < 6; k++) { const y = 250 + k * 30; g.beginPath(); g.moveTo(560, 280 + k * 8); g.quadraticCurveTo(760, y - 30, 980 - k * 60, y); g.quadraticCurveTo(760, y + 10, 560, 300 + k * 8); g.closePath(); fillOut(g, 5); }
   } },
-  hex: { name: 'Hex Fade', side: g => {
-    for (let x = 1000, i = 0; x > 260; x -= 40, i++) for (let y = 236 + (i % 2) * 23; y < 450; y += 46) {
-      const s = 20 * Math.min(1, (x - 260) / 500); if (s < 3) continue;
-      g.beginPath(); for (let a = 0; a < 6; a++) g.lineTo(x + Math.cos(a * Math.PI / 3) * s, y + Math.sin(a * Math.PI / 3) * s); g.closePath(); g.lineWidth = 7; g.strokeStyle = '#fff'; g.stroke();
-    }
-  } },
   tribal: { name: 'Tribal', side: g => {
     g.beginPath(); g.moveTo(80, 320);
     g.bezierCurveTo(200, 230, 330, 300, 420, 250); g.lineTo(380, 300); g.bezierCurveTo(520, 260, 600, 330, 760, 270); g.lineTo(700, 330);
     g.bezierCurveTo(820, 320, 900, 360, 1000, 330); g.bezierCurveTo(880, 400, 760, 360, 640, 390); g.lineTo(680, 350);
     g.bezierCurveTo(540, 380, 470, 330, 330, 380); g.lineTo(360, 330); g.bezierCurveTo(240, 330, 160, 380, 80, 320); g.closePath(); fillOut(g, 8);
-  } },
-  pixels: { name: 'Pixel Rush', side: g => {
-    const r = vRng(5); g.fillStyle = '#fff';
-    for (let x = 0; x < 1024; x += 28) for (let y = 252; y < 420; y += 28) if (r() < Math.pow(x / 1024, 1.6) * 1.2) g.fillRect(x, y, 24, 24);
   } },
   waves: { name: 'Waves', side: g => {
     g.beginPath(); g.moveTo(0, 500); g.lineTo(0, 400);
@@ -153,9 +136,6 @@ const VINYLS = {
   stars: { name: 'Starfield', side: g => {
     const r = vRng(77); g.fillStyle = '#fff';
     for (let k = 0; k < 34; k++) { const cx = r() * 1024, cy = 250 + r() * 180, R = 9 + r() * 22; g.beginPath(); for (let j = 0; j < 8; j++) { const a = j * Math.PI / 4, rr = j % 2 ? R * 0.3 : R; g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } g.fill(); }
-  } },
-  swoosh: { name: 'Swoosh', side: g => {
-    g.beginPath(); g.moveTo(40, 400); g.bezierCurveTo(300, 400, 520, 250, 1010, 250); g.lineTo(1010, 290); g.bezierCurveTo(560, 300, 380, 450, 40, 450); g.closePath(); fillOut(g, 8);
   } },
   zebra: { name: 'Zebra', side: g => {
     const r = vRng(91);
@@ -316,15 +296,18 @@ function decalSpots(design) {
   const mesh = new THREE.Mesh(g.paint, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
   g.paint.computeBoundingBox(); g.glass.computeBoundingBox();
   const b = g.paint.boundingBox, gb = g.glass.boundingBox, ray = new THREE.Raycaster(), out = [];
-  const yDoor = b.min.y + (b.max.y - b.min.y) * 0.36, zMid = (gb.min.z + gb.max.z) / 2;
+  // open cars with no windows (the Oasis buggy, 12-12): use the middle of the tub, a smaller number higher up
+  // the side (clear of the nerf bars), and a bonnet number instead of a roof one
+  const open = gb.isEmpty();
+  const yDoor = b.min.y + (b.max.y - b.min.y) * (open ? 0.6 : 0.36), zMid = open ? (b.min.z + b.max.z) / 2 : (gb.min.z + gb.max.z) / 2;
   for (const sx of [-1, 1]) {
     ray.set(new THREE.Vector3(sx * 3, yDoor, zMid - 0.1), new THREE.Vector3(-sx, 0, 0));
     const hit = ray.intersectObject(mesh)[0];
-    if (hit) out.push({ p: hit.point.clone(), n: new THREE.Vector3(sx, 0, 0), size: 0.5 });
+    if (hit) out.push({ p: hit.point.clone(), n: new THREE.Vector3(sx, 0, 0), size: open ? 0.4 : 0.5 });
   }
-  ray.set(new THREE.Vector3(0, b.max.y + 2, zMid - 0.15), new THREE.Vector3(0, -1, 0));
+  ray.set(new THREE.Vector3(0, b.max.y + 2, open ? b.max.z * 0.68 : zMid - 0.15), new THREE.Vector3(0, -1, 0));
   const top = ray.intersectObject(mesh)[0];
-  if (top && top.face && top.face.normal.y > 0.6 && top.point.y > gb.max.y - 0.1) out.push({ p: top.point.clone(), n: new THREE.Vector3(0, 1, 0), size: 0.6, roof: true });
+  if (top && top.face && top.face.normal.y > 0.6 && (open || top.point.y > gb.max.y - 0.1)) out.push({ p: top.point.clone(), n: new THREE.Vector3(0, 1, 0), size: open ? 0.5 : 0.6, roof: true });
   return (g.decals = out);
 }
 // Side details (door lines, vents, number boards, sills, mirrors) are pulled

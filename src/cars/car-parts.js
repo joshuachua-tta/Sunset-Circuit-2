@@ -234,9 +234,11 @@ function mergeColoured(parts) {
 // from the 12-01 mockups (Turbine, Dish and Mesh removed: Turbine's twisted spokes stuck out; Joshua disliked Mesh).
 // Every design lies flat on the rim face, inside the tyre wall.
 const RIM_STYLES = { stock: null, split: { n: 0 }, six: { n: 0 }, dial: { n: 0 }, threepiece: { n: 0 },
-  lattice: { n: 0 }, rally: { n: 0 }, spiral: { n: 0 }, starmesh: { n: 0 } };
+  lattice: { n: 0 }, rally: { n: 0 }, spiral: { n: 0 }, starmesh: { n: 0 },
+  tenspoke: { n: 0 }, twinblade: { n: 0 }, yspoke: { n: 0 }, fan: { n: 0 }, monoblock: { n: 0 }, aero: { n: 0 } };   // 12-12: six smooth, tapered designs
 const RIM_NAMES = { stock: 'Stock', split: 'Split Five', six: 'Six Sport', dial: 'Dial', threepiece: 'Three-Piece',
-  lattice: 'Lattice', rally: 'Rally Three', spiral: 'Spiral', starmesh: 'Star Mesh' };
+  lattice: 'Lattice', rally: 'Rally Three', spiral: 'Spiral', starmesh: 'Star Mesh',
+  tenspoke: 'Ten Spoke', twinblade: 'Twin Blade', yspoke: 'Y-Spoke', fan: 'Turbo Fan', monoblock: 'Monoblock', aero: 'Aero Swirl' };
 // builders for the new designs: push [geometry, colour] parts onto one face at x = fx (side = -1/+1)
 const RIM_BUILD = (() => {
   const TAU = Math.PI * 2, DARK = 0x16131b, BOLT = 0x8f949e;
@@ -246,7 +248,15 @@ const RIM_BUILD = (() => {
     const y0 = Math.cos(a0) * r0, z0 = Math.sin(a0) * r0, y1 = Math.cos(a1) * r1, z1 = Math.sin(a1) * r1;
     const g = new THREE.BoxGeometry(th, Math.hypot(y1 - y0, z1 - z0) + wd * 0.6, wd);
     g.rotateX(Math.atan2(z1 - z0, y1 - y0)); g.translate(fx, (y0 + y1) / 2, (z0 + z1) / 2); return g; };
-  const disc = (fx, rad, th, segs = 28) => new THREE.CylinderGeometry(rad, rad, th, segs).rotateZ(Math.PI / 2).translate(fx, 0, 0);
+  const disc = (fx, rad, th, segs = 28) => new THREE.CylinderGeometry(rad, rad, th, segs).rotateZ(Math.PI / 2).translate(fx, 0, 0);
+  // 12-12 (Joshua: stylish, not blocky): a flat part from a polar outline ([fraction of r, angle] points),
+  // smoothed with a spline and extruded with soft bevelled edges, lying on the rim face at x = fx
+  const blade = (fx, pts, r, th = 0.014) => {
+    const v = pts.map(([q, a]) => new THREE.Vector2(-Math.sin(a) * q * r, Math.cos(a) * q * r));
+    const sh = new THREE.Shape(); sh.moveTo(v[0].x, v[0].y); sh.splineThru(v.slice(1).concat([v[0]]));
+    const g = new THREE.ExtrudeGeometry(sh, { depth: th, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.0025, bevelSegments: 2, curveSegments: 6 });
+    g.deleteAttribute('uv'); g.rotateY(Math.PI / 2); g.translate(fx - th / 2, 0, 0); return g; };
+  const cap = (fx, side, r, col, out) => out.push([new THREE.CylinderGeometry(r * 0.2, r * 0.24, 0.024, 24).rotateZ(-side * Math.PI / 2).translate(fx + side * 0.006, 0, 0), col]);
   return {
     split(fx, side, r, out, col) { for (let k = 0; k < 5; k++) for (const s of [-1, 1]) out.push([spoke(fx, k * TAU / 5, r * 0.14, r * 0.66, 0.028, 0.02, s * 0.022), col]); },
     six(fx, side, r, out, col) { for (let k = 0; k < 6; k++) { const a = k * TAU / 6; out.push([spoke(fx, a, r * 0.14, r * 0.4, 0.08), col], [spoke(fx, a, r * 0.38, r * 0.66, 0.055), col]); } },
@@ -266,6 +276,32 @@ const RIM_BUILD = (() => {
     starmesh(fx, side, r, out, col) {
       for (let k = 0; k < 5; k++) { const a = k * TAU / 5, b = a + TAU / 5; out.push([spoke(fx, a, r * 0.14, r * 0.66, 0.05), col]);
         out.push([seg(fx, r * 0.4, a, r * 0.6, (a + b) / 2, 0.014, 0.014), col], [seg(fx, r * 0.4, b, r * 0.6, (a + b) / 2, 0.014, 0.014), col]); } },
+    // 12-12: six smooth designs built from tapered, bevelled outlines
+    tenspoke(fx, side, r, out, col) {
+      cap(fx, side, r, col, out);
+      for (let k = 0; k < 10; k++) { const a = k * TAU / 10; out.push([blade(fx, [[0.17, a - 0.2], [0.42, a - 0.075], [0.66, a - 0.045], [0.66, a + 0.045], [0.42, a + 0.075], [0.17, a + 0.2]], r), col]); } },
+    twinblade(fx, side, r, out, col) {
+      cap(fx, side, r, col, out);
+      for (let k = 0; k < 5; k++) { const a = k * TAU / 5; for (const s of [-1, 1])
+        out.push([blade(fx, [[0.17, a + s * 0.04], [0.42, a + s * 0.15], [0.66, a + s * 0.24], [0.66, a + s * 0.36], [0.42, a + s * 0.25], [0.17, a + s * 0.15]], r), col]); } },
+    yspoke(fx, side, r, out, col) {
+      cap(fx, side, r, col, out);
+      for (let k = 0; k < 5; k++) { const a = k * TAU / 5;
+        out.push([blade(fx, [[0.17, a - 0.12], [0.4, a - 0.08], [0.66, a - 0.36], [0.66, a - 0.22], [0.5, a - 0.03], [0.5, a + 0.03], [0.66, a + 0.22], [0.66, a + 0.36], [0.4, a + 0.08], [0.17, a + 0.12]], r), col]); } },
+    fan(fx, side, r, out, col) {
+      out.push([disc(fx, r * 0.27, 0.026), col]);
+      for (let k = 0; k < 12; k++) { const a = k * TAU / 12, d = side;
+        out.push([blade(fx, [[0.24, a], [0.45, a + d * 0.26], [0.66, a + d * 0.55], [0.66, a + d * 0.72], [0.45, a + d * 0.4], [0.24, a + d * 0.16]], r, 0.012), col]); } },
+    monoblock(fx, side, r, out, col) {
+      out.push([disc(fx - side * 0.004, r * 0.66, 0.012, 40), col]);
+      cap(fx, side, r, col, out);
+      for (let k = 0; k < 5; k++) { const a = k * TAU / 5 + TAU / 10;
+        out.push([blade(fx + side * 0.004, [[0.3, a], [0.4, a - 0.2], [0.56, a - 0.3], [0.62, a], [0.56, a + 0.3], [0.4, a + 0.2]], r, 0.008), DARK]); }
+      for (let k = 0; k < 5; k++) { const a = k * TAU / 5, h = disc(fx + side * 0.01, r * 0.035, 0.008, 10); h.translate(0, Math.cos(a) * r * 0.17, Math.sin(a) * r * 0.17); out.push([h, BOLT]); } },
+    aero(fx, side, r, out, col) {
+      cap(fx, side, r, col, out);
+      for (let k = 0; k < 7; k++) { const a = k * TAU / 7, d = side;
+        out.push([blade(fx, [[0.17, a - 0.11], [0.42, a + d * 0.3 - 0.05], [0.66, a + d * 0.78 - 0.035], [0.66, a + d * 0.78 + 0.035], [0.42, a + d * 0.3 + 0.05], [0.17, a + 0.11]], r), col]); } },
   };
 })();
 function wheelGeo(r, w, rimCol, spokes, style) {

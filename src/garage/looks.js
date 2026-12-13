@@ -120,6 +120,14 @@ const NITRO_COLOURS = {
   ember:   { name: 'Ember',      outer: 0xff4a10, core: 0xffe23a },
   plasma:  { name: 'Plasma',     outer: 0x7a3dff, core: 0x6ff8ff },
   aurora:  { name: 'Aurora',     outer: 0x30ffa0, core: 0xff7af0 },
+  // 12-12 rebalance: 7 more (25 in all with Orange and the two prestige colours)
+  lemon:   { name: 'Lemon',      outer: 0xfff23a, core: 0xffffff },
+  coral:   { name: 'Coral',      outer: 0xff6f61, core: 0xffe8d8 },
+  indigo:  { name: 'Indigo',     outer: 0x3a3aff, core: 0xb8c8ff },
+  mint:    { name: 'Mint',       outer: 0x5dffc4, core: 0xeafff6 },
+  smoke:   { name: 'Smoke',      outer: 0x8a96aa, core: 0xffffff },
+  sunset:  { name: 'Sunset',     outer: 0xff4a7a, core: 0xffc04a },
+  venom:   { name: 'Venom',      outer: 0x4dff3a, core: 0xc060ff },
   starfire: { name: 'Starfire', outer: 0xff4fd8, core: 0xfff2a0 },     // prestige 2
   eclipse:  { name: 'Eclipse',  outer: 0x5a22ff, core: 0xffd890 }      // prestige 4
 };
@@ -132,7 +140,7 @@ const UNDERGLOW = {
   blue:   { name: 'Electric Blue', c: 0x2e6bff }, violet: { name: 'Ultra Violet', c: 0x9b3dff }, white: { name: 'Pure White', c: 0xf4f7ff },
   // 12-11: 14 more; the last five are animated (anim), like Rainbow
   mint: { name: 'Mint', c: 0x3dffb0 }, teal: { name: 'Teal', c: 0x00c2a8 }, magenta: { name: 'Magenta', c: 0xff2bf0 }, amber: { name: 'Amber', c: 0xffa000 },
-  coral: { name: 'Coral', c: 0xff6f61 }, sky: { name: 'Sky', c: 0x6fc8ff }, lavender: { name: 'Lavender', c: 0xc8a0ff }, lemon: { name: 'Lemon', c: 0xffee4a },
+  sky: { name: 'Sky', c: 0x6fc8ff }, lavender: { name: 'Lavender', c: 0xc8a0ff },      // 12-12: Coral and Lemon retired
   blood: { name: 'Blood Moon', c: 0xb0001a },
   rainbow: { name: 'Rainbow', c: 0xff4040, anim: 'rainbow', css: 'linear-gradient(90deg,#f44,#fd4,#4f6,#4cf,#a4f)' },
   pulse:  { name: 'Pulse', c: 0xff2d95, anim: 'pulse', css: 'radial-gradient(#ff2d95,#3a0a22)' },
@@ -168,7 +176,10 @@ const glowTex = canvasTexture(128, 128, (g, w, h) => {
   g.fillStyle = gr; g.beginPath(); g.arc(0, 0, w * 0.5, 0, Math.PI * 2); g.fill(); g.restore();
 });
 const glowPoolGeo = new THREE.PlaneGeometry(3.0, 2.6);
-const DECALS = { none: 'None', circle: 'Roundel', square: 'Plate', bold: 'Racing', star: 'Star', shield: 'Shield', hex: 'Hex', bolt: 'Bolt Box', pixel: 'Pixel', diamond: 'Diamond', flag: 'Flag Tag' };
+const DECALS = { none: 'None', circle: 'Roundel', square: 'Plate', bold: 'Racing', star: 'Star', shield: 'Shield', hex: 'Hex', bolt: 'Bolt Box', pixel: 'Pixel', diamond: 'Diamond', flag: 'Flag Tag',
+  // 12-12 rebalance: 10 more styles
+  oval: 'Oval', outline: 'Outline', split: 'Split', stencil: 'Stencil', chequer: 'Chequer', speed: 'Speed', retro: 'Retro', tag: 'Graffiti', neon: 'Neon', badge: 'Rosette',
+  carbon: 'Carbon Plate', gold: 'Gold Leaf' };      // 12-13: take levels 91 and 97 (Neon and Rosette became achievements)
 const decalTex = {};
 function numberTexture0(style, num) {
   const key = style + num;
@@ -194,6 +205,7 @@ function numberTexture0(style, num) {
 }
 // number decals (12-11): 6 more styles
 function numberTexture(style, num) {
+  if (DECALS_V3.includes(style)) return numberTexture3(style, num);
   if (!['shield', 'hex', 'bolt', 'pixel', 'diamond', 'flag'].includes(style)) return numberTexture0(style, num);
   const key = style + num;
   if (decalTex[key]) return decalTex[key];
@@ -215,6 +227,175 @@ function numberTexture(style, num) {
     }
     g.font = '800 ' + size + 'px "Trebuchet MS", sans-serif'; g.fillStyle = tx; g.fillText(num, 64, y);
   });
+}
+// number decals v3 (Joshua 12-12: stylish, not blocky): smooth shapes, outlines, glows and shadows.
+// Joshua 12-13: some move. Neon, Retro, Chequer, Speed, Graffiti and Rosette are redrawn ~30 times a second
+// (animDecals, called from the main loop) while a car is wearing them; the rest stay still.
+const DECALS_V3 = ['oval', 'outline', 'split', 'stencil', 'chequer', 'speed', 'retro', 'tag', 'neon', 'badge', 'carbon', 'gold'];
+const DECAL_ANIM = ['neon', 'retro', 'chequer', 'speed', 'tag', 'badge'];
+const animDecalTex = new Set();          // animated textures worn by at least one car (t.userData.users > 0)
+let animDecalT = -1;
+function animDecals(t) {
+  if (!animDecalTex.size || t - animDecalT < 1 / 30) return;
+  animDecalT = t;
+  for (const tex of animDecalTex) { drawDecal3(tex.image.getContext('2d'), tex.userData.style, tex.userData.num, t); tex.needsUpdate = true; }
+}
+// count which cars wear an animated decal, so a look you only tried stops animating once it's off every car
+function useDecalTex(m, tex) {
+  const old = m.decalTex;
+  if (old === tex) return;
+  if (old && old.userData.anim && --old.userData.users <= 0) animDecalTex.delete(old);
+  m.decalTex = tex;
+  if (tex && tex.userData.anim) { tex.userData.users = (tex.userData.users || 0) + 1; animDecalTex.add(tex); }
+}
+function numberTexture3(style, num) {
+  const key = style + num;
+  if (decalTex[key]) return decalTex[key];
+  const s = String(num), t = canvasTexture(128, 128, g => drawDecal3(g, style, s, 0));
+  t.userData = { style, num: s, anim: DECAL_ANIM.includes(style), users: 0 };
+  return decalTex[key] = t;
+}
+// where a number's paint ends at the bottom, for the graffiti drips (worked out once per number)
+const dripCache = {};
+function dripSpots(s, font, y) {
+  if (dripCache[s]) return dripCache[s];
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'); g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText(s, 64, y);
+  const d = g.getImageData(0, 0, 128, 128).data, low = [];
+  for (let x = 4; x < 124; x++) { let b = -1; for (let yy = 127; yy >= 0; yy--) if (d[(yy * 128 + x) * 4 + 3] > 128) { b = yy; break; } low.push([x, b]); }
+  // pick up to 4 columns from the lowest stretches, spread across the number
+  const spots = [], cand = low.filter(([, b]) => b > 0).sort((a, b) => b[1] - a[1]);
+  for (const [x, b] of cand) { if (spots.length >= 4) break; if (spots.every(([sx]) => Math.abs(sx - x) > 11)) spots.push([x, b - 2]); }
+  return dripCache[s] = spots.sort((a, b) => a[0] - b[0]);
+}
+function drawDecal3(g, style, s, t) {
+  const TAU = Math.PI * 2, ink = '#1a1424', cream = '#fff6e9', two = s.length > 1;
+  const font = (wt, px, it) => (it ? 'italic ' : '') + wt + ' ' + px + 'px "Trebuchet MS", sans-serif';
+  const round = (x, y, wd, ht, rr) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, wd, ht, rr); else g.rect(x, y, wd, ht); };
+  const outlined = (txt, x, y, fill, line, lw) => { g.lineJoin = 'round'; g.lineWidth = lw; g.strokeStyle = line; g.strokeText(txt, x, y); g.fillStyle = fill; g.fillText(txt, x, y); };
+  // a soft light band sweeping across whatever is already drawn (only lights painted pixels)
+  const shine = (pos, wd, alpha) => {
+    g.save(); g.globalCompositeOperation = 'source-atop';
+    const x = -40 + pos * 208, gr = g.createLinearGradient(x - wd, 0, x + wd, 40);
+    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,' + alpha + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128); g.restore();
+  };
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.shadowBlur = 0;
+  g.clearRect(0, 0, 128, 128); g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (style === 'oval') {                 // classic oval number board with a thin inner ring
+    g.fillStyle = cream; g.beginPath(); g.ellipse(64, 64, 62, 46, 0, 0, TAU); g.fill();
+    g.lineWidth = 4; g.strokeStyle = ink; g.beginPath(); g.ellipse(64, 64, 55, 39, 0, 0, TAU); g.stroke();
+    g.font = font(800, two ? 52 : 64, true); g.fillStyle = ink; g.fillText(s, 64, 67);
+  }
+  if (style === 'outline') {              // hollow number: cream line round a dark edge, no board
+    g.font = font(900, two ? 76 : 98, true); g.lineJoin = 'round';
+    g.lineWidth = 14; g.strokeStyle = ink; g.strokeText(s, 64, 68); g.lineWidth = 5; g.strokeStyle = cream; g.strokeText(s, 64, 68);
+  }
+  if (style === 'split') {                // roundel cut on the diagonal, red over blue, with a cream rim
+    g.save(); g.beginPath(); g.arc(64, 64, 60, 0, TAU); g.clip();
+    const gr = g.createLinearGradient(0, 0, 128, 128); gr.addColorStop(0.5, '#e8283c'); gr.addColorStop(0.5, '#2348d8'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); g.restore();
+    g.lineWidth = 5; g.strokeStyle = cream; g.beginPath(); g.arc(64, 64, 57, 0, TAU); g.stroke();
+    g.font = font(900, two ? 58 : 72, true); outlined(s, 64, 68, cream, ink, 8);
+  }
+  if (style === 'stencil') {              // 12-13 rework: sprayed through a stencil onto an olive plate with rivets
+    round(6, 16, 116, 96, 12); g.fillStyle = '#56653a'; g.fill();
+    g.lineWidth = 3; g.strokeStyle = '#3e4a28'; round(11, 21, 106, 86, 8); g.stroke();
+    g.fillStyle = '#2e3720'; for (const [x, y] of [[16, 26], [112, 26], [16, 102], [112, 102]]) { g.beginPath(); g.arc(x, y, 3, 0, TAU); g.fill(); }
+    g.font = font(900, two ? 60 : 76); g.fillStyle = '#efe6c8'; g.fillText(s, 64, 66);
+    // the stencil's bridges: two thin gaps across the number only, not the whole plate
+    const wd = g.measureText(s).width; g.fillStyle = '#56653a';
+    g.fillRect(64 - wd / 2 - 2, 49, wd + 4, 3); g.fillRect(64 - wd / 2 - 2, 77, wd + 4, 3);
+  }
+  if (style === 'chequer') {              // chequered ring round a cream centre; the ring turns
+    g.save(); g.beginPath(); g.arc(64, 64, 62, 0, TAU); g.clip();
+    g.translate(64, 64); g.rotate(t * 0.9);
+    const n = 20;                                                    // a polar chequer: 20 slices x 2 rings
+    for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) {
+      g.fillStyle = (i + j) % 2 ? ink : cream; g.beginPath();
+      g.arc(0, 0, j ? 64 : 53, i * TAU / n, (i + 1) * TAU / n); g.arc(0, 0, j ? 53 : 43, (i + 1) * TAU / n, i * TAU / n, true); g.fill();
+    }
+    g.restore(); g.fillStyle = cream; g.beginPath(); g.arc(64, 64, 43, 0, TAU); g.fill();
+    g.lineWidth = 3; g.strokeStyle = '#e8283c'; g.beginPath(); g.arc(64, 64, 43, 0, TAU); g.stroke();
+    g.font = font(800, two ? 48 : 60, true); g.fillStyle = ink; g.fillText(s, 64, 67);
+  }
+  if (style === 'speed') {                // italic number with speed streaks rushing past behind it
+    g.lineCap = 'round';
+    for (const [y, wd, sp, ph] of [[38, 5, 1.6, 0.1], [50, 7, 1.1, 0.55], [64, 9, 1.35, 0.3], [78, 7, 1.0, 0.8], [92, 5, 1.5, 0.45]]) {
+      const k = (t * sp + ph) % 1, x = 128 - k * 190, len = 30 + 16 * Math.sin(ph * 9);
+      g.globalAlpha = Math.min(1, (128 - x) / 30, (x + len + 20) / 40);          // fade in at the right, out at the left
+      g.strokeStyle = ink; g.lineWidth = wd + 4; g.beginPath(); g.moveTo(x, y); g.lineTo(x + len, y); g.stroke();
+      g.strokeStyle = '#ffb23e'; g.lineWidth = wd; g.beginPath(); g.moveTo(x, y); g.lineTo(x + len, y); g.stroke();
+      g.globalAlpha = 1;
+    }
+    g.font = font(900, two ? 66 : 84, true); outlined(s, 70, 68, cream, ink, 9);
+  }
+  if (style === 'retro') {                // stacked 80s drop shadows that cycle colour and breathe, with a shine
+    g.font = font(900, two ? 66 : 84, true);
+    const pal = ['#2ad4ff', '#ff3aa8', '#ffb23e', '#9a5bff'], k = t * 0.6, b = 1 + 0.18 * Math.sin(t * 2.2);
+    for (let i = 0; i < 3; i++) { g.fillStyle = pal[(i + Math.floor(k)) % 4]; const o = (12 - i * 4) * b; g.fillText(s, 60 + o, 64 + o); }
+    outlined(s, 60, 64, cream, ink, 3);
+    shine((t * 0.35) % 1.4 - 0.2, 10, 0.45);
+  }
+  if (style === 'tag') {                  // 12-13 rework: graffiti with drips that run down from the paint and fall
+    const f = font(900, two ? 66 : 84, true), y = 58; g.font = f;
+    g.save(); g.shadowColor = 'rgba(255,58,168,0.55)'; g.shadowBlur = 10;       // soft overspray
+    g.lineJoin = 'round'; g.lineWidth = 10; g.strokeStyle = ink; g.strokeText(s, 64, y); g.restore();
+    g.fillStyle = '#ff3aa8';
+    dripSpots(s, f, y).forEach(([x, b], i) => {
+      const cyc = (t * 0.32 + i * 0.29) % 1, grow = Math.min(1, cyc / 0.75), l = (10 + ((i * 7) % 4) * 6) * (1 - (1 - grow) ** 2);
+      // once the drop lets go, the drip pulls back up into the paint, so the loop starts again without a jump
+      const fall = cyc > 0.75 ? (cyc - 0.75) / 0.25 : 0, ld = l * (1 - fall * fall);
+      g.beginPath(); g.moveTo(x - 3.2, b); g.lineTo(x + 3.2, b); g.lineTo(x + 2.2, b + ld); g.arc(x, b + ld, 2.6 * (1 - 0.5 * fall), 0, Math.PI); g.closePath(); g.fill();
+      if (fall) { g.globalAlpha = 1 - fall; g.beginPath(); g.ellipse(x, b + l + 4 + fall * 22, 2.4, 3.4, 0, 0, TAU); g.fill(); g.globalAlpha = 1; }
+    });
+    g.fillText(s, 64, y);
+    g.lineWidth = 2; g.strokeStyle = '#ffd0ee'; g.strokeText(s, 62, y - 3);
+    g.fillStyle = '#ffffff'; for (const [x, yy] of [[50, 36], [78, 40]]) { g.beginPath(); g.arc(x, yy, 2, 0, TAU); g.fill(); }   // shine dots
+  }
+  if (style === 'neon') {                 // neon sign: glowing cyan frame with a light running round it, flickering pink number
+    round(6, 16, 116, 96, 18); g.fillStyle = '#140a24'; g.fill();
+    g.shadowColor = '#3ff2ff'; g.shadowBlur = 12; g.lineWidth = 4; g.strokeStyle = '#3ff2ff'; round(13, 23, 102, 82, 13); g.stroke();
+    // chasing light on the frame
+    const per = 2 * (102 + 82), d = (t * 140) % per;
+    const at = d < 102 ? [13 + d, 23] : d < 184 ? [115, 23 + d - 102] : d < 286 ? [115 - (d - 184), 105] : [13, 105 - (d - 286)];
+    g.shadowBlur = 14; g.fillStyle = '#ffffff'; g.beginPath(); g.arc(at[0], at[1], 3.5, 0, TAU); g.fill();
+    // the tube flickers now and then (a fixed rhythm, so every car flickers together)
+    const tick = Math.floor(t * 14), bad = (tick % 47 === 3 || tick % 47 === 5 || tick % 61 === 20) ? 0.25 : 1;
+    const on = bad * (0.85 + 0.15 * Math.sin(t * 3));
+    g.font = font(800, two ? 52 : 66, true); g.globalAlpha = 0.35 + 0.65 * on;
+    g.shadowColor = '#ff5ad8'; g.shadowBlur = 6 + 14 * on; g.fillStyle = '#ff5ad8'; g.fillText(s, 64, 66); g.fillText(s, 64, 66);
+    g.shadowBlur = 0; g.lineWidth = 2; g.strokeStyle = '#ffe0fb'; g.strokeText(s, 64, 66); g.globalAlpha = 1;
+  }
+  if (style === 'carbon') {              // carbon-weave plate, red pinstripe, chrome number
+    round(6, 18, 116, 92, 14); g.save(); g.clip();
+    for (let y = 18; y < 110; y += 6) for (let x = 6; x < 122; x += 6) {
+      const k = ((x + y) / 6) % 2; const gr = g.createLinearGradient(x, y, x + 6, y + 6);
+      gr.addColorStop(0, k ? '#2a2c33' : '#16171c'); gr.addColorStop(1, k ? '#3c3f48' : '#22242b'); g.fillStyle = gr; g.fillRect(x, y, 6, 6);
+    }
+    const gl = g.createLinearGradient(0, 18, 0, 110); gl.addColorStop(0, 'rgba(255,255,255,0.18)'); gl.addColorStop(0.45, 'rgba(255,255,255,0)'); g.fillStyle = gl; g.fillRect(6, 18, 116, 92);
+    g.restore(); g.lineWidth = 2.5; g.strokeStyle = '#e8283c'; round(11, 23, 106, 82, 10); g.stroke();
+    g.font = font(900, two ? 58 : 72, true);
+    const ch = g.createLinearGradient(0, 36, 0, 96); ch.addColorStop(0, '#ffffff'); ch.addColorStop(0.48, '#b8c0cc'); ch.addColorStop(0.52, '#6c7480'); ch.addColorStop(1, '#e6ebf2');
+    outlined(s, 64, 66, ch, '#0b0b10', 7);
+  }
+  if (style === 'gold') {                 // gold-leaf number with a dark edge and two small stars
+    g.font = font(900, two ? 72 : 92, true);
+    const gd = g.createLinearGradient(0, 22, 0, 108); gd.addColorStop(0, '#fff3b0'); gd.addColorStop(0.4, '#ffc83d'); gd.addColorStop(0.55, '#b5701a'); gd.addColorStop(1, '#ffe27a');
+    outlined(s, 64, 66, gd, ink, 10);
+    g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,250,220,0.9)'; g.strokeText(s, 63, 64);
+    const star = (cx, cy, r) => { g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.45 : r; g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } g.closePath(); g.fillStyle = gd; g.fill(); g.lineWidth = 2; g.strokeStyle = ink; g.stroke(); };
+    star(two ? 12 : 22, 30, 9); star(two ? 116 : 106, 100, 7);
+  }
+  if (style === 'badge') {                // gold rosette: ribbon tails flutter, the frill turns, a shine sweeps over
+    g.fillStyle = '#d9473a';
+    for (const sd of [-1, 1]) { const w = Math.sin(t * 3 + sd) * 3; g.beginPath(); g.moveTo(64 + sd * 8, 84); g.lineTo(64 + sd * 34 + w, 126); g.lineTo(64 + sd * 22 + w, 120); g.lineTo(64 + sd * 14 + w, 127); g.lineTo(64 + sd * -6, 88); g.closePath(); g.fill(); }
+    g.fillStyle = '#ffc83d'; g.beginPath();
+    for (let k = 0; k <= 48; k++) { const a = k * TAU / 48, rr = 50 + Math.cos(a * 12 + t * 1.2) * 4; g.lineTo(64 + Math.cos(a) * rr, 56 + Math.sin(a) * rr); }
+    g.fill(); shine((t * 0.3) % 1.5 - 0.25, 12, 0.8);
+    g.fillStyle = cream; g.beginPath(); g.arc(64, 56, 37, 0, TAU); g.fill();
+    g.lineWidth = 3; g.strokeStyle = '#c9761a'; g.beginPath(); g.arc(64, 56, 33, 0, TAU); g.stroke();
+    g.font = font(800, two ? 42 : 52, true); g.fillStyle = ink; g.fillText(s, 64, 59);
+  }
 }
 const decalGeo = new THREE.PlaneGeometry(1, 1);
 const DEFAULT_CUSTOM = { stripes: 'none', body: 0xffb23e, stripe: null, trim: null, chrome: null, rims: null, glass: null, finish: 'gloss', rim: 'stock', decal: 'none', num: 7, nitro: 'orange', glow: 'none', vhue: 0, vinyl: 'none', vinylc: null };
@@ -247,8 +428,10 @@ function applyCustom(m, c) {
   applyVinyl(m, c.vinyl, c.vinylc == null ? 0xf2efe6 : c.vinylc, c.vhue);
   for (const d of m.decals) m.chassis.remove(d);
   m.decals = [];
-  if (c.decal !== 'none') {
-    const mat = new THREE.MeshBasicMaterial({ map: numberTexture(c.decal, c.num), transparent: true, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false });
+  const dtex = c.decal !== 'none' ? numberTexture(c.decal, c.num) : null;
+  useDecalTex(m, dtex);                  // animated decals (12-13) keep count of who wears them
+  if (dtex) {
+    const mat = new THREE.MeshBasicMaterial({ map: dtex, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false });
     for (const sp of decalSpots(m.design)) {
       const d = new THREE.Mesh(decalGeo, mat);
       d.position.copy(sp.p).addScaledVector(sp.n, 0.012);

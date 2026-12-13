@@ -46,6 +46,7 @@ function frame(now) {
   updateAudio();
   if (skidDirty) { skidGeo.attributes.position.needsUpdate = true; skidDirty = false; }
   followSunShadow(player);
+  animDecals(clock);                    // moving number decals (12-13)
   renderer.render(scene, camera);
   renderMirror();
   updateBloom(dt);

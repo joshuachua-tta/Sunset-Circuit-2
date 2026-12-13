@@ -7,21 +7,25 @@ const CAR_PRICES = { kuruma: 38000, zeno: 40000, dune: 32000, gt: 35000, drifter
 // and once your level reaches it you buy it for 1,000 + level x 200 cr. Level 1 looks are free.
 // The 16 achievement looks (ACHIEVEMENTS) are free, but only by earning them.
 const UNLOCK_ORDER = [
-  ['decal', 'circle'], ['vinyl', 'hash'], ['finish', 'matte'], ['glow', 'orange'], ['vinyl', 'pinstripe'], ['nitro', 'blue'], ['rim', 'split'],
-  ['vinyl', 'speed'], ['decal', 'square'], ['glow', 'pink'], ['finish', 'satin'], ['vinyl', 'twotone'], ['nitro', 'green'], ['rim', 'six'],
-  ['glow', 'red'], ['vinyl', 'dots'], ['finish', 'metallic'], ['vinyl', 'chequer'], ['glow', 'coral'], ['rim', 'dial'], ['decal', 'bold'],
-  ['vinyl', 'lightning'], ['nitro', 'purple'], ['glow', 'mint'], ['vinyl', 'swoosh'], ['finish', 'candy'], ['glow', 'cyan'], ['vinyl', 'pixels'],
-  ['rim', 'threepiece'], ['vinyl', 'hex'], ['glow', 'sky'], ['nitro', 'pink'], ['vinyl', 'flames'], ['finish', 'pearl'], ['glow', 'lime'],
-  ['decal', 'pixel'], ['vinyl', 'tiger'], ['glow', 'lemon'], ['rim', 'rally'], ['vinyl', 'zebra'], ['finish', 'velvet'], ['glow', 'gold'],
-  ['vinyl', 'shark'], ['nitro', 'white'], ['glow', 'teal'], ['vinyl', 'circuit'], ['rim', 'lattice'], ['finish', 'flake'], ['glow', 'blue'],
-  ['vinyl', 'stars'], ['decal', 'star'], ['vinyl', 'splatter'], ['glow', 'lavender'], ['vinyl', 'claws'], ['finish', 'brushed'], ['rim', 'spiral'],
-  ['glow', 'violet'], ['vinyl', 'retro'], ['nitro', 'gold'], ['vinyl', 'tribal'], ['glow', 'amber'], ['decal', 'diamond'], ['vinyl', 'comet'],
-  ['finish', 'rust'], ['glow', 'magenta'], ['rim', 'starmesh'], ['vinyl', 'wings'], ['glow', 'white'], ['finish', 'neon'], ['vinyl', 'camo'],
-  ['glow', 'blood'], ['finish', 'chrome'], ['glow', 'pulse'], ['nitro', 'rainbow'], ['glow', 'rainbow']
+  ['nitro', 'blue'], ['glow', 'orange'], ['vinyl', 'pinstripe'], ['decal', 'circle'], ['rim', 'split'], ['nitro', 'red'], ['finish', 'matte'],
+  ['glow', 'pink'], ['vinyl', 'speed'], ['decal', 'square'], ['nitro', 'green'], ['rim', 'six'], ['glow', 'red'], ['finish', 'satin'],
+  ['vinyl', 'twotone'], ['nitro', 'cyan'], ['decal', 'oval'], ['glow', 'mint'], ['rim', 'dial'], ['nitro', 'lemon'], ['vinyl', 'chequer'],
+  ['decal', 'outline'], ['finish', 'metallic'], ['glow', 'cyan'], ['nitro', 'purple'], ['rim', 'tenspoke'], ['vinyl', 'lightning'], ['decal', 'bold'],
+  ['nitro', 'lime'], ['glow', 'sky'], ['vinyl', 'flames'], ['finish', 'candy'], ['rim', 'threepiece'], ['nitro', 'pink'], ['decal', 'split'],
+  ['glow', 'lime'], ['vinyl', 'tiger'], ['decal', 'stencil'], ['nitro', 'coral'], ['rim', 'twinblade'], ['finish', 'pearl'], ['glow', 'gold'],
+  ['vinyl', 'zebra'], ['nitro', 'mint'], ['decal', 'pixel'], ['nitro', 'magenta'], ['glow', 'teal'], ['rim', 'rally'], ['vinyl', 'shark'],
+  ['finish', 'velvet'], ['nitro', 'indigo'], ['decal', 'star'], ['glow', 'blue'], ['vinyl', 'circuit'], ['rim', 'yspoke'], ['nitro', 'teal'],
+  ['glow', 'lavender'], ['decal', 'diamond'], ['finish', 'flake'], ['vinyl', 'stars'], ['nitro', 'white'], ['rim', 'lattice'], ['glow', 'violet'],
+  ['vinyl', 'splatter'], ['decal', 'chequer'], ['nitro', 'smoke'], ['rim', 'fan'], ['finish', 'brushed'], ['glow', 'amber'], ['vinyl', 'claws'],
+  ['nitro', 'ember'], ['decal', 'speed'], ['nitro', 'gold'], ['rim', 'spiral'], ['glow', 'magenta'], ['vinyl', 'retro'], ['finish', 'rust'],
+  ['nitro', 'sunset'], ['decal', 'retro'], ['glow', 'white'], ['rim', 'monoblock'], ['vinyl', 'tribal'], ['nitro', 'plasma'], ['decal', 'tag'],
+  ['finish', 'neon'], ['glow', 'blood'], ['vinyl', 'comet'], ['rim', 'aero'], ['nitro', 'venom'], ['decal', 'carbon'], ['glow', 'pulse'],
+  ['vinyl', 'wings'], ['finish', 'chrome'], ['nitro', 'aurora'], ['rim', 'starmesh'], ['decal', 'gold'], ['glow', 'rainbow'], ['vinyl', 'camo'],
+  ['nitro', 'rainbow']
 ];
-// 12-12: the 8 new nitro colours get their own levels, so every older look keeps the level it had
-const NITRO_EXTRA = [[5, 'nitro', 'red'], [13, 'nitro', 'cyan'], [24, 'nitro', 'lime'], [36, 'nitro', 'magenta'], [50, 'nitro', 'teal'], [64, 'nitro', 'ember'], [72, 'nitro', 'plasma'], [88, 'nitro', 'aurora']];
-const UNLOCKS = UNLOCK_ORDER.map(([kind, id], i) => [Math.round(2 + i * 98 / (UNLOCK_ORDER.length - 1)), kind, id]).concat(NITRO_EXTRA).sort((a, b) => a[0] - b[0]);
+// Cosmetics rebalance (Joshua 12-12): 99 level looks, exactly one on every driver level 2-100, the six kinds
+// mixed so no kind waits long (finishes, the fewest, at most 9 levels apart; the rest 8 or less)
+const UNLOCKS = UNLOCK_ORDER.map(([kind, id], i) => [i + 2, kind, id]);
 // the levels before 12-11: anything a driver could already use stays theirs for free
 const OLD_UNLOCKS = [[2, 'decal', 'circle'], [3, 'finish', 'matte'], [4, 'glow', 'orange'], [5, 'nitro', 'blue'], [6, 'rim', 'split'], [7, 'decal', 'square'],
   [8, 'glow', 'pink'], [9, 'nitro', 'green'], [10, 'finish', 'metallic'], [11, 'rim', 'six'], [12, 'glow', 'red'], [13, 'rim', 'dial'], [14, 'nitro', 'purple'],
@@ -47,7 +51,11 @@ const ACHIEVEMENTS = [
   { id: 'patriot',   name: 'Patriot Garage',  desc: 'Own every Patriot car',                                     kind: 'decal',   item: 'shield',    own: 'patriot' },
   { id: 'shinobi',   name: 'Shinobi Garage',  desc: 'Own every Shinobi car',                                     kind: 'decal',   item: 'hex',       own: 'shinobi' },
   { id: 'tempo',     name: 'Tempo Garage',    desc: 'Own every Tempo car',                                       kind: 'decal',   item: 'bolt',      own: 'tempo' },
-  { id: 'sand',      name: 'Sand Lover Garage', desc: 'Own every Sand Lover car',                                kind: 'decal',   item: 'flag',      own: 'sand' }
+  { id: 'sand',      name: 'Sand Lover Garage', desc: 'Own every Sand Lover car',                                kind: 'decal',   item: 'flag',      own: 'sand' },
+  // Joshua 12-13: the two flashiest animated decals are earned, not bought
+  { id: 'nightshift', name: 'Night Shift',    desc: 'Win 15 Hard races on reverse (night) tracks',               kind: 'decal',   item: 'neon',
+    count: () => Object.keys(profile.stats.hardWins).filter(k => k.endsWith('-rev')).reduce((t, k) => t + profile.stats.hardWins[k], 0), goal: 15 },
+  { id: 'champion',  name: 'Champion',        desc: 'Win 50 races',                                              kind: 'decal',   item: 'badge',     count: () => profile.stats.wins, goal: 50 }
 ];
 // [done, total] for an achievement right now
 function achProgress(a) {
@@ -112,6 +120,17 @@ function medalPos(id, diff) {
 if (Array.isArray(profile.cos)) profile.cos = profile.cos.map(k => /^stripes:/.test(k) && !RIBBONS[k.slice(8)] ? 'vinyl:' + k.slice(8) : k);
 if (!Array.isArray(profile.cos)) {               // first run of the 12-11 garage: keep every look this driver had already unlocked
   profile.cos = OLD_UNLOCKS.filter(u => u[0] <= profile.level).map(u => u[1] + ':' + u[2]);
+}
+// 12-12 rebalance: these looks were taken out. Anyone who bought one gets the credits back (price at its old level).
+const RETIRED = { 'vinyl:hash': 3, 'vinyl:dots': 22, 'vinyl:swoosh': 34, 'vinyl:pixels': 38, 'vinyl:hex': 40, 'glow:coral': 26, 'glow:lemon': 51,
+  'decal:neon': 91, 'decal:badge': 97 };      // 12-13: Neon and Rosette became achievement looks
+{
+  const back = profile.cos.filter(k => RETIRED[k]);
+  if (back.length) {
+    const cr = back.reduce((t, k) => t + cosPrice(RETIRED[k]), 0);
+    profile.credits += cr; profile.cos = profile.cos.filter(k => !RETIRED[k]); saveProfile();
+    setTimeout(() => { toast = 'Some looks changed: ' + cr.toLocaleString('en-US') + ' cr refunded'; toastTime = 6; }, 2500);
+  }
 }
 // the 12-11 XP curve is never steeper than the old one: drivers keep their level, and spare XP rolls into new levels
 while (profile.level < LEVEL_MAX && profile.xp >= xpToNext(profile.level)) { profile.xp -= xpToNext(profile.level); profile.level++; }
@@ -255,8 +274,12 @@ function loadCustom(id) {
   if (!c) { const old = parseInt(store.get('paint'), 16); c = { body: old >= 0 ? old : DEFAULT_CUSTOM.body }; }
   const out = Object.assign({}, DEFAULT_CUSTOM, c);
   if (!(out.rim in RIM_STYLES)) out.rim = 'stock';     // Turbine, Dish and Mesh were removed (12-01)
+  if (out.stripes === 'both') out.stripes = 'twin'; if (out.stripes === 'side') out.stripes = 'wide';   // 12-12: Twin + side -> Twin, Side -> Bold
   if (!RIBBONS[out.stripes]) { if (VINYLS[out.stripes] && out.vinyl === 'none') { out.vinyl = out.stripes; if (out.vinylc == null) out.vinylc = out.stripe; } out.stripes = 'none'; }
   if (!VINYL_NAMES[out.vinyl]) out.vinyl = 'none';
+  // 12-12: retired or unknown looks fall back to the default (Side stripes became Bold, Twin + side became Twin)
+  for (const [k, list] of [['stripes', RIBBONS], ['finish', FINISHES], ['rim', RIM_STYLES], ['decal', DECALS], ['nitro', NITRO_COLOURS], ['glow', UNDERGLOW]])
+    if (!(out[k] in list)) out[k] = DEFAULT_CUSTOM[k];
   out.num = Math.max(1, Math.min(maxNum(), out.num | 0 || 1));
   for (const [k, def] of [['stripes', 'none'], ['vinyl', 'none'], ['finish', 'gloss'], ['rim', 'stock'], ['decal', 'none'], ['nitro', 'orange'], ['glow', 'none']])
     if (!hasCos(k, out[k])) out[k] = def;              // only looks you have

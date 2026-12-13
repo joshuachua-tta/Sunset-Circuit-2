@@ -28,7 +28,7 @@ function wheelFor(design, style) {
 // Stripe liveries for any car: ribbons laid onto the body by firing rays at it.
 // Stripes (ribbons laid on the body) and Vinyls (painted liveries, custom.vinyl) are separate
 // slots (Joshua 12-11), so a car can wear both, each in its own colour.
-const RIBBONS = { none: 'None', twin: 'Twin', wide: 'Wide', side: 'Side', both: 'Twin + side' };
+const RIBBONS = { none: 'None', twin: 'Twin', wide: 'Bold' };      // 12-12 (Joshua): only Twin and Bold, both free
 const STRIPES = RIBBONS;
 const VINYL_NAMES = { none: 'None' };      // filled in below from VINYLS (id -> name)
 function stripeGeo(design, style) {
