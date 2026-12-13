@@ -32,9 +32,9 @@ function updateTunnel(dt) {
   tunnelK += (want - tunnelK) * Math.min(1, 3 * dt);
   const th = TRACK.theme;
   const ice = TRACK.tunnel && TRACK.tunnel.style === 'ice';      // ice glows: a lighter cave
-  hemi.intensity = th.hemi[2] * (1 - (ice ? 0.35 : MINE ? 0.45 : 0.6) * tunnelK);
+  hemi.intensity = th.hemi[2] * (1 - (ice ? 0.35 : MINE ? 0.2 : 0.6) * tunnelK);
   if (MINE) hemi.color.setHex(th.hemi[0]).lerp(MINE_WARM, 0.85 * tunnelK);   // the mine shaft: warm lantern light (Joshua 12-13)
-  sunLight.intensity = th.light[1] * (1 - (ice ? 0.6 : 0.85) * tunnelK);
+  sunLight.intensity = th.light[1] * (1 - (ice ? 0.6 : MINE ? 0.6 : 0.85) * tunnelK);
   // only touch the echo when it changes (an automation event every frame piles up)
   if (audio && audio.echo && Math.abs(tunnelK - (audio.echo.last || 0)) > 0.02) { audio.echo.last = tunnelK; audio.echo.gain.setTargetAtTime(0.55 * tunnelK, audio.ctx.currentTime, 0.1); }
 }

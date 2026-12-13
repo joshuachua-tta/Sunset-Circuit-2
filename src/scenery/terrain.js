@@ -90,6 +90,7 @@ function buildTerrain(minX, maxX, minZ, maxZ, material) {
     for (let k = 0; k < pos.length; k += 3) col.push(...quarryColour(pos[k + 1], 1 - nrm.getY(k / 3)));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     material.vertexColors = true;
+    material.side = THREE.DoubleSide;             // (Joshua 12-13: solid from below too, no see-through gaps)
   }
   const V = volcanoInfo();
   if (V) {
@@ -337,7 +338,6 @@ function buildWorldInner() {
   }
 
   if (HIGHWAY) buildHighway(th);
-  if (quarryInfo()) buildQuarryFaces();
   trains.length = 0;
   if (TRACK.rail) buildRailway(TRACK.rail);
   if (TRACK.data.cross || TRACK.data.tun || TRACK.data.lake) {
