@@ -172,6 +172,8 @@ function updatePlayer(dt) {
   if (RALLY) { const turnN = -p.steer * (vf < 0 ? -1 : 1), facingT = fx * TX[bestI] + fz * TZ[bestI];
     bankAssist = Math.max(0, -Math.sign(turnN) * BANK[bestI] * Math.sign(facingT));
     bankAssist *= Math.min(1, slideDeg / 45); }       // only while sliding: none when gripping, full from 45 deg sideways (Joshua 12-04)
+  else if (STEEP) { const turnN = -p.steer * (vf < 0 ? -1 : 1), facingT = fx * TX[bestI] + fz * TZ[bestI];
+    bankAssist = STEEP_BANK_ASSIST * Math.max(0, -Math.sign(turnN) * BANK[bestI] * Math.sign(facingT)); }
   // rally kick (Joshua 12-04: the slide must show within ~0.2 s): a loose car swings its tail out faster
   const rallyKick = RALLY ? 1 + RALLY_KICK * clamp(slide / (1 - OVERSTEER_FLOOR), 0, 1) : 1;
   const yawNow = -p.steer * turnRate * rallyKick * (1 + BANK_GRIP * bankAssist) * (air ? 0.15 : 1) * (vf < 0 ? -1 : 1);
@@ -268,9 +270,11 @@ function updatePlayer(dt) {
     p.gyPrev = gy;
     p.bankRoll = Math.atan(lerp(BANK[bestI], BANK[nb], a) * (Math.cos(p.heading) * NX[bestI] - Math.sin(p.heading) * NZ[bestI]));
   } else {
-  p.y = lerp(H[bestI], H[along >= 0 ? wrap(bestI + 1) : wrap(bestI - 1)], Math.abs(along)) + BANK[bestI] * pd;
+  // steep banks (Twin Bowls) blend the bank between samples too, or the ride would step
+  const nb = along >= 0 ? wrap(bestI + 1) : wrap(bestI - 1), bk = STEEP ? lerp(BANK[bestI], BANK[nb], Math.abs(along)) : BANK[bestI];
+  p.y = lerp(H[bestI], H[nb], Math.abs(along)) + bk * pd;
   p.tilt = -Math.atan(p.grade);
-  p.bankRoll = Math.atan(BANK[bestI] * (Math.cos(p.heading) * NX[bestI] - Math.sin(p.heading) * NZ[bestI]));
+  p.bankRoll = Math.atan(bk * (Math.cos(p.heading) * NX[bestI] - Math.sin(p.heading) * NZ[bestI]));
   }
   if (racing && p.rec) { p.rec.d[bestI] = p.d; p.rec.v[bestI] = Math.abs(vf); }
   // Track Test only: the lap is invalid the moment you run onto the grass. Time

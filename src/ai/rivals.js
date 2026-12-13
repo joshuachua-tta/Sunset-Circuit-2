@@ -156,9 +156,10 @@ function updateRival(car, dt) {
       else { car.vy = vyNow; car.y = gy; }
     }
     car.gyPrev = gy;
-  } else
-  car.y = lerp(H[i], H[along >= 0 ? wrap(i + 1) : wrap(i - 1)], Math.abs(along)) + BANK[i] * ((car.x - PX[i]) * NX[i] + (car.z - PZ[i]) * NZ[i]);
-  car.bankRoll = Math.atan(BANK[i] * (Math.cos(car.heading) * NX[i] - Math.sin(car.heading) * NZ[i]));
+  }
+  const nb = along >= 0 ? wrap(i + 1) : wrap(i - 1), bk = STEEP ? lerp(BANK[i], BANK[nb], Math.abs(along)) : BANK[i];   // steep banks blend (Twin Bowls)
+  if (!RALLY) car.y = lerp(H[i], H[nb], Math.abs(along)) + bk * ((car.x - PX[i]) * NX[i] + (car.z - PZ[i]) * NZ[i]);
+  car.bankRoll = Math.atan(bk * (Math.cos(car.heading) * NX[i] - Math.sin(car.heading) * NZ[i]));
   const facing = Math.sin(car.heading) * TX[i] + Math.cos(car.heading) * TZ[i];
   car.tilt = car.air ? lerp(car.tilt, -Math.atan2(car.vy, Math.max(8, car.speed)) * 0.6, Math.min(1, 4 * dt)) : -Math.atan((H[wrap(i + 1)] - H[wrap(i - 1)]) / (2 * SEG) * facing);
 

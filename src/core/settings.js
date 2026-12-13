@@ -15,7 +15,8 @@ const KERB = 1.2;
 const OVERSTEER_FLOOR = 0.15, RALLY_REGRIP = 1.2, RALLY_KICK = 0.8;
 // Daytona banking (Joshua 12-04): grip and turn-in gain per unit of bank slope; 0.5 x the steepest bank (0.4) = 1.2x,
 // and only while sliding (scales from 0 at 0 deg to full at 45 deg sideways). Rivals don't slide, so they get half (BANK_GRIP / 2).
-const BANK_GRIP = 0.5;   // 12-04 v3 (Joshua: very aggressive, like a drift button; handbrake drift is 0.12)
+const BANK_GRIP = 0.5;
+const STEEP_BANK_ASSIST = 0.7;   // Twin Bowls (12-13): turning into a 30 deg bank turns and grips up to 20% harder, sliding or not   // 12-04 v3 (Joshua: very aggressive, like a drift button; handbrake drift is 0.12)
 const FIELD_BY_DIFF = { Easy: 8, Medium: 16, Hard: 24 };   // total drivers (you included), set by difficulty
 const GRID_GAP = 18;                      // metres from each grid slot to the next (about 4 car lengths)
 // Difficulty only changes how hard rivals push through corners. Their top

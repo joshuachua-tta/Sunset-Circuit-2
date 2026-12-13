@@ -13,7 +13,8 @@ function terrainHeight(x, z, waterX) {
     const d2 = (x - PX[i]) ** 2 + (z - PZ[i]) ** 2;
     // never above any nearby road: the ground stays under it and banks up at 1:1 beyond its barrier
     // (12-05: by a crossing the higher road's ramp used to push a snow bank onto the road below)
-    if (d2 < (WALL + 30) ** 2) cap = Math.min(cap, H[i] - 0.45 + Math.max(0, Math.sqrt(d2) - WALL - 1));
+    if (d2 < (WALL + 30) ** 2) cap = Math.min(cap, H[i] - 0.45 + Math.max(0, Math.sqrt(d2) - WALL - 1)
+      + (STEEP ? BANK[i] * clamp((x - PX[i]) * NX[i] + (z - PZ[i]) * NZ[i], -WALL, WALL) : 0));   // steep banks: under the tilted edge
     // the volcano's gorges: a 9 m shelf beside each barrier before the rock rises (the coarse ground grid
     // would otherwise climb over the barrier)
     if (vol && d2 < (WALL + 70) ** 2) gorge = Math.min(gorge, H[i] - 0.45 + 1.3 * Math.max(0, Math.sqrt(d2) - WALL - 9));
@@ -47,6 +48,7 @@ function terrainHeight(x, z, waterX) {
     else if (r < V.rim) h = Math.min(h, cap, gorge, volcanoY(V, x, z) - 1);
     else if (r < V.R) h = Math.min(h, cap, gorge);
   }
+  if (TRACK.ski) h += skiHillHeight(x, z, d);       // Twin Bowls: the ski hills
   return h - 0.05 * (1 - fade);
 }
 // the volcano's centre, radii and heights (worked out with the track, see shapeLevels)
@@ -347,6 +349,7 @@ function buildWorldInner() {
     if (TRACK.data.tun) buildTunnel(stone, groundTex);
   }
   if (TRACK.lighthouse) buildLighthouse(TRACK.lighthouse);
+  if (TRACK.ski) buildSkiResort(th);
   lava = null;
   if (TRACK.volcano) buildVolcano();
   // the crowd paints with its own random numbers, so switching it
@@ -444,7 +447,7 @@ function buildWorldInner() {
     while (spots.length < count && tries++ < count * 15) {
       const x = x0 + rng() * (x1 - x0), z = z0 + rng() * (z1 - z0), size = 0.8 + rng() * 0.9;
       const nearest = distToTrack(x, z);
-      if (nearest > WALL + clearance(size) && (nearest < nearBias || rng() < 0.35)) spots.push([x, z, size, rng() * 6.28]);
+      if (nearest > WALL + clearance(size) && (nearest < nearBias || rng() < 0.35) && !skiBlocked(x, z)) spots.push([x, z, size, rng() * 6.28]);
     }
     return spots;
   }

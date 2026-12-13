@@ -2,6 +2,12 @@
 // the grid pan is longer on the harder difficulties, which have bigger grids (Joshua 12-01)
 const INTRO_BY_DIFF = { Easy: 3, Medium: 4, Hard: 5 }, COUNT_T = 3.2, HANDOVER = 1;   // seconds easing into your own camera
 let intro = 0, introLen = 4, cineOn = false, cineFrom = null;
+// Steep banks (Twin Bowls, Joshua 12-13: OK for the camera to tilt with the bank): the chase and hood cams
+// roll with half the road's tilt under the car, smoothed. Every other track keeps a level camera.
+function bankCam(p, dt) {
+  camRoll = lerp(camRoll, STEEP && state !== 'garage' ? 0.5 * (p.bankRoll || 0) : 0, Math.min(1, 5 * dt));
+  if (Math.abs(camRoll) > 1e-4) camera.rotateZ(-camRoll);
+}
 function setCine(on) { cineOn = on; document.body.classList.toggle('cine', on); if (!on) updateCineBars(); }
 // a point on the track at a fractional sample position, d metres to the side, up metres high
 function trackPt(prog, d, up) {
@@ -175,6 +181,7 @@ function updateCamera(dt) {
     const fx = Math.sin(p.heading), fz = Math.cos(p.heading);
     camera.position.set(p.x + fx * 0.2, p.y + 1.75, p.z + fz * 0.2);
     camera.lookAt(p.x + fx * 20, p.y + 1.2, p.z + fz * 20);   // level: no pitch on slopes
+    bankCam(p, dt);
     camFovBase = lerp(camFovBase || camera.fov, 78 + speedFov(p), Math.min(1, 4 * dt));
     camera.fov = camFovBase + NITRO_KICK * (p.nKick || 0) + NITRO_RAMP * (p.nRamp || 0);
   } else {
@@ -210,6 +217,7 @@ function updateCamera(dt) {
     camLook.set(p.x + Math.sin(aimHeading) * cam.ahead, p.y + cam.aim + camOffNow.y - cam.up - rise, p.z + Math.cos(aimHeading) * cam.ahead);
     camera.lookAt(camLook);
     camera.rotateX(cam.tilt * Math.PI / 180);       // look a little up the road, less down at the car (Joshua 12-05: close 2, far 3 deg)
+    bankCam(p, dt);
     // nitro: the kick (nitroPulse) sits on top of the smoothed speed FOV, so it lands at once
     // far chase: every FOV change (speed widening and nitro) at half strength (Joshua 12-05)
     camFovBase = lerp(camFovBase || camera.fov, cam.fov + speedFov(p) * cam.fovFx, Math.min(1, 4 * dt));

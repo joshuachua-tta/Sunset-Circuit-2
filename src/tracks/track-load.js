@@ -8,7 +8,7 @@ function useTrackData(def) {
   SAMPLES = T.n; TRACK_LEN = T.len; SEG = T.seg;
   PX = T.PX; PZ = T.PZ; TX = T.TX; TZ = T.TZ; NX = T.NX; NZ = T.NZ; H = T.H; BANK = T.BANK; BEND = T.K; BR = T.BR; TUN = T.TUN;
   RW = T.RW; RALLY = !!def.rally; PLANKS = !!(T.lake && T.lake.shore); VIADUCT = !!T.viaduct; HIGHWAY = !!T.highway; HWS = T.HW;
-  MINE = !!(def.tunnel && def.tunnel.style === 'mine');
+  MINE = !!(def.tunnel && def.tunnel.style === 'mine'); STEEP = !!T.steep;
   if (RALLY) {                     // rally: no grass verge, the barriers sit right at the road edge
     WALL = Math.max(...RW) + 0.6;
     if (!T.WALLS) T.WALLS = Float32Array.from(RW, w => w + 0.6);

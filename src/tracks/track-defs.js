@@ -167,6 +167,23 @@ const TRACKS = [
       sun: [0xfff7ea, 80, -1000, 300, 1900], ground: ['#e6ecf2', 'rgba(110,130,170,0.18)', 'rgba(255,255,255,0.5)'],
       road: '#3d3b46', walls: [[0.85, 0.16, 0.2], [0.95, 0.93, 0.88]], scenery: 'snowpines', far: 'peaks', farColour: 0x7d86a8
     } },
+  // Tundra Trails (Mountain Easy, 12-13; Joshua's pick: option C 'Twin Bowls'): a sunny ski resort. Two huge
+  // 30 deg bowls you can take flat out like a bobsled run, a kink through an ice cave, one tight hairpin.
+  // def.steep: each corner's 4th number is its bank in degrees (Joshua 12-13: "banks as high as 30").
+  { id: 'skibowls', name: 'Tundra Trails', biome: 'Mountain', level: 'Easy', steep: true, music: 'chipBells', laps: 3, road: 12, grip: 1, grade: 0.05,
+    hills: [[1, 2.2, 1], [2, 0.4, 0.3]],
+    blurb: 'A sunny ski resort: two giant 30 degree bowls, the ice cave and one tight hairpin under the gondola.',
+    start: [0, 0], scale: 1.249,
+    corners: [[240, 0, 110, 30], [310, 200, 110, 30], [170, 300, 60, 12], [60, 250, 70, 12], [-40, 330, 50, 10], [-290, 390, 26, 30],
+              [-180, 250, 60, 15], [-190, 40, 110, 30]],
+    tunnel: { from: [192, 284], to: [92, 265], dip: 3, style: 'ice' },
+    ski: { gondola: [[-130, 470], [90, -230]], hills: [[88, -264, 184, 110], [-430, 330, 140, 60]] },
+    theme: {
+      sky: [['#2f74c8', 0], ['#6aa8e6', 0.32], ['#cfe4f6', 0.5], ['#e8f1fa', 0.56], ['#e8f1fa', 1]],
+      fog: [0xe8f1fa, 140, 1300], hemi: [0xffffff, 0x8496b8, 1.05], light: [0xfff6e6, 0.95],
+      sun: [0xfffbea, 95, -900, 420, 1700], ground: ['#eef3f8', 'rgba(120,140,180,0.14)', 'rgba(255,255,255,0.55)'],
+      road: '#3d3b46', walls: [[0.12, 0.45, 0.85], [0.95, 0.95, 0.97]], scenery: 'snowpines', far: 'peaks', farColour: 0x7f93bf
+    } },
   // ---- Island biome: three tracks over a tropical island (easy, medium, hard)
   // Coconut Cove v2 (Lighthouse Point, picked by Joshua 12-05): out along a headland, through a rock
   // arch, round one slow hairpin under the lighthouse at the tip and back; wide and fast everywhere else.
@@ -326,13 +343,23 @@ function computeTrack(def) {
     const c = ((T.TX[b] - T.TX[a]) * T.NX[i] + (T.TZ[b] - T.TZ[a]) * T.NZ[i]) / (2 * T.seg);   // 1/radius, + bends toward +N
     raw.push(def.bank === false ? 0 : def.rally ? clamp(-c * 22, -0.4, 0.4) : clamp(-c * 3, -0.08, 0.08));   // rally: up to about 20 deg
   }
-  let B = raw;
+  let B = def.steep ? steepBanks(def, T) : raw;
   for (let pass = 0; pass < 2; pass++) {
     const out = [];
     for (let i = 0; i < n; i++) { let t = 0; for (let k = -8; k <= 8; k++) t += B[(i + k + n) % n]; out.push(t / 17); }
     B = out;
   }
   for (let i = 0; i < n; i++) { const from = Math.min(i, n - i); B[i] *= clamp((from - 15) / 20, 0, 1); }
+  if (def.steep) {                                            // the ice cave stays flat, easing in over 12 samples either side
+    const gap = new Float32Array(n).fill(1e9);
+    for (let i = 0; i < n; i++) if (T.TUN[i]) gap[i] = 0;
+    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < 2 * n; i++) {
+      const a = i % n, b = (i + n - 1) % n, c = n - 1 - (i % n), d = (c + 1) % n;
+      gap[a] = Math.min(gap[a], gap[b] + 1); gap[c] = Math.min(gap[c], gap[d] + 1);
+    }
+    for (let i = 0; i < n; i++) B[i] *= smooth01(gap[i] / 12);
+    T.steep = true;
+  }
   if (T.highway && T.highway.part) { const f = hwEase(T); for (let i = 0; i < n; i++) B[i] *= f[i]; }   // streets stay flat, the highway banks
   T.BANK = B;
   // Smoothed bend (1/radius, + toward +N), used to stop wide strips folding
@@ -352,6 +379,20 @@ function computeTrack(def) {
   if (T.highway && T.highway.part) { const f = hwEase(T); for (let i = 0; i < n; i++) T.RW[i] = def.road * lerp(1, PLANK_NARROW, f[i]); }   // the highway is 10% narrower
   if (def.levels) findOvers(T);
   return T;
+}
+// Steep banks (Twin Bowls, 12-13): every sample in a bend takes the bank (degrees, the corner's 4th number) of the
+// nearest corner, outside edge up, so a bowl holds its full angle the whole way round. Smoothed below like the rest.
+function steepBanks(def, T) {
+  const n = T.n, sc = def.scale || 1, out = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i - 1 + n) % n, b = (i + 1) % n;
+    const c = ((T.TX[b] - T.TX[a]) * T.NX[i] + (T.TZ[b] - T.TZ[a]) * T.NZ[i]) / (2 * T.seg);
+    if (Math.abs(c) < 1 / 300) { out.push(0); continue; }
+    let best = 1e18, deg = 0;
+    for (const C of def.corners) { const d = (T.PX[i] - C[0] * sc) ** 2 + (T.PZ[i] - C[1] * sc) ** 2; if (d < best) { best = d; deg = C[3] || 0; } }
+    out.push(-Math.sign(c) * Math.tan(deg * Math.PI / 180));
+  }
+  return out;
 }
 // Road heights from keyframes (City Hard, 12-13): def.levels = [[x, z, height], ...] in lap order from the start
 // line. Each keyframe is the first sample (after the one before) that passes within 12 m of its point, so a

@@ -14,7 +14,7 @@ function speedFov(p) { return Math.min(20, Math.abs(p.speed) * 3.6 * 20 / 250); 
 let tunnelK = 0;
 const MINE_WARM = new THREE.Color(0xffa04a);
 function updateTunnel(dt) {
-  if (!paused) updateTrains(dt);
+  if (!paused) { updateTrains(dt); updateSki(dt); }
   if (lava && !paused) updateLava(dt);
   const tun = TRACK && TRACK.data.tun;
   if (!tun && !(TRACK && TRACK.data.volc)) { tunnelK = 0; return; }
