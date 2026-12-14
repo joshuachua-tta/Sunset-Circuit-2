@@ -34,6 +34,7 @@ function terrainHeight(x, z, waterX) {
     const inside = lakeIn(x, z);
     if (inside > -6) { const f = clamp((inside + 6) / (TRACK.data.lake.gorge ? 10 : 18), 0, 1); h = lerp(h, TRACK.data.lake.y - 3, f * f * (3 - 2 * f)); }   // a gorge: steeper sides
   }
+  if (TRACK.data.gorge) h = gorgeGround(x, z, h);   // Cascade Gorge: the river gorge (gorge.js)
   if (TRACK.theme.island) {
     // an island: sand runs out from the track, then the beach slopes into the sea
     const shore = clamp((d - WALL - 45) / 70, 0, 1);
@@ -150,6 +151,7 @@ function buildWorld() {
 }
 function buildWorldInner() {
   disposeWorld();
+  gorgeReset();                                    // Cascade Gorge: forget the last build's water and zones (gorge.js)
   world = new THREE.Group();
   scene.add(world);
   const th = TRACK.theme;
@@ -302,7 +304,7 @@ function buildWorldInner() {
   // (Joshua 12-13: the highway deck at night is lit up almost like daytime, in a cool white: HW_GLOW)
   if (HIGHWAY) ribbon(k => wallAt(k), k => -wallAt(k), 0.06, 0.06, lambert(0xffffff, Object.assign({ map: roadTex }, th.night || NEON(th) ? { emissive: HW_GLOW[0], emissiveMap: roadTex, emissiveIntensity: HW_GLOW[1] } : {}, flat)),
          null, Math.round(TRACK_LEN / ROAD_TILE), false, onHw);   // highway: tarmac wall to wall, the edge lines just inside the walls
-  const plankMap = PLANKS || TRACK.woodCross ? plankTexture() : null;
+  const plankMap = PLANKS || TRACK.woodCross || TRACK.gorge ? plankTexture() : null;   // (Cascade Gorge: the rope bridges' plank decks)
   if (plankMap) ribbon(k => wallAt(k), k => -wallAt(k), 0.06, 0.06, lambert(0xffffff, Object.assign({ map: plankMap }, th.night ? { emissive: 0xffe2b8, emissiveMap: plankMap, emissiveIntensity: 0.55 } : {}, flat)),
          null, Math.round(TRACK_LEN / PLANK_TILE), false, k => onPlanks(k) && (BR[k] === 9 || woodX(k)));   // wooden deck, barrier to barrier (and Mountain Hard's timber crossings)
   if (VIADUCT) {                                   // rail viaduct deck (Joshua 12-11): sleepers and rails, barrier to barrier
@@ -323,8 +325,8 @@ function buildWorldInner() {
     ? new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })   // glowing neon barriers
     : lambert(0xffffff, { vertexColors: true, side: THREE.DoubleSide });
   const wallCols = stripes(5, th.walls[0], th.walls[1]);
-  ribbon(wallAt, wallAt, -0.8, 1.1, wallMat, wallCols, 0, false, k => !onPlanks(k));      // (plank bridges: low stone walls, see buildLake)
-  ribbon(k => -wallAt(k), k => -wallAt(k), -0.8, 1.1, wallMat, wallCols, 0, false, k => !onPlanks(k));
+  ribbon(wallAt, wallAt, -0.8, 1.1, wallMat, wallCols, 0, false, k => !onPlanks(k) && !canyonDeck(k));      // (plank bridges: low stone walls, see buildLake)
+  ribbon(k => -wallAt(k), k => -wallAt(k), -0.8, 1.1, wallMat, wallCols, 0, false, k => !onPlanks(k) && !canyonDeck(k));   // (the canyon bridge: its own stone parapets only, Joshua 12-14)
   if (gfx.ao && th.scenery !== 'city') {
     // fake ambient occlusion: soft dark bands on the ground either side of
     // each barrier, and a darker foot on the barrier itself
@@ -334,8 +336,8 @@ function buildWorldInner() {
       const w = k => sd * wallAt(k);
       ribbon(w, k => w(k) - sd * 3, 0.05, 0.05, ao);
       ribbon(w, k => w(k) + sd * 3, 0.06, 0.06, ao, null, 0, false, k => !BR[k]);   // (nothing to shade beside a bridge)
-      ribbon(k => w(k) - sd * 0.04, k => w(k) - sd * 0.04, 0.02, 0.75, ao, null, 0, false, k => !onPlanks(k));
-      ribbon(k => w(k) + sd * 0.04, k => w(k) + sd * 0.04, 0.02, 0.75, ao, null, 0, false, k => !onPlanks(k));
+      ribbon(k => w(k) - sd * 0.04, k => w(k) - sd * 0.04, 0.02, 0.75, ao, null, 0, false, k => !onPlanks(k) && !canyonDeck(k));
+      ribbon(k => w(k) + sd * 0.04, k => w(k) + sd * 0.04, 0.02, 0.75, ao, null, 0, false, k => !onPlanks(k) && !canyonDeck(k));
     }
   }
 
@@ -348,6 +350,7 @@ function buildWorldInner() {
     if (TRACK.data.lake) buildLake(stone);
     if (TRACK.data.tun) buildTunnel(stone, groundTex);
     if (TRACK.shed) buildShed(stone);
+    if (TRACK.data.gorge) buildGorge(stone, th);   // Cascade Gorge (gorge.js)
   }
   if (TRACK.data.peaks) buildPeaks();             // Mountain Hard's tall peaks over the tunnels (peaks.js)
   if (TRACK.lighthouse) buildLighthouse(TRACK.lighthouse);

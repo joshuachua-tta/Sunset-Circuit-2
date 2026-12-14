@@ -36,7 +36,7 @@ let MINE = false, STEEP = false;   // STEEP: Twin Bowls' 30 deg banks (12-13): b
 let camRoll = 0;   // the quarry's mine shaft (12-13): rail track laid wall to wall inside, like the viaduct deck
 const onPlanks = k => onHw(k) || (PLANKS && BR[k] === 9) || (VIADUCT && BR[k] === 8) || (MINE && TUN[k] === 1) || woodX(k);
 // timber crossing bridges (def.woodCross, Mountain Hard 12-13): plank deck wall to wall
-const woodX = k => !!(TRACK && TRACK.woodCross) && BR[k] >= 1 && BR[k] <= 7;
+const woodX = k => (!!(TRACK && TRACK.woodCross) && BR[k] >= 1 && BR[k] <= 7) || BR[k] === 6;   // (BR 6: Cascade Gorge's rope bridges, gorge.js)
 // a sideways offset, pulled in on the inside of a bend tighter than the offset
 const safeOff = (k, off) => (off * BEND[k] > 0 ? Math.sign(off) * Math.min(Math.abs(off), 0.85 / Math.abs(BEND[k])) : off);
 let LINE, LIMIT, CURVE, learned = null;   // CURVE: how sharply the rivals' line bends at each sample (1 / radius)

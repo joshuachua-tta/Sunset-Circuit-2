@@ -910,6 +910,40 @@ body .gpeek { top: calc(96px + env(safe-area-inset-top)); bottom: auto; right: c
 @keyframes bkshine { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @keyframes bkblink { 50% { opacity: 0.35; } }
 @keyframes bkout { to { opacity: 0; transform: scale(1.04); } }
+
+/* Garage Cars tab (Joshua 12-13): pick and buy cars in the Garage */
+.gcars { margin-top: 8px; }
+.gmakes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.gmakes .mmake { width: auto; height: 56px; }
+.gcarrow { display: flex; gap: 10px; margin: 14px 0 4px; padding-top: 6px; overflow-x: auto; scrollbar-width: none; }
+.gcarrow .mcc { flex: 1 1 0; min-width: 104px; width: auto; }
+.gstats { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+.gstats h3 { margin: 0; font: 900 22px var(--display); text-transform: uppercase; }
+.gdrive { background: #5ad66f; }
+@media (max-height: 500px) {
+  .gmakes { gap: 6px; } .gmakes .mmake { height: 40px; border-radius: 12px; }
+  .gcarrow { gap: 7px; margin-top: 8px; } .gcarrow .mcc { min-width: 80px; padding: 6px 4px; font-size: 11px; border-radius: 12px; } .gcarrow .mcc small { font-size: 10px; }
+  .gstats h3 { font-size: 16px; } .gstats .msub { display: none; } .gstats .mst { margin: 3px 0; font-size: 11px; grid-template-columns: 66px 1fr 18px; gap: 6px; } .gstats .mst s { height: 8px; }
+}
+
+/* Home (Joshua 12-13): Time Trial is the second big mode (weekly Time Trials and race challenges are coming):
+   a full-width filled cyan row under PLAY, shorter than PLAY. Your car's plate (bottom left) is the Garage button. */
+.mtile.tt { flex-direction: row; justify-content: center; gap: 14px; padding: 12px 20px; font-size: 20px; text-align: left;
+            color: #0d2236; background: linear-gradient(#9ef0ff, var(--cool)); box-shadow: 0 5px 0 var(--coolD), 0 10px 20px rgba(0, 0, 0, 0.3); }
+.mtile.tt span { display: flex; flex-direction: column; line-height: 1.15; }
+.mtile.tt svg.mi { color: #0d2236; } .mtile.tt small { color: rgba(13, 34, 54, 0.75); }
+button.mcarplate { border: 0; color: var(--ink); text-align: left; cursor: pointer; box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35); transition: transform 90ms, box-shadow 90ms; }
+button.mcarplate:active { transform: translateY(3px) scale(0.98); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35); }
+.mgar { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; padding: 9px 14px; border-radius: 12px; font: 900 14px var(--display); letter-spacing: 0.06em;
+        color: #fff; background: var(--hot); box-shadow: 0 4px 0 var(--hotD); }
+.mgar svg.mi { font-size: 18px; }
+@media (max-height: 500px) {
+  .mtile.tt { padding: 7px 12px; font-size: 14px; gap: 10px; } .mtile.tt small { display: block; font-size: 10px; }
+  .mgar { padding: 6px 9px; font-size: 11px; margin-left: 4px; } .mgar svg.mi { font-size: 14px; }
+}
+@media (max-width: 700px) and (min-height: 501px) {
+  .mcarplate { display: flex; left: 26px; right: 26px; bottom: 236px; } .mcarplate .mgar { margin-left: auto; }
+}
 </style>
 </head>
 <body>
@@ -1348,6 +1382,22 @@ const TRACKS = [
               [-330, -260, 60], [330, 260, 60], [520, 170, 70]],
     cross: { clear: 10, ramp: 150, span: 50 }, tunnel: { from: [-540, 110], to: [-552, -130], dip: 5 },
     theme: JUNGLE },
+  // Cascade Gorge (Jungle Medium, Joshua 12-14: "as hard as a Hard track", picked option B): a river gorge the
+  // lap crosses twice on rope suspension bridges (def.gorge: the river line, its half width at the rim and how far
+  // the water is under the bridge decks; samples over it are bridge id 6, a plank deck), a big waterfall at the head
+  // of the gorge, the three-hairpin ladder, a rock gallery where the road runs behind a waterfall (def.gallery),
+  // a tunnel through a step pyramid (tunnel style 'pyramid') and a slalom home. Scenery in gorge.js.
+  { id: 'cascade', name: 'Cascade Gorge', biome: 'Jungle', level: 'Medium', music: 'jungleDrums', laps: 3, road: 11, grip: 1, grade: 0.07,
+    hills: [[1, 2.4, 1], [2, 0.3, 0.4]],
+    blurb: 'Twice over the gorge on rope bridges, down the hairpin ladder, behind the waterfall and through the pyramid.',
+    start: [-300, 250], scale: 1.12,
+    gorge: { river: [[0, 900], [0, 420], [0, 250], [-10, 0], [0, -200], [0, -330]], w: 28, depth: 26 },
+    gallery: { from: [60, -55], to: [60, -145] },
+    tunnels: [{ from: [-128, -200], to: [-196, -200], style: 'pyramid' }],
+    corners: [[-230, 250, 16], [-205, 222, 16], [-160, 222, 16], [-135, 250, 16], [220, 250, 30], [220, 150, 18], [90, 150, 18], [90, 90, 18],
+              [230, 90, 18], [230, 30, 18], [60, 30, 22], [60, -200, 35], [-210, -200, 30], [-260, -100, 18], [-200, -40, 18], [-260, 30, 18],
+              [-205, 100, 18], [-260, 170, 18], [-340, 170, 24], [-400, 250, 30]],
+    theme: JUNGLE },
   // ---- Rally (Joshua 12-04): dirt stages. def.rally gives random width segments (80-120%), steep
   // Daytona-style banking, random hills and a few jumps on straights (see rallyShape), no grass,
   // barriers right at the edge, 20% less grip and oversteer when you hold a turn too long.
@@ -1435,6 +1485,7 @@ function computeTrack(def) {
   T.BR = new Uint8Array(n); T.TUN = new Uint8Array(n);      // samples on a bridge span / inside a tunnel
   if (def.cross || def.crosses || def.tunnel || def.tunnels || def.lake || def.volcano || def.viaduct) shapeLevels(def, T);
   T.climb = Math.max(...T.H) - Math.min(...T.H);
+  if (def.gorge) gorgeShape(def, T);                         // Cascade Gorge: rope bridges over the river (bridge id 6)
   if (def.quarry) {                                          // the pit's rim outline, and the floor and rim heights
     const sc = def.scale || 1, floor = Math.min(...T.H);
     T.quarry = { pit: def.quarry.pit.map(([x, z]) => [x * sc, z * sc]), floor, rim: floor + def.quarry.depth };
@@ -1516,6 +1567,40 @@ function computeTrack(def) {
     });
   }
   return T;
+}
+// Cascade Gorge (12-14): every sample within the gorge's half width (+8 m) of the river line is rope bridge
+// (BR 6). The river runs downhill from the head of the gorge: depth m under each bridge's lowest deck sample,
+// sloping evenly between the bridges and on past the last one. T.gorge = { river (scaled, with y), w }.
+function gorgeShape(def, T) {
+  const n = T.n, sc = def.scale || 1, G = def.gorge, pts = G.river.map(([x, z]) => [x * sc, z * sc]), w = G.w * sc;
+  const at = [0];                                             // distance along the river line at each point
+  for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const nearR = (x, z) => {                                   // distance to the river line, and how far along it
+    let best = 1e18, s = 0;
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [ax, az] = pts[i], [bx, bz] = pts[i + 1], ex = bx - ax, ez = bz - az, L2 = ex * ex + ez * ez;
+      const t = clamp(((x - ax) * ex + (z - az) * ez) / L2, 0, 1), d = (x - ax - ex * t) ** 2 + (z - az - ez * t) ** 2;
+      if (d < best) { best = d; s = at[i] + t * Math.sqrt(L2); }
+    }
+    return [Math.sqrt(best), s];
+  };
+  const keys = [];
+  for (let i = 0; i < n; i++) {
+    const [d, s] = nearR(T.PX[i], T.PZ[i]);
+    if (d > w + 8) continue;
+    T.BR[i] = 6;
+    const near = keys.find(k => Math.abs(k.s - s) < 60);
+    if (near) near.y = Math.min(near.y, T.H[i]); else keys.push({ s, y: T.H[i] });
+  }
+  keys.sort((a, b) => a.s - b.s);
+  const yAt = s => {
+    if (keys.length < 2) return (keys[0] ? keys[0].y : 0) - G.depth;
+    let a = keys[0], b = keys[1];
+    if (s > b.s) for (let k = 1; k < keys.length; k++) { a = keys[k - 1]; b = keys[k]; if (s <= b.s) break; }
+    const slope = (b.y - a.y) / (b.s - a.s);
+    return a.y + slope * (s - a.s) - G.depth;
+  };
+  T.gorge = { river: pts.map((p, i) => [p[0], p[1], yAt(at[i])]), at, w };
 }
 // Steep banks (Twin Bowls, 12-13): every sample in a bend takes the bank (degrees, the corner's 4th number) of the
 // nearest corner, outside edge up, so a bowl holds its full angle the whole way round. Smoothed below like the rest.
@@ -1859,7 +1944,7 @@ let MINE = false, STEEP = false;   // STEEP: Twin Bowls' 30 deg banks (12-13): b
 let camRoll = 0;   // the quarry's mine shaft (12-13): rail track laid wall to wall inside, like the viaduct deck
 const onPlanks = k => onHw(k) || (PLANKS && BR[k] === 9) || (VIADUCT && BR[k] === 8) || (MINE && TUN[k] === 1) || woodX(k);
 // timber crossing bridges (def.woodCross, Mountain Hard 12-13): plank deck wall to wall
-const woodX = k => !!(TRACK && TRACK.woodCross) && BR[k] >= 1 && BR[k] <= 7;
+const woodX = k => (!!(TRACK && TRACK.woodCross) && BR[k] >= 1 && BR[k] <= 7) || BR[k] === 6;   // (BR 6: Cascade Gorge's rope bridges, gorge.js)
 // a sideways offset, pulled in on the inside of a bend tighter than the offset
 const safeOff = (k, off) => (off * BEND[k] > 0 ? Math.sign(off) * Math.min(Math.abs(off), 0.85 / Math.abs(BEND[k])) : off);
 let LINE, LIMIT, CURVE, learned = null;   // CURVE: how sharply the rivals' line bends at each sample (1 / radius)
@@ -2341,6 +2426,7 @@ function updateFlashes(dt) {
 
 function distToTrack(x, z) {
   if (TRACK.data.lake && lakeIn(x, z) > -8) return 0;    // nothing stands on the lake (trees, props, signs)
+  if (TRACK.data.gorge && gorgeBlocked(x, z)) return 0;  // nor in Cascade Gorge's gorge, pyramid or gallery cliff (gorge.js)
   const V = volcanoInfo();
   if (V && Math.hypot(x - V.x, z - V.z) < V.R + 40) return 0;   // nor on the volcano (bare rock)
   const Q = quarryInfo();
@@ -2386,6 +2472,7 @@ function terrainHeight(x, z, waterX) {
     const inside = lakeIn(x, z);
     if (inside > -6) { const f = clamp((inside + 6) / (TRACK.data.lake.gorge ? 10 : 18), 0, 1); h = lerp(h, TRACK.data.lake.y - 3, f * f * (3 - 2 * f)); }   // a gorge: steeper sides
   }
+  if (TRACK.data.gorge) h = gorgeGround(x, z, h);   // Cascade Gorge: the river gorge (gorge.js)
   if (TRACK.theme.island) {
     // an island: sand runs out from the track, then the beach slopes into the sea
     const shore = clamp((d - WALL - 45) / 70, 0, 1);
@@ -2502,6 +2589,7 @@ function buildWorld() {
 }
 function buildWorldInner() {
   disposeWorld();
+  gorgeReset();                                    // Cascade Gorge: forget the last build's water and zones (gorge.js)
   world = new THREE.Group();
   scene.add(world);
   const th = TRACK.theme;
@@ -2654,7 +2742,7 @@ function buildWorldInner() {
   // (Joshua 12-13: the highway deck at night is lit up almost like daytime, in a cool white: HW_GLOW)
   if (HIGHWAY) ribbon(k => wallAt(k), k => -wallAt(k), 0.06, 0.06, lambert(0xffffff, Object.assign({ map: roadTex }, th.night || NEON(th) ? { emissive: HW_GLOW[0], emissiveMap: roadTex, emissiveIntensity: HW_GLOW[1] } : {}, flat)),
          null, Math.round(TRACK_LEN / ROAD_TILE), false, onHw);   // highway: tarmac wall to wall, the edge lines just inside the walls
-  const plankMap = PLANKS || TRACK.woodCross ? plankTexture() : null;
+  const plankMap = PLANKS || TRACK.woodCross || TRACK.gorge ? plankTexture() : null;   // (Cascade Gorge: the rope bridges' plank decks)
   if (plankMap) ribbon(k => wallAt(k), k => -wallAt(k), 0.06, 0.06, lambert(0xffffff, Object.assign({ map: plankMap }, th.night ? { emissive: 0xffe2b8, emissiveMap: plankMap, emissiveIntensity: 0.55 } : {}, flat)),
          null, Math.round(TRACK_LEN / PLANK_TILE), false, k => onPlanks(k) && (BR[k] === 9 || woodX(k)));   // wooden deck, barrier to barrier (and Mountain Hard's timber crossings)
   if (VIADUCT) {                                   // rail viaduct deck (Joshua 12-11): sleepers and rails, barrier to barrier
@@ -2675,8 +2763,8 @@ function buildWorldInner() {
     ? new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })   // glowing neon barriers
     : lambert(0xffffff, { vertexColors: true, side: THREE.DoubleSide });
   const wallCols = stripes(5, th.walls[0], th.walls[1]);
-  ribbon(wallAt, wallAt, -0.8, 1.1, wallMat, wallCols, 0, false, k => !onPlanks(k));      // (plank bridges: low stone walls, see buildLake)
-  ribbon(k => -wallAt(k), k => -wallAt(k), -0.8, 1.1, wallMat, wallCols, 0, false, k => !onPlanks(k));
+  ribbon(wallAt, wallAt, -0.8, 1.1, wallMat, wallCols, 0, false, k => !onPlanks(k) && !canyonDeck(k));      // (plank bridges: low stone walls, see buildLake)
+  ribbon(k => -wallAt(k), k => -wallAt(k), -0.8, 1.1, wallMat, wallCols, 0, false, k => !onPlanks(k) && !canyonDeck(k));   // (the canyon bridge: its own stone parapets only, Joshua 12-14)
   if (gfx.ao && th.scenery !== 'city') {
     // fake ambient occlusion: soft dark bands on the ground either side of
     // each barrier, and a darker foot on the barrier itself
@@ -2686,8 +2774,8 @@ function buildWorldInner() {
       const w = k => sd * wallAt(k);
       ribbon(w, k => w(k) - sd * 3, 0.05, 0.05, ao);
       ribbon(w, k => w(k) + sd * 3, 0.06, 0.06, ao, null, 0, false, k => !BR[k]);   // (nothing to shade beside a bridge)
-      ribbon(k => w(k) - sd * 0.04, k => w(k) - sd * 0.04, 0.02, 0.75, ao, null, 0, false, k => !onPlanks(k));
-      ribbon(k => w(k) + sd * 0.04, k => w(k) + sd * 0.04, 0.02, 0.75, ao, null, 0, false, k => !onPlanks(k));
+      ribbon(k => w(k) - sd * 0.04, k => w(k) - sd * 0.04, 0.02, 0.75, ao, null, 0, false, k => !onPlanks(k) && !canyonDeck(k));
+      ribbon(k => w(k) + sd * 0.04, k => w(k) + sd * 0.04, 0.02, 0.75, ao, null, 0, false, k => !onPlanks(k) && !canyonDeck(k));
     }
   }
 
@@ -2700,6 +2788,7 @@ function buildWorldInner() {
     if (TRACK.data.lake) buildLake(stone);
     if (TRACK.data.tun) buildTunnel(stone, groundTex);
     if (TRACK.shed) buildShed(stone);
+    if (TRACK.data.gorge) buildGorge(stone, th);   // Cascade Gorge (gorge.js)
   }
   if (TRACK.data.peaks) buildPeaks();             // Mountain Hard's tall peaks over the tunnels (peaks.js)
   if (TRACK.lighthouse) buildLighthouse(TRACK.lighthouse);
@@ -3550,6 +3639,8 @@ function lakeProps(L) {
     world.add(im);
   }
 }
+// the canyon bridge's deck (Mountain Hard): its stone parapets are the walls, no striped barriers on it (Joshua 12-14)
+const canyonDeck = k => BR[k] === 9 && !!(TRACK && TRACK.data.lake && TRACK.data.lake.canyon);
 const PARAPET_H = 0.55;   // Lakeside bridge walls: 0.55 m + 0.12 m coping (the barriers elsewhere are 1.1 m)
 function buildLake(stone) {
   const L = TRACK.data.lake, id = 9;
@@ -3643,7 +3734,7 @@ function buildLake(stone) {
     }
   } else {
   sweep([[W, 1.35], [W, -1.8], [-W, -1.8], [-W, 1.35]], span, mat, null, 6);
-  for (const sd of [1, -1]) sweep([[sd * WB, 0.95], [sd * WB, 1.35], [sd * W, 1.35]], span, mat, null, 6);
+  for (const sd of [1, -1]) sweep([[sd * WB, C ? -0.1 : 0.95], [sd * WB, 1.35], [sd * W, 1.35]], span, mat, null, 6);   // (canyon: the parapet's inner face down to the deck)
   }
   // pillars standing in the water / ice, every 12 m or so
   const pillars = [];
@@ -3848,7 +3939,7 @@ function hillY(k, off, y, x, z, tun) {
 function hillAt(x, z) {
   if (!TRACK || (TRACK.tunnel && TRACK.tunnel.style === 'mine')) return -1e9;   // (the quarry's mine shaft has no hill over it)
   let top = peakAt(x, z);                                    // (the tall peaks over Mountain Hard's tunnels, peaks.js)
-  for (const tun of tunList()) if (tunPeak(tun) < 0) top = Math.max(top, hillAtOne(tun, x, z));
+  for (const tun of tunList()) if (tunPeak(tun) < 0 && tun.style !== 'pyramid') top = Math.max(top, hillAtOne(tun, x, z));   // (a pyramid: no hill, gorge.js)
   return top;
 }
 function hillAtOne(tun, x, z) {
@@ -3890,6 +3981,7 @@ function buildTunnel(stone, groundTex) {
   if (TRACK.tunnel && TRACK.tunnel.style === 'mine') return buildMineShaft(groundTex);   // the quarry (quarry.js)
   let iceTex = null;
   for (const tun of tunList()) {
+    if (tun.style === 'pyramid') { buildPyramidTunnel(tun, stone); continue; }   // Cascade Gorge's step pyramid (gorge.js)
     const ice = tun.style === 'ice' || (TRACK.tunnel && TRACK.tunnel.style) === 'ice';
     buildOneTunnel(tun, ice ? (iceTex = iceTex || iceTexture()) : stone, ice, groundTex);
   }
@@ -4003,6 +4095,530 @@ function buildOneTunnel(tun, wallTex, ice, groundTex) {
 // onto an embankment, and stops where another stretch of road gets in the way.
 // A freight train rolls across every so often, and honks when you're close.
 const trains = [];
+// ---------------------------------------------------------------- Cascade Gorge (Jungle Medium, Joshua 12-14)
+// A river gorge the lap crosses twice on rope suspension bridges (bridge id 6: plank deck, rope rails, timber
+// towers, sagging main ropes), a big waterfall at the head of the gorge, a rock gallery where the road runs
+// behind a waterfall (def.gallery), a tunnel through a step pyramid (tunnel style 'pyramid'), a rope footbridge
+// over the gorge and, far off in the jungle, rock pillars with rope bridges between them and more waterfalls.
+// The gorge line and its heights come from gorgeShape (track-defs.js): TRACK.data.gorge = { river: [[x, z, y]], at, w }.
+const gorgeFlow = [];            // running water: textures that scroll every frame, { tex, u, v } (per second)
+let gorgeZones = null;           // keep-out areas for trees and props: the pyramid's base and the gallery cliff
+function gorgeReset() { gorgeFlow.length = 0; gorgeZones = { pyr: null, cliff: [] }; }
+function updateGorge(dt) {
+  for (const f of gorgeFlow) { f.tex.offset.x = (f.tex.offset.x + f.u * dt) % 1; f.tex.offset.y = (f.tex.offset.y + f.v * dt) % 1; }
+}
+// the nearest point on the river line: [distance, metres along the line, water height, upstream x, upstream z]
+function gorgeNear(G, x, z) {
+  const P = G.river; let best = 1e18, r = null;
+  for (let i = 0; i + 1 < P.length; i++) {
+    const [ax, az, ay] = P[i], [bx, bz, by] = P[i + 1], ex = bx - ax, ez = bz - az, L = Math.hypot(ex, ez);
+    const t = clamp(((x - ax) * ex + (z - az) * ez) / (L * L), 0, 1), d = (x - ax - ex * t) ** 2 + (z - az - ez * t) ** 2;
+    if (d < best) { best = d; r = [0, G.at[i] + t * L, lerp(ay, by, t), ex / L, ez / L]; }
+  }
+  r[0] = Math.sqrt(best);
+  return r;
+}
+// a point on the river line s metres along it: [x, z, water height, upstream x, upstream z]
+function gorgeAt(G, s) {
+  const P = G.river, A = G.at;
+  let i = 0; while (i < P.length - 2 && A[i + 1] < s) i++;
+  const L = A[i + 1] - A[i], t = clamp((s - A[i]) / L, 0, 1), ux = (P[i + 1][0] - P[i][0]) / L, uz = (P[i + 1][1] - P[i][1]) / L;
+  return [lerp(P[i][0], P[i + 1][0], t), lerp(P[i][1], P[i + 1][1], t), lerp(P[i][2], P[i + 1][2], t), ux, uz];
+}
+// the gorge's half width at the rim, a little wider and narrower along it
+const gorgeW = (G, s) => G.w * (1 + 0.12 * Math.sin(s / 70 + 1.1) + 0.06 * Math.sin(s / 23));
+function gorgeIn(x, z) {
+  const G = TRACK && TRACK.data.gorge;
+  if (!G) return -1e9;
+  const r = gorgeNear(G, x, z);
+  return gorgeW(G, r[1]) - r[0];
+}
+// the ground: a flat river bed over the middle 40%, then walls steepening up to the rim
+function gorgeGround(x, z, h) {
+  const G = TRACK.data.gorge, r = gorgeNear(G, x, z), w = gorgeW(G, r[1]);
+  if (r[0] > w + 2) return h;
+  const bed = r[2] - 2.5, t = clamp((r[0] - w * 0.4) / (w * 0.6 + 2), 0, 1);
+  return Math.min(h, lerp(bed, h, Math.pow(t, 3)));
+}
+// nothing grows in the gorge, on the pyramid or on the gallery's cliff
+function gorgeBlocked(x, z) {
+  if (gorgeIn(x, z) > -8) return true;
+  const Z = gorgeZones;
+  if (!Z) return false;
+  if (Z.pyr) {
+    const dx = x - Z.pyr.x, dz = z - Z.pyr.z, a = Math.abs(dx * Z.pyr.nx + dz * Z.pyr.nz), b = Math.abs(dx * Z.pyr.tx + dz * Z.pyr.tz);
+    if (a < Z.pyr.half + 8 && b < Z.pyr.half + 8) return true;
+  }
+  for (const [cx, cz] of Z.cliff) if ((x - cx) ** 2 + (z - cz) ** 2 < 30 * 30) return true;
+  return false;
+}
+
+// ---- textures
+let fallTex0 = null, flowTex0 = null, rockTex0 = null, pyrTex0 = null, stairTex0 = null;
+// falling water: soft white and pale blue streaks running down, see-through between them
+function fallTexture() {
+  if (!fallTex0) fallTex0 = canvasTexture(128, 256, (g, w, h) => {
+    let s = 3141; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    g.fillStyle = 'rgba(214,240,250,0.62)'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 120; i++) {
+      const x = R() * w, wd = 1 + R() * 5, y = R() * h, L = 40 + R() * 160;
+      const gr = g.createLinearGradient(0, y, 0, y + L);
+      gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,' + (0.35 + R() * 0.5) + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.fillRect(x, y, wd, L); g.fillRect(x, y - h, wd, L);    // (wraps top to bottom)
+    }
+  });
+  const t = fallTex0.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+// the river: green-blue water with foam streaks running along it
+function flowTexture() {
+  if (!flowTex0) flowTex0 = canvasTexture(128, 256, (g, w, h) => {
+    let s = 2718; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    g.fillStyle = '#2f7f86'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 30; i++) {
+      const x = R() * w, y = R() * h, r = 20 + R() * 40, gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, R() < 0.5 ? 'rgba(20,70,70,0.4)' : 'rgba(120,200,190,0.3)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    for (let i = 0; i < 160; i++) {
+      const x = R() * w, y = R() * h, L = 10 + R() * 40;
+      g.fillStyle = 'rgba(235,250,250,' + (0.2 + R() * 0.5) + ')'; g.fillRect(x, y, 1 + R() * 2, L); g.fillRect(x, y - h, 1 + R() * 2, L);
+    }
+    for (const x of [0, w]) {                                    // white water along both banks
+      const gr = g.createLinearGradient(x, 0, x ? w - 22 : 22, 0);
+      gr.addColorStop(0, 'rgba(240,252,250,0.75)'); gr.addColorStop(1, 'rgba(240,252,250,0)');
+      g.fillStyle = gr; g.fillRect(x ? w - 22 : 0, 0, 22, h);
+    }
+  });
+  const t = flowTex0.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+// wet jungle rock: grey-brown with dark cracks and moss
+function rockTexture() {
+  if (!rockTex0) {
+    rockTex0 = canvasTexture(256, 256, (g, w, h) => {
+      let s = 1618; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+      g.fillStyle = '#6f6a5e'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 70; i++) {
+        const x = R() * w, y = R() * h, r = 12 + R() * 50, gr = g.createRadialGradient(x, y, 0, x, y, r), k = R();
+        gr.addColorStop(0, k < 0.4 ? 'rgba(40,36,30,0.35)' : k < 0.75 ? 'rgba(150,140,120,0.3)' : 'rgba(64,100,40,0.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+      g.strokeStyle = 'rgba(25,22,18,0.5)';
+      for (let i = 0; i < 26; i++) {
+        let x = R() * w, y = R() * h, a = R() * 6.28; g.lineWidth = 1 + R() * 2; g.beginPath(); g.moveTo(x, y);
+        for (let k = 0; k < 8; k++) { a += (R() - 0.5) * 1.3; x += Math.cos(a) * 10; y += Math.sin(a) * 10; g.lineTo(x, y); }
+        g.stroke();
+      }
+      for (let i = 0; i < 5000; i++) { g.fillStyle = R() < 0.5 ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,240,0.08)'; g.fillRect(R() * w, R() * h, 2, 2); }
+    });
+    rockTex0.wrapS = rockTex0.wrapT = THREE.RepeatWrapping;
+  }
+  return rockTex0;
+}
+// the pyramid's stone: courses of pale limestone blocks, a carved step-fret frieze along the top of each tier
+function pyramidTexture() {
+  if (!pyrTex0) pyrTex0 = canvasTexture(256, 128, (g, w, h) => {
+    let s = 5050; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    g.fillStyle = '#8f8164'; g.fillRect(0, 0, w, h);
+    const fr = h * 0.3, rows = 3, bh = (h - fr) / rows;
+    for (let r = 0; r < rows; r++) {
+      let x = r % 2 ? -24 : 0;
+      while (x < w) { const bw = 36 + R() * 30; g.fillStyle = 'hsl(' + (40 + R() * 8) + ',' + (18 + R() * 12) + '%,' + (60 + R() * 12) + '%)'; g.fillRect(x + 1.5, fr + r * bh + 1.5, bw - 3, bh - 3); x += bw; }
+    }
+    g.fillStyle = '#b9a984'; g.fillRect(0, 0, w, fr);                           // frieze band
+    g.strokeStyle = '#6d5d42'; g.lineWidth = 3.5; g.beginPath();                // step-fret (greca) pattern
+    const u = 32;
+    for (let x = 0; x < w; x += u) {
+      const y0 = fr - 6, y1 = 6;
+      g.moveTo(x, y0); g.lineTo(x, y1); g.lineTo(x + u * 0.75, y1); g.lineTo(x + u * 0.75, y0 - 10); g.lineTo(x + u * 0.35, y0 - 10); g.lineTo(x + u * 0.35, y1 + 10);
+    }
+    g.stroke();
+    g.fillStyle = 'rgba(60,50,34,0.5)'; g.fillRect(0, fr - 2, w, 3);
+    for (let i = 0; i < 24; i++) {                                               // moss and water stains
+      const x = R() * w, y = R() * h, r = 8 + R() * 26, gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, R() < 0.6 ? 'rgba(70,110,45,0.55)' : 'rgba(50,44,32,0.25)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    for (let i = 0; i < 2500; i++) { g.fillStyle = R() < 0.5 ? 'rgba(0,0,0,0.1)' : 'rgba(255,250,230,0.08)'; g.fillRect(R() * w, R() * h, 2, 2); }
+  });
+  const t = pyrTex0.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+function stairTexture() {
+  if (!stairTex0) stairTex0 = canvasTexture(64, 32, (g, w, h) => {
+    g.fillStyle = '#d3c39c'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#8b7a58'; g.fillRect(0, h * 0.7, w, h * 0.3);
+    g.fillStyle = 'rgba(255,255,255,0.15)'; g.fillRect(0, 0, w, 3);
+  });
+  const t = stairTex0.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+// a see-through sheet of falling water: v scrolls down
+// (speed: texture tiles per second, + when the texture's v runs bottom to top)
+function waterSheetMat(rep, speed) {
+  const tex = fallTexture(); tex.repeat.set(rep[0], rep[1]);
+  gorgeFlow.push({ tex, u: 0, v: speed });
+  return new THREE.MeshLambertMaterial({ map: tex, color: 0xffffff, emissive: 0x5a8a9a, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide });
+}
+// misty spray: soft white dots (normal blending, so they don't glow at night)
+function mistPoints(list, size, opacity) {
+  if (!list.length) return;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(list.flat(), 3));
+  world.add(new THREE.Points(g, new THREE.PointsMaterial({ alphaMap: softDot, color: 0xf4fbff, size, transparent: true, opacity, depthWrite: false, sizeAttenuation: true })));   // (softDot is white on black: the alpha comes from it)
+}
+const lineMat = c => new THREE.LineBasicMaterial({ color: c });
+function addLines(segs, colour) {             // segs: flat [x, y, z, x, y, z, ...] pairs
+  if (!segs.length) return;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(segs, 3));
+  world.add(new THREE.LineSegments(g, lineMat(colour)));
+}
+// a rough lump of rock: an icosahedron pushed about by seeded noise
+function rockLump(seed, sx, sy, sz) {
+  const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position;
+  let s = seed; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const seen = new Map();
+  for (let v = 0; v < p.count; v++) {
+    const key = p.getX(v).toFixed(3) + ',' + p.getY(v).toFixed(3) + ',' + p.getZ(v).toFixed(3);
+    if (!seen.has(key)) seen.set(key, 0.78 + R() * 0.4);
+    const k = seen.get(key);
+    p.setXYZ(v, p.getX(v) * sx * k, Math.max(-0.4, p.getY(v)) * sy * k, p.getZ(v) * sz * k);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+// ---- everything in the gorge
+function buildGorge(stone, th) {
+  const G = TRACK.data.gorge, Lr = G.at[G.at.length - 1], rock = rockTexture();
+  const rockMat = lambert(0xffffff, { map: rock, vertexColors: true, flatShading: true, side: THREE.DoubleSide });
+  // the rock walls: a ring of rim points (up one side, round the head, back down the other), each dropping in rows to the river bed
+  const ring = [];
+  const side = (s, sd) => { const [x, z, y, ux, uz] = gorgeAt(G, s), w = gorgeW(G, s), lx = -uz * sd, lz = ux * sd; return [x + lx * w, z + lz * w, -lx, -lz, y, s]; };
+  for (let s = 0; s <= Lr; s += 6) ring.push(side(s, 1));
+  { const [x, z, y, ux, uz] = gorgeAt(G, Lr), w = gorgeW(G, Lr);
+    for (let a = 1; a < 12; a++) { const t = a / 12 * Math.PI, dx = -uz * Math.cos(t) + ux * Math.sin(t), dz = ux * Math.cos(t) + uz * Math.sin(t); ring.push([x + dx * w, z + dz * w, -dx, -dz, y, Lr]); } }
+  for (let s = Lr; s >= 0; s -= 6) ring.push(side(s, -1));
+  const ROWS = 7, pos = [], col = [], uv = [], idx = [];
+  ring.forEach(([x, z, ix, iz, y, s], i) => {
+    const w = gorgeW(G, s), rim = groundAt(x - ix * 4, z - iz * 4), bed = y - 2.5;
+    for (let r = 0; r <= ROWS; r++) {
+      const t = r / ROWS, jag = r && r < ROWS ? 1.4 * Math.sin(i * 1.7 + r * 2.3) + 0.8 * Math.sin(i * 0.43 + r) : 0;
+      const io = lerp(-2, w * 0.6, Math.pow(t, 1.2)) + (r ? 2.5 : 0) + jag, yy = r === 0 ? rim + 0.2 : lerp(rim, bed - 0.5, Math.pow(t, 0.8)) + (r < ROWS ? 1.4 * Math.sin(i * 0.9 + r * 4.1) : 0);
+      pos.push(x + ix * io, yy, z + iz * io); uv.push(i * 6 / 14, yy / 14);
+      const band = 0.5 + 0.5 * Math.sin(yy * 0.5 + Math.sin(i * 0.2) * 1.5), moss = r <= 1 ? 1 : r === 2 ? 0.45 : (Math.sin(i * 0.7 + r * 1.9) > 0.75 ? 0.6 : 0);
+      const sh = 0.85 + 0.15 * band;
+      col.push(lerp(sh, 0.55, moss), lerp(sh * 0.97, 0.85, moss), lerp(sh * 0.9, 0.45, moss));
+    }
+  });
+  for (let i = 0; i < ring.length - 1; i++) for (let r = 0; r < ROWS; r++) {
+    const a = i * (ROWS + 1) + r, b = (i + 1) * (ROWS + 1) + r;
+    idx.push(a, a + 1, b, b, a + 1, b + 1);
+  }
+  const wg = new THREE.BufferGeometry();
+  wg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  wg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  wg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  wg.setIndex(idx); wg.computeVertexNormals();
+  world.add(new THREE.Mesh(wg, rockMat));
+  // the river: a strip down the bed, its water running downstream, and a round plunge pool at the head
+  const flow = flowTexture(); flow.repeat.set(1, 1);
+  gorgeFlow.push({ tex: flow, u: 0, v: 0.12 });
+  const rp = [], ru = [], ri = [];
+  for (let s = 0, n = 0; s <= Lr; s += 6, n++) {
+    const [x, z, y, ux, uz] = gorgeAt(G, s), hw = gorgeW(G, s) * 0.42;
+    rp.push(x - uz * hw, y, z + ux * hw, x + uz * hw, y, z - ux * hw); ru.push(0, s / 24, 1, s / 24);
+    if (n) { const a = rp.length / 3 - 4; ri.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  }
+  const waterMat = new THREE.MeshPhongMaterial({ map: flow, color: 0xc8dcd8, shininess: 70, specular: 0x6fb8c0, side: THREE.DoubleSide });
+  const rgeo = new THREE.BufferGeometry();
+  rgeo.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rgeo.setAttribute('uv', new THREE.Float32BufferAttribute(ru, 2));
+  rgeo.setIndex(ri); rgeo.computeVertexNormals();
+  world.add(new THREE.Mesh(rgeo, waterMat));
+  const [hx, hz, hy, hux, huz] = gorgeAt(G, Lr), hw = gorgeW(G, Lr);
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(hw * 0.62, 20).rotateX(-Math.PI / 2), waterMat);
+  pool.position.set(hx, hy + 0.02, hz); world.add(pool);
+  // the big waterfall at the head of the gorge: a mossy rock crag over the rim, the water falling from its lip
+  const rimY = groundAt(hx + hux * (hw + 10), hz + huz * (hw + 10));
+  const crag = new THREE.Mesh(rockLump(9001, hw * 1.5, 34, 30), lambert(0x8a8474, { map: rock, flatShading: true }));
+  crag.position.set(hx + hux * (hw + 26), rimY - 6, hz + huz * (hw + 26)); crag.rotation.y = Math.atan2(hux, huz);
+  world.add(crag);
+  for (let k = 0; k < 7; k++) {                                     // trees on top of the crag
+    const a = k / 7 * 6.28, d = 8 + (k % 3) * 7, tx = crag.position.x + Math.cos(a) * d, tz = crag.position.z + Math.sin(a) * d;
+    const top = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0).scale(7, 3.2, 7), phongFlat([0x2f6b2a, 0x3d7d2e, 0x255a26][k % 3]));
+    top.position.set(tx, rimY + 30 - (k % 3) * 3, tz); world.add(top);
+  }
+  const lipY = rimY + 24, fallH = lipY - hy, FW = 22;
+  const sheet = new THREE.PlaneGeometry(FW, fallH, 6, 12), sp = sheet.attributes.position;
+  for (let v = 0; v < sp.count; v++) {                              // bulge out at the top, fanning wider at the bottom
+    const yy = sp.getY(v) / fallH + 0.5, x = sp.getX(v);
+    sp.setXYZ(v, x * (1 + 0.35 * (1 - yy)), sp.getY(v), 3 * Math.pow(yy, 3) + 0.6 * Math.sin(x * 0.7 + yy * 5));
+  }
+  sheet.computeVertexNormals();
+  const fall = new THREE.Mesh(sheet, waterSheetMat([2, fallH / 14], 0.5));
+  const fd = hw * 0.78;
+  fall.position.set(hx + hux * fd, hy + fallH / 2, hz + huz * fd); fall.rotation.y = Math.atan2(-hux, -huz);
+  world.add(fall);
+  const mist = [];
+  for (let k = 0; k < 26; k++) { const a = k * 2.4, d = (k % 5) * 2.2; mist.push([hx + hux * (fd - 4) + Math.cos(a) * d, hy + 1 + (k % 4) * 2.2, hz + huz * (fd - 4) + Math.sin(a) * d]); }
+  mistPoints(mist, 16, 0.55);
+  // a rope footbridge across the gorge between the two road bridges (scenery, seen from both)
+  let sMid = Lr * 0.55; { let lo = 1e9, hi = -1e9; for (let i = 0; i < SAMPLES; i++) if (BR[i] === 6) { const s = gorgeNear(G, PX[i], PZ[i])[1]; lo = Math.min(lo, s); hi = Math.max(hi, s); } if (hi > lo) sMid = (lo + hi) / 2 + 25; }
+  { const [x, z, , ux, uz] = gorgeAt(G, sMid), w = gorgeW(G, sMid) + 4, ax = x - uz * w, az = z + ux * w, bx = x + uz * w, bz = z - ux * w;
+    ropeBridge([ax, groundAt(ax - uz * 3, az + ux * 3) + 0.4, az], [bx, groundAt(bx + uz * 3, bz - ux * 3) + 0.4, bz], 2.2, 5); }
+  buildRopeRoadBridges(stone);
+  buildGallery(rock);
+  buildFarSetPieces(rock);
+}
+// a rope footbridge from a to b ([x, y, z]): plank deck on a sag, hand ropes, hangers and a post at each end
+function ropeBridge(a, b, width, sag) {
+  const [ax, ay, az] = a, [bx, by, bz] = b, L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L, nx = -dz, nz = dx;
+  const N = Math.max(8, Math.round(L / 1.2)), at = t => [lerp(ax, bx, t), lerp(ay, by, t) - sag * 4 * t * (1 - t), lerp(az, bz, t)];
+  const pos = [], idx = [], ropes = [], hang = [];
+  for (let k = 0; k <= N; k++) {
+    const [x, y, z] = at(k / N), hw = width / 2;
+    pos.push(x + nx * hw, y, z + nz * hw, x - nx * hw, y, z - nz * hw);
+    if (k) { const p = pos.length / 3 - 4; idx.push(p, p + 2, p + 1, p + 1, p + 2, p + 3); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  world.add(new THREE.Mesh(g, lambert(0x6b4a2c, { side: THREE.DoubleSide })));
+  const slats = []; for (let k = 1; k < N; k += 1) { const [x, y, z] = at(k / N); slats.push([x, y + 0.05, z]); }
+  const im = new THREE.InstancedMesh(new THREE.BoxGeometry(width + 0.3, 0.12, 0.35), lambert(0x8a5f36), slats.length);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(dx, dz)), one = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3();
+  slats.forEach(([x, y, z], k) => { m.compose(v.set(x, y, z), q, one); im.setMatrixAt(k, m); }); world.add(im);
+  for (const sd of [1, -1]) {
+    for (let k = 0; k < N; k++) {
+      const [x0, y0, z0] = at(k / N), [x1, y1, z1] = at((k + 1) / N), o = sd * (width / 2 + 0.1);
+      ropes.push(x0 + nx * o, y0 + 1.1, z0 + nz * o, x1 + nx * o, y1 + 1.1, z1 + nz * o);
+      ropes.push(x0 + nx * o, y0 + 0.55, z0 + nz * o, x1 + nx * o, y1 + 0.55, z1 + nz * o);
+      if (k % 2 === 0) hang.push(x0 + nx * o, y0, z0 + nz * o, x0 + nx * o, y0 + 1.1, z0 + nz * o);
+    }
+  }
+  addLines(ropes, 0x3a2a18); addLines(hang, 0x4a3420);
+  const posts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.22, 2.4, 6), lambert(0x4a3220), 4);
+  [[ax, ay, az, 1], [ax, ay, az, -1], [bx, by, bz, 1], [bx, by, bz, -1]].forEach(([x, y, z, sd], k) => { m.makeTranslation(x + nx * sd * (width / 2 + 0.1), y + 1, z + nz * sd * (width / 2 + 0.1)); posts.setMatrixAt(k, m); });
+  world.add(posts);
+}
+// the road's rope suspension bridges (bridge id 6): plank deck (the plank ribbon in buildWorldInner), timber
+// sides that are the barriers, rope hand rails, log towers with a beam over the road at each end, two main
+// ropes sagging from tower to tower with hangers down to the rails, and back-stays to anchor stones
+function buildRopeRoadBridges(stone) {
+  const runs = [];
+  for (let i = 0; i < SAMPLES; i++) if (BR[i] === 6 && BR[wrap(i - 1)] !== 6) { let L = 0; while (BR[wrap(i + L + 1)] === 6 && L < SAMPLES) L++; runs.push([i, L]); }
+  const plank = plankTexture(), wood = lambert(0x8a6038, { map: plank, side: THREE.DoubleSide }), dark = lambert(0x6a4a2e, { map: plank, side: THREE.DoubleSide, emissive: 0x24180e });
+  const rope = lambert(0xc9a46a, { side: THREE.DoubleSide }), m = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3(), upv = new THREE.Vector3(0, 1, 0);
+  const posts = [], logs = [], beams = [], anchors = [], lines = [], hangers = [];
+  for (const [k0, L] of runs) {
+    const inRun = i => { const d = wrap(i - k0); return d < L; };
+    // under-deck: a thick timber bed, wall to wall
+    const WD = wallAt(k0) + 0.35;
+    sweep([[WD, 0.02], [WD, -1.2], [-WD, -1.2], [-WD, 0.02]], inRun, dark, null, 6);
+    for (const sd of [1, -1]) {
+      const W = wallAt(k0);
+      sweep([[sd * W, -0.4], [sd * W, 1.0], [sd * (W + 0.24), 1.0], [sd * (W + 0.24), -0.4]], inRun, wood, null, 8);        // side boards (the barrier)
+      sweep([[sd * (W + 0.06), 1.52], [sd * (W + 0.06), 1.66]], inRun, rope, null, 4);                                       // hand rope
+      for (let s = 0; s <= L; s += 2) { const k = wrap(k0 + s), o = sd * (W + 0.12); posts.push([PX[k] + NX[k] * o, H[k] + BANK[k] * o, PZ[k] + NZ[k] * o, Math.atan2(TX[k], TZ[k])]); }
+    }
+    // towers at both ends, just off the deck, and the main ropes between them
+    const ends = [wrap(k0 - 2), wrap(k0 + L + 2)], TOP = 11.5, LOW = 1.7, span = L + 4, W = wallAt(k0) + 0.9;
+    for (const k of ends) {
+      for (const sd of [1, -1]) {
+        const o = sd * W, x = PX[k] + NX[k] * o, z = PZ[k] + NZ[k] * o, y = H[k] + BANK[k] * o;
+        logs.push([x, y - 1, z, TOP + 2.2, 0]);
+        const out = k === ends[0] ? -1 : 1, axp = x + TX[k] * out * 12 + NX[k] * sd * 2, azp = z + TZ[k] * out * 12 + NZ[k] * sd * 2, ay = groundAt(axp, azp);
+        anchors.push([axp, ay, azp]);
+        lines.push(x, y + TOP, z, axp, ay + 0.8, azp);                                                                        // back-stay
+      }
+      beams.push([PX[k], H[k] + TOP + 0.4, PZ[k], Math.atan2(-NZ[k], NX[k]), W * 2 + 1.4]);
+      beams.push([PX[k], H[k] + TOP - 2.6, PZ[k], Math.atan2(-NZ[k], NX[k]), W * 2 + 0.6]);
+    }
+    for (const sd of [1, -1]) {
+      let prev = null; const cab = [];
+      for (let s = 0; s <= span; s++) {
+        const k = wrap(ends[0] + s), t = s / span, o = sd * (s === 0 || s === span ? W : lerp(W, wallAt(k) + 0.2, smooth01(Math.min(t, 1 - t) * 8)));
+        const x = PX[k] + NX[k] * o, z = PZ[k] + NZ[k] * o, y = H[k] + BANK[k] * o + LOW + (TOP - LOW) * (2 * t - 1) ** 2;
+        if (prev) { lines.push(...prev, x, y, z); lines.push(prev[0], prev[1] + 0.1, prev[2], x, y + 0.1, z); }
+        prev = [x, y, z]; cab.push(new THREE.Vector3(x, y, z));
+        if (inRun(k) && y - (H[k] + 1.6) > 0.3) hangers.push(x, y, z, x, H[k] + BANK[k] * o + 1.6, z);
+      }
+      world.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cab), cab.length * 2, 0.16, 5, false), lambert(0x6a4a2a)));   // the main rope
+    }
+  }
+  const inst = (geo, mat, list, fit) => { if (!list.length) return; const im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((it, n) => { fit(it); im.setMatrixAt(n, m); }); world.add(im); };
+  inst(new THREE.BoxGeometry(0.3, 1.9, 0.3).translate(0, 0.95, 0), dark, posts, ([x, y, z, h]) => { q.setFromAxisAngle(upv, h); m.compose(v.set(x, y, z), q, one); });
+  inst(new THREE.CylinderGeometry(0.36, 0.5, 1, 7).translate(0, 0.5, 0), lambert(0x5a3e26), logs, ([x, y, z, hgt]) => { q.identity(); m.compose(v.set(x, y, z), q, new THREE.Vector3(1, hgt, 1)); });
+  inst(new THREE.BoxGeometry(1, 0.7, 0.7), lambert(0x5a3e26), beams, ([x, y, z, h, len]) => { q.setFromAxisAngle(upv, h); m.compose(v.set(x, y, z), q, new THREE.Vector3(len, 1, 1)); });
+  inst(new THREE.DodecahedronGeometry(1.3, 0), lambert(0x77736a, { map: stone, flatShading: true }), anchors, ([x, y, z]) => { q.identity(); m.compose(v.set(x, y + 0.3, z), q, one); });
+  addLines(lines, 0x3a2614); addLines(hangers, 0x5a4026);
+}
+// the rock gallery (def.gallery): a cliff on the side away from the gorge leans out over the road and a
+// waterfall pours off its lip just past the other barrier, so you drive between the rock and the falling water
+function buildGallery(rock) {
+  const gd = TRACK.gallery;
+  if (!gd) return;
+  const sc = TRACK.scale || 1, near = ([x, z]) => { let b = 1e18, bi = 0; for (let i = 0; i < SAMPLES; i++) { const d = (PX[i] - x * sc) ** 2 + (PZ[i] - z * sc) ** 2; if (d < b) { b = d; bi = i; } } return bi; };
+  let a = near(gd.from), b = near(gd.to);
+  if (loopDelta(b - a) < 0) [a, b] = [b, a];
+  const len = wrap(b - a), km = wrap(a + (len >> 1)), G = TRACK.data.gorge, r = gorgeNear(G, PX[km], PZ[km]);
+  // which side the gorge is on: the curtain goes there, the cliff on the other side
+  const [gx, gz] = gorgeAt(G, r[1]), gs = Math.sign((gx - PX[km]) * NX[km] + (gz - PZ[km]) * NZ[km]) || 1, c = -gs;
+  const EXT = 9, f = k => { const e = loopDelta(k - a); return smooth01(Math.min(e + EXT, len + EXT - e) / EXT); };
+  const keepC = i => { const d = loopDelta(i - a); return d >= -EXT && d < len + EXT; }, keepR = i => wrap(i - a) < len;
+  const W = k => wallAt(k);
+  const cliffMat = lambert(0x9a9484, { map: rock, flatShading: true, side: THREE.DoubleSide, emissive: 0x2e2c26 });
+  const prof = [[0.3, -1], [0.3, 9.5], [3, 12.5], [9, 17], [20, 15], [34, null]];
+  const ys = (k, p, x, z) => { const [, y] = prof[p], ff = f(k); if (y == null) return groundAt(x, z) - 1; const jag = p > 1 ? 1.4 * Math.sin(k * 0.9 + p * 2.1) : 0; return H[k] + (y + jag) * ff + (p === 0 ? 0 : -1 * (1 - ff)); };
+  sweep(prof.map(([o, y]) => [c * (W(a) + o), y || 0]), keepC, cliffMat, ys, 10);
+  // the overhang: from the cliff top over the road to a ragged lip just past the far barrier
+  const roof = [[c * (W(a) + 3), 12.5], [0, 11.6], [-c * (W(a) + 1.8), 10.4], [-c * (W(a) + 1.8), 9.2], [0, 9.6], [c * (W(a) + 0.3), 9.5]];
+  sweep(roof, keepR, cliffMat, (k, p, x, z) => H[k] + roof[p][1] + (p === 3 ? 0.5 * Math.sin(k * 1.3) : 0), 10);
+  // the falling water and the spray at its foot
+  const curtain = [[-c * (W(a) + 1.35), 9.4], [-c * (W(a) + 1.5), 4.5], [-c * (W(a) + 1.8), -2.5]];
+  sweep(curtain, keepR, waterSheetMat([1, 1], -0.8), null, 8);
+  const mist = [];
+  for (let s = 0; s < len; s += 2) { const k = wrap(a + s), o = -c * (W(k) + 2.2); mist.push([PX[k] + NX[k] * o, H[k] + 0.6 + (s % 3), PZ[k] + NZ[k] * o]); }
+  mistPoints(mist, 7, 0.5);
+  for (let s = -EXT; s < len + EXT; s += 3) { const k = wrap(a + s), o = c * (W(k) + 18); gorgeZones.cliff.push([PX[k] + NX[k] * o, PZ[k] + NZ[k] * o]); }
+}
+// the step pyramid the road tunnels through (tunnel style 'pyramid'): seven stepped tiers on a square base as long
+// as the tunnel, the bottom two split either side of the vaulted passage; grand stairs up both faces over the
+// mouths, a painted shrine on top, carved serpent heads over each mouth, torches outside and in
+function buildPyramidTunnel(tun, stone) {
+  const { t0, len } = tun, W = wallAt(t0) + 0.7, t1 = wrap(t0 + len), km = wrap(t0 + Math.round(len / 2));
+  let y0 = 1e9, y1 = -1e9; for (let s = 0; s <= len; s++) { y0 = Math.min(y0, H[wrap(t0 + s)]); y1 = Math.max(y1, H[wrap(t0 + s)]); }
+  const half = len * SEG / 2 + 1, cw = W + 0.4, TH = (8.6 + (y1 - y0) + 0.5) / 2, TIERS = 7, topHalf = 9, step = (half - topHalf) / TIERS;
+  const grp = new THREE.Group(); grp.position.set(PX[km], y0, PZ[km]); grp.rotation.y = Math.atan2(TX[km], TZ[km]);   // local x = across, z = along the road
+  gorgeZones.pyr = { x: PX[km], z: PZ[km], nx: NX[km], nz: NZ[km], tx: TX[km], tz: TZ[km], half };
+  const shades = [0xcfc2a0, 0xd6c9a6, 0xdccfac, 0xe1d5b2, 0xe6dab8, 0xeadfbe, 0xeee4c4];
+  const box = (w, h, d, x, y, z, mat) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); b.position.set(x, y, z); grp.add(b); return b; };
+  const tierMat = (i, faceW) => { const t = pyramidTexture(); t.repeat.set(Math.max(1, Math.round(faceW / 8)), 1); return lambert(shades[i], { map: t }); };
+  for (let i = 0; i < TIERS; i++) {
+    const hw = half - i * step, yb = i * TH - (i ? 0 : 3), h = TH + (i ? 0 : 3);       // (the bottom tier reaches 3 m into the ground)
+    if (i < 2) {
+      if (hw > cw) for (const sd of [1, -1]) box(hw - cw, h, hw * 2, sd * (cw + (hw - cw) / 2), yb + h / 2, 0, tierMat(i, hw * 2));
+    } else box(hw * 2, h, hw * 2, 0, yb + h / 2, 0, tierMat(i, hw * 2));
+  }
+  const topY = TIERS * TH;
+  // the shrine: cream walls, a red band, a dark doorway each way, a flat roof with a crest of blocks
+  const cream = lambert(0xe9dcc0, { map: stone }), red = lambert(0xb0402e), darkM = lambert(0x1c130c);
+  box(14, 7, 11, 0, topY + 3.5, 0, cream);
+  box(14.3, 1.2, 11.3, 0, topY + 5.6, 0, red);
+  for (const sd of [1, -1]) box(4, 5, 0.4, 0, topY + 2.5, sd * 5.4, darkM);
+  box(16, 1, 13, 0, topY + 7.5, 0, lambert(0xbcae8c, { map: stone }));
+  for (let n = 0; n < 7; n++) box(1.4, 2, 1.4, -6.3 + n * 2.1, topY + 9, 0, n % 2 ? red : cream);
+  // the grand stairs up both faces, from over the tunnel mouth to the top, with low side walls
+  const sb = 2, z0 = half - sb * step, rise = topY - sb * TH, run = z0 - topHalf, sl = Math.hypot(rise, run), ang = Math.atan2(rise, run);
+  const stairs = stairTexture(); stairs.repeat.set(1, Math.round(rise / 0.45));
+  for (const sd of [1, -1]) {
+    const st = box(10, 0.8, sl, 0, sb * TH + rise / 2 + 0.5, sd * (topHalf + run / 2), lambert(0xffffff, { map: stairs }));
+    st.rotation.x = sd * ang;
+    for (const sx of [1, -1]) { const wl = box(1.2, 1.6, sl, sx * 5.6, sb * TH + rise / 2 + 0.9, sd * (topHalf + run / 2), lambert(0xd8ca9e, { map: stone })); wl.rotation.x = sd * ang; }
+  }
+  // each mouth: a face filling the passage round the arch, columns, a lintel with two serpent heads, torches
+  const inner = [[W, -1], [W, 4.6], [W * 0.75, 7.0], [W * 0.4, 8.2], [0, 8.6], [-W * 0.4, 8.2], [-W * 0.75, 7.0], [-W, 4.6], [-W, -1]];
+  const faceMat = lambert(0xd6c9a6, { map: stone, side: THREE.DoubleSide }), green = new THREE.MeshBasicMaterial({ color: 0x2bd18a }), white = lambert(0xf2ead8);
+  const flames = [], glows = [], brackets = [];
+  for (const [k, out] of [[t0, -1], [t1, 1]]) {
+    const top = 2 * TH + y0 - H[k];
+    const shape = new THREE.Shape([new THREE.Vector2(-cw, -2), new THREE.Vector2(cw, -2), new THREE.Vector2(cw, top), new THREE.Vector2(-cw, top)]);
+    shape.holes.push(new THREE.Path(inner.map(([o, y]) => new THREE.Vector2(o, y))));
+    const g = new THREE.ShapeGeometry(shape), p = g.attributes.position;
+    for (let v = 0; v < p.count; v++) { const o = p.getX(v), y = p.getY(v); p.setXYZ(v, PX[k] + NX[k] * o, H[k] + y, PZ[k] + NZ[k] * o); }
+    g.computeVertexNormals(); world.add(new THREE.Mesh(g, faceMat));
+    const fr = new THREE.Group(); fr.position.set(PX[k], H[k], PZ[k]); fr.rotation.y = Math.atan2(TX[k], TZ[k]);
+    const fb = (w, h, d, x, y, z, mat) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); b.position.set(x, y, z * out); fr.add(b); return b; };
+    for (const sd of [1, -1]) fb(2.2, 8.4, 1.2, sd * (W + 0.9), 4.0, 0.6, cream);
+    fb(cw * 2 + 3, 1.6, 1.4, 0, top - 0.6, 0.7, lambert(0xc9b98f, { map: stone }));
+    fb(cw * 2 + 1, 0.5, 1.5, 0, top - 1.6, 0.75, red);
+    for (const sd of [1, -1]) {                                      // serpent heads at the lintel's ends, jaws open
+      const hx = sd * (cw + 1.2);
+      fb(2.6, 2.2, 3.2, hx, top - 0.2, 1.6, lambert(0x8f8a5a, { map: stone }));
+      fb(2.4, 0.6, 2.4, hx, top - 1.6, 2.0, lambert(0x8f8a5a, { map: stone }));
+      fb(0.5, 0.5, 0.3, hx - 0.7, top + 0.4, 3.25, green); fb(0.5, 0.5, 0.3, hx + 0.7, top + 0.4, 3.25, green);
+      for (const fx of [-0.6, 0.6]) fb(0.25, 0.7, 0.25, hx + fx, top - 1.0, 3.0, white);
+      const tx = PX[k] + NX[k] * sd * (cw + 3.6) + TX[k] * out * 1.2, tz = PZ[k] + NZ[k] * sd * (cw + 3.6) + TZ[k] * out * 1.2;
+      flames.push([tx, H[k] + 5.4, tz]); brackets.push([tx, H[k] + 4.7, tz]); glows.push([tx, H[k] + 5.6, tz]);
+    }
+    world.add(fr);
+  }
+  // inside: the vaulted passage, earth floor and torches along both walls
+  const inT = i => wrap(i - t0) < len && TUN[i] && TUN[wrap(i + 1)];
+  sweep(inner, inT, lambert(0xc4b494, { map: stone, side: THREE.DoubleSide, emissive: 0x2a1406 }), null, 6);
+  const floor = lambert(0x9a8466, { map: stone, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  for (const sd of [1, -1]) sweep([[sd * (ROAD_HALF + KERB), 0.04], [sd * W, 0.04]], inT, floor, null, 6);
+  for (let s = 4; s < len - 2; s += 6) {
+    const k = wrap(t0 + s), sd = (s / 6) % 2 < 1 ? 1 : -1, o = safeOff(k, sd * (W - 0.4)), x = PX[k] + NX[k] * o, z = PZ[k] + NZ[k] * o;
+    flames.push([x, H[k] + 3.6, z]); brackets.push([x, H[k] + 2.9, z]); glows.push([x, H[k] + 3.8, z]);
+  }
+  const mm = new THREE.Matrix4(), place = (geo, mat, list) => { if (!list.length) return; const im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach(([x, y, z], n) => { mm.makeTranslation(x, y, z); im.setMatrixAt(n, mm); }); world.add(im); };
+  place(new THREE.ConeGeometry(0.32, 0.9, 6), new THREE.MeshBasicMaterial({ color: 0xffa23a }), flames);
+  place(new THREE.CylinderGeometry(0.12, 0.2, 1.1, 5), lambert(0x3a2a1e), brackets);
+  glowPoints(glows, 0xff8a2a, 4);
+  // moss on the ledges and creepers hanging down the tiers
+  let s = 77; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const moss = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), phongFlat(0x4f7d3a), 60), vines = new THREE.InstancedMesh(new THREE.BoxGeometry(0.25, 1, 0.25), lambert(0x2f6b2a), 70);
+  const q = new THREE.Quaternion(), v = new THREE.Vector3(), sv = new THREE.Vector3();
+  for (let n = 0; n < 60; n++) {
+    const i = 1 + Math.floor(R() * (TIERS - 1)), hw = half - i * step + step * 0.5, fside = Math.floor(R() * 4), along = (R() * 2 - 1) * hw;
+    let lx = [hw, -hw, along, along][fside], lz = [along, along, hw, -hw][fside];
+    if (i < 2 && Math.abs(lx) < cw + 2) lx = Math.sign(lx || 1) * (cw + 3);
+    v.set(lx, i * TH + 0.3, lz).applyAxisAngle(new THREE.Vector3(0, 1, 0), grp.rotation.y).add(grp.position);
+    q.identity(); m4(moss, n, v, q, sv.set(1.5 + R() * 2, 0.6 + R() * 0.5, 1.5 + R() * 2));
+  }
+  for (let n = 0; n < 70; n++) {
+    const i = 2 + Math.floor(R() * (TIERS - 2)), hw = half - (i - 1) * step, fside = Math.floor(R() * 4), along = (R() * 2 - 1) * (hw - 2), L = 2 + R() * TH * 1.4;
+    const lx = [hw + 0.2, -hw - 0.2, along, along][fside], lz = [along, along, hw + 0.2, -hw - 0.2][fside];
+    v.set(lx, i * TH - L / 2, lz).applyAxisAngle(new THREE.Vector3(0, 1, 0), grp.rotation.y).add(grp.position);
+    q.identity(); m4(vines, n, v, q, sv.set(1, L, 1));
+  }
+  world.add(moss); world.add(vines); world.add(grp);
+  function m4(im, n, pos, rot, scl) { const mt = new THREE.Matrix4(); mt.compose(pos, rot, scl); im.setMatrixAt(n, mt); }
+}
+// far off in the jungle (Joshua 12-14: "rope bridges in the distance or waterfalls"): tall mossy rock pillars in
+// pairs with a rope bridge slung between their tops, waterfalls pouring down their sides, more falls off cliffs
+function buildFarSetPieces(rock) {
+  let s = 4040; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (let i = 0; i < SAMPLES; i += 4) { x0 = Math.min(x0, PX[i]); x1 = Math.max(x1, PX[i]); z0 = Math.min(z0, PZ[i]); z1 = Math.max(z1, PZ[i]); }
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, rad = Math.max(x1 - x0, z1 - z0) / 2;
+  const mat = lambert(0x8c8676, { map: rock, flatShading: true }), canopy = phongFlat(0x2f6b2a), canopy2 = phongFlat(0x3d7d2e);
+  const pillar = (x, z, r, h, seed) => {
+    const y = groundAt(x, z) - 4, g = rockLump(seed, r, h / 2, r);
+    const p = new THREE.Mesh(g, mat); p.position.set(x, y + h * 0.42, z); world.add(p);
+    const cap = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0).scale(r * 1.05, 5, r * 1.05), seed % 2 ? canopy : canopy2);
+    cap.position.set(x, y + h * 0.42 + h / 2 * 0.86, z); world.add(cap);
+    return [x, y + h * 0.42 + h / 2 * 0.86 + 1.5, z];
+  };
+  const fallDown = (x, z, topY, w, dirX, dirZ) => {
+    const gy = groundAt(x, z) - 2, hgt = topY - gy;
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(w, hgt), waterSheetMat([1, hgt / 20], 0.35));
+    pl.position.set(x, gy + hgt / 2, z); pl.rotation.y = Math.atan2(dirX, dirZ); world.add(pl);
+    mistPoints([[x, gy + 3, z], [x + 3, gy + 6, z], [x - 3, gy + 5, z + 2]], 22, 0.5);
+  };
+  const spot = (dMin, dMax) => {
+    for (let t = 0; t < 300; t++) {
+      const a = R() * Math.PI * 2, d = rad + dMin + R() * (dMax - dMin), x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
+      if (distToTrack(x, z) > WALL + 200 && gorgeIn(x, z) < -30) return [x, z, a];
+    }
+    return null;
+  };
+  for (let n = 0; n < 4; n++) {                                         // pairs of pillars with a rope bridge between the tops
+    const p = spot(160, 320); if (!p) continue;
+    const [x, z, a] = p, span = 70 + R() * 50, ux = -Math.sin(a), uz = Math.cos(a);
+    const h1 = 55 + R() * 30, h2 = 50 + R() * 35, r1 = 16 + R() * 8, r2 = 14 + R() * 8;
+    const A = pillar(x - ux * span / 2, z - uz * span / 2, r1, h1, 11 + n * 2), B = pillar(x + ux * span / 2, z + uz * span / 2, r2, h2, 12 + n * 2);
+    const ea = [A[0] + ux * r1 * 0.7, A[1], A[2] + uz * r1 * 0.7], eb = [B[0] - ux * r2 * 0.7, B[1], B[2] - uz * r2 * 0.7];
+    ropeBridge(ea, eb, 2.6, 7 + R() * 5);
+    if (n % 2 === 0) fallDown(A[0] - Math.cos(a) * r1 * 0.95, A[2] - Math.sin(a) * r1 * 0.95, A[1] - 2, 7 + R() * 4, -Math.cos(a), -Math.sin(a));
+  }
+  for (let n = 0; n < 3; n++) {                                         // lone crags with a waterfall facing the track
+    const p = spot(120, 260); if (!p) continue;
+    const [x, z, a] = p, r = 22 + R() * 10, h = 45 + R() * 25, top = pillar(x, z, r, h, 31 + n);
+    fallDown(x - Math.cos(a) * r * 0.95, z - Math.sin(a) * r * 0.95, top[1] - 3, 9 + R() * 5, -Math.cos(a), -Math.sin(a));
+  }
+}
 // Avalanche sheds (Mountain Hard, Joshua's sketch 12-13): a concrete gallery over the road on the long
 // bridge. A solid wall on the mountain side (the side the rest of the track lies on), square columns on
 // the open side every ~6 m, a roof sloping down to the open side with snow piled on top, and small
@@ -4082,8 +4698,9 @@ function peakRaw(P, x, z) {
 function peakCut(p, x, z, out) {
   const P = peakList()[p], near = peakSamples()[p];
   let y = peakRaw(P, x, z);
-  out.hole = false;
-  if (y < -1e8) return y;
+  out.hole = false; out.outside = y < -1e8;
+  if (out.outside) y = TER ? Math.min(P.base - 6, groundAt(x, z) - 1) : P.base - 6;   // past the edge: tucked under the ground, and still cut under any road
+  // (12-14: the skirt used to sit at base - 6 uncut, poking up through the low road at the bottom of the track)
   // the nearest road sample, and the nearest on another part of the lap (where two roads pass, as at a crossing)
   let b1 = 1e18, k1 = -1, b2 = 1e18, k2 = -1;
   for (const i of near) { const d = (x - PX[i]) ** 2 + (z - PZ[i]) ** 2; if (d < b1) { b1 = d; k1 = i; } }
@@ -4102,11 +4719,11 @@ function peakCut(p, x, z, out) {
   }
   return y;
 }
-const peakTmp = { hole: false };
+const peakTmp = { hole: false, outside: false };
 // height of the mountains at x, z (cut, ignoring tunnel holes), or -1e9 off them (hillAt uses this)
 function peakAt(x, z) {
   let top = -1e9;
-  peakList().forEach((P, p) => { if (Math.hypot(x - P.x, z - P.z) < P.R * 1.2) top = Math.max(top, peakCut(p, x, z, peakTmp)); });
+  peakList().forEach((P, p) => { if (Math.hypot(x - P.x, z - P.z) < P.R * 1.2) { const y = peakCut(p, x, z, peakTmp); if (!peakTmp.outside) top = Math.max(top, y); } });
   return top;
 }
 // no trees on the bare rock and snow above the tree line
@@ -4132,8 +4749,7 @@ function buildPeaks() {
     const pos = [], uv = [], hole = [], idx = [];
     for (let j = 0; j < nr; j++) for (let a = 0; a < na; a++) {
       const r = 1 + j * dr, t = a / na * Math.PI * 2, x = P.x + Math.cos(t) * r, z = P.z + Math.sin(t) * r;
-      let y = peakCut(p, x, z, out);
-      if (y < -1e8) y = P.base - 6;                     // past the edge: tucked under the ground
+      const y = peakCut(p, x, z, out);
       pos.push(x, y, z); uv.push(x / 12, (z + y) / 12); hole.push(out.hole);
     }
     for (let j = 0; j < nr - 1; j++) for (let a = 0; a < na; a++) {
@@ -7907,7 +8523,7 @@ const FOLDERS = [
   ['desert', 'Desert', 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJAAAABsCAQAAAAvH/NRAAAGcUlEQVR42u2d63HiMBDH/8mkgW1BLSgliBJ8JTglQAlOCVCCKQGXgEvAJaAS9j5gCAZk6xk/7sRkMnPnCPvHane1D/HGWMSQUFAQEHf/1qBBhQp1yMRvswdEyJBBGf9fo8YOFbTn/DznF/GaT2wzTpz7vcec8Sg+sss4svyXAK3ZfZzd5WiuS6tk31EsHxDxgUNGsXRAJYeOYsmACo4xrHXR3PygDGWUeTRWdg7kvAARjh1fOWRUWNlc9j4r+VlHwwMoZEuTIMIJFHG+Gp/LkqA8Kp7LBndBgAh5AuQLAiQj6p8fPURTAEQQEMHLQyW5Mzl0yUdyvyWDBLVxmT32ARKURi6r8eJB4sWeySvkwGCyjPu4jnLond8T6ozji2UhcfBaLBTZgv3MO5IOEigNb04oPZaLWBqgosfmEIoJOQ80BiA54MarJDYpyUgDaPjxM8cZdaLn10MzjwVIOeoUnQiRHkOCbCyOq1Vq0CQB1IyzxEZ5FM8d/SiAaIxH8Vpg9XIkqEoilQsCVCdAZLEznFPAbB99gS0OUFxFvbOZb06ANL6jzrYbz5NONXYR9dC3nTzOCxDwFcmjrmyl8WNiABQkCNposxp8RcitNviyvjZJ9cXJolJHPP2d7EQgDy+u8K8M6r63Q1TTR4IEFCQEGtTYR9tEqocQm8IBq5d64hsIiChp/HHyyp3lI+dzp/ZPeUnQ6UE+nv/m3Bsx9pWik2tMPEbxSR4BkOmBVU+F4skjRE9pS/AywxvLYB108Ch1It6mrU90zWqYY8nhMWbyiAtofOHTSgtqfOPTzjEMMfPKGIi/qOxxtrB/IJFBGTIl13SltylxA2T+/OVIgC6QagASEvIuPdSgQY069L4+IiyDqYRDUoTUZrfV+PUxFiD9rwGi/xK0SPn4PUB6qRL3X0nPHBAtExA5X09T1WbTMPPCuIlZKCDtKG35dO3h++j6QCPrAVQvRYLIW8ryniC8Hh/QR6KFMwxUQreBCvOoxl9isdI+whnQweKqPbCUJaYSaKt6boD6Qk8SeXQ1vgPmBahfYRYQN40RQ3NUcwSkB7SKavGES5JLcnhCS6weUNQHHJBH6cv5GjHG3R3Jz8vwGdl0+vTdmnpjt9WaFleFyQw3M6+TK84KqynhcW8Lj9na/2wEvqfg+YQBupSlxN+wVkHtmpMCBKyj9Hs1AHSs/Oe09mJhBUxXPKtkHTwT2It9R3Dj9DySQ76b1Z3t8TJzH/67+QorbAJ0By0d0LUsabNsSYpzPI5s617tm7cbQwXrIqzYKxevbpfNJcNVJnMmH7fHoi2aumbWNBrUaAYiD78O6NEy6eRgrjJrTjjWqKL0B41UaX8y1tEPnQeSc9mp1O6vbC17ColHOyYwDSDizAFN90CVbH6Azk6ABBeBp78cfCXpY/JmRCG3OoZAQ0PfqevHWRR2tj1iU9BBNhJEnFmc2nrkLecsmZgYrHoX4UROA44BSFgcpX3i4qEJQlnoqNJN+00RkI3GOXD21JiSpejamBogNWipzrx9qXAzR6Ut5gaIOB/UOGfeGh7MPd9ytjP+0wAkrcx4+bIZjgLSUdvh/rGxHUVh6f71+TEh2brTkH+UJt1mA4jaBs9ToCccfgB38RuAiAULlqxYWTVL3m81+hbY0PdhxMn19qhs/3gQgSAgbweRklOU8DEeRG21mXgIyO16IwMF1tHiEBtDUtRDVhSvuQzcG51eqkdixQUfmfnMxaAh3nLc8dKFdJEgAdVGYeIkmStUaFoJoU4cSWK4vnWb4PjkBpun9GXiUMOwJG1ZuTdrR5ceo+kfvhXJ20QHzfpjKhPfjbIFpBLfyvPmcxhT6PeyOJp+sw5SWI9yoGjTaidt1IRZ29+cuhBng9qU9pFYOx8mGh/Tvic3QW0beBpQujUbG+yeARHW0byLcEx1a+vM3ph46piPCeoJUB71yz1i3WbdcQnMqK4vMoZeh4O2Gs3tp+kuMYHtpI8xvn6lo01cmVpP/wfV9ecnc6fvoOg2p6fNqecM217mTWcabShfud5M9xVbnmpUyY6/fQmIUDz5pRcRa1owjWc9D912bXTbtcXRFhdQyavT3hiQt1z6D5Qm4SdEN00hI+DStyK+JHf8xhm2t0+jGaHi4l65iqAF+aNa9e13BEBqFCx9IRRqjbYvLt1+R+8+DqDpWq2uJRIde9R16u7NcyTJuY6/GIcRo4r270QAAAAASUVORK5CYII='],
   ['city', 'City', 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJAAAABWCAQAAACK/teaAAAD4ElEQVR42u1b3XmjMBDc+KOBaYEWaIGU4CvBLsFXgl2CXUJcglPCuYSjhNsScg9xPpBkZAn0C9JTMESgYTW7MxJvX+S9HehAPKsHEBET6J3uFLhVAe4BAsFBL+SgF+u2odKiA4QCUImgWY0LQAtuVfA7shJRteYsYjNYmDQ/bCe6CMcN3QZH79QpNdTqI0g8lxhjhSXpDOk6LEmjAJSsZMgrzXMBaBwY1kw5MaljDQCJEwovIknMYUnEWRV8Mm2FwlAsE6E4R+0aKml5yLpB72bfbUuN8bV3usYGCMEnysECoIs7gGo6PqFUHoXlSqdIPMJxphhoa9VvF400HOe+jac3k7UHNI2D4Og9dtQ9Vil+Jm8t0GYPL4ils6tQ85cHO/VZbWh3/JIm53F9doeO3t1PTKaTUH7iSbJJKM3z45hnwWgLkNjn0VcEsYD8XVnjbAzqD1gOzsULglb9eYugi2ScjhVo7DsNpyxWMXnQK/GDfFupC7M7YAHruKnh2u6Y3Uf4NC+rbdHuOEtDaka1YTN4LTz4W+85cfoAtS/gM2sNfRjG9VnJaskB5ItL2KBnzHWYct68EITEN84GuRj9Hj6CVmJ3uGp3Sa9DoO1PKRJrCwN1MXbHRcpq7WCa7hW7ozGY0FfpeDvgJ925oABh4nUYVfHmav4kSedeODPtJbFqZx1HXll9Tu5sQPtQjmB8ZcIAISDwjrJryrs74OQ1IDeAzN8qe+09OEAc4/GXmOblKQaNmHRveExQ8+eXM5UdfY7y3Q6SfBTB+pDubLYqVmtYqBFAqe0B2gWPIFgM1ax9aO52m8tBeYrMYE+9Sf0Bl6PmsUyAquBwsBSB0+gfqQM0vZ3oIsjQ1tBd1rVOMUlgdG4CQCyZEUw7xxtQ2MNe1j19DkAH3QZq/l3YbgP6Oy+COvot/dIaAhSTtnX7r3nes220w4RjVoif+xzbHbkmc4e6MLwfhMDwYF5MbaKkT+QTbVWUsOZgd9Nf2UoL00/+uwrOOjtpdR5OIhKao/G7vd4VpwDUdw5LwEwH2jhZ6RLvdh71BFQ1b7kNsFIe/4/UTQ4aq3ZuoGg4yG3djNx1v+80n70t4kusDlfc3cVkr7Dq3AFqvXwrePQS49+r931y2sa1O1JrHe2V2Mc4QHdFzR8N03KubAPh2yMla6uF4ufSaHZeZR9Hi5U0XwBKW6F7BIhLzOhJGhZCYWiT5wss9PuJ9HYHG3J/znFXD/T+k689KuXy7SMefuwOjFTKIuYc++tkT14AvX39K6ldV2eXNF/qoAJQAagAVAAqAC1YanQLrING7a+Rmr9fA5RXA7v/AVPu+uKFOJgAAAAASUVORK5CYII=']
 ];
-const FOLDER_OF = { sunset: 'forest', lakeside: 'forest', hillzone: 'forest', rattlesnake: 'desert', quarry: 'desert', skyway: 'city', cityhard: 'city', serpent: 'jungle', canopy: 'jungle', frostpeak: 'mountain', skibowls: 'mountain', summit: 'mountain', cove2: 'island', lagoon2: 'island', volcano2: 'island',
+const FOLDER_OF = { sunset: 'forest', lakeside: 'forest', hillzone: 'forest', rattlesnake: 'desert', quarry: 'desert', skyway: 'city', cityhard: 'city', serpent: 'jungle', cascade: 'jungle', canopy: 'jungle', frostpeak: 'mountain', skibowls: 'mountain', summit: 'mountain', cove2: 'island', lagoon2: 'island', volcano2: 'island',
   canyon: 'desert', docks: 'city' };
 const folderOf = def => FOLDER_OF[(def.base || def).id] || 'forest';
 let menuFolder = null;                 // the open folder on the track screen (null: the current track's)
@@ -7981,6 +8597,25 @@ function chooseField() {
   if (TRACK) buildRacingLine();
 }
 
+// the body roll a car standing at prog (facing heading) needs to sit flat on the banked road, as player.js works it out
+function gridRoll(prog, heading) {
+  const k = Math.floor(prog), f = prog - k, i = wrap(k), j = wrap(k + 1);
+  return Math.atan(lerp(BANK[i], BANK[j], f) * (Math.cos(heading) * NX[i] - Math.sin(heading) * NZ[i]));
+}
+// Menus (Joshua 12-13): no rivals on the grid behind the track and car screens, and your car alone
+// on the start line (its nose on the line), centred and tipped with the bank (Tundra Trails is steep).
+// The race itself still lines up the full grid (startRace runs chooseField + gridReset again).
+function menuGrid() {
+  allRivals.forEach(car => { car.model.group.visible = false; });
+  const p = player;
+  p.prog = -2.4 / SEG; p.d = 0;
+  const t = trackPoint(p.prog, 0);
+  p.x = t.x; p.z = t.z; p.y = t.y; p.heading = t.heading; p.tilt = -Math.atan(t.grade);
+  p.bankRoll = gridRoll(p.prog, p.heading);
+  p.idx = wrap(Math.round(p.prog)); p.air = false; p.vy = 0;
+  placeModel(p);
+}
+
 function gridReset() {
   clearSkids();
   const solo = cars.length === 1 || mode === 'test';
@@ -8001,6 +8636,7 @@ function gridReset() {
     car.lapsDone = 0; car.cpNext = 0; car.splits = [];
     const p = trackPoint(car.prog, car.d);
     car.x = p.x; car.z = p.z; car.y = p.y; car.heading = p.heading; car.tilt = -Math.atan(p.grade);
+    car.bankRoll = gridRoll(car.prog, car.heading);   // sit tipped with the road's bank (was left flat on banked grids)
     car.idx = wrap(Math.round(car.prog));
     car.yawRate = 0; car.steerAngle = 0; car.roll = 0; car.slip = 0; car.passTime = 0; car.passCool = 0; car.aimOff = undefined; car.dodgeT = 0; car.dodge = 0; car.wobble = 0; car.wob = 0;
   });
@@ -8179,8 +8815,9 @@ function pollPad() {
   // menus
   const box = padContainer();
   if (state === 'menu' && menuStep === 'garage') {        // Garage: LB / RB switch Performance / Cosmetics
-    if (hit(4)) garageTabTo('perf');
-    if (hit(5)) garageTabTo('look');
+    const gi = GARAGE_TABS.indexOf(garageTab);                 // LB / RB step through Cars / Performance / Cosmetics
+    if (hit(4) && gi > 0) garageTabTo(GARAGE_TABS[gi - 1]);
+    if (hit(5) && gi < GARAGE_TABS.length - 1) garageTabTo(GARAGE_TABS[gi + 1]);
     if (garageView && !buyAsk) {                           // VIEW: either stick turns the camera, triggers zoom
       const tx = sx || deadzone(gp.axes[2] || 0, 0.2), ty = sy || deadzone(gp.axes[3] || 0, 0.2);
       gview.yaw -= tx * 0.05; gview.pitch = clamp(gview.pitch + ty * 0.03, 0.03, 1.35);
@@ -9551,8 +10188,9 @@ function peekCar(c, armed) {
 // second tap (or BUY): the confirm card if you can afford it, else why not
 function askCar(c, sel) {
   const b = canBuy(c);
-  if (!b.ok) { toast = b.why || 'You can\'t buy this car yet'; toastTime = 2.5; beep(330, 0.08); showMenu('car'); focusSel(sel); return; }
-  askBuy(c.makeName + ' ' + c.name, 'Tier ' + c.tier + ' car', carPrice(c), () => { if (buyCar(c)) { showMenu('car'); focusSel('[data-car="' + c.id + '"]'); } }, () => focusSel(sel));
+  const st = menuStep === 'garage' ? 'garage' : 'car', att = st === 'garage' ? 'data-gcar' : 'data-car';   // the car screen or the Garage's Cars tab
+  if (!b.ok) { toast = b.why || 'You can\'t buy this car yet'; toastTime = 2.5; beep(330, 0.08); showMenu(st); focusSel(sel); return; }
+  askBuy(c.makeName + ' ' + c.name, 'Tier ' + c.tier + ' car', carPrice(c), () => { if (buyCar(c)) { showMenu(st); focusSel('[' + att + '="' + c.id + '"]'); } }, () => focusSel(sel));
 }
 function buyCar(c) {
   const b = canBuy(c);
@@ -9682,7 +10320,7 @@ function menuBack() {
   if (step === 'garage' && garageTab === 'look' && garageSub) { closePage(); return; }   // a cosmetics page -> the buttons
   if (step === 'garage') { showMenu(garageFrom, true); focusSel(garageFrom === 'car' ? (garageTab === 'perf' ? '#togarage' : '#topaint') : '#garage'); return; }
   if (step === 'miles') { showMenu('profile', true); focusSel('#milesbtn'); return; }
-  if (step === 'car') { showMenu(carFrom, true); focusSel(carFrom === 'title' ? '#changecar' : '#go'); return; }
+  if (step === 'car') { showMenu(carFrom, true); focusSel(carFrom === 'title' ? '#garage' : '#go'); return; }
   showMenu('title', true);
   focusSel(step === 'settings' ? '#settings' : step === 'profile' ? '#profilebtn' : '[data-mode="' + (mode === 'trial' ? 'trial' : 'race') + '"]');
 }
@@ -9719,7 +10357,7 @@ function peekHint(c, own) {
 function showMenu(step, back) {
   step = step || 'title';
   const moved = step !== menuStep || state !== 'menu' || back !== undefined;
-  if (step !== 'car') peekCar(null);
+  if (step !== 'car' && !(step === 'garage' && garageTab === 'cars')) peekCar(null);
   if (step !== 'garage') endPeek();
   closeBuy();
   if (step !== 'profile') profileRename = false;
@@ -9733,6 +10371,7 @@ function showMenu(step, back) {
   $('loading').classList.add('hidden');
   chooseField();
   gridReset();
+  menuGrid();
   const trial = mode === 'trial', test = mode === 'test';
   $('testbtn').classList.toggle('hidden', step !== 'title' || !devTools);
   let html = '', cls = 'scr s-' + step;
@@ -9742,15 +10381,14 @@ function showMenu(step, back) {
     html = topBar('title') +
       '<svg class="mlogo" viewBox="0 0 640 300" role="img" aria-label="Sunset Circuit 2"><use href="#sc2-logo"/></svg>' +
       '<span class="mver">v' + SC2_VERSION.num + ' ' + SC2_VERSION.name + ' update</span>' +
-      '<div class="mcarplate mpop"><svg class="mmk" viewBox="0 0 260 150" aria-hidden="true"><use href="#logo-' + make.id + '"/></svg>' +
+      // Joshua 12-13: your car's plate is the Garage button; Time Trial gets its own full-width row under PLAY
+      '<button type="button" class="mcarplate mpop" id="garage" aria-label="Garage: cars, upgrades and paint"><svg class="mmk" viewBox="0 0 260 150" aria-hidden="true"><use href="#logo-' + make.id + '"/></svg>' +
         '<div><b>' + carType.name + '</b><small>' + carType.makeName + ' · Tier ' + carType.tier + '</small></div>' +
-        '<button type="button" class="mbtn cool small" id="changecar">CHANGE</button></div>' +
+        '<span class="mgar">' + mi('wrench') + 'GARAGE</span></button>' +
       '<div class="mdock">' +
         '<button type="button" class="mbtn mplay mpop" data-mode="race">' + mi('play', 'fill') + 'PLAY</button>' +
-        '<div class="mtwo">' +
-          '<button type="button" class="mtile mpop" data-mode="trial">' + mi('watch') + 'TIME TRIAL<small>Beat the clock</small></button>' +
-          '<button type="button" class="mtile hot mpop" id="garage">' + mi('wrench') + 'GARAGE<small>Upgrade &amp; paint</small></button>' +
-        '</div></div>' +
+        '<button type="button" class="mtile tt mpop" data-mode="trial">' + mi('watch') + '<span>TIME TRIAL<small>Beat the clock</small></span></button>' +
+        '</div>' +
       (devTools ? '<div class="mfiles">' + (anyLine ? '<button id="export" class="ghost small" type="button">Save my lines (.json)</button>' : '') +
         '<button id="import" class="ghost small" type="button">Load lines (.json)</button></div>' : '');
   } else if (step === 'setup') {
@@ -9898,7 +10536,6 @@ function showMenu(step, back) {
   on('#settings', () => { startAudio(); showMenu('settings'); focusSel('#musicvol'); });
   on('#profilebtn', () => { showMenu('profile'); focusSel('#back'); });
   on('#lbbtn', () => { ranks = null; ranksOpen(); });
-  on('#changecar', () => { carFrom = 'title'; menuMake = carType.make; showMenu('car'); focusSel('#done'); });
   on('#done', menuBack);
   on('#milesbtn', () => { showMenu('miles'); focusSel('#back'); });
   on('#prestige', () => {
@@ -10195,7 +10832,8 @@ const byLevel = (kind, ids) => ids.filter(id => !presFor(kind, id) || prestiged(
 }).map(x => x[0]);
 // Garage split (Joshua 12-12): two menus, Performance and Cosmetics, as big tabs under the top bar
 // (cosmetics had grown too long to share one list). The car stays visible on the right, DONE sits bottom right.
-let garageTab = 'look';                // 'perf' or 'look'
+let garageTab = 'look';                // 'cars', 'perf' or 'look'
+const GARAGE_TABS = ['cars', 'perf', 'look'];
 const garageScroll = {};               // each page keeps its scroll position while you tap around in it
 // Cosmetics v2 (Joshua 12-12): big buttons, one per kind of look. Body holds the four colour-only parts
 // (Chassis, Trim, Chrome, Windows). A page shows its colour bars (not Paint finish, Number decal, Nitro or
@@ -10224,7 +10862,7 @@ function garageTabs() {
   const free = spFree(carType);
   const t = (id, icon, label, sub, badge) => '<button type="button" class="gtab' + (garageTab === id ? ' on' : '') + '" data-gtab="' + id + '" aria-pressed="' + (garageTab === id) + '">' +
     mi(icon) + '<span><b>' + label + '</b><small>' + sub + '</small></span>' + (badge ? '<em class="gbadge" title="Skill points to spend">' + badge + '</em>' : '') + '</button>';
-  return '<div class="gtabs"><kbd class="gpadk">LB</kbd>' + t('perf', 'bolt', 'PERFORMANCE', 'PI ' + piOf(carType.stats) + ' · upgrades', free) +
+  return '<div class="gtabs"><kbd class="gpadk">LB</kbd>' + t('cars', 'car', 'CARS', 'Pick &amp; buy') + t('perf', 'bolt', 'PERFORMANCE', 'PI ' + piOf(carType.stats) + ' · upgrades', free) +
     t('look', 'brush', 'COSMETICS', 'Paint &amp; looks') + '<kbd class="gpadk">RB</kbd></div>';
 }
 function garageHTML() {
@@ -10234,7 +10872,7 @@ function garageHTML() {
   return topBar('garage', 'GARAGE') + garageTabs() +
     '<div class="gpanel mpop"><div class="gbody"><div class="gcar"><b>' + carType.makeName + ' ' + carType.name + '</b><span class="mtier">TIER ' + carType.tier + '</span>' +
       '<small>Driver level ' + profile.level + '</small></div>' +
-      (garageTab === 'perf' ? perfHTML() : lookHTML()) + '</div></div>' +
+      (garageTab === 'cars' ? carsHTML() : garageTab === 'perf' ? perfHTML() : lookHTML()) + '</div></div>' +
     '<div class="mgo"><button id="gviewbtn" class="mround big" type="button" aria-label="View: turn the camera round the car">' + mi('rotate') + '<span class="mtip">VIEW</span></button>' +
       (page ? '<button id="gback" type="button" class="mbtn">' + mi('back') + 'BACK</button>' : '<button id="done" type="button" class="mbtn">' + mi('check') + 'DONE</button>') + '</div>';
 }
@@ -10242,7 +10880,46 @@ function garageHTML() {
 function garageTabTo(id) {
   if (id === garageTab || menuStep !== 'garage' || buyAsk || garageView) return;
   endPeek(); garageTab = id; garageScroll[gkey()] = 0;
+  if (id === 'cars') menuMake = carType.make;
   showMenu('garage', false); focusSel('[data-gtab="' + id + '"]');
+}
+// Cars tab (Joshua 12-13: pick your car in the Garage; the home screen's CHANGE button is gone). Make logos,
+// the shown car's stats, and that make's cars: tap one you own to drive it, tap a locked one to preview it
+// in 3D, tap again (or BUY) to buy. Its own data-g* names: showMenu's data-car/data-make handlers open the car screen.
+function carsHTML() {
+  const list = CAR_TYPES.filter(c => c.make === menuMake);
+  const show = carPeek && carPeek.make === menuMake ? carPeek : carType.make === menuMake ? carType : list.find(owns) || list[0];
+  const mk = MAKES.find(m => m.id === menuMake);
+  let buy = '';
+  if (!owns(show) && !show.soon) {
+    const b = canBuy(show);
+    buy = '<div class="mbuy"><span class="mprice">' + coin + priceHTML(show) + '</span>' +
+      (b.ok ? '<button type="button" class="mbtn small" data-gbuy="' + show.id + '">BUY</button>' : '<span class="mwhy">' + mi('lock') + b.why + '</span>') + '</div>';
+  }
+  return '<div class="gcars"><div class="gmakes">' + MAKES.map(m => '<button type="button" class="mmake' + (m.id === menuMake ? ' on' : '') + '" data-gmake="' + m.id + '" aria-pressed="' + (m.id === menuMake) + '" aria-label="' + m.name + '">' +
+      '<svg viewBox="0 0 260 150" aria-hidden="true"><use href="#logo-' + m.id + '"/></svg></button>').join('') + '</div>' +
+    '<div class="gcarrow">' + list.map(c => {
+      const own = owns(c), on = c === show;
+      if (c.soon) return '<button type="button" class="mcc soon" disabled>' + c.name + '<small>coming soon</small></button>';
+      return '<button type="button" class="mcc' + (on ? ' on' : '') + (own ? '' : ' lock') + '" ' + (own ? 'data-gcar="' : 'data-gpeek="') + c.id + '" aria-pressed="' + (c === carType) + '">' +
+        (own ? '' : mi('lock', 'lk')) + (c === carType ? mi('check', 'lk ok') : '') + c.name + peekHint(c, own) +
+        (own ? '' : '<span class="mprice' + (carDiscounted(c) ? ' disc' : '') + '">' + coin + carPrice(c).toLocaleString('en-US') + '</span>') + '</button>';
+    }).join('') + '</div>' +
+    '<div class="gstats"><h3>' + show.name + '<span class="mtier">TIER ' + show.tier + '</span><span class="mtier mpi">PI ' + piOf(show.stats) + '</span>' +
+      (show === carPeek ? '<span class="mtier mprev">PREVIEW</span>' : show === carType ? '<span class="mtier gdrive">DRIVING</span>' : '') + '</h3>' +
+      '<p class="msub">' + (show.blurb || mk.blurb) + '</p>' +
+      STAT_KEYS.map(([key, label]) => statRow(show, key, label)).join('') + buy + '</div></div>';
+}
+function bindCars() {
+  const on = (sel, fn) => $('panel').querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
+  on('[data-gmake]', b => { menuMake = b.dataset.gmake; const ls = CAR_TYPES.filter(c => c.make === menuMake && !c.soon); peekCar(carType.make === menuMake || ls.some(owns) ? null : ls[0] || null); showMenu('garage', false); focusSel('[data-gmake="' + menuMake + '"]'); });
+  on('[data-gcar]', b => { peekCar(null); setCarType(CAR_TYPES.find(c => c.id === b.dataset.gcar)); refreshBest(); beep(1100, 0.05); showMenu('garage', false); focusSel('[data-gcar="' + carType.id + '"]'); });
+  on('[data-gpeek]', b => {
+    const c = CAR_TYPES.find(t => t.id === b.dataset.gpeek);
+    if (c === carPeek && peekArmed) { askCar(c, '[data-gpeek="' + c.id + '"]'); return; }
+    peekCar(c, true); showMenu('garage', false); focusSel('[data-gpeek="' + c.id + '"]');
+  });
+  on('[data-gbuy]', b => askCar(CAR_TYPES.find(t => t.id === b.dataset.gbuy), '[data-gbuy]'));
 }
 function bindTabs() { $('panel').querySelectorAll('[data-gtab]').forEach(b => b.addEventListener('click', () => garageTabTo(b.dataset.gtab))); }
 // into the Garage from the home tile (last tab you used) or the car screen (its Upgrade / Paint button)
@@ -10250,7 +10927,8 @@ function openGarage(from, tab) {
   garageFrom = from; if (tab) garageTab = tab;
   garageSub = null; garageView = false;
   for (const k in garageScroll) delete garageScroll[k];
-  showMenu('garage'); focusSel(garageTab === 'perf' ? '[data-gtab="perf"]' : '[data-gpage]');
+  if (garageTab === 'cars') menuMake = carType.make;
+  showMenu('garage'); focusSel(garageTab === 'cars' ? '[data-gcar].on, [data-gtab="cars"]' : garageTab === 'perf' ? '[data-gtab="perf"]' : '[data-gpage]');
 }
 function openPage(id) {
   endPeek(); garageSub = id;
@@ -10344,7 +11022,7 @@ function paintBars() {
 }
 let nitroPreview = 0;
 function setupGarage() {
-  bindTabs();
+  bindTabs(); bindCars();
   const gb = $('panel').querySelector('.gbody'), key = gkey();
   if (gb) { gb.scrollTop = garageScroll[key] || 0; gb.addEventListener('scroll', () => { garageScroll[key] = gb.scrollTop; }, { passive: true }); }
   if (garagePeek) wearLooks();
@@ -11390,6 +12068,7 @@ const MINE_WARM = new THREE.Color(0xffa04a);
 function updateTunnel(dt) {
   if (!paused) { updateTrains(dt); updateSki(dt); }
   if (lava && !paused) updateLava(dt);
+  if (gorgeFlow.length && !paused) updateGorge(dt);   // Cascade Gorge: running water
   updateShedRoof();                                   // Mountain Hard: no shed roof during the TV start
   const tun = TRACK && TRACK.data.tun;
   if (!tun && !(TRACK && TRACK.data.volc)) { tunnelK = 0; return; }
@@ -12045,7 +12724,9 @@ function frame(now) {
   updateBackdrop();
   // rivals far down the road are only a few pixels in the fog: skip drawing them
   const cx = camera.position.x, cz = camera.position.z;
-  for (const car of cars) if (!car.isPlayer) car.model.group.visible = (car.x - cx) ** 2 + (car.z - cz) ** 2 < 450 * 450;
+  // menus show your car alone on the start line (Joshua 12-13, menuGrid)
+  const grid = state !== 'menu' && state !== 'loading';
+  for (const car of cars) if (!car.isPlayer) car.model.group.visible = grid && (car.x - cx) ** 2 + (car.z - cz) ** 2 < 450 * 450;
   updateHud(dt);
   updateCineBars();
   updateAudio();

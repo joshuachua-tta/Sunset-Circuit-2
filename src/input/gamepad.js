@@ -84,8 +84,9 @@ function pollPad() {
   // menus
   const box = padContainer();
   if (state === 'menu' && menuStep === 'garage') {        // Garage: LB / RB switch Performance / Cosmetics
-    if (hit(4)) garageTabTo('perf');
-    if (hit(5)) garageTabTo('look');
+    const gi = GARAGE_TABS.indexOf(garageTab);                 // LB / RB step through Cars / Performance / Cosmetics
+    if (hit(4) && gi > 0) garageTabTo(GARAGE_TABS[gi - 1]);
+    if (hit(5) && gi < GARAGE_TABS.length - 1) garageTabTo(GARAGE_TABS[gi + 1]);
     if (garageView && !buyAsk) {                           // VIEW: either stick turns the camera, triggers zoom
       const tx = sx || deadzone(gp.axes[2] || 0, 0.2), ty = sy || deadzone(gp.axes[3] || 0, 0.2);
       gview.yaw -= tx * 0.05; gview.pitch = clamp(gview.pitch + ty * 0.03, 0.03, 1.35);

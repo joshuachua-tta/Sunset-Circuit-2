@@ -252,6 +252,22 @@ const TRACKS = [
               [-330, -260, 60], [330, 260, 60], [520, 170, 70]],
     cross: { clear: 10, ramp: 150, span: 50 }, tunnel: { from: [-540, 110], to: [-552, -130], dip: 5 },
     theme: JUNGLE },
+  // Cascade Gorge (Jungle Medium, Joshua 12-14: "as hard as a Hard track", picked option B): a river gorge the
+  // lap crosses twice on rope suspension bridges (def.gorge: the river line, its half width at the rim and how far
+  // the water is under the bridge decks; samples over it are bridge id 6, a plank deck), a big waterfall at the head
+  // of the gorge, the three-hairpin ladder, a rock gallery where the road runs behind a waterfall (def.gallery),
+  // a tunnel through a step pyramid (tunnel style 'pyramid') and a slalom home. Scenery in gorge.js.
+  { id: 'cascade', name: 'Cascade Gorge', biome: 'Jungle', level: 'Medium', music: 'jungleDrums', laps: 3, road: 11, grip: 1, grade: 0.07,
+    hills: [[1, 2.4, 1], [2, 0.3, 0.4]],
+    blurb: 'Twice over the gorge on rope bridges, down the hairpin ladder, behind the waterfall and through the pyramid.',
+    start: [-300, 250], scale: 1.12,
+    gorge: { river: [[0, 900], [0, 420], [0, 250], [-10, 0], [0, -200], [0, -330]], w: 28, depth: 26 },
+    gallery: { from: [60, -55], to: [60, -145] },
+    tunnels: [{ from: [-128, -200], to: [-196, -200], style: 'pyramid' }],
+    corners: [[-230, 250, 16], [-205, 222, 16], [-160, 222, 16], [-135, 250, 16], [220, 250, 30], [220, 150, 18], [90, 150, 18], [90, 90, 18],
+              [230, 90, 18], [230, 30, 18], [60, 30, 22], [60, -200, 35], [-210, -200, 30], [-260, -100, 18], [-200, -40, 18], [-260, 30, 18],
+              [-205, 100, 18], [-260, 170, 18], [-340, 170, 24], [-400, 250, 30]],
+    theme: JUNGLE },
   // ---- Rally (Joshua 12-04): dirt stages. def.rally gives random width segments (80-120%), steep
   // Daytona-style banking, random hills and a few jumps on straights (see rallyShape), no grass,
   // barriers right at the edge, 20% less grip and oversteer when you hold a turn too long.
@@ -339,6 +355,7 @@ function computeTrack(def) {
   T.BR = new Uint8Array(n); T.TUN = new Uint8Array(n);      // samples on a bridge span / inside a tunnel
   if (def.cross || def.crosses || def.tunnel || def.tunnels || def.lake || def.volcano || def.viaduct) shapeLevels(def, T);
   T.climb = Math.max(...T.H) - Math.min(...T.H);
+  if (def.gorge) gorgeShape(def, T);                         // Cascade Gorge: rope bridges over the river (bridge id 6)
   if (def.quarry) {                                          // the pit's rim outline, and the floor and rim heights
     const sc = def.scale || 1, floor = Math.min(...T.H);
     T.quarry = { pit: def.quarry.pit.map(([x, z]) => [x * sc, z * sc]), floor, rim: floor + def.quarry.depth };
@@ -420,6 +437,40 @@ function computeTrack(def) {
     });
   }
   return T;
+}
+// Cascade Gorge (12-14): every sample within the gorge's half width (+8 m) of the river line is rope bridge
+// (BR 6). The river runs downhill from the head of the gorge: depth m under each bridge's lowest deck sample,
+// sloping evenly between the bridges and on past the last one. T.gorge = { river (scaled, with y), w }.
+function gorgeShape(def, T) {
+  const n = T.n, sc = def.scale || 1, G = def.gorge, pts = G.river.map(([x, z]) => [x * sc, z * sc]), w = G.w * sc;
+  const at = [0];                                             // distance along the river line at each point
+  for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const nearR = (x, z) => {                                   // distance to the river line, and how far along it
+    let best = 1e18, s = 0;
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [ax, az] = pts[i], [bx, bz] = pts[i + 1], ex = bx - ax, ez = bz - az, L2 = ex * ex + ez * ez;
+      const t = clamp(((x - ax) * ex + (z - az) * ez) / L2, 0, 1), d = (x - ax - ex * t) ** 2 + (z - az - ez * t) ** 2;
+      if (d < best) { best = d; s = at[i] + t * Math.sqrt(L2); }
+    }
+    return [Math.sqrt(best), s];
+  };
+  const keys = [];
+  for (let i = 0; i < n; i++) {
+    const [d, s] = nearR(T.PX[i], T.PZ[i]);
+    if (d > w + 8) continue;
+    T.BR[i] = 6;
+    const near = keys.find(k => Math.abs(k.s - s) < 60);
+    if (near) near.y = Math.min(near.y, T.H[i]); else keys.push({ s, y: T.H[i] });
+  }
+  keys.sort((a, b) => a.s - b.s);
+  const yAt = s => {
+    if (keys.length < 2) return (keys[0] ? keys[0].y : 0) - G.depth;
+    let a = keys[0], b = keys[1];
+    if (s > b.s) for (let k = 1; k < keys.length; k++) { a = keys[k - 1]; b = keys[k]; if (s <= b.s) break; }
+    const slope = (b.y - a.y) / (b.s - a.s);
+    return a.y + slope * (s - a.s) - G.depth;
+  };
+  T.gorge = { river: pts.map((p, i) => [p[0], p[1], yAt(at[i])]), at, w };
 }
 // Steep banks (Twin Bowls, 12-13): every sample in a bend takes the bank (degrees, the corner's 4th number) of the
 // nearest corner, outside edge up, so a bowl holds its full angle the whole way round. Smoothed below like the rest.

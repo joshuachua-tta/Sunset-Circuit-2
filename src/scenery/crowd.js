@@ -125,6 +125,7 @@ function updateFlashes(dt) {
 
 function distToTrack(x, z) {
   if (TRACK.data.lake && lakeIn(x, z) > -8) return 0;    // nothing stands on the lake (trees, props, signs)
+  if (TRACK.data.gorge && gorgeBlocked(x, z)) return 0;  // nor in Cascade Gorge's gorge, pyramid or gallery cliff (gorge.js)
   const V = volcanoInfo();
   if (V && Math.hypot(x - V.x, z - V.z) < V.R + 40) return 0;   // nor on the volcano (bare rock)
   const Q = quarryInfo();

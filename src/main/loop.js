@@ -40,7 +40,9 @@ function frame(now) {
   updateBackdrop();
   // rivals far down the road are only a few pixels in the fog: skip drawing them
   const cx = camera.position.x, cz = camera.position.z;
-  for (const car of cars) if (!car.isPlayer) car.model.group.visible = (car.x - cx) ** 2 + (car.z - cz) ** 2 < 450 * 450;
+  // menus show your car alone on the start line (Joshua 12-13, menuGrid)
+  const grid = state !== 'menu' && state !== 'loading';
+  for (const car of cars) if (!car.isPlayer) car.model.group.visible = grid && (car.x - cx) ** 2 + (car.z - cz) ** 2 < 450 * 450;
   updateHud(dt);
   updateCineBars();
   updateAudio();

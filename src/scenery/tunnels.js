@@ -16,7 +16,7 @@ function hillY(k, off, y, x, z, tun) {
 function hillAt(x, z) {
   if (!TRACK || (TRACK.tunnel && TRACK.tunnel.style === 'mine')) return -1e9;   // (the quarry's mine shaft has no hill over it)
   let top = peakAt(x, z);                                    // (the tall peaks over Mountain Hard's tunnels, peaks.js)
-  for (const tun of tunList()) if (tunPeak(tun) < 0) top = Math.max(top, hillAtOne(tun, x, z));
+  for (const tun of tunList()) if (tunPeak(tun) < 0 && tun.style !== 'pyramid') top = Math.max(top, hillAtOne(tun, x, z));   // (a pyramid: no hill, gorge.js)
   return top;
 }
 function hillAtOne(tun, x, z) {
@@ -58,6 +58,7 @@ function buildTunnel(stone, groundTex) {
   if (TRACK.tunnel && TRACK.tunnel.style === 'mine') return buildMineShaft(groundTex);   // the quarry (quarry.js)
   let iceTex = null;
   for (const tun of tunList()) {
+    if (tun.style === 'pyramid') { buildPyramidTunnel(tun, stone); continue; }   // Cascade Gorge's step pyramid (gorge.js)
     const ice = tun.style === 'ice' || (TRACK.tunnel && TRACK.tunnel.style) === 'ice';
     buildOneTunnel(tun, ice ? (iceTex = iceTex || iceTexture()) : stone, ice, groundTex);
   }

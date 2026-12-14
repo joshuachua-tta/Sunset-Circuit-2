@@ -153,7 +153,8 @@ const byLevel = (kind, ids) => ids.filter(id => !presFor(kind, id) || prestiged(
 }).map(x => x[0]);
 // Garage split (Joshua 12-12): two menus, Performance and Cosmetics, as big tabs under the top bar
 // (cosmetics had grown too long to share one list). The car stays visible on the right, DONE sits bottom right.
-let garageTab = 'look';                // 'perf' or 'look'
+let garageTab = 'look';                // 'cars', 'perf' or 'look'
+const GARAGE_TABS = ['cars', 'perf', 'look'];
 const garageScroll = {};               // each page keeps its scroll position while you tap around in it
 // Cosmetics v2 (Joshua 12-12): big buttons, one per kind of look. Body holds the four colour-only parts
 // (Chassis, Trim, Chrome, Windows). A page shows its colour bars (not Paint finish, Number decal, Nitro or
@@ -182,7 +183,7 @@ function garageTabs() {
   const free = spFree(carType);
   const t = (id, icon, label, sub, badge) => '<button type="button" class="gtab' + (garageTab === id ? ' on' : '') + '" data-gtab="' + id + '" aria-pressed="' + (garageTab === id) + '">' +
     mi(icon) + '<span><b>' + label + '</b><small>' + sub + '</small></span>' + (badge ? '<em class="gbadge" title="Skill points to spend">' + badge + '</em>' : '') + '</button>';
-  return '<div class="gtabs"><kbd class="gpadk">LB</kbd>' + t('perf', 'bolt', 'PERFORMANCE', 'PI ' + piOf(carType.stats) + ' · upgrades', free) +
+  return '<div class="gtabs"><kbd class="gpadk">LB</kbd>' + t('cars', 'car', 'CARS', 'Pick &amp; buy') + t('perf', 'bolt', 'PERFORMANCE', 'PI ' + piOf(carType.stats) + ' · upgrades', free) +
     t('look', 'brush', 'COSMETICS', 'Paint &amp; looks') + '<kbd class="gpadk">RB</kbd></div>';
 }
 function garageHTML() {
@@ -192,7 +193,7 @@ function garageHTML() {
   return topBar('garage', 'GARAGE') + garageTabs() +
     '<div class="gpanel mpop"><div class="gbody"><div class="gcar"><b>' + carType.makeName + ' ' + carType.name + '</b><span class="mtier">TIER ' + carType.tier + '</span>' +
       '<small>Driver level ' + profile.level + '</small></div>' +
-      (garageTab === 'perf' ? perfHTML() : lookHTML()) + '</div></div>' +
+      (garageTab === 'cars' ? carsHTML() : garageTab === 'perf' ? perfHTML() : lookHTML()) + '</div></div>' +
     '<div class="mgo"><button id="gviewbtn" class="mround big" type="button" aria-label="View: turn the camera round the car">' + mi('rotate') + '<span class="mtip">VIEW</span></button>' +
       (page ? '<button id="gback" type="button" class="mbtn">' + mi('back') + 'BACK</button>' : '<button id="done" type="button" class="mbtn">' + mi('check') + 'DONE</button>') + '</div>';
 }
@@ -200,7 +201,46 @@ function garageHTML() {
 function garageTabTo(id) {
   if (id === garageTab || menuStep !== 'garage' || buyAsk || garageView) return;
   endPeek(); garageTab = id; garageScroll[gkey()] = 0;
+  if (id === 'cars') menuMake = carType.make;
   showMenu('garage', false); focusSel('[data-gtab="' + id + '"]');
+}
+// Cars tab (Joshua 12-13: pick your car in the Garage; the home screen's CHANGE button is gone). Make logos,
+// the shown car's stats, and that make's cars: tap one you own to drive it, tap a locked one to preview it
+// in 3D, tap again (or BUY) to buy. Its own data-g* names: showMenu's data-car/data-make handlers open the car screen.
+function carsHTML() {
+  const list = CAR_TYPES.filter(c => c.make === menuMake);
+  const show = carPeek && carPeek.make === menuMake ? carPeek : carType.make === menuMake ? carType : list.find(owns) || list[0];
+  const mk = MAKES.find(m => m.id === menuMake);
+  let buy = '';
+  if (!owns(show) && !show.soon) {
+    const b = canBuy(show);
+    buy = '<div class="mbuy"><span class="mprice">' + coin + priceHTML(show) + '</span>' +
+      (b.ok ? '<button type="button" class="mbtn small" data-gbuy="' + show.id + '">BUY</button>' : '<span class="mwhy">' + mi('lock') + b.why + '</span>') + '</div>';
+  }
+  return '<div class="gcars"><div class="gmakes">' + MAKES.map(m => '<button type="button" class="mmake' + (m.id === menuMake ? ' on' : '') + '" data-gmake="' + m.id + '" aria-pressed="' + (m.id === menuMake) + '" aria-label="' + m.name + '">' +
+      '<svg viewBox="0 0 260 150" aria-hidden="true"><use href="#logo-' + m.id + '"/></svg></button>').join('') + '</div>' +
+    '<div class="gcarrow">' + list.map(c => {
+      const own = owns(c), on = c === show;
+      if (c.soon) return '<button type="button" class="mcc soon" disabled>' + c.name + '<small>coming soon</small></button>';
+      return '<button type="button" class="mcc' + (on ? ' on' : '') + (own ? '' : ' lock') + '" ' + (own ? 'data-gcar="' : 'data-gpeek="') + c.id + '" aria-pressed="' + (c === carType) + '">' +
+        (own ? '' : mi('lock', 'lk')) + (c === carType ? mi('check', 'lk ok') : '') + c.name + peekHint(c, own) +
+        (own ? '' : '<span class="mprice' + (carDiscounted(c) ? ' disc' : '') + '">' + coin + carPrice(c).toLocaleString('en-US') + '</span>') + '</button>';
+    }).join('') + '</div>' +
+    '<div class="gstats"><h3>' + show.name + '<span class="mtier">TIER ' + show.tier + '</span><span class="mtier mpi">PI ' + piOf(show.stats) + '</span>' +
+      (show === carPeek ? '<span class="mtier mprev">PREVIEW</span>' : show === carType ? '<span class="mtier gdrive">DRIVING</span>' : '') + '</h3>' +
+      '<p class="msub">' + (show.blurb || mk.blurb) + '</p>' +
+      STAT_KEYS.map(([key, label]) => statRow(show, key, label)).join('') + buy + '</div></div>';
+}
+function bindCars() {
+  const on = (sel, fn) => $('panel').querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
+  on('[data-gmake]', b => { menuMake = b.dataset.gmake; const ls = CAR_TYPES.filter(c => c.make === menuMake && !c.soon); peekCar(carType.make === menuMake || ls.some(owns) ? null : ls[0] || null); showMenu('garage', false); focusSel('[data-gmake="' + menuMake + '"]'); });
+  on('[data-gcar]', b => { peekCar(null); setCarType(CAR_TYPES.find(c => c.id === b.dataset.gcar)); refreshBest(); beep(1100, 0.05); showMenu('garage', false); focusSel('[data-gcar="' + carType.id + '"]'); });
+  on('[data-gpeek]', b => {
+    const c = CAR_TYPES.find(t => t.id === b.dataset.gpeek);
+    if (c === carPeek && peekArmed) { askCar(c, '[data-gpeek="' + c.id + '"]'); return; }
+    peekCar(c, true); showMenu('garage', false); focusSel('[data-gpeek="' + c.id + '"]');
+  });
+  on('[data-gbuy]', b => askCar(CAR_TYPES.find(t => t.id === b.dataset.gbuy), '[data-gbuy]'));
 }
 function bindTabs() { $('panel').querySelectorAll('[data-gtab]').forEach(b => b.addEventListener('click', () => garageTabTo(b.dataset.gtab))); }
 // into the Garage from the home tile (last tab you used) or the car screen (its Upgrade / Paint button)
@@ -208,7 +248,8 @@ function openGarage(from, tab) {
   garageFrom = from; if (tab) garageTab = tab;
   garageSub = null; garageView = false;
   for (const k in garageScroll) delete garageScroll[k];
-  showMenu('garage'); focusSel(garageTab === 'perf' ? '[data-gtab="perf"]' : '[data-gpage]');
+  if (garageTab === 'cars') menuMake = carType.make;
+  showMenu('garage'); focusSel(garageTab === 'cars' ? '[data-gcar].on, [data-gtab="cars"]' : garageTab === 'perf' ? '[data-gtab="perf"]' : '[data-gpage]');
 }
 function openPage(id) {
   endPeek(); garageSub = id;
@@ -302,7 +343,7 @@ function paintBars() {
 }
 let nitroPreview = 0;
 function setupGarage() {
-  bindTabs();
+  bindTabs(); bindCars();
   const gb = $('panel').querySelector('.gbody'), key = gkey();
   if (gb) { gb.scrollTop = garageScroll[key] || 0; gb.addEventListener('scroll', () => { garageScroll[key] = gb.scrollTop; }, { passive: true }); }
   if (garagePeek) wearLooks();

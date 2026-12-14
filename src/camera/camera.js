@@ -16,6 +16,7 @@ const MINE_WARM = new THREE.Color(0xffa04a);
 function updateTunnel(dt) {
   if (!paused) { updateTrains(dt); updateSki(dt); }
   if (lava && !paused) updateLava(dt);
+  if (gorgeFlow.length && !paused) updateGorge(dt);   // Cascade Gorge: running water
   updateShedRoof();                                   // Mountain Hard: no shed roof during the TV start
   const tun = TRACK && TRACK.data.tun;
   if (!tun && !(TRACK && TRACK.data.volc)) { tunnelK = 0; return; }

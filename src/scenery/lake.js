@@ -177,6 +177,8 @@ function lakeProps(L) {
     world.add(im);
   }
 }
+// the canyon bridge's deck (Mountain Hard): its stone parapets are the walls, no striped barriers on it (Joshua 12-14)
+const canyonDeck = k => BR[k] === 9 && !!(TRACK && TRACK.data.lake && TRACK.data.lake.canyon);
 const PARAPET_H = 0.55;   // Lakeside bridge walls: 0.55 m + 0.12 m coping (the barriers elsewhere are 1.1 m)
 function buildLake(stone) {
   const L = TRACK.data.lake, id = 9;
@@ -270,7 +272,7 @@ function buildLake(stone) {
     }
   } else {
   sweep([[W, 1.35], [W, -1.8], [-W, -1.8], [-W, 1.35]], span, mat, null, 6);
-  for (const sd of [1, -1]) sweep([[sd * WB, 0.95], [sd * WB, 1.35], [sd * W, 1.35]], span, mat, null, 6);
+  for (const sd of [1, -1]) sweep([[sd * WB, C ? -0.1 : 0.95], [sd * WB, 1.35], [sd * W, 1.35]], span, mat, null, 6);   // (canyon: the parapet's inner face down to the deck)
   }
   // pillars standing in the water / ice, every 12 m or so
   const pillars = [];

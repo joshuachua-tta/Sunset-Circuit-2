@@ -8,7 +8,7 @@ const FOLDERS = [
   ['desert', 'Desert', 'data:image/png;base64,@asset(icons/biome-desert.png)'],
   ['city', 'City', 'data:image/png;base64,@asset(icons/biome-city.png)']
 ];
-const FOLDER_OF = { sunset: 'forest', lakeside: 'forest', hillzone: 'forest', rattlesnake: 'desert', quarry: 'desert', skyway: 'city', cityhard: 'city', serpent: 'jungle', canopy: 'jungle', frostpeak: 'mountain', skibowls: 'mountain', summit: 'mountain', cove2: 'island', lagoon2: 'island', volcano2: 'island',
+const FOLDER_OF = { sunset: 'forest', lakeside: 'forest', hillzone: 'forest', rattlesnake: 'desert', quarry: 'desert', skyway: 'city', cityhard: 'city', serpent: 'jungle', cascade: 'jungle', canopy: 'jungle', frostpeak: 'mountain', skibowls: 'mountain', summit: 'mountain', cove2: 'island', lagoon2: 'island', volcano2: 'island',
   canyon: 'desert', docks: 'city' };
 const folderOf = def => FOLDER_OF[(def.base || def).id] || 'forest';
 let menuFolder = null;                 // the open folder on the track screen (null: the current track's)
@@ -82,6 +82,25 @@ function chooseField() {
   if (TRACK) buildRacingLine();
 }
 
+// the body roll a car standing at prog (facing heading) needs to sit flat on the banked road, as player.js works it out
+function gridRoll(prog, heading) {
+  const k = Math.floor(prog), f = prog - k, i = wrap(k), j = wrap(k + 1);
+  return Math.atan(lerp(BANK[i], BANK[j], f) * (Math.cos(heading) * NX[i] - Math.sin(heading) * NZ[i]));
+}
+// Menus (Joshua 12-13): no rivals on the grid behind the track and car screens, and your car alone
+// on the start line (its nose on the line), centred and tipped with the bank (Tundra Trails is steep).
+// The race itself still lines up the full grid (startRace runs chooseField + gridReset again).
+function menuGrid() {
+  allRivals.forEach(car => { car.model.group.visible = false; });
+  const p = player;
+  p.prog = -2.4 / SEG; p.d = 0;
+  const t = trackPoint(p.prog, 0);
+  p.x = t.x; p.z = t.z; p.y = t.y; p.heading = t.heading; p.tilt = -Math.atan(t.grade);
+  p.bankRoll = gridRoll(p.prog, p.heading);
+  p.idx = wrap(Math.round(p.prog)); p.air = false; p.vy = 0;
+  placeModel(p);
+}
+
 function gridReset() {
   clearSkids();
   const solo = cars.length === 1 || mode === 'test';
@@ -102,6 +121,7 @@ function gridReset() {
     car.lapsDone = 0; car.cpNext = 0; car.splits = [];
     const p = trackPoint(car.prog, car.d);
     car.x = p.x; car.z = p.z; car.y = p.y; car.heading = p.heading; car.tilt = -Math.atan(p.grade);
+    car.bankRoll = gridRoll(car.prog, car.heading);   // sit tipped with the road's bank (was left flat on banked grids)
     car.idx = wrap(Math.round(car.prog));
     car.yawRate = 0; car.steerAngle = 0; car.roll = 0; car.slip = 0; car.passTime = 0; car.passCool = 0; car.aimOff = undefined; car.dodgeT = 0; car.dodge = 0; car.wobble = 0; car.wob = 0;
   });

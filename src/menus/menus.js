@@ -52,8 +52,9 @@ function peekCar(c, armed) {
 // second tap (or BUY): the confirm card if you can afford it, else why not
 function askCar(c, sel) {
   const b = canBuy(c);
-  if (!b.ok) { toast = b.why || 'You can\'t buy this car yet'; toastTime = 2.5; beep(330, 0.08); showMenu('car'); focusSel(sel); return; }
-  askBuy(c.makeName + ' ' + c.name, 'Tier ' + c.tier + ' car', carPrice(c), () => { if (buyCar(c)) { showMenu('car'); focusSel('[data-car="' + c.id + '"]'); } }, () => focusSel(sel));
+  const st = menuStep === 'garage' ? 'garage' : 'car', att = st === 'garage' ? 'data-gcar' : 'data-car';   // the car screen or the Garage's Cars tab
+  if (!b.ok) { toast = b.why || 'You can\'t buy this car yet'; toastTime = 2.5; beep(330, 0.08); showMenu(st); focusSel(sel); return; }
+  askBuy(c.makeName + ' ' + c.name, 'Tier ' + c.tier + ' car', carPrice(c), () => { if (buyCar(c)) { showMenu(st); focusSel('[' + att + '="' + c.id + '"]'); } }, () => focusSel(sel));
 }
 function buyCar(c) {
   const b = canBuy(c);
@@ -183,7 +184,7 @@ function menuBack() {
   if (step === 'garage' && garageTab === 'look' && garageSub) { closePage(); return; }   // a cosmetics page -> the buttons
   if (step === 'garage') { showMenu(garageFrom, true); focusSel(garageFrom === 'car' ? (garageTab === 'perf' ? '#togarage' : '#topaint') : '#garage'); return; }
   if (step === 'miles') { showMenu('profile', true); focusSel('#milesbtn'); return; }
-  if (step === 'car') { showMenu(carFrom, true); focusSel(carFrom === 'title' ? '#changecar' : '#go'); return; }
+  if (step === 'car') { showMenu(carFrom, true); focusSel(carFrom === 'title' ? '#garage' : '#go'); return; }
   showMenu('title', true);
   focusSel(step === 'settings' ? '#settings' : step === 'profile' ? '#profilebtn' : '[data-mode="' + (mode === 'trial' ? 'trial' : 'race') + '"]');
 }
@@ -220,7 +221,7 @@ function peekHint(c, own) {
 function showMenu(step, back) {
   step = step || 'title';
   const moved = step !== menuStep || state !== 'menu' || back !== undefined;
-  if (step !== 'car') peekCar(null);
+  if (step !== 'car' && !(step === 'garage' && garageTab === 'cars')) peekCar(null);
   if (step !== 'garage') endPeek();
   closeBuy();
   if (step !== 'profile') profileRename = false;
@@ -234,6 +235,7 @@ function showMenu(step, back) {
   $('loading').classList.add('hidden');
   chooseField();
   gridReset();
+  menuGrid();
   const trial = mode === 'trial', test = mode === 'test';
   $('testbtn').classList.toggle('hidden', step !== 'title' || !devTools);
   let html = '', cls = 'scr s-' + step;
@@ -243,15 +245,14 @@ function showMenu(step, back) {
     html = topBar('title') +
       '<svg class="mlogo" viewBox="0 0 640 300" role="img" aria-label="Sunset Circuit 2"><use href="#sc2-logo"/></svg>' +
       '<span class="mver">v' + SC2_VERSION.num + ' ' + SC2_VERSION.name + ' update</span>' +
-      '<div class="mcarplate mpop"><svg class="mmk" viewBox="0 0 260 150" aria-hidden="true"><use href="#logo-' + make.id + '"/></svg>' +
+      // Joshua 12-13: your car's plate is the Garage button; Time Trial gets its own full-width row under PLAY
+      '<button type="button" class="mcarplate mpop" id="garage" aria-label="Garage: cars, upgrades and paint"><svg class="mmk" viewBox="0 0 260 150" aria-hidden="true"><use href="#logo-' + make.id + '"/></svg>' +
         '<div><b>' + carType.name + '</b><small>' + carType.makeName + ' · Tier ' + carType.tier + '</small></div>' +
-        '<button type="button" class="mbtn cool small" id="changecar">CHANGE</button></div>' +
+        '<span class="mgar">' + mi('wrench') + 'GARAGE</span></button>' +
       '<div class="mdock">' +
         '<button type="button" class="mbtn mplay mpop" data-mode="race">' + mi('play', 'fill') + 'PLAY</button>' +
-        '<div class="mtwo">' +
-          '<button type="button" class="mtile mpop" data-mode="trial">' + mi('watch') + 'TIME TRIAL<small>Beat the clock</small></button>' +
-          '<button type="button" class="mtile hot mpop" id="garage">' + mi('wrench') + 'GARAGE<small>Upgrade &amp; paint</small></button>' +
-        '</div></div>' +
+        '<button type="button" class="mtile tt mpop" data-mode="trial">' + mi('watch') + '<span>TIME TRIAL<small>Beat the clock</small></span></button>' +
+        '</div>' +
       (devTools ? '<div class="mfiles">' + (anyLine ? '<button id="export" class="ghost small" type="button">Save my lines (.json)</button>' : '') +
         '<button id="import" class="ghost small" type="button">Load lines (.json)</button></div>' : '');
   } else if (step === 'setup') {
@@ -399,7 +400,6 @@ function showMenu(step, back) {
   on('#settings', () => { startAudio(); showMenu('settings'); focusSel('#musicvol'); });
   on('#profilebtn', () => { showMenu('profile'); focusSel('#back'); });
   on('#lbbtn', () => { ranks = null; ranksOpen(); });
-  on('#changecar', () => { carFrom = 'title'; menuMake = carType.make; showMenu('car'); focusSel('#done'); });
   on('#done', menuBack);
   on('#milesbtn', () => { showMenu('miles'); focusSel('#back'); });
   on('#prestige', () => {

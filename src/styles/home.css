@@ -398,3 +398,37 @@ body .gpeek { top: calc(96px + env(safe-area-inset-top)); bottom: auto; right: c
 @keyframes bkshine { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @keyframes bkblink { 50% { opacity: 0.35; } }
 @keyframes bkout { to { opacity: 0; transform: scale(1.04); } }
+
+/* Garage Cars tab (Joshua 12-13): pick and buy cars in the Garage */
+.gcars { margin-top: 8px; }
+.gmakes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.gmakes .mmake { width: auto; height: 56px; }
+.gcarrow { display: flex; gap: 10px; margin: 14px 0 4px; padding-top: 6px; overflow-x: auto; scrollbar-width: none; }
+.gcarrow .mcc { flex: 1 1 0; min-width: 104px; width: auto; }
+.gstats { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+.gstats h3 { margin: 0; font: 900 22px var(--display); text-transform: uppercase; }
+.gdrive { background: #5ad66f; }
+@media (max-height: 500px) {
+  .gmakes { gap: 6px; } .gmakes .mmake { height: 40px; border-radius: 12px; }
+  .gcarrow { gap: 7px; margin-top: 8px; } .gcarrow .mcc { min-width: 80px; padding: 6px 4px; font-size: 11px; border-radius: 12px; } .gcarrow .mcc small { font-size: 10px; }
+  .gstats h3 { font-size: 16px; } .gstats .msub { display: none; } .gstats .mst { margin: 3px 0; font-size: 11px; grid-template-columns: 66px 1fr 18px; gap: 6px; } .gstats .mst s { height: 8px; }
+}
+
+/* Home (Joshua 12-13): Time Trial is the second big mode (weekly Time Trials and race challenges are coming):
+   a full-width filled cyan row under PLAY, shorter than PLAY. Your car's plate (bottom left) is the Garage button. */
+.mtile.tt { flex-direction: row; justify-content: center; gap: 14px; padding: 12px 20px; font-size: 20px; text-align: left;
+            color: #0d2236; background: linear-gradient(#9ef0ff, var(--cool)); box-shadow: 0 5px 0 var(--coolD), 0 10px 20px rgba(0, 0, 0, 0.3); }
+.mtile.tt span { display: flex; flex-direction: column; line-height: 1.15; }
+.mtile.tt svg.mi { color: #0d2236; } .mtile.tt small { color: rgba(13, 34, 54, 0.75); }
+button.mcarplate { border: 0; color: var(--ink); text-align: left; cursor: pointer; box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35); transition: transform 90ms, box-shadow 90ms; }
+button.mcarplate:active { transform: translateY(3px) scale(0.98); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35); }
+.mgar { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; padding: 9px 14px; border-radius: 12px; font: 900 14px var(--display); letter-spacing: 0.06em;
+        color: #fff; background: var(--hot); box-shadow: 0 4px 0 var(--hotD); }
+.mgar svg.mi { font-size: 18px; }
+@media (max-height: 500px) {
+  .mtile.tt { padding: 7px 12px; font-size: 14px; gap: 10px; } .mtile.tt small { display: block; font-size: 10px; }
+  .mgar { padding: 6px 9px; font-size: 11px; margin-left: 4px; } .mgar svg.mi { font-size: 14px; }
+}
+@media (max-width: 700px) and (min-height: 501px) {
+  .mcarplate { display: flex; left: 26px; right: 26px; bottom: 236px; } .mcarplate .mgar { margin-left: auto; }
+}

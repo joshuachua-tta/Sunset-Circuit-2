@@ -25,8 +25,9 @@ function peakRaw(P, x, z) {
 function peakCut(p, x, z, out) {
   const P = peakList()[p], near = peakSamples()[p];
   let y = peakRaw(P, x, z);
-  out.hole = false;
-  if (y < -1e8) return y;
+  out.hole = false; out.outside = y < -1e8;
+  if (out.outside) y = TER ? Math.min(P.base - 6, groundAt(x, z) - 1) : P.base - 6;   // past the edge: tucked under the ground, and still cut under any road
+  // (12-14: the skirt used to sit at base - 6 uncut, poking up through the low road at the bottom of the track)
   // the nearest road sample, and the nearest on another part of the lap (where two roads pass, as at a crossing)
   let b1 = 1e18, k1 = -1, b2 = 1e18, k2 = -1;
   for (const i of near) { const d = (x - PX[i]) ** 2 + (z - PZ[i]) ** 2; if (d < b1) { b1 = d; k1 = i; } }
@@ -45,11 +46,11 @@ function peakCut(p, x, z, out) {
   }
   return y;
 }
-const peakTmp = { hole: false };
+const peakTmp = { hole: false, outside: false };
 // height of the mountains at x, z (cut, ignoring tunnel holes), or -1e9 off them (hillAt uses this)
 function peakAt(x, z) {
   let top = -1e9;
-  peakList().forEach((P, p) => { if (Math.hypot(x - P.x, z - P.z) < P.R * 1.2) top = Math.max(top, peakCut(p, x, z, peakTmp)); });
+  peakList().forEach((P, p) => { if (Math.hypot(x - P.x, z - P.z) < P.R * 1.2) { const y = peakCut(p, x, z, peakTmp); if (!peakTmp.outside) top = Math.max(top, y); } });
   return top;
 }
 // no trees on the bare rock and snow above the tree line
@@ -75,8 +76,7 @@ function buildPeaks() {
     const pos = [], uv = [], hole = [], idx = [];
     for (let j = 0; j < nr; j++) for (let a = 0; a < na; a++) {
       const r = 1 + j * dr, t = a / na * Math.PI * 2, x = P.x + Math.cos(t) * r, z = P.z + Math.sin(t) * r;
-      let y = peakCut(p, x, z, out);
-      if (y < -1e8) y = P.base - 6;                     // past the edge: tucked under the ground
+      const y = peakCut(p, x, z, out);
       pos.push(x, y, z); uv.push(x / 12, (z + y) / 12); hole.push(out.hole);
     }
     for (let j = 0; j < nr - 1; j++) for (let a = 0; a < na; a++) {
