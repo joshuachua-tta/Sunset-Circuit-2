@@ -31,7 +31,7 @@ function updateRival(car, dt) {
 
   // how fast: the speed plan for the corner ahead, scaled by this car's pace
   let target;
-  if (car.finish != null || state === 'finished') target = 14;   // cool-down lap; once you finish, everyone cruises (Joshua 12-11)
+  if (car.finish != null || state === 'finished') target = Math.min(CRUISE_SPEED, LIMIT[wrap(i + 3)]);   // cool-down laps at 80 km/h, slower only where a corner needs it (Joshua 12-14, was 50)
   else {
     const gapToPlayer = (player.prog - car.prog) * SEG;          // + means the player is ahead
     const push = car.pace + clamp(gapToPlayer / 500, -0.04, 0.04);

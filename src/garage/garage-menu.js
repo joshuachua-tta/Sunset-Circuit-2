@@ -455,12 +455,12 @@ function startRace() {
   player.laps = [];
   player.newLine = false;
   player.aiLaps = [];
-  music.hold = true;                       // silent grid; the song starts on GO
   state = 'countdown'; countdown = 3.2; raceTime = 0; paused = false; lastBeep = 0;
   // TV-style start: a 2 s pan down the grid, then the countdown while the camera circles your car
   // (Track Test keeps its rolling start, no show)
   introLen = INTRO_BY_DIFF[difficulty] || 4; cineFrom = null;
   intro = rolling() ? 0 : introLen; setCine(!rolling());
+  musicLeadIn(intro + countdown);          // recorded songs fade in so the chorus hits on GO
   $('flash').textContent = ''; flashTime = 0;
   $('panel').classList.add('hidden');
   document.body.classList.remove('inmenu');
@@ -479,7 +479,7 @@ function backToTrack() {
 
 // leaving from the pause menu: an endless Time Trial ends on its results screen
 function quitRace() {
-  if (mode === 'trial' && state === 'race' && player.laps && player.laps.length) { paused = false; finishRace(); }
+  if (mode === 'trial' && state === 'race' && player.laps && player.laps.length) { paused = false; musicFinish(false); finishRace(); }
   else showMenu();
 }
 function finishRace() {

@@ -87,7 +87,9 @@ Look and feel
 - Music: leave it until the game is mostly done; Joshua composes his own
   soundtrack (no AI/generated music). It will be embedded as an asset.
   Exception (Joshua 12-14): his MusicGPT demo "Pine Circuit v2" plays on
-  Sunset Circuit (`music: 'pineCircuit'`), starting at the chorus on GO.
+  Sunset Circuit (`music: 'pineCircuit'`): fades in over the race intro so the
+  chorus hits on GO; its ending plays as a sting at the finish line. Menus no
+  longer preview track songs: set MENU_SONG in music.js once the menu theme exists.
 - Tyre screech sounds are final; don't change them.
 
 Safety and students

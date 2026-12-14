@@ -1,7 +1,8 @@
 // ---------------------------------------------------------------- player physics
 // Cool-down autopilot (Joshua 12-11): steer toward a point on the racing line a little
-// ahead (the rivals' pure-pursuit aim) and hold CRUISE_SPEED, a gentle 50 km/h.
-const CRUISE_SPEED = 13.5;
+// ahead (the rivals' pure-pursuit aim) and hold CRUISE_SPEED, 80 km/h (Joshua 12-14, was 50),
+// easing off for corners the same way the rivals do. Rivals cruise at it too (ai/rivals.js).
+const CRUISE_SPEED = 80 / 3.6;
 function cruiseInput(p) {
   const look = 7 + Math.abs(p.speed || 0) * 0.32, j = wrap(p.idx + Math.round(look / SEG));
   const ax = PX[j] + NX[j] * LINE[j], az = PZ[j] + NZ[j] * LINE[j];
@@ -9,9 +10,11 @@ function cruiseInput(p) {
   while (err > Math.PI) err -= Math.PI * 2;
   while (err < -Math.PI) err += Math.PI * 2;
   const vf = (p.vx || 0) * Math.sin(p.heading) + (p.vz || 0) * Math.cos(p.heading);
+  let want = CRUISE_SPEED;                                // slow for any corner in the next ~40 m
+  for (let k = 0; k * SEG <= 40; k++) want = Math.min(want, LIMIT[wrap(p.idx + k)]);
   return { turn: clamp(-err * 3, -1, 1),                 // + steer turns toward lower heading
-    gas: clamp((CRUISE_SPEED - vf) * 0.25, 0, 1),
-    brake: vf > CRUISE_SPEED + 2 ? clamp((vf - CRUISE_SPEED - 2) * 0.12, 0.15, 0.6) : 0 };
+    gas: clamp((want - vf) * 0.25, 0, 1),
+    brake: vf > want + 2 ? clamp((vf - want - 2) * 0.12, 0.15, 0.6) : 0 };
 }
 function updatePlayer(dt) {
   const p = player;

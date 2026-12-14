@@ -174,7 +174,7 @@ function countLaps(car) {
   }
   if (done >= LAPS && car.finish == null) {
     car.finish = raceTime;
-    if (car.isPlayer) finishRace();
+    if (car.isPlayer) { musicFinish(true); finishRace(); }   // the song's ending plays as you cross the line
   }
 }
 

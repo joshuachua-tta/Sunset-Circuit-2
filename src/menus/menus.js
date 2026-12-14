@@ -229,7 +229,7 @@ function showMenu(step, back) {
   menuStep = step;
   state = 'menu'; paused = false; ghostClear();
   document.body.classList.add('inmenu');
-  if (music.hold) restartMusic();          // back to the menu: the track preview plays again
+  menuMusic();                             // menus play MENU_SONG (none yet), not the track's song
   LAPS = TRACK.laps;
   $('laps').textContent = ' / ' + LAPS;
   $('loading').classList.add('hidden');
@@ -329,7 +329,7 @@ function showMenu(step, back) {
     html = topBar('settings', 'SETTINGS') +
       '<div class="msheet' + (moved ? ' rise' : '') + '"><div class="mgrab"></div>' +
       '<div class="mlab">Sound</div>' +
-      '<div class="mrow">' + mi('music') + '<div class="mgrow"><b>Music</b><small>The track preview plays in the menus</small></div><input type="range" class="vol" id="musicvol" min="0" max="100" step="5" value="' + Math.round(music.volume * 100) + '" aria-label="Music volume"></div>' +
+      '<div class="mrow">' + mi('music') + '<div class="mgrow"><b>Music</b><small>Race music</small></div><input type="range" class="vol" id="musicvol" min="0" max="100" step="5" value="' + Math.round(music.volume * 100) + '" aria-label="Music volume"></div>' +
       '<div class="mrow">' + mi('car') + '<div class="mgrow"><b>Car sounds</b><small>Engine, tyres and nitro</small></div><input type="range" class="vol" id="sfxvol" min="0" max="100" step="5" value="' + Math.round(sfxVolume * 100) + '" aria-label="Car sounds volume"></div>' +
       '<div class="mlab">Race</div>' +
       '<div class="mrow">' + mi('people') + '<div class="mgrow"><b>Crowd</b><small>Grandstands by the track</small></div>' + sw(crowdOn, 'crowd', crowdOn ? 'off' : 'on', 'Crowd') + '</div>' +
@@ -483,8 +483,9 @@ function beginRace() {
 }
 // play the track's song again from its first bar
 function restartMusic() {
-  music.hold = false;
-  music.restart = true;                    // recorded songs start again at the chorus
+  music.hold = false; music.menu = false;
+  if (music.lead) music.go = true;         // recorded song already fading in: musicTick checks it is on the beat
+  else music.restart = true;               // otherwise recorded songs start at the chorus
   music.step = 0;
   if (audio) music.next = audio.ctx.currentTime + 0.1;
 }
