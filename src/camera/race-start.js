@@ -120,7 +120,7 @@ function cruiseCamera(p, dt) {
   camera.fov = camFovBase;
   // frame the car in the free space right of the results panel
   const cw = canvas.clientWidth || window.innerWidth, ch = canvas.clientHeight || window.innerHeight, pan = $('panel');
-  const pw = cw >= 700 && !pan.classList.contains('hidden') ? pan.offsetWidth + 16 : 0;
+  const pw = cw >= 700 && !pan.classList.contains('hidden') ? pan.offsetWidth * uiS + 16 : 0;   // offsetWidth is before the --ui zoom
   cruise.shift += (pw / 2 - cruise.shift) * Math.min(1, 3 * dt);
   if (Math.abs(cruise.shift) > 0.5) camera.setViewOffset(cw, ch, -cruise.shift, 0, cw, ch);
 }

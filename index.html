@@ -61,6 +61,10 @@ body.fx-grade #view { filter: saturate(1.2) contrast(1.1) brightness(0.97); }
         mix-blend-mode: screen; filter: blur(6px) brightness(1.15) contrast(1.9) saturate(1.3); }
 .hud { position: absolute; pointer-events: none; font-family: var(--display);
        text-shadow: 0 2px 6px rgba(20, 8, 30, 0.75); font-variant-numeric: tabular-nums; }
+/* Menu + HUD size on big screens: --ui comes from applyUiScale (main/resize.js), 1 on phones/laptops.
+   The mirror and plates are sized in JS instead (renderMirror, plate scale). */
+:root { --ui: 1; }
+#panel, #lbview, #loading, #tmenu, #tpreview, #testbtn, .buyask, .buyok, .gpeek, .hud:not(#mirror) { zoom: var(--ui); }
 .label { font-family: var(--body); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
 #topleft { top: 16px; left: 18px; display: flex; gap: 26px; }
 #topleft .value { font-size: 30px; font-weight: 900; line-height: 1.1; }
@@ -9134,6 +9138,7 @@ function lbPodium(host, top3) {
     const tick = () => {
       if (!lbPod.host || !lbPod.host.isConnected || lbPod.host.offsetParent === null) { lbPod.running = false; return; }
       const w = lbPod.host.clientWidth, h = lbPod.r.domElement.clientHeight || 190;
+      const pr = Math.min(2, window.devicePixelRatio || 1) * uiS; if (lbPod.r.getPixelRatio() !== pr) lbPod.r.setPixelRatio(pr);   // stay sharp under the --ui zoom
       if (lbPod.r.domElement.width !== Math.round(w * lbPod.r.getPixelRatio()) || lbPod.r.domElement.height !== Math.round(h * lbPod.r.getPixelRatio())) { lbPod.r.setSize(w, h, false); lbPod.cam.aspect = w / h; lbPod.cam.updateProjectionMatrix(); lbPodFit(); }
       const t = performance.now() / 1000;
       lbPod.cars.forEach((m, k) => { m.group.rotation.y = t * 0.45 + k * 2.1; });
@@ -10569,6 +10574,9 @@ function showMenu(step, back) {
       '<div class="mrow">' + mi('car') + '<div class="mgrow"><b>Car sounds</b><small>Engine, tyres and nitro</small></div><input type="range" class="vol" id="sfxvol" min="0" max="100" step="5" value="' + Math.round(sfxVolume * 100) + '" aria-label="Car sounds volume"></div>' +
       '<div class="mlab">Race</div>' +
       '<div class="mrow">' + mi('people') + '<div class="mgrow"><b>Crowd</b><small>Grandstands by the track</small></div>' + sw(crowdOn, 'crowd', crowdOn ? 'off' : 'on', 'Crowd') + '</div>' +
+      (uiRoom() > 1 ? '<div class="mlab">Screen</div>' +
+      '<div class="mrow">' + mi('eye') + '<div class="mgrow"><b>Menu size</b><small>Bigger menus and HUD for TVs and big screens. Now ' + Math.round(uiS * 100) + '%.</small></div>' +
+        seg(UI_SCALES.map(v => [v, v === 'auto' ? 'AUTO' : v + '%']), uiPick, 'uiscale') + '</div>' : '') +
       '<div class="mlab">Graphics</div>' +
       '<div class="mrow">' + mi('eye') + '<div class="mgrow"><b>Quality</b><small>Low suits school laptops. Max adds real-time shadows.</small></div>' +
         seg(Object.keys(GFX_PRESETS).map(n => [n, n.toUpperCase()]).concat(cur === 'Custom' ? [['Custom', 'CUSTOM']] : []), cur, 'preset') + '</div>' +
@@ -10652,6 +10660,7 @@ function showMenu(step, back) {
     setDriverName(v); profileRename = false; showMenu('profile'); focusSel('#prename');
   });
   if ($('pname')) $('pname').addEventListener('keydown', e => { if (e.code === 'Enter') $('psave').click(); });
+  on('[data-uiscale]', b => { const v = b.dataset.uiscale; setUiScale(v === 'auto' ? 'auto' : +v); showMenu('settings'); focusSel('[data-uiscale="' + v + '"]'); });   // Menu size (Joshua 12-14)
   on('[data-gfx]', b => { setGfx(b.dataset.gfx, !gfx[b.dataset.gfx]); showMenu('settings'); focusSel('[data-gfx="' + b.dataset.gfx + '"]'); });
   on('[data-preset]', b => { if (b.dataset.preset === 'Custom') return; const keys = presetKeys(b.dataset.preset); GFX_OPTS.forEach(([k]) => { if (gfx[k] !== keys.includes(k)) setGfx(k, keys.includes(k)); }); showMenu('settings'); focusSel('[data-preset="' + b.dataset.preset + '"]'); });
   on('#allfx', () => { GFX_OPTS.forEach(([k]) => { if (!gfx[k]) setGfx(k, true); }); showMenu('settings'); focusSel('#allfx'); });
@@ -12319,7 +12328,7 @@ function cruiseCamera(p, dt) {
   camera.fov = camFovBase;
   // frame the car in the free space right of the results panel
   const cw = canvas.clientWidth || window.innerWidth, ch = canvas.clientHeight || window.innerHeight, pan = $('panel');
-  const pw = cw >= 700 && !pan.classList.contains('hidden') ? pan.offsetWidth + 16 : 0;
+  const pw = cw >= 700 && !pan.classList.contains('hidden') ? pan.offsetWidth * uiS + 16 : 0;   // offsetWidth is before the --ui zoom
   cruise.shift += (pw / 2 - cruise.shift) * Math.min(1, 3 * dt);
   if (Math.abs(cruise.shift) > 0.5) camera.setViewOffset(cw, ch, -cruise.shift, 0, cw, ch);
 }
@@ -12545,8 +12554,28 @@ function updateHud(dt) {
   drawMap();
 }
 
+// ---------------------------------------------------------------- menu + HUD size
+// Big screens and TVs (Joshua 12-14: buttons tiny on a 4K TV). The menus and
+// HUD were laid out for about 1920x1080, so Auto grows them with the screen
+// from there (2x on a 4K screen at 100% Windows scaling). Settings can pick a
+// fixed size instead. Never below 100%, and never so big that less than a
+// 1280x720 layout is left, so phones and laptops always stay at 100%.
+// CSS: --ui on <html> drives `zoom` on #panel, the HUD and overlays (base.css).
+const UI_SCALES = ['auto', 100, 125, 150, 175, 200, 250];
+let uiPick = (v => UI_SCALES.includes(+v) ? +v : 'auto')(store.get('uiScale'));
+let uiS = 1;
+const uiRoom = () => Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+function applyUiScale() {
+  const want = uiPick === 'auto' ? Math.min(window.innerWidth / 1920, window.innerHeight / 1080) : uiPick / 100;
+  uiS = Math.round(100 * Math.max(1, Math.min(want, uiRoom()))) / 100;
+  document.documentElement.style.setProperty('--ui', uiS);
+}
+function setUiScale(v) { uiPick = v; store.set('uiScale', v); applyUiScale(); }
+applyUiScale();
+
 // ---------------------------------------------------------------- main loop
 function resize() {
+  applyUiScale();
   const w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
@@ -12565,8 +12594,8 @@ function renderMirror() {
   box.style.display = show ? 'block' : 'none';
   $('notice').style.top = show ? 'calc(15% + 70px)' : '';
   const cw = canvas.clientWidth || window.innerWidth, ch = canvas.clientHeight || window.innerHeight;
-  const w = Math.round(Math.min(360, cw * 0.3)), h = Math.round(w * 0.29), top = 13;
-  $('slipTag').style.top = show ? (10 + h + 6 + 6) + 'px' : '';   // just below the mirror
+  const w = Math.round(Math.min(360 * uiS, cw * 0.3)), h = Math.round(w * 0.29), top = 13;   // bigger on big screens (uiS)
+  $('slipTag').style.top = show ? ((10 + h + 6 + 6) / uiS) + 'px' : '';   // just below the mirror (the tag is zoomed by --ui)
   if (!show) return;
   box.style.width = (w + 6) + 'px'; box.style.height = (h + 6) + 'px';
   const p = player, fx = Math.sin(p.heading), fz = Math.cos(p.heading);
@@ -12614,7 +12643,7 @@ function showPlate(pl, car, place, gap, sx, sy, scale, alpha) {
   pl.el.style.display = 'block';
   pl.el.style.zIndex = Math.round(scale * 1000);           // nearer cars' tags on top
   pl.el.style.opacity = alpha.toFixed(2);
-  pl.el.style.transform = 'translate(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px) translate(-50%,-100%) scale(' + (scale * PLATE_SIZE * (touch.on ? 0.8 * 0.6 : 1)).toFixed(3) + ')';   // phones: 20% smaller (Joshua 12-04), then 40% smaller again (Joshua 12-11)
+  pl.el.style.transform = 'translate(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px) translate(-50%,-100%) scale(' + (scale * PLATE_SIZE * (touch.on ? 0.8 * 0.6 : uiS)).toFixed(3) + ')';   // phones: 20% smaller (Joshua 12-04), then 40% smaller again (Joshua 12-11)
 }
 function updatePlates(dt) {
   if (!plates.main.length) for (let i = 0; i < 8; i++) { plates.main.push(makePlate()); plates.mirror.push(makePlate()); }

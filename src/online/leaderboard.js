@@ -258,6 +258,7 @@ function lbPodium(host, top3) {
     const tick = () => {
       if (!lbPod.host || !lbPod.host.isConnected || lbPod.host.offsetParent === null) { lbPod.running = false; return; }
       const w = lbPod.host.clientWidth, h = lbPod.r.domElement.clientHeight || 190;
+      const pr = Math.min(2, window.devicePixelRatio || 1) * uiS; if (lbPod.r.getPixelRatio() !== pr) lbPod.r.setPixelRatio(pr);   // stay sharp under the --ui zoom
       if (lbPod.r.domElement.width !== Math.round(w * lbPod.r.getPixelRatio()) || lbPod.r.domElement.height !== Math.round(h * lbPod.r.getPixelRatio())) { lbPod.r.setSize(w, h, false); lbPod.cam.aspect = w / h; lbPod.cam.updateProjectionMatrix(); lbPodFit(); }
       const t = performance.now() / 1000;
       lbPod.cars.forEach((m, k) => { m.group.rotation.y = t * 0.45 + k * 2.1; });

@@ -1,5 +1,25 @@
+// ---------------------------------------------------------------- menu + HUD size
+// Big screens and TVs (Joshua 12-14: buttons tiny on a 4K TV). The menus and
+// HUD were laid out for about 1920x1080, so Auto grows them with the screen
+// from there (2x on a 4K screen at 100% Windows scaling). Settings can pick a
+// fixed size instead. Never below 100%, and never so big that less than a
+// 1280x720 layout is left, so phones and laptops always stay at 100%.
+// CSS: --ui on <html> drives `zoom` on #panel, the HUD and overlays (base.css).
+const UI_SCALES = ['auto', 100, 125, 150, 175, 200, 250];
+let uiPick = (v => UI_SCALES.includes(+v) ? +v : 'auto')(store.get('uiScale'));
+let uiS = 1;
+const uiRoom = () => Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+function applyUiScale() {
+  const want = uiPick === 'auto' ? Math.min(window.innerWidth / 1920, window.innerHeight / 1080) : uiPick / 100;
+  uiS = Math.round(100 * Math.max(1, Math.min(want, uiRoom()))) / 100;
+  document.documentElement.style.setProperty('--ui', uiS);
+}
+function setUiScale(v) { uiPick = v; store.set('uiScale', v); applyUiScale(); }
+applyUiScale();
+
 // ---------------------------------------------------------------- main loop
 function resize() {
+  applyUiScale();
   const w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
