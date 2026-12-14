@@ -62,7 +62,7 @@ function buyCar(c) {
   peekCar(null);
   profile.credits -= carPrice(c); profile.owned.push(c.id); saveProfile();
   const na = checkAch(), ml = checkMiles();
-  setCarType(c); refreshBest();
+  setCarType(c); rememberTier(c); refreshBest();
   if (na.length || ml.length) { toast = (na.length ? 'Achievement: ' + na.map(a => a.name).join(', ') + '! ' : '') + (ml.length ? 'Milestone: +' + money(milesCr(ml)) : ''); toastTime = 4; }
   return true;
 }
@@ -381,13 +381,13 @@ function showMenu(step, back) {
   on('[data-dir]', b => { reverseOn = b.dataset.dir === 'rev'; store.set('reverse', reverseOn ? 1 : 0); loadTrack(TRACK); showMenu('setup'); focusSel('[data-dir="' + b.dataset.dir + '"]'); });
   on('[data-crowd]', b => { crowdOn = b.dataset.crowd === 'on'; store.set('crowd', crowdOn ? 1 : 0); buildWorld(); fitMap(); showMenu(menuStep); focusSel('[data-crowd]'); });
   on('[data-diff]', b => { difficulty = b.dataset.diff; diffBeforeTrial = null; store.set('difficulty', difficulty); refreshBest(); showMenu('setup'); focusSel('[data-diff="' + difficulty + '"]'); });
-  on('[data-car]', b => { peekCar(null); setCarType(CAR_TYPES.find(c => c.id === b.dataset.car)); refreshBest(); showMenu('car'); focusSel('[data-car="' + carType.id + '"]'); });
+  on('[data-car]', b => { peekCar(null); setCarType(CAR_TYPES.find(c => c.id === b.dataset.car)); rememberTier(carType); refreshBest(); showMenu('car'); focusSel('[data-car="' + carType.id + '"]'); });
   on('[data-peek]', b => {
     const c = CAR_TYPES.find(t => t.id === b.dataset.peek);
     if (c === carPeek && peekArmed) { askCar(c, '[data-peek="' + c.id + '"]'); return; }
     peekCar(c, true); showMenu('car'); focusSel('[data-peek="' + c.id + '"]');
   });
-  on('[data-make]', b => { menuMake = b.dataset.make; const ls = CAR_TYPES.filter(c => c.make === menuMake && !c.soon); peekCar(carType.make === menuMake || ls.some(owns) ? null : ls[0] || null); showMenu('car'); focusSel('[data-make="' + menuMake + '"]'); });
+  on('[data-make]', b => { switchMake(b.dataset.make); showMenu('car'); focusSel('[data-make="' + menuMake + '"]'); });
   on('#forget', () => { store.set('line-' + TRACK.id, ''); showMenu('setup'); focusSel('#go'); });
   on('#export', exportLines);
   on('#import', importLines);

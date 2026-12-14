@@ -299,3 +299,15 @@ let custom = loadCustom(carType.id);
 const player = { name: 'You', isPlayer: true, colour: custom.body };
 player.model = makeCarModel(player.colour, carType.id, custom);
 let menuMake = carType.make;           // which make's cars the car screen is showing
+// Car picking by tier (Joshua 12-14): tapping a car you own (or buying one) remembers its tier. Switching make
+// then drives that make's car of the remembered tier, or the next tier down you own there (the lowest you own if
+// none is lower). A fallback never changes the remembered tier, so the next make you own it in goes back up.
+let prefTier = +store.get('carTier') || carType.tier;
+function rememberTier(c) { prefTier = c.tier; store.set('carTier', prefTier); }
+function switchMake(make) {
+  menuMake = make;
+  const mine = CAR_TYPES.filter(c => c.make === make && !c.soon && owns(c));
+  const pick = mine.filter(c => c.tier <= prefTier).sort((a, b) => b.tier - a.tier)[0] || mine.sort((a, b) => a.tier - b.tier)[0];
+  if (pick) { peekCar(null); if (pick !== carType) { setCarType(pick); refreshBest(); } }
+  else peekCar(carType.make === make ? null : CAR_TYPES.find(c => c.make === make && !c.soon) || null);   // own none: preview its first car
+}

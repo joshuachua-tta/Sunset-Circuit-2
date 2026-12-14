@@ -8513,6 +8513,18 @@ let custom = loadCustom(carType.id);
 const player = { name: 'You', isPlayer: true, colour: custom.body };
 player.model = makeCarModel(player.colour, carType.id, custom);
 let menuMake = carType.make;           // which make's cars the car screen is showing
+// Car picking by tier (Joshua 12-14): tapping a car you own (or buying one) remembers its tier. Switching make
+// then drives that make's car of the remembered tier, or the next tier down you own there (the lowest you own if
+// none is lower). A fallback never changes the remembered tier, so the next make you own it in goes back up.
+let prefTier = +store.get('carTier') || carType.tier;
+function rememberTier(c) { prefTier = c.tier; store.set('carTier', prefTier); }
+function switchMake(make) {
+  menuMake = make;
+  const mine = CAR_TYPES.filter(c => c.make === make && !c.soon && owns(c));
+  const pick = mine.filter(c => c.tier <= prefTier).sort((a, b) => b.tier - a.tier)[0] || mine.sort((a, b) => a.tier - b.tier)[0];
+  if (pick) { peekCar(null); if (pick !== carType) { setCarType(pick); refreshBest(); } }
+  else peekCar(carType.make === make ? null : CAR_TYPES.find(c => c.make === make && !c.soon) || null);   // own none: preview its first car
+}
 // Track select groups the tracks into biome folders (Joshua 12-05), each with Joshua's icon (a mask, so
 // it takes the text colour). A track's folder comes from FOLDER_OF by id; reverse tracks share their base's.
 const FOLDERS = [
@@ -10198,7 +10210,7 @@ function buyCar(c) {
   peekCar(null);
   profile.credits -= carPrice(c); profile.owned.push(c.id); saveProfile();
   const na = checkAch(), ml = checkMiles();
-  setCarType(c); refreshBest();
+  setCarType(c); rememberTier(c); refreshBest();
   if (na.length || ml.length) { toast = (na.length ? 'Achievement: ' + na.map(a => a.name).join(', ') + '! ' : '') + (ml.length ? 'Milestone: +' + money(milesCr(ml)) : ''); toastTime = 4; }
   return true;
 }
@@ -10517,13 +10529,13 @@ function showMenu(step, back) {
   on('[data-dir]', b => { reverseOn = b.dataset.dir === 'rev'; store.set('reverse', reverseOn ? 1 : 0); loadTrack(TRACK); showMenu('setup'); focusSel('[data-dir="' + b.dataset.dir + '"]'); });
   on('[data-crowd]', b => { crowdOn = b.dataset.crowd === 'on'; store.set('crowd', crowdOn ? 1 : 0); buildWorld(); fitMap(); showMenu(menuStep); focusSel('[data-crowd]'); });
   on('[data-diff]', b => { difficulty = b.dataset.diff; diffBeforeTrial = null; store.set('difficulty', difficulty); refreshBest(); showMenu('setup'); focusSel('[data-diff="' + difficulty + '"]'); });
-  on('[data-car]', b => { peekCar(null); setCarType(CAR_TYPES.find(c => c.id === b.dataset.car)); refreshBest(); showMenu('car'); focusSel('[data-car="' + carType.id + '"]'); });
+  on('[data-car]', b => { peekCar(null); setCarType(CAR_TYPES.find(c => c.id === b.dataset.car)); rememberTier(carType); refreshBest(); showMenu('car'); focusSel('[data-car="' + carType.id + '"]'); });
   on('[data-peek]', b => {
     const c = CAR_TYPES.find(t => t.id === b.dataset.peek);
     if (c === carPeek && peekArmed) { askCar(c, '[data-peek="' + c.id + '"]'); return; }
     peekCar(c, true); showMenu('car'); focusSel('[data-peek="' + c.id + '"]');
   });
-  on('[data-make]', b => { menuMake = b.dataset.make; const ls = CAR_TYPES.filter(c => c.make === menuMake && !c.soon); peekCar(carType.make === menuMake || ls.some(owns) ? null : ls[0] || null); showMenu('car'); focusSel('[data-make="' + menuMake + '"]'); });
+  on('[data-make]', b => { switchMake(b.dataset.make); showMenu('car'); focusSel('[data-make="' + menuMake + '"]'); });
   on('#forget', () => { store.set('line-' + TRACK.id, ''); showMenu('setup'); focusSel('#go'); });
   on('#export', exportLines);
   on('#import', importLines);
@@ -10912,8 +10924,8 @@ function carsHTML() {
 }
 function bindCars() {
   const on = (sel, fn) => $('panel').querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
-  on('[data-gmake]', b => { menuMake = b.dataset.gmake; const ls = CAR_TYPES.filter(c => c.make === menuMake && !c.soon); peekCar(carType.make === menuMake || ls.some(owns) ? null : ls[0] || null); showMenu('garage', false); focusSel('[data-gmake="' + menuMake + '"]'); });
-  on('[data-gcar]', b => { peekCar(null); setCarType(CAR_TYPES.find(c => c.id === b.dataset.gcar)); refreshBest(); beep(1100, 0.05); showMenu('garage', false); focusSel('[data-gcar="' + carType.id + '"]'); });
+  on('[data-gmake]', b => { switchMake(b.dataset.gmake); showMenu('garage', false); focusSel('[data-gmake="' + menuMake + '"]'); });
+  on('[data-gcar]', b => { peekCar(null); setCarType(CAR_TYPES.find(c => c.id === b.dataset.gcar)); rememberTier(carType); refreshBest(); beep(1100, 0.05); showMenu('garage', false); focusSel('[data-gcar="' + carType.id + '"]'); });
   on('[data-gpeek]', b => {
     const c = CAR_TYPES.find(t => t.id === b.dataset.gpeek);
     if (c === carPeek && peekArmed) { askCar(c, '[data-gpeek="' + c.id + '"]'); return; }
