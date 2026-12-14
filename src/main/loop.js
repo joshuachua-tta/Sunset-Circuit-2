@@ -72,7 +72,12 @@ async function renderSong(id, seconds) {
   audio = { ctx: off, master: off.destination };
   startMusicBus();
   const song = SONGS[id], six = 60 / song.bpm / 4;
-  for (let st = 0, t = 0.05; t < seconds - 0.5; st++, t += six) playStep(song, st, t);
+  if (song.file) {                       // recorded song: play it from the chorus, through the loop
+    const src = off.createBufferSource(), g = off.createGain();
+    src.buffer = await off.decodeAudioData(songBytes(song.file));
+    src.loop = true; src.loopStart = song.loopStart; src.loopEnd = song.loopEnd; g.gain.value = song.gain;
+    src.connect(g); g.connect(audio.music.dry); src.start(0.05, song.chorus);
+  } else for (let st = 0, t = 0.05; t < seconds - 0.5; st++, t += six) playStep(song, st, t);
   const buf = await off.startRendering();
   audio = saved;
   let peak = 0, sum = 0;
@@ -80,5 +85,5 @@ async function renderSong(id, seconds) {
   for (let i = 0; i < d.length; i++) { peak = Math.max(peak, Math.abs(d[i])); sum += d[i] * d[i]; }
   return { peak: +peak.toFixed(3), rms: +Math.sqrt(sum / d.length).toFixed(3) };
 }
-window.SunsetCircuit = { TRACKS, renderSong, get musicStep() { return music.step; }, get state() { return state; }, get cars() { return cars; }, player,
+window.SunsetCircuit = { TRACKS, renderSong, get musicStep() { return music.step; }, get musicFile() { return musicFile.id; }, get state() { return state; }, get cars() { return cars; }, player,
   get raceTime() { return raceTime; }, get paused() { return paused; }, touch, get frameInfo() { return renderer.info.render; } };

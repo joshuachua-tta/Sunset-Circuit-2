@@ -1,11 +1,11 @@
 // ---------------------------------------------------------------- music
-// Every song is generated live by a small step sequencer, so there are no
-// music files. A song is plain data: tempo, key, chords and patterns. To give a
+// Most songs are generated live by a small step sequencer (recorded songs: see
+// SONGS.pineCircuit below). A song is plain data: tempo, key, chords and patterns. To give a
 // new track its own music, add an entry to SONGS and set `music: '<id>'` on the
 // track (tracks without one fall back to 'synthwave').
 //
 // Patterns are 16 steps per bar (16th notes); see arrangement() for how the
-// sections are laid out. Patterns are 16 steps per bar (16th notes). Notes are scale degrees counted
+// sections are laid out. Notes are scale degrees counted
 // from the chord's root (0 = root, 2 = third, 4 = fifth, 7 = octave up),
 // null is a rest. Drum strings use x for a hit and . for a rest.
 const SCALES = {
@@ -73,6 +73,41 @@ const SONGS = {
   }
 };
 
+// Recorded songs (12-14): a track can play a music file instead of the sequencer. Each file is a
+// bar-aligned loop cut by audio analysis (energy, onsets and tempo; nobody listened to the cut):
+// it starts at `chorus` on GO and then loops loopStart..loopEnd (seconds into the file). The last
+// 30 ms before loopEnd is already crossfaded into the audio just before loopStart, so the jump has
+// no click. `gain` sets its level against the synth songs.
+//   pineCircuit: Joshua's MusicGPT demo "Pine Circuit v2" (liquid DnB, measured 174.1 BPM). The file
+//   holds bars 24-120 of the full song (96 bars, 2:12); chorus = the big drop after the breakdown
+//   (bar 88 of the song); the loop wraps the post-break return at bar 120 onto the one at bar 24.
+const PINE_CIRCUIT = '@asset(music/pine-circuit.mp3)';
+SONGS.pineCircuit = { file: PINE_CIRCUIT, bpm: 174.125, chorus: 88.505, loopStart: 0.3, loopEnd: 132.6187, gain: 0.3 };
+const songBytes = b => { const bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
+const musicFile = { buf: {}, src: null, gain: null, id: null };
+function loadSongFile(id) {
+  const song = SONGS[id];
+  if (!song || !song.file || musicFile.buf[id] !== undefined) return;
+  musicFile.buf[id] = 'loading';
+  audio.ctx.decodeAudioData(songBytes(song.file)).then(b => { musicFile.buf[id] = b; }, () => { musicFile.buf[id] = null; });
+}
+function startSongFile(id) {
+  const song = SONGS[id], buf = musicFile.buf[id];
+  if (!buf || buf === 'loading') return;
+  const ctx = audio.ctx, src = ctx.createBufferSource(), g = ctx.createGain();
+  src.buffer = buf; src.loop = true; src.loopStart = song.loopStart; src.loopEnd = song.loopEnd;
+  g.gain.value = song.gain;
+  src.connect(g); g.connect(audio.music.dry);
+  src.start(ctx.currentTime + 0.02, song.chorus);
+  musicFile.src = src; musicFile.gain = g; musicFile.id = id;
+}
+function stopSongFile(fade) {
+  const f = musicFile, t = audio.ctx.currentTime;
+  f.gain.gain.setTargetAtTime(0, t, fade);
+  f.src.stop(t + fade * 6);
+  f.src = null; f.id = null;
+}
+
 const music = { song: null, step: 0, next: 0, timer: null, volume: 0.6 };
 {
   const v = parseFloat(store.get('music'));
@@ -102,7 +137,9 @@ function startMusicBus() {
   const noise = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
   const nd = noise.getChannelData(0);
   for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-  audio.music = { bus, noise };
+  // recorded songs skip the room reverb (they are already mixed)
+  const dry = ctx.createGain(); dry.gain.value = bus.gain.value; dry.connect(audio.master);
+  audio.music = { bus, dry, noise };
 }
 
 // one synth note: oscillator -> filter -> envelope -> music bus
@@ -230,8 +267,13 @@ function playStep(song, step, t) {
 // schedule a little ahead of time so the beat stays steady even if a frame is slow
 function musicTick() {
   if (!audio || !audio.music || !music.song) return;
+  const song = SONGS[music.song];
+  // a recorded song stops on the grid, on a song change and on a restart (fresh start at the chorus)
+  if (musicFile.src && (music.hold || musicFile.id !== music.song || music.restart)) stopSongFile(music.restart ? 0.02 : 0.08);
+  music.restart = false;
   if (music.hold) return;                 // quiet from the grid until the green light
-  const ctx = audio.ctx, song = SONGS[music.song], sixteenth = 60 / song.bpm / 4;
+  if (song.file) { loadSongFile(music.song); if (!musicFile.src) startSongFile(music.song); return; }
+  const ctx = audio.ctx, sixteenth = 60 / song.bpm / 4;
   if (music.next < ctx.currentTime) music.next = ctx.currentTime + 0.05;
   while (music.next < ctx.currentTime + 0.15) {
     if (music.volume > 0 && !muted) playStep(song, music.step, music.next);
@@ -248,6 +290,9 @@ function playSongFor(def) {
 function setMusicVolume(v) {
   music.volume = v;
   store.set('music', v);
-  if (audio && audio.music) audio.music.bus.gain.setTargetAtTime(muted ? 0 : v * 0.8, audio.ctx.currentTime, 0.05);
+  if (audio && audio.music) {
+    audio.music.bus.gain.setTargetAtTime(muted ? 0 : v * 0.8, audio.ctx.currentTime, 0.05);
+    audio.music.dry.gain.setTargetAtTime(muted ? 0 : v * 0.8, audio.ctx.currentTime, 0.05);
+  }
 }
 

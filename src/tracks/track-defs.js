@@ -30,7 +30,7 @@ const CITY = {
   road: '#34313c', walls: [[0.3, 0.88, 1.0], [1.0, 0.3, 0.43]], scenery: 'city', far: 'towers', farColour: 0x1b1430
 };
 const TRACKS = [
-  { id: 'sunset', name: 'Sunset Circuit', biome: 'Forest', level: 'Easy', music: 'synthwave', laps: 3, road: 11, grip: 1, grade: 0.06, hills: [[2, 0.4, 1], [3, 2.1, 0.6], [5, 0.9, 0.25]],
+  { id: 'sunset', name: 'Sunset Circuit', biome: 'Forest', level: 'Easy', music: 'pineCircuit', laps: 3, road: 11, grip: 1, grade: 0.06, hills: [[2, 0.4, 1], [3, 2.1, 0.6], [5, 0.9, 0.25]],
     blurb: 'The original. Flowing sweepers at golden hour.',
     points: [[0, -150], [0, 150], [60, 280], [200, 320], [330, 250], [350, 100],
              [250, 20], [230, -90], [330, -180], [300, -320], [150, -360], [40, -290]],

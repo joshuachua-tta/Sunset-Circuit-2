@@ -484,6 +484,7 @@ function beginRace() {
 // play the track's song again from its first bar
 function restartMusic() {
   music.hold = false;
+  music.restart = true;                    // recorded songs start again at the chorus
   music.step = 0;
   if (audio) music.next = audio.ctx.currentTime + 0.1;
 }

@@ -51,13 +51,13 @@ node build.js --check   # fails if index.html is stale or was hand-edited
 | Race setup | `game/race-setup.js` (biome FOLDERS, setCarType, setMode, chooseField, gridReset, placeModel), `game/state.js` |
 | Input | `input/keyboard.js`, `input/gamepad.js`, `input/touch.js` |
 | Online | `online/leaderboard.js` (Firestore REST, name filter, podium), `online/ghost.js` (Time Trial lap recording, ghost encode/decode, setup-screen ghost pick, see-through ghost car + HUD gap) |
-| Audio | `audio/sound.js` (engine, screech, beeps), `audio/music.js` (step-sequencer songs) |
+| Audio | `audio/sound.js` (engine, screech, beeps), `audio/music.js` (step-sequencer songs + recorded loops, SONGS.pineCircuit) |
 | Menus | `menus/menus.js` (showMenu, menuBack, topBar, ranksOpen leaderboard card, profile screen, minimap previews), `ui/sc2-logo.html` (Sundown logo symbols `#sc2-logo`, `#sc2-icon`), `ui/favicon.html` (tab icon from `assets/icons/sc2-icon.png`), `menus/paint-picker.js`, `menus/results.js` (placement + XP screens) |
 | Physics | `physics/player.js` (updatePlayer: grip, drift, nitro, rally), `physics/contact.js` (car hitboxes, bumps) |
 | Camera | `camera/camera.js` (CAMS), `camera/race-start.js` (TV grid pan + countdown) |
 | HUD | `hud/hud.js` (minimap, speed, position), `hud/mirror-and-plates.js` |
 | Main loop | `main/resize.js`, `main/loop.js` (frame(), boot, window.SunsetCircuit test hooks) |
-| Assets | `assets/three.min.js` (Three.js, MIT, kept verbatim), `assets/fonts/*.woff2` (OFL), `assets/icons/biome-*.png`, `assets/sounds/screech-*.mp3` (Joshua's royalty-free recordings) |
+| Assets | `assets/three.min.js` (Three.js, MIT, kept verbatim), `assets/fonts/*.woff2` (OFL), `assets/icons/biome-*.png`, `assets/sounds/screech-*.mp3` (Joshua's royalty-free recordings), `assets/music/pine-circuit.mp3` (Sunset Circuit song, pre-cut loop, 96 kbps) |
 
 ## Joshua's standing rules
 
@@ -86,6 +86,8 @@ Look and feel
   re-add it.
 - Music: leave it until the game is mostly done; Joshua composes his own
   soundtrack (no AI/generated music). It will be embedded as an asset.
+  Exception (Joshua 12-14): his MusicGPT demo "Pine Circuit v2" plays on
+  Sunset Circuit (`music: 'pineCircuit'`), starting at the chorus on GO.
 - Tyre screech sounds are final; don't change them.
 
 Safety and students
