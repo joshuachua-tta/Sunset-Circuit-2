@@ -41,6 +41,7 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
+- 2026-12-15 ChatGPT: staged Soft Bloom sampling to reduce white-line shimmer. Uncommitted.
 - 2026-12-15 ChatGPT: updated the versioning rule in CLAUDE.md. Uncommitted.
 - 2026-12-15 ChatGPT: added static scenery lighting, biome road details and layered trees with settings. Uncommitted.
 - 2026-12-15 ChatGPT: v0.17 Azure brightens Veil Falls cave pavement both ways. Uncommitted.
