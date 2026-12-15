@@ -41,5 +41,9 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
+- 2026-12-15 ChatGPT: v0.16 Pitch tunes existing engine volume and pitch for all 20 cars. Uncommitted.
+- 2026-12-15 ChatGPT: quieter engines and load-sensitive acceleration audio, v0.15 Tone. Uncommitted.
+- 2026-12-15 ChatGPT: added 80 ms automatic upshifts in v0.14 Shift. Uncommitted.
+- 2026-12-15 ChatGPT: added Veil Falls and reverse, v0.13 Veil. Uncommitted, full lap and AI pace untested.
 - 2026-12-15 Claude: added AGENTS.md and the CLAUDE.md link to it (not
   committed).

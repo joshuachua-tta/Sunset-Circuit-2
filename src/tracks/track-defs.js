@@ -268,6 +268,16 @@ const TRACKS = [
               [230, 90, 18], [230, 30, 18], [60, 30, 22], [60, -200, 35], [-210, -200, 30], [-260, -100, 18], [-200, -40, 18], [-260, 30, 18],
               [-205, 100, 18], [-260, 170, 18], [-340, 170, 24], [-400, 250, 30]],
     theme: JUNGLE },
+  // Veil Falls. Coordinates follow the concept map. The two loops cross at different levels.
+  { id: 'veil', name: 'Veil Falls', biome: 'Jungle', level: 'Hard', music: 'jungleDrums', laps: 4, road: 9, grip: 1, grade: 0.08,
+    blurb: 'Climb the Root Steps, drive through the waterfall and spiral down through Echo Vault to the Temple Knot.',
+    hills: [[1, 0, 1]], scale: 0.867, points: veilRoute(0.867),
+    levels: [[230,403,22], [57,317,25], [341,296,57], [99,190,67], [383,114,75], [548,114,74],
+             [548,114,47], [650,244,21], [539,368,0], [472,295,2], [455,176,10], [472,295,19]],
+    crosses: [{ at: [548,114], over: 'first', clear: 23, gap: 170, span: 40 },
+              { at: [472,295], clear: 15, gap: 150, span: 47 }],
+    tunnel: { from: [450,114], to: [650,244], style: 'vault' },
+    theme: Object.assign({}, JUNGLE, { light: [0xffd597, 1.05], sun: [0xffe4ac, 85, 1200, 340, -650] }) },
   // ---- Rally (Joshua 12-04): dirt stages. def.rally gives random width segments (80-120%), steep
   // Daytona-style banking, random hills and a few jumps on straights (see rallyShape), no grass,
   // barriers right at the edge, 20% less grip and oversteer when you hold a turn too long.
@@ -277,6 +287,36 @@ const TRACKS = [
     corners: [[0, 300, 52], [220, 400, 48], [440, 300, 44], [400, 80, 34], [520, -120, 48], [300, -300, 52], [60, -240, 44]],
     theme: Object.assign({}, JUNGLE, { rally: { dirt: '#8a5a3c', rut: 'rgba(52,30,18,0.3)', light: 'rgba(214,170,120,0.16)' } }) }
 ];
+
+// Cubic control points in map order. Sample before fitting the game's closed road spline.
+function veilRoute(scale) {
+  const pts = [];
+  let x = 230, z = 403;
+  for (const [a,b,c,d,e,f] of [
+    [180,403,130,403,85,403], [25,403,16,354,57,317], [85,292,114,267,142,242],
+    [168,219,197,248,171,274], [153,291,134,308,116,325], [94,349,120,376,147,355],
+    [177,329,206,303,236,277], [267,249,294,282,267,308], [256,319,244,331,233,342],
+    [212,365,249,383,273,362], [296,340,318,318,341,296], [392,247,350,190,294,190],
+    [229,190,164,190,99,190], [25,190,22,111,71,78], [125,39,180,116,219,87],
+    [235,75,250,64,266,52], [282,40,297,42,310,58], [321,71,333,85,344,98],
+    [353,109,366,114,383,114], [454,114,524,114,595,114], [687,114,686,28,622,28],
+    [576,28,548,60,548,114], [548,140,548,167,548,193], [548,226,586,229,598,200],
+    [602,191,607,183,611,174], [631,140,682,159,678,201], [675,216,666,230,650,244],
+    [627,264,604,283,581,303], [546,337,587,358,614,331], [624,322,633,313,643,304],
+    [680,270,712,333,663,372], [622,405,574,407,539,368], [508,335,478,301,447,268],
+    [410,228,410,176,455,176], [493,176,505,216,487,258], [468,298,449,339,430,379],
+    [422,395,409,403,390,403], [337,403,283,403,230,403]
+  ]) {
+    const steps = Math.ceil((Math.hypot(a-x,b-z) + Math.hypot(c-a,d-b) + Math.hypot(e-c,f-d)) / 12);
+    for (let i = 0; i < steps; i++) {
+      const t = i / steps, u = 1 - t;
+      const bez = (p,q,r,s) => scale * (u*u*u*p + 3*u*u*t*q + 3*u*t*t*r + t*t*t*s);
+      pts.push([bez(x,a,c,e), bez(z,b,d,f)]);
+    }
+    x = e; z = f;
+  }
+  return pts;
+}
 
 // Turn a corner list into points: each corner becomes a circular arc.
 function roundCorners(def) {

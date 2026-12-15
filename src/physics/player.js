@@ -16,6 +16,26 @@ function cruiseInput(p) {
     gas: clamp((want - vf) * 0.25, 0, 1),
     brake: vf > want + 2 ? clamp((vf - want - 2) * 0.12, 0.15, 0.6) : 0 };
 }
+// Hold the higher gear until speed falls 2 m/s below its upshift point.
+function updateGear(p, speed, underPower) {
+  const next = gearOf(Math.max(0, speed) / speedScale());
+  if (next > p.gear) {
+    p.gear = next;
+    p.shiftLeft = underPower ? SHIFT_TIME : 0;
+  } else if (next < p.gear && speed < (GEARS[p.gear] - 2) * speedScale()) {
+    p.gear = gearOf(Math.max(0, speed) / speedScale() + 2);
+    p.shiftLeft = 0;
+  }
+}
+
+// Briefly unload the engine, then blend power back in. Never brake the car.
+function shiftPower(p, dt) {
+  if (!p.shiftLeft) return 1;
+  const power = smooth01(1 - (p.shiftLeft - dt / 2) / SHIFT_TIME);
+  p.shiftLeft = Math.max(0, p.shiftLeft - dt);
+  return power;
+}
+
 function updatePlayer(dt) {
   const p = player;
   const racing = state === 'race';
@@ -106,7 +126,8 @@ function updatePlayer(dt) {
   // acceleration while sliding is 20% weaker (Joshua 11-30), scaled by how deep the slide is
   const slideNow = clamp((1 - (p.tyreGrip == null ? 1 : p.tyreGrip)) / (1 - DRIFT_SET), 0, 1);
   const driftThrottle = 1 - 0.2 * slideNow;
-  if (gas && !air) vf += (p.nitroOn ? 30.75 : 21) * driftThrottle * gas * carType.accel * speedScale() * Math.max(0, 1 - vf / top) * dt;
+  const power = shiftPower(p, dt);
+  if (gas && !air) vf += (p.nitroOn ? 30.75 : 21) * power * driftThrottle * gas * carType.accel * speedScale() * Math.max(0, 1 - vf / top) * dt;
   if (vf > top) vf -= (vf - top) * (offRoad ? 1.32 : 0.42) * dt;   // on road: another 30% gentler after nitro (Joshua 12-11, was 0.6; 11-30 halved it); off road 40% gentler (Joshua 12-04, was 2.2)
   if (brake && !air) vf = vf > 0.5 ? vf - 38 * GRIP * carType.brakePower * brake * dt : Math.max(vf - 12 * brake * dt, state === 'finished' ? 0 : -14);
   if (!gas && !brake) vf -= vf * 0.1 * dt;      // coasting: a quarter of the original engine braking
@@ -287,6 +308,7 @@ function updatePlayer(dt) {
   }
 
   p.speed = p.vx * fx + p.vz * fz;
+  updateGear(p, p.speed, racing && gas > 0 && !air);
   p.pitch = lerp(p.pitch, clamp((p.speed - before) / dt * 0.0022, -0.06, 0.05), Math.min(1, 6 * dt));
 
   // looks

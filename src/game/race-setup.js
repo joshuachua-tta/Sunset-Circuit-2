@@ -8,7 +8,7 @@ const FOLDERS = [
   ['desert', 'Desert', 'data:image/png;base64,@asset(icons/biome-desert.png)'],
   ['city', 'City', 'data:image/png;base64,@asset(icons/biome-city.png)']
 ];
-const FOLDER_OF = { sunset: 'forest', lakeside: 'forest', hillzone: 'forest', rattlesnake: 'desert', quarry: 'desert', skyway: 'city', cityhard: 'city', serpent: 'jungle', cascade: 'jungle', canopy: 'jungle', frostpeak: 'mountain', skibowls: 'mountain', summit: 'mountain', cove2: 'island', lagoon2: 'island', volcano2: 'island',
+const FOLDER_OF = { sunset: 'forest', lakeside: 'forest', hillzone: 'forest', rattlesnake: 'desert', quarry: 'desert', skyway: 'city', cityhard: 'city', serpent: 'jungle', cascade: 'jungle', veil: 'jungle', canopy: 'jungle', frostpeak: 'mountain', skibowls: 'mountain', summit: 'mountain', cove2: 'island', lagoon2: 'island', volcano2: 'island',
   canyon: 'desert', docks: 'city' };
 const folderOf = def => FOLDER_OF[(def.base || def).id] || 'forest';
 let menuFolder = null;                 // the open folder on the track screen (null: the current track's)
@@ -125,7 +125,7 @@ function gridReset() {
     car.idx = wrap(Math.round(car.prog));
     car.yawRate = 0; car.steerAngle = 0; car.roll = 0; car.slip = 0; car.passTime = 0; car.passCool = 0; car.aimOff = undefined; car.dodgeT = 0; car.dodge = 0; car.wobble = 0; car.wob = 0;
   });
-  Object.assign(player, { vx: 0, vz: 0, steer: 0, nitro: 1, nitroLock: false, nitroBeep: 0, tyreGrip: 1, idx: wrap(Math.round(player.prog)),
+  Object.assign(player, { vx: 0, vz: 0, gear: 0, shiftLeft: 0, steer: 0, nitro: 1, nitroLock: false, nitroBeep: 0, tyreGrip: 1, idx: wrap(Math.round(player.prog)),
                           pitch: 0, grade: 0, drifting: false, nitroOn: false, tow: 0, inTow: false, driftHold: 0, counterT: 0, driftMult: 1, handWas: false, nitroFov: 0 });
   cars.forEach(placeModel);
 }

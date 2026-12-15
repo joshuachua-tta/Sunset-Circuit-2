@@ -1,4 +1,8 @@
 // ---------------------------------------------------------------- settings
+// Five-speed automatic. Shift points use Medium speeds, like the engine pitch.
+const SHIFT_TIME = 0.08;
+const GEARS = [0, 17, 31, 45, 56, 999];       // upshift speeds in m/s (61, 112, 162, 202 km/h)
+function gearOf(speed) { let g = 0; while (speed >= GEARS[g + 1]) g++; return g; }
 const VMAX = 60;              // top speed, m/s (216 km/h)
 const VMAX_NITRO = 72;    // nitro 25% weaker (Joshua 11-30): +12 m/s over VMAX instead of +16
 const AI_VMAX = VMAX * 1.01 * 0.955;   // rivals' base top speed = a Speed-7 car on the 12-11 scale (Joshua 12-11; was 0.97 = old top-speed 7), whatever you drive

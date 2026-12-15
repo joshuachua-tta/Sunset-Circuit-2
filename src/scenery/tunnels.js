@@ -58,6 +58,7 @@ function buildTunnel(stone, groundTex) {
   if (TRACK.tunnel && TRACK.tunnel.style === 'mine') return buildMineShaft(groundTex);   // the quarry (quarry.js)
   let iceTex = null;
   for (const tun of tunList()) {
+    if (tun.style === 'vault') { buildVeilFalls(tun, stone); continue; }
     if (tun.style === 'pyramid') { buildPyramidTunnel(tun, stone); continue; }   // Cascade Gorge's step pyramid (gorge.js)
     const ice = tun.style === 'ice' || (TRACK.tunnel && TRACK.tunnel.style) === 'ice';
     buildOneTunnel(tun, ice ? (iceTex = iceTex || iceTexture()) : stone, ice, groundTex);
