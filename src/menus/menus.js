@@ -421,9 +421,9 @@ function showMenu(step, back) {
   if ($('pname')) $('pname').addEventListener('keydown', e => { if (e.code === 'Enter') $('psave').click(); });
   on('[data-uiscale]', b => { const v = b.dataset.uiscale; setUiScale(v === 'auto' ? 'auto' : +v); showMenu('settings'); focusSel('[data-uiscale="' + v + '"]'); });   // Menu size (Joshua 12-14)
   on('[data-gfx]', b => { setGfx(b.dataset.gfx, !gfx[b.dataset.gfx]); showMenu('settings'); focusSel('[data-gfx="' + b.dataset.gfx + '"]'); });
-  on('[data-preset]', b => { if (b.dataset.preset === 'Custom') return; const keys = presetKeys(b.dataset.preset); GFX_OPTS.forEach(([k]) => { if (gfx[k] !== keys.includes(k)) setGfx(k, keys.includes(k)); }); showMenu('settings'); focusSel('[data-preset="' + b.dataset.preset + '"]'); });
-  on('#allfx', () => { GFX_OPTS.forEach(([k]) => { if (!gfx[k]) setGfx(k, true); }); showMenu('settings'); focusSel('#allfx'); });
-  on('#nofx', () => { GFX_OPTS.forEach(([k]) => { if (gfx[k]) setGfx(k, false); }); showMenu('settings'); focusSel('#nofx'); });
+  on('[data-preset]', b => { if (b.dataset.preset === 'Custom') return; const keys = presetKeys(b.dataset.preset); setGfxGroup(keys); showMenu('settings'); focusSel('[data-preset="' + b.dataset.preset + '"]'); });
+  on('#allfx', () => { setGfxGroup(presetKeys('Max')); showMenu('settings'); focusSel('#allfx'); });
+  on('#nofx', () => { setGfxGroup([]); showMenu('settings'); focusSel('#nofx'); });
   if ($('lbsetup')) lbFill($('lbsetup'), lbBoard(), 'Leaderboard · ' + lbEsc(TRACK.name) + ' · ' + difficulty + ' · top ' + LB.top);
   on('#togarage', () => openGarage('car', 'perf'));
   on('#topaint', () => openGarage('car', 'look'));

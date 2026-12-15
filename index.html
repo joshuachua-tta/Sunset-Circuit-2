@@ -2181,6 +2181,9 @@ const GFX_OPTS = [
   ['bloom', 'Soft bloom', 'Bright things glow: the sun, lamps, white lines'],
   ['reflect', 'Reflections', 'Paint, chrome and glass reflect the sky'],
   ['shadows', 'Sun shadows', 'Car shadows fall away from the sun, dark tyre contact'],
+  ['sceneryLight', 'Scenery lighting', 'Tree and building shadows by day, pools of lamplight at night'],
+  ['surfaces', 'Road detail', 'Local stone, sand, leaves and street details'],
+  ['trees', 'Detailed trees', 'Layered pines, rainforest crowns and curved palm leaves'],
   ['blur', 'Speed blur', 'Screen edges blur at high speed and on nitro'],
   ['flare', 'Lens flare', 'When you drive towards the sun'],
   ['ao', 'Ambient occlusion', 'Soft shading where walls meet the ground'],
@@ -2195,7 +2198,7 @@ const GFX_OPTS = [
 const GFX_PRESETS = {
   Low: ['grade', 'vignette', 'shadows'],
   Medium: ['reflect', 'skids', 'sparks', 'dust', 'shake', 'ao', 'lights'],
-  High: ['bloom', 'flare', 'blur'],
+  High: ['bloom', 'flare', 'blur', 'sceneryLight', 'surfaces', 'trees'],
   Max: ['rtshadows']
 };
 function presetKeys(name) {
@@ -2215,7 +2218,10 @@ const gfx = {};
   let saved = null;
   try { saved = JSON.parse(store.get('gfx') || 'null'); } catch (err) {}
   const high = presetKeys('High');
-  // a fresh profile starts on High; switches added later default to on
+  // Keep existing Low and Medium profiles lightweight when adding High options.
+  if (saved && !saved.bloom && !saved.flare && !saved.blur && !saved.rtshadows) {
+    for (const key of ['sceneryLight', 'surfaces', 'trees']) if (saved[key] === undefined) saved[key] = false;
+  }
   for (const [k] of GFX_OPTS) gfx[k] = saved && saved[k] !== undefined ? !!saved[k] : high.includes(k);
 })();
 function gfxToneMapping() {
@@ -2288,6 +2294,7 @@ let world = null;
 function disposeWorld() {
   if (!world) return;
   scene.remove(world);
+  if (world.userData.lightTex) world.userData.lightTex.dispose();
   world.traverse(o => {
     if (o.geometry) o.geometry.dispose();
     if (o.material) {
@@ -2484,6 +2491,179 @@ function distToTrack(x, z) {
   return nearest;
 }
 
+// Static scenery lighting. One world-space texture per track, shared by the road,
+// kerbs and terrain. Neutral grey leaves the original lighting unchanged.
+function sceneryLight(th, cx, cz, span) {
+  const night = th.night || NEON(th), size = 1024;
+  const tex = canvasTexture(size, size, g => {
+    g.fillStyle = '#808080';
+    g.fillRect(0, 0, size, size);
+  });
+  tex.flipY = false;
+  const g = tex.image.getContext('2d'), scale = size / span;
+  g.setTransform(scale, 0, 0, scale, size / 2 - cx * scale, size / 2 - cz * scale);
+  const centre = new THREE.Vector3(cx, cz, 1 / span);
+  // Keep a neutral rim so the edge texels never streak across distant terrain.
+  g.beginPath(); g.rect(cx-span/2+4,cz-span/2+4,span-8,span-8); g.clip();
+  const angle = Math.atan2(SUN_AWAY.z, SUN_AWAY.x);
+  const reach = clamp(Math.hypot(th.sun[2], th.sun[4]) / Math.max(1, th.sun[3]), 0.5, 3.2);
+  function shadow(kind, x, z, w, h, depth) {
+    if (night) return;
+    const len = h * reach;
+    g.save();
+    g.translate(x, z);
+    g.fillStyle = '#4e586b';
+    if (kind === 'tower') {
+      // Sweep a rectangular footprint away from the sun.
+      const dx = len * SUN_AWAY.x, dz = len * SUN_AWAY.z;
+      g.fillRect(-w, -depth, 2*w, 2*depth);
+      g.fillRect(dx-w, dz-depth, 2*w, 2*depth);
+      for (const sign of [-1, 1]) {
+        g.beginPath();
+        g.moveTo(sign*w, -depth); g.lineTo(sign*w+dx, dz-depth);
+        g.lineTo(sign*w+dx, dz+depth); g.lineTo(sign*w, depth); g.fill();
+        g.beginPath();
+        g.moveTo(-w, sign*depth); g.lineTo(dx-w, dz+sign*depth);
+        g.lineTo(dx+w, dz+sign*depth); g.lineTo(w, sign*depth); g.fill();
+      }
+    } else {
+      g.rotate(angle);
+      g.fillRect(0, -0.46, len * 0.89, 0.92);
+      if (kind === 'pine') {
+        for (let i = 0; i < 3; i++) {
+          const base = len * (0.22 + i * 0.23), r = w * (1 - i * 0.21);
+          g.beginPath(); g.moveTo(base,-r); g.lineTo(base+len*0.35,0); g.lineTo(base,r); g.fill();
+        }
+      } else if (kind === 'palm') {
+        g.translate(len, 0);
+        for (let j = 0; j < 9; j++) {
+          g.rotate(2 * Math.PI / 9);
+          g.beginPath(); g.ellipse(w*0.43,0,w*0.58,0.54,0,0,Math.PI*2); g.fill();
+        }
+      } else if (kind === 'cactus') {
+        g.fillRect(len*0.4,-w,len*0.24,2*w);
+      } else {
+        for (let i = 0; i < 5; i++) {
+          const a = i * Math.PI * 0.4;
+          g.beginPath();
+          g.ellipse(len*0.82 + Math.cos(a)*w*0.63,Math.sin(a)*w*0.54,w*0.81,w*0.59,a,0,Math.PI*2);
+          g.fill();
+        }
+      }
+    }
+    g.restore();
+  }
+  function pool(x, z, cool) {
+    if (!night) return;
+    const r = 13, grad = g.createRadialGradient(x,z,0,x,z,r);
+    grad.addColorStop(0, cool ? '#97b6dc' : '#e0bc92');
+    grad.addColorStop(1, 'rgba(128,128,128,0)');
+    g.fillStyle = grad;
+    g.fillRect(x-r,z-r,2*r,2*r);
+  }
+  function apply(material) {
+    // The textured meshes here all use world coordinates. Sample before fog.
+    material.onBeforeCompile = shader => {
+      shader.uniforms.sceneryMap = { value: tex };
+      shader.uniforms.sceneryBounds = { value: centre };
+      shader.vertexShader = 'uniform vec3 sceneryBounds; varying vec2 sceneryUV;\n' +
+        shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nsceneryUV = (position.xz - sceneryBounds.xy) * sceneryBounds.z + 0.5;');
+      shader.fragmentShader = 'uniform sampler2D sceneryMap; varying vec2 sceneryUV;\n' +
+        shader.fragmentShader.replace('#include <envmap_fragment>', '#include <envmap_fragment>\noutgoingLight *= texture2D(sceneryMap, clamp(sceneryUV, 0.0, 1.0)).rgb * (255.0 / 128.0);');
+    };
+  }
+  return { tex, apply, shadow, pool, reach };
+}
+
+// Draw once into the existing asphalt tile. Use a separate seed so changes here
+// never move trees, billboards or other track props.
+function roadDetail(g, w, h, biome) {
+  const random = seededRng(801);
+  const edges = { pines: '#987344', jungle: '#63833f', beach: '#ffe3a3',
+    snowpines: '#d8ecff', cactus: '#de8849', city: '#677690' };
+  g.save();
+  const stone = { pines: '#593c2f', jungle: '#17382f', beach: '#bb9f78', snowpines: '#839bb6', cactus: '#a4552b', city: '#213454' };
+  g.globalAlpha = 0.15; g.fillStyle = stone[biome]; g.fillRect(0,0,w,h);
+  for (const side of [-1, 1]) {
+    g.save();
+    if (side < 0) { g.translate(w,0); g.scale(-1,1); }
+    const tint = edges[biome], grad = g.createLinearGradient(0,0,105,0);
+    grad.addColorStop(0,tint); grad.addColorStop(1,tint+'00');
+    g.globalAlpha = biome === 'snowpines' ? 0.48 : 0.28;
+    g.fillStyle = grad; g.fillRect(0,0,105,h);
+    if (biome === 'city') {
+      // Recessed drainage grates in the gutter.
+      for (const y of [124, 654]) {
+        g.globalAlpha = 0.75; g.fillStyle = '#232737'; g.fillRect(26,y,17,42);
+        g.fillStyle = '#797e88';
+        for (let i = 0; i < 7; i++) g.fillRect(27,y+2+i*6,15,2);
+      }
+    } else {
+      const leaves = biome === 'pines' || biome === 'jungle';
+      for (let j = 0; j < (leaves ? 68 : 430); j++) {
+        const x = 3 + Math.pow(random(), 3) * 100, y = random()*h;
+        g.fillStyle = j % 3 ? tint : (leaves ? '#d3a84c' : '#ffedd6');
+        g.globalAlpha = 0.2 + random()*0.48;
+        g.beginPath();
+        g.ellipse(x,y,leaves ? 3+random()*5 : 1+random()*3, leaves ? 1.9 : 1.1,random()*Math.PI,0,2*Math.PI);
+        g.fill();
+      }
+    }
+    g.restore();
+  }
+  g.restore();
+}
+
+// Colour each layer independently while keeping one instanced crown per tree.
+function foliage(parts) {
+  const geometry = mergeGeos(parts), colours = [];
+  for (const [geo, , , , tint] of parts) {
+    const c = new THREE.Color(tint), count = geo.index ? geo.index.count : geo.attributes.position.count;
+    for (let i = 0; i < count; i++) colours.push(c.r, c.g, c.b);
+  }
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+  return geometry;
+}
+function pineCrown(snow) {
+  const layers = [];
+  for (let i = 0; i < 4; i++) {
+    const r = 3.55 - i*0.63, h = 4.7 - i*0.38, y = 2.1 + i*2.04;
+    // Alternate drooping bough tips and shorter inner notches around each skirt.
+    const cone = new THREE.ConeGeometry(r,h,12).rotateY(i*0.79);
+    const pos = cone.attributes.position;
+    for (let j = 0; j < pos.count; j++) {
+      const x = pos.getX(j), z = pos.getZ(j);
+      if (Math.hypot(x,z) < r*0.5) continue;
+      const angle = Math.atan2(x,z) - i*0.79;
+      const tip = Math.cos(angle*6) > 0;
+      const length = (tip ? 1.08 : 0.82) + 0.06*Math.sin(angle*3+i);
+      pos.setXYZ(j,x*length,pos.getY(j) + (tip ? -0.38 : 0.29),z*length);
+    }
+    cone.computeVertexNormals();
+    layers.push([cone,0,y+h/2,0,[0x164637,0x20614a,0x317451,0x538957][i]]);
+    if (snow) layers.push([cone.clone().scale(0.89,0.76,0.89),0,y+h*0.64,0,i === 3 ? 0xf7fcff : 0xcbdfee]);
+  }
+  return foliage(layers);
+}
+function palmCrown() {
+  const leaves = [];
+  for (let i = 0; i < 10; i++) {
+    const a = i * Math.PI / 5, raised = i % 2, verts = [];
+    const row = (t, side) => {
+      const width = 0.69 * Math.sin(Math.PI*t);
+      return [width*side, 1.4*Math.sin(t*Math.PI) - t*(raised ? 0.35 : 1.9) - Math.abs(side)*width*0.46, t*(raised ? 3.5 : 4.7)];
+    };
+    for (let j = 0; j < 5; j++) for (const sd of [-1,1]) {
+      const a = j/5, b = (j+1)/5;
+      verts.push(...row(a,0),...row(a,sd),...row(b,0),...row(b,0),...row(a,sd),...row(b,sd));
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(verts,3));
+    geo.computeVertexNormals();
+    leaves.push([geo.rotateY(a),0,9,0,raised ? 0x69ac51 : 0x287945]);
+  }
+  return foliage(leaves);
+}
 // ---------------------------------------------------------------- terrain
 // A height grid around the track. Next to the road it sits just under the
 // track's own height; further out it eases into a smooth average of the
@@ -2644,6 +2824,14 @@ function buildWorldInner() {
   const minX = Math.min(...PX), maxX = Math.max(...PX), minZ = Math.min(...PZ), maxZ = Math.max(...PZ);
   const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
   applyTheme(th, cx, cz);
+  const lighting = gfx.sceneryLight && sceneryLight(th, cx, cz, Math.max(maxX - minX, maxZ - minZ) + 180);
+  if (lighting) world.userData.lightTex = lighting.tex;
+  SUN_DIR.set(-300, 180, 500);
+  if (lighting) SUN_DIR.set(-SUN_AWAY.x, 1 / lighting.reach, -SUN_AWAY.z);
+  SUN_DIR.normalize();
+  sunLight.target.position.set(cx, 0, cz);
+  sunLight.target.updateMatrixWorld();
+  sunLight.position.copy(sunLight.target.position).addScaledVector(SUN_DIR, 200);
   const rng = (() => { let s = 12345; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
 
   // ground
@@ -2713,6 +2901,7 @@ function buildWorldInner() {
     // a seam across the road where two lays of asphalt meet
     g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(0, h * 0.62, w, 2);
     // painted lines, a little worn
+    if (gfx.surfaces && !RALLY) roadDetail(g, w, h, th.scenery);
     const paint = (x, y, pw, ph) => {
       g.fillStyle = '#f2ead9'; g.fillRect(x, y, pw, ph);
       for (let i = 0; i < pw * ph / 40; i++) {
@@ -2788,8 +2977,9 @@ function buildWorldInner() {
   // Veil Falls: use the same asphalt UVs through both portals, lit by the blue cave lamps.
   const vault = TRACK.data.tun && TRACK.data.tun.style === 'vault';
   const vaultRoad = k => vault && TUN[k] && TUN[wrap(k + 1)];
+  let blueRoad;
   if (vault) {
-    const blueRoad = lambert(0x91cfee, { ...flat, map: roadTex, emissiveMap: roadTex, emissive: 0x60caff, emissiveIntensity: 1.45 });
+    blueRoad = lambert(0x91cfee, { ...flat, map: roadTex, emissiveMap: roadTex, emissive: 0x60caff, emissiveIntensity: 1.45 });
     ribbon(k => RW[k], k => -RW[k], 0.06, 0.06, blueRoad, null, Math.round(TRACK_LEN / ROAD_TILE), false, vaultRoad);
   }
   ribbon(k => RW[k], k => -RW[k], 0.06, 0.06, lambert(0xffffff, Object.assign({ map: roadTex }, th.night ? { emissive: 0xffe2b8, emissiveMap: roadTex, emissiveIntensity: 0.55 } : {}, flat)),
@@ -2814,6 +3004,10 @@ function buildWorldInner() {
     ribbon(k => RW[k] + KERB, k => RW[k], 0.08, 0.08, kerbMat, kerbCols, 0, false, k => !onPlanks(k));
     ribbon(k => -RW[k], k => -RW[k] - KERB, 0.08, 0.08, kerbMat, kerbCols, 0, false, k => !onPlanks(k));
   }
+  if (lighting) world.children.forEach(o => {
+    const mat = o.material;
+    if (mat && (mat.map === groundTex || mat === kerbMat || (mat.map === roadTex && mat !== blueRoad))) lighting.apply(mat);
+  });
   const wallMat = NEON(th)
     ? new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })   // glowing neon barriers
     : lambert(0xffffff, { vertexColors: true, side: THREE.DoubleSide });
@@ -2949,7 +3143,10 @@ function buildWorldInner() {
     }
     return spots;
   }
-  function instanced(geo, mat, spots, place) {
+  function instanced(geo, mat, spots, place, shadowKind) {
+    if (lighting && shadowKind === 'palm') {
+      for (const p of spots) lighting.shadow('palm', p.x, p.z, 4.4, 9 * (0.8 + p.r * 0.5));
+    }
     const mesh = new THREE.InstancedMesh(geo, mat, spots.length);
     spots.forEach((spot, i) => { place(spot, s, v, q); m.compose(v, q, s); mesh.setMatrixAt(i, m); });
     world.add(mesh);
@@ -2961,9 +3158,13 @@ function buildWorldInner() {
     const spots = scatter(420, () => 7, 150);
     instanced(new THREE.CylinderGeometry(0.4, 0.55, 3, 6), lambert(0x5a3b2e), spots,
       ([x, z, k], s, v, q) => { s.setScalar(k); v.set(x, Math.max(groundAt(x, z), hillAt(x, z)) + 1.5 * k, z); q.identity(); });
-    instanced(new THREE.ConeGeometry(3.2, 9, 7), phongFlat(snowy ? 0x2d5e57 : 0x1f6b57), spots,
+    if (lighting) for (const [x,z,k,r] of spots) lighting.shadow('pine',x,z,3.4*k,11.5*k*(gfx.trees ? 0.88+0.04*r : 1));
+    if (gfx.trees) {
+      instanced(pineCrown(snowy), phongFlat(0xffffff, { vertexColors: true }), spots,
+        ([x,z,k,r], s,v,q) => { s.set(k,k*(0.88+0.04*r),k); v.set(x,Math.max(groundAt(x,z),hillAt(x,z)),z); q.setFromAxisAngle(up,r); });
+    } else instanced(new THREE.ConeGeometry(3.2, 9, 7), phongFlat(snowy ? 0x2d5e57 : 0x1f6b57), spots,
       ([x, z, k], s, v, q) => { s.setScalar(k); v.set(x, Math.max(groundAt(x, z), hillAt(x, z)) + 7 * k, z); q.identity(); });
-    if (snowy) {
+    if (snowy && !gfx.trees) {
       // snow on the top third of each tree
       instanced(new THREE.ConeGeometry(3.2 * 0.42, 9 * 0.42, 7), phongFlat(0xf4f8fb), spots,
         ([x, z, k], s, v, q) => { s.setScalar(k * 1.04); v.set(x, Math.max(groundAt(x, z), hillAt(x, z)) + (2.5 + 9 * 0.79) * k, z); q.identity(); });
@@ -2994,9 +3195,11 @@ function buildWorldInner() {
       [arm, -1.25, 3.65, 0]
     ]);
     const spots = scatter(260, () => 5, 140);
+    if (lighting) for (const [x,z,k] of spots) lighting.shadow('cactus',x,z,1.6*k,5.5*k);
     instanced(cactusGeo, phongFlat(0x4f7d3a), spots,
       ([x, z, k, r], s, v, q) => { s.setScalar(k); v.set(x, groundAt(x, z) - 0.2, z); q.setFromAxisAngle(up, r); });
     const rocks = scatter(160, k => 4 + k * 3, 220);
+    if (lighting) for (const [x,z,k] of rocks) lighting.shadow('rock',x,z,2*k,1.8*k);
     instanced(new THREE.DodecahedronGeometry(2.2, 0), phongFlat(0x9c5a3c), rocks,
       ([x, z, k, r], s, v, q) => { s.set(k * 1.4, k * 0.8, k * 1.1); v.set(x, groundAt(x, z) + 0.6 * k, z); q.setFromAxisAngle(up, r); });
   } else if (th.scenery === 'jungle') {
@@ -3006,9 +3209,16 @@ function buildWorldInner() {
     instanced(new THREE.CylinderGeometry(0.45, 0.85, 17, 6).translate(0, 8.5, 0), lambert(0x5b4632), spots,
       ([x, z, k, r], s, v, q) => { s.set(k, k * (0.85 + r * 0.05), k); v.set(x, lift(x, z) - 0.5, z); q.setFromAxisAngle(up, r); });
     const blob = new THREE.IcosahedronGeometry(1, 0);      // low poly: 20 faces per blob (perf)
-    const canopy = mergeGeos([[blob.clone().scale(6.5, 2.6, 6.5), 0, 16.5, 0], [blob.clone().scale(4.6, 2.3, 4.6), 1.8, 19, -1.2],
+    if (lighting) for (const [x,z,k] of spots) lighting.shadow('jungle',x,z,6*k,20*k);
+    const canopy = gfx.trees ? foliage([
+      [blob.clone().scale(5.3,2.5,5.6),0,14.7,0,0x82999a],
+      [blob.clone().scale(6.1,3.1,5.3),1.3,17,0,0xc0d5a6],
+      [blob.clone().scale(3.6,2.4,3.9),-3.1,16.6,2.1,0xafd18a],
+      [blob.clone().scale(4,2.7,4.2),-1,19,0,0xf7ffb9],
+      [blob.clone().scale(3.5,2.1,3.7),2.5,18.5,-2.6,0xe0f68d]
+    ]) : mergeGeos([[blob.clone().scale(6.5, 2.6, 6.5), 0, 16.5, 0], [blob.clone().scale(4.6, 2.3, 4.6), 1.8, 19, -1.2],
                               [blob.clone().scale(3.8, 2, 3.8), -2.4, 14.6, 2]]);
-    const trees = instanced(canopy, phongFlat(0xffffff), spots,
+    const trees = instanced(canopy, phongFlat(0xffffff, { vertexColors: gfx.trees }), spots,
       ([x, z, k, r], s, v, q) => { s.setScalar(k); v.set(x, lift(x, z) - 0.5, z); q.setFromAxisAngle(up, r * 3); });
     const c = new THREE.Color(), greens = [0x2f6b2a, 0x3d7d2e, 0x255a26, 0x4a8a34, 0x356f2c];
     for (let k = 0; k < trees.count; k++) { c.setHex(greens[k % greens.length]); trees.setColorAt(k, c); }
@@ -3033,6 +3243,7 @@ function buildWorldInner() {
       if (dist > WALL + 90) { if (far >= 12) continue; far++; }
       blocks.push([x, z, w, d, h]);
     }
+    if (lighting) for (const [x,z,w,d,h] of blocks) lighting.shadow('tower',x,z,w/2,h,d/2);
     const towers = instanced(new THREE.BoxGeometry(1, 1, 1), th.day ? lambert(0xffffff, { map: windows }) : lambert(0x2a2540, { emissive: 0xffffff, emissiveMap: windows }), blocks,
       ([x, z, w, d, h], s, v, q) => { s.set(w, h + 6, d); v.set(x, groundAt(x, z) + h / 2 - 3, z); q.identity(); });
     if (!th.day) towers.material.emissiveIntensity = 0.9;
@@ -3049,6 +3260,7 @@ function buildWorldInner() {
       ([x, z, y], s, v, q) => { s.setScalar(1); v.set(x, y + 3.2, z); q.identity(); });
     instanced(new THREE.SphereGeometry(0.55, 8, 6), th.day ? lambert(0xe8e4d8) : new THREE.MeshBasicMaterial({ color: 0xffe2a8 }), lamps,
       ([x, z, y], s, v, q) => { s.setScalar(1); v.set(x, y + 6.9, z); q.identity(); });
+    if (lighting && !HIGHWAY) for (const [x,z] of lamps) lighting.pool(x,z,true);
     // the harbour: dark water off to one side
     const water = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000),
       th.day ? new THREE.MeshPhongMaterial({ color: 0x2c6c96, shininess: 80, specular: 0xbfe4ff })
@@ -3095,6 +3307,10 @@ function buildWorldInner() {
       q.setFromEuler(e.set(0, Math.atan2(NX[L.i], NZ[L.i]), 0)); });
     instanced(new THREE.BoxGeometry(1.1, 0.14, 0.5), new THREE.MeshBasicMaterial({ color: 0xfff0c8 }), lamps, (L, s, v, q) => {
       const [hx, hy, hz] = head(L); s.setScalar(1); v.set(hx, hy - 0.05, hz); q.setFromEuler(e.set(0, L.yaw, 0)); });
+    if (lighting) for (const L of lamps) {
+      const [x, , z] = head(L);
+      lighting.pool(x,z,th.scenery === 'snowpines' || th.scenery === 'city');
+    }
     glowPoints(lamps.map(L => head(L)), 0xffd79a, 3.5);
   }
 }
@@ -5919,10 +6135,10 @@ function palmTrees(palms, instanced, up) {
   if (!palms.length) return;
   const trunk = new THREE.CylinderGeometry(0.28, 0.45, 9, 6).translate(0, 4.5, 0);
   instanced(trunk, lambert(0x7a5a3e), palms,
-    (p, s, v, q) => { s.setScalar(0.8 + p.r * 0.5); v.set(p.x, p.y, p.z); q.setFromAxisAngle(new THREE.Vector3(Math.cos(p.r * 6), 0, Math.sin(p.r * 6)), 0.12); });
+    (p, s, v, q) => { s.setScalar(0.8 + p.r * 0.5); v.set(p.x, p.y, p.z); q.setFromAxisAngle(new THREE.Vector3(Math.cos(p.r * 6), 0, Math.sin(p.r * 6)), 0.12); }, 'palm');
   const frond = new THREE.BoxGeometry(0.9, 0.12, 4.2).translate(0, 0, 2.1).rotateX(0.35);
-  const crown = mergeGeos([0, 1, 2, 3, 4, 5, 6].map(k => [frond.clone().rotateY(k / 7 * Math.PI * 2), 0, 9, 0]));
-  instanced(crown, phongFlat(0x2f8f4e, { side: THREE.DoubleSide }), palms,
+  const crown = gfx.trees ? palmCrown() : mergeGeos([0, 1, 2, 3, 4, 5, 6].map(k => [frond.clone().rotateY(k / 7 * Math.PI * 2), 0, 9, 0]));
+  instanced(crown, phongFlat(gfx.trees ? 0xffffff : 0x2f8f4e, { side: THREE.DoubleSide, vertexColors: gfx.trees }), palms,
     (p, s, v, q) => {
       // the crown sits exactly on the leaning trunk's top: tilting about the axis (cos a, 0, sin a)
       // moves the top towards (-sin a, cos a), and drops it a touch
@@ -10848,9 +11064,9 @@ function showMenu(step, back) {
   if ($('pname')) $('pname').addEventListener('keydown', e => { if (e.code === 'Enter') $('psave').click(); });
   on('[data-uiscale]', b => { const v = b.dataset.uiscale; setUiScale(v === 'auto' ? 'auto' : +v); showMenu('settings'); focusSel('[data-uiscale="' + v + '"]'); });   // Menu size (Joshua 12-14)
   on('[data-gfx]', b => { setGfx(b.dataset.gfx, !gfx[b.dataset.gfx]); showMenu('settings'); focusSel('[data-gfx="' + b.dataset.gfx + '"]'); });
-  on('[data-preset]', b => { if (b.dataset.preset === 'Custom') return; const keys = presetKeys(b.dataset.preset); GFX_OPTS.forEach(([k]) => { if (gfx[k] !== keys.includes(k)) setGfx(k, keys.includes(k)); }); showMenu('settings'); focusSel('[data-preset="' + b.dataset.preset + '"]'); });
-  on('#allfx', () => { GFX_OPTS.forEach(([k]) => { if (!gfx[k]) setGfx(k, true); }); showMenu('settings'); focusSel('#allfx'); });
-  on('#nofx', () => { GFX_OPTS.forEach(([k]) => { if (gfx[k]) setGfx(k, false); }); showMenu('settings'); focusSel('#nofx'); });
+  on('[data-preset]', b => { if (b.dataset.preset === 'Custom') return; const keys = presetKeys(b.dataset.preset); setGfxGroup(keys); showMenu('settings'); focusSel('[data-preset="' + b.dataset.preset + '"]'); });
+  on('#allfx', () => { setGfxGroup(presetKeys('Max')); showMenu('settings'); focusSel('#allfx'); });
+  on('#nofx', () => { setGfxGroup([]); showMenu('settings'); focusSel('#nofx'); });
   if ($('lbsetup')) lbFill($('lbsetup'), lbBoard(), 'Leaderboard · ' + lbEsc(TRACK.name) + ' · ' + difficulty + ' · top ' + LB.top);
   on('#togarage', () => openGarage('car', 'perf'));
   on('#topaint', () => openGarage('car', 'look'));
@@ -13008,7 +13224,19 @@ function updateBloom(dt) {
   } else if (fxBlur.style.opacity !== '0') fxBlur.style.opacity = '0';
 }
 // Settings menu toggles
-function setGfx(key, on) {
+// Apply all preset changes before rebuilding the track once.
+const worldOptions = ['ao', 'surfaces', 'trees', 'sceneryLight'];
+function setGfxGroup(keys) {
+  let rebuild = false;
+  for (const [key] of GFX_OPTS) {
+    const on = keys.includes(key);
+    if (gfx[key] === on) continue;
+    setGfx(key, on, true);
+    if (worldOptions.includes(key)) rebuild = true;
+  }
+  if (rebuild) { buildWorld(); fitMap(); }
+}
+function setGfx(key, on, batch = false) {
   gfx[key] = on;
   store.set('gfx', JSON.stringify(gfx));
   document.body.classList.toggle('fx-' + key, on);
@@ -13020,7 +13248,7 @@ function setGfx(key, on) {
     renderer.shadowMap.enabled = on; sunLight.castShadow = on;
     scene.traverse(o => { if (o.material) [].concat(o.material).forEach(mt => { mt.needsUpdate = true; }); });
   }
-  if (key === 'ao') { buildWorld(); fitMap(); }
+  if (!batch && worldOptions.includes(key)) { buildWorld(); fitMap(); }
 }
 for (const [k] of GFX_OPTS) document.body.classList.toggle('fx-' + k, gfx[k]);
 

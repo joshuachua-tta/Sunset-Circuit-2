@@ -19,6 +19,9 @@ const GFX_OPTS = [
   ['bloom', 'Soft bloom', 'Bright things glow: the sun, lamps, white lines'],
   ['reflect', 'Reflections', 'Paint, chrome and glass reflect the sky'],
   ['shadows', 'Sun shadows', 'Car shadows fall away from the sun, dark tyre contact'],
+  ['sceneryLight', 'Scenery lighting', 'Tree and building shadows by day, pools of lamplight at night'],
+  ['surfaces', 'Road detail', 'Local stone, sand, leaves and street details'],
+  ['trees', 'Detailed trees', 'Layered pines, rainforest crowns and curved palm leaves'],
   ['blur', 'Speed blur', 'Screen edges blur at high speed and on nitro'],
   ['flare', 'Lens flare', 'When you drive towards the sun'],
   ['ao', 'Ambient occlusion', 'Soft shading where walls meet the ground'],
@@ -33,7 +36,7 @@ const GFX_OPTS = [
 const GFX_PRESETS = {
   Low: ['grade', 'vignette', 'shadows'],
   Medium: ['reflect', 'skids', 'sparks', 'dust', 'shake', 'ao', 'lights'],
-  High: ['bloom', 'flare', 'blur'],
+  High: ['bloom', 'flare', 'blur', 'sceneryLight', 'surfaces', 'trees'],
   Max: ['rtshadows']
 };
 function presetKeys(name) {
@@ -53,7 +56,10 @@ const gfx = {};
   let saved = null;
   try { saved = JSON.parse(store.get('gfx') || 'null'); } catch (err) {}
   const high = presetKeys('High');
-  // a fresh profile starts on High; switches added later default to on
+  // Keep existing Low and Medium profiles lightweight when adding High options.
+  if (saved && !saved.bloom && !saved.flare && !saved.blur && !saved.rtshadows) {
+    for (const key of ['sceneryLight', 'surfaces', 'trees']) if (saved[key] === undefined) saved[key] = false;
+  }
   for (const [k] of GFX_OPTS) gfx[k] = saved && saved[k] !== undefined ? !!saved[k] : high.includes(k);
 })();
 function gfxToneMapping() {

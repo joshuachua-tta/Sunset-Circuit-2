@@ -42,6 +42,7 @@ uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
 - 2026-12-15 ChatGPT: updated the versioning rule in CLAUDE.md. Uncommitted.
+- 2026-12-15 ChatGPT: added static scenery lighting, biome road details and layered trees with settings. Uncommitted.
 - 2026-12-15 ChatGPT: v0.17 Azure brightens Veil Falls cave pavement both ways. Uncommitted.
 - 2026-12-15 ChatGPT: v0.16 Pitch tunes existing engine volume and pitch for all 20 cars. Uncommitted.
 - 2026-12-15 ChatGPT: quieter engines and load-sensitive acceleration audio, v0.15 Tone. Uncommitted.

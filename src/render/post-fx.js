@@ -83,7 +83,19 @@ function updateBloom(dt) {
   } else if (fxBlur.style.opacity !== '0') fxBlur.style.opacity = '0';
 }
 // Settings menu toggles
-function setGfx(key, on) {
+// Apply all preset changes before rebuilding the track once.
+const worldOptions = ['ao', 'surfaces', 'trees', 'sceneryLight'];
+function setGfxGroup(keys) {
+  let rebuild = false;
+  for (const [key] of GFX_OPTS) {
+    const on = keys.includes(key);
+    if (gfx[key] === on) continue;
+    setGfx(key, on, true);
+    if (worldOptions.includes(key)) rebuild = true;
+  }
+  if (rebuild) { buildWorld(); fitMap(); }
+}
+function setGfx(key, on, batch = false) {
   gfx[key] = on;
   store.set('gfx', JSON.stringify(gfx));
   document.body.classList.toggle('fx-' + key, on);
@@ -95,7 +107,7 @@ function setGfx(key, on) {
     renderer.shadowMap.enabled = on; sunLight.castShadow = on;
     scene.traverse(o => { if (o.material) [].concat(o.material).forEach(mt => { mt.needsUpdate = true; }); });
   }
-  if (key === 'ao') { buildWorld(); fitMap(); }
+  if (!batch && worldOptions.includes(key)) { buildWorld(); fitMap(); }
 }
 for (const [k] of GFX_OPTS) document.body.classList.toggle('fx-' + k, gfx[k]);
 

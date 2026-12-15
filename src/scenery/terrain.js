@@ -158,6 +158,14 @@ function buildWorldInner() {
   const minX = Math.min(...PX), maxX = Math.max(...PX), minZ = Math.min(...PZ), maxZ = Math.max(...PZ);
   const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
   applyTheme(th, cx, cz);
+  const lighting = gfx.sceneryLight && sceneryLight(th, cx, cz, Math.max(maxX - minX, maxZ - minZ) + 180);
+  if (lighting) world.userData.lightTex = lighting.tex;
+  SUN_DIR.set(-300, 180, 500);
+  if (lighting) SUN_DIR.set(-SUN_AWAY.x, 1 / lighting.reach, -SUN_AWAY.z);
+  SUN_DIR.normalize();
+  sunLight.target.position.set(cx, 0, cz);
+  sunLight.target.updateMatrixWorld();
+  sunLight.position.copy(sunLight.target.position).addScaledVector(SUN_DIR, 200);
   const rng = (() => { let s = 12345; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
 
   // ground
@@ -227,6 +235,7 @@ function buildWorldInner() {
     // a seam across the road where two lays of asphalt meet
     g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(0, h * 0.62, w, 2);
     // painted lines, a little worn
+    if (gfx.surfaces && !RALLY) roadDetail(g, w, h, th.scenery);
     const paint = (x, y, pw, ph) => {
       g.fillStyle = '#f2ead9'; g.fillRect(x, y, pw, ph);
       for (let i = 0; i < pw * ph / 40; i++) {
@@ -302,8 +311,9 @@ function buildWorldInner() {
   // Veil Falls: use the same asphalt UVs through both portals, lit by the blue cave lamps.
   const vault = TRACK.data.tun && TRACK.data.tun.style === 'vault';
   const vaultRoad = k => vault && TUN[k] && TUN[wrap(k + 1)];
+  let blueRoad;
   if (vault) {
-    const blueRoad = lambert(0x91cfee, { ...flat, map: roadTex, emissiveMap: roadTex, emissive: 0x60caff, emissiveIntensity: 1.45 });
+    blueRoad = lambert(0x91cfee, { ...flat, map: roadTex, emissiveMap: roadTex, emissive: 0x60caff, emissiveIntensity: 1.45 });
     ribbon(k => RW[k], k => -RW[k], 0.06, 0.06, blueRoad, null, Math.round(TRACK_LEN / ROAD_TILE), false, vaultRoad);
   }
   ribbon(k => RW[k], k => -RW[k], 0.06, 0.06, lambert(0xffffff, Object.assign({ map: roadTex }, th.night ? { emissive: 0xffe2b8, emissiveMap: roadTex, emissiveIntensity: 0.55 } : {}, flat)),
@@ -328,6 +338,10 @@ function buildWorldInner() {
     ribbon(k => RW[k] + KERB, k => RW[k], 0.08, 0.08, kerbMat, kerbCols, 0, false, k => !onPlanks(k));
     ribbon(k => -RW[k], k => -RW[k] - KERB, 0.08, 0.08, kerbMat, kerbCols, 0, false, k => !onPlanks(k));
   }
+  if (lighting) world.children.forEach(o => {
+    const mat = o.material;
+    if (mat && (mat.map === groundTex || mat === kerbMat || (mat.map === roadTex && mat !== blueRoad))) lighting.apply(mat);
+  });
   const wallMat = NEON(th)
     ? new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })   // glowing neon barriers
     : lambert(0xffffff, { vertexColors: true, side: THREE.DoubleSide });
@@ -463,7 +477,10 @@ function buildWorldInner() {
     }
     return spots;
   }
-  function instanced(geo, mat, spots, place) {
+  function instanced(geo, mat, spots, place, shadowKind) {
+    if (lighting && shadowKind === 'palm') {
+      for (const p of spots) lighting.shadow('palm', p.x, p.z, 4.4, 9 * (0.8 + p.r * 0.5));
+    }
     const mesh = new THREE.InstancedMesh(geo, mat, spots.length);
     spots.forEach((spot, i) => { place(spot, s, v, q); m.compose(v, q, s); mesh.setMatrixAt(i, m); });
     world.add(mesh);
@@ -475,9 +492,13 @@ function buildWorldInner() {
     const spots = scatter(420, () => 7, 150);
     instanced(new THREE.CylinderGeometry(0.4, 0.55, 3, 6), lambert(0x5a3b2e), spots,
       ([x, z, k], s, v, q) => { s.setScalar(k); v.set(x, Math.max(groundAt(x, z), hillAt(x, z)) + 1.5 * k, z); q.identity(); });
-    instanced(new THREE.ConeGeometry(3.2, 9, 7), phongFlat(snowy ? 0x2d5e57 : 0x1f6b57), spots,
+    if (lighting) for (const [x,z,k,r] of spots) lighting.shadow('pine',x,z,3.4*k,11.5*k*(gfx.trees ? 0.88+0.04*r : 1));
+    if (gfx.trees) {
+      instanced(pineCrown(snowy), phongFlat(0xffffff, { vertexColors: true }), spots,
+        ([x,z,k,r], s,v,q) => { s.set(k,k*(0.88+0.04*r),k); v.set(x,Math.max(groundAt(x,z),hillAt(x,z)),z); q.setFromAxisAngle(up,r); });
+    } else instanced(new THREE.ConeGeometry(3.2, 9, 7), phongFlat(snowy ? 0x2d5e57 : 0x1f6b57), spots,
       ([x, z, k], s, v, q) => { s.setScalar(k); v.set(x, Math.max(groundAt(x, z), hillAt(x, z)) + 7 * k, z); q.identity(); });
-    if (snowy) {
+    if (snowy && !gfx.trees) {
       // snow on the top third of each tree
       instanced(new THREE.ConeGeometry(3.2 * 0.42, 9 * 0.42, 7), phongFlat(0xf4f8fb), spots,
         ([x, z, k], s, v, q) => { s.setScalar(k * 1.04); v.set(x, Math.max(groundAt(x, z), hillAt(x, z)) + (2.5 + 9 * 0.79) * k, z); q.identity(); });
@@ -508,9 +529,11 @@ function buildWorldInner() {
       [arm, -1.25, 3.65, 0]
     ]);
     const spots = scatter(260, () => 5, 140);
+    if (lighting) for (const [x,z,k] of spots) lighting.shadow('cactus',x,z,1.6*k,5.5*k);
     instanced(cactusGeo, phongFlat(0x4f7d3a), spots,
       ([x, z, k, r], s, v, q) => { s.setScalar(k); v.set(x, groundAt(x, z) - 0.2, z); q.setFromAxisAngle(up, r); });
     const rocks = scatter(160, k => 4 + k * 3, 220);
+    if (lighting) for (const [x,z,k] of rocks) lighting.shadow('rock',x,z,2*k,1.8*k);
     instanced(new THREE.DodecahedronGeometry(2.2, 0), phongFlat(0x9c5a3c), rocks,
       ([x, z, k, r], s, v, q) => { s.set(k * 1.4, k * 0.8, k * 1.1); v.set(x, groundAt(x, z) + 0.6 * k, z); q.setFromAxisAngle(up, r); });
   } else if (th.scenery === 'jungle') {
@@ -520,9 +543,16 @@ function buildWorldInner() {
     instanced(new THREE.CylinderGeometry(0.45, 0.85, 17, 6).translate(0, 8.5, 0), lambert(0x5b4632), spots,
       ([x, z, k, r], s, v, q) => { s.set(k, k * (0.85 + r * 0.05), k); v.set(x, lift(x, z) - 0.5, z); q.setFromAxisAngle(up, r); });
     const blob = new THREE.IcosahedronGeometry(1, 0);      // low poly: 20 faces per blob (perf)
-    const canopy = mergeGeos([[blob.clone().scale(6.5, 2.6, 6.5), 0, 16.5, 0], [blob.clone().scale(4.6, 2.3, 4.6), 1.8, 19, -1.2],
+    if (lighting) for (const [x,z,k] of spots) lighting.shadow('jungle',x,z,6*k,20*k);
+    const canopy = gfx.trees ? foliage([
+      [blob.clone().scale(5.3,2.5,5.6),0,14.7,0,0x82999a],
+      [blob.clone().scale(6.1,3.1,5.3),1.3,17,0,0xc0d5a6],
+      [blob.clone().scale(3.6,2.4,3.9),-3.1,16.6,2.1,0xafd18a],
+      [blob.clone().scale(4,2.7,4.2),-1,19,0,0xf7ffb9],
+      [blob.clone().scale(3.5,2.1,3.7),2.5,18.5,-2.6,0xe0f68d]
+    ]) : mergeGeos([[blob.clone().scale(6.5, 2.6, 6.5), 0, 16.5, 0], [blob.clone().scale(4.6, 2.3, 4.6), 1.8, 19, -1.2],
                               [blob.clone().scale(3.8, 2, 3.8), -2.4, 14.6, 2]]);
-    const trees = instanced(canopy, phongFlat(0xffffff), spots,
+    const trees = instanced(canopy, phongFlat(0xffffff, { vertexColors: gfx.trees }), spots,
       ([x, z, k, r], s, v, q) => { s.setScalar(k); v.set(x, lift(x, z) - 0.5, z); q.setFromAxisAngle(up, r * 3); });
     const c = new THREE.Color(), greens = [0x2f6b2a, 0x3d7d2e, 0x255a26, 0x4a8a34, 0x356f2c];
     for (let k = 0; k < trees.count; k++) { c.setHex(greens[k % greens.length]); trees.setColorAt(k, c); }
@@ -547,6 +577,7 @@ function buildWorldInner() {
       if (dist > WALL + 90) { if (far >= 12) continue; far++; }
       blocks.push([x, z, w, d, h]);
     }
+    if (lighting) for (const [x,z,w,d,h] of blocks) lighting.shadow('tower',x,z,w/2,h,d/2);
     const towers = instanced(new THREE.BoxGeometry(1, 1, 1), th.day ? lambert(0xffffff, { map: windows }) : lambert(0x2a2540, { emissive: 0xffffff, emissiveMap: windows }), blocks,
       ([x, z, w, d, h], s, v, q) => { s.set(w, h + 6, d); v.set(x, groundAt(x, z) + h / 2 - 3, z); q.identity(); });
     if (!th.day) towers.material.emissiveIntensity = 0.9;
@@ -563,6 +594,7 @@ function buildWorldInner() {
       ([x, z, y], s, v, q) => { s.setScalar(1); v.set(x, y + 3.2, z); q.identity(); });
     instanced(new THREE.SphereGeometry(0.55, 8, 6), th.day ? lambert(0xe8e4d8) : new THREE.MeshBasicMaterial({ color: 0xffe2a8 }), lamps,
       ([x, z, y], s, v, q) => { s.setScalar(1); v.set(x, y + 6.9, z); q.identity(); });
+    if (lighting && !HIGHWAY) for (const [x,z] of lamps) lighting.pool(x,z,true);
     // the harbour: dark water off to one side
     const water = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000),
       th.day ? new THREE.MeshPhongMaterial({ color: 0x2c6c96, shininess: 80, specular: 0xbfe4ff })
@@ -609,6 +641,10 @@ function buildWorldInner() {
       q.setFromEuler(e.set(0, Math.atan2(NX[L.i], NZ[L.i]), 0)); });
     instanced(new THREE.BoxGeometry(1.1, 0.14, 0.5), new THREE.MeshBasicMaterial({ color: 0xfff0c8 }), lamps, (L, s, v, q) => {
       const [hx, hy, hz] = head(L); s.setScalar(1); v.set(hx, hy - 0.05, hz); q.setFromEuler(e.set(0, L.yaw, 0)); });
+    if (lighting) for (const L of lamps) {
+      const [x, , z] = head(L);
+      lighting.pool(x,z,th.scenery === 'snowpines' || th.scenery === 'city');
+    }
     glowPoints(lamps.map(L => head(L)), 0xffd79a, 3.5);
   }
 }

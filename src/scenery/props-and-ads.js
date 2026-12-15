@@ -338,10 +338,10 @@ function palmTrees(palms, instanced, up) {
   if (!palms.length) return;
   const trunk = new THREE.CylinderGeometry(0.28, 0.45, 9, 6).translate(0, 4.5, 0);
   instanced(trunk, lambert(0x7a5a3e), palms,
-    (p, s, v, q) => { s.setScalar(0.8 + p.r * 0.5); v.set(p.x, p.y, p.z); q.setFromAxisAngle(new THREE.Vector3(Math.cos(p.r * 6), 0, Math.sin(p.r * 6)), 0.12); });
+    (p, s, v, q) => { s.setScalar(0.8 + p.r * 0.5); v.set(p.x, p.y, p.z); q.setFromAxisAngle(new THREE.Vector3(Math.cos(p.r * 6), 0, Math.sin(p.r * 6)), 0.12); }, 'palm');
   const frond = new THREE.BoxGeometry(0.9, 0.12, 4.2).translate(0, 0, 2.1).rotateX(0.35);
-  const crown = mergeGeos([0, 1, 2, 3, 4, 5, 6].map(k => [frond.clone().rotateY(k / 7 * Math.PI * 2), 0, 9, 0]));
-  instanced(crown, phongFlat(0x2f8f4e, { side: THREE.DoubleSide }), palms,
+  const crown = gfx.trees ? palmCrown() : mergeGeos([0, 1, 2, 3, 4, 5, 6].map(k => [frond.clone().rotateY(k / 7 * Math.PI * 2), 0, 9, 0]));
+  instanced(crown, phongFlat(gfx.trees ? 0xffffff : 0x2f8f4e, { side: THREE.DoubleSide, vertexColors: gfx.trees }), palms,
     (p, s, v, q) => {
       // the crown sits exactly on the leaning trunk's top: tilting about the axis (cos a, 0, sin a)
       // moves the top towards (-sin a, cos a), and drops it a touch
