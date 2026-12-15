@@ -299,8 +299,15 @@ function buildWorldInner() {
   roadTex.wrapT = THREE.RepeatWrapping;
   roadTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());   // keeps the detail sharp at low angles
   const flat = { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
+  // Veil Falls: use the same asphalt UVs through both portals, lit by the blue cave lamps.
+  const vault = TRACK.data.tun && TRACK.data.tun.style === 'vault';
+  const vaultRoad = k => vault && TUN[k] && TUN[wrap(k + 1)];
+  if (vault) {
+    const blueRoad = lambert(0x91cfee, { ...flat, map: roadTex, emissiveMap: roadTex, emissive: 0x60caff, emissiveIntensity: 1.45 });
+    ribbon(k => RW[k], k => -RW[k], 0.06, 0.06, blueRoad, null, Math.round(TRACK_LEN / ROAD_TILE), false, vaultRoad);
+  }
   ribbon(k => RW[k], k => -RW[k], 0.06, 0.06, lambert(0xffffff, Object.assign({ map: roadTex }, th.night ? { emissive: 0xffe2b8, emissiveMap: roadTex, emissiveIntensity: 0.55 } : {}, flat)),
-         null, Math.round(TRACK_LEN / ROAD_TILE), false, k => !onPlanks(k));
+         null, Math.round(TRACK_LEN / ROAD_TILE), false, k => !onPlanks(k) && !vaultRoad(k));
   // (Joshua 12-13: the highway deck at night is lit up almost like daytime, in a cool white: HW_GLOW)
   if (HIGHWAY) ribbon(k => wallAt(k), k => -wallAt(k), 0.06, 0.06, lambert(0xffffff, Object.assign({ map: roadTex }, th.night || NEON(th) ? { emissive: HW_GLOW[0], emissiveMap: roadTex, emissiveIntensity: HW_GLOW[1] } : {}, flat)),
          null, Math.round(TRACK_LEN / ROAD_TILE), false, onHw);   // highway: tarmac wall to wall, the edge lines just inside the walls
