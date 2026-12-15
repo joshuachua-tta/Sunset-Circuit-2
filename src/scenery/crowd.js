@@ -35,6 +35,7 @@ function buildCrowd(rng) {
     for (let i = 0; i < SAMPLES; i++) {
       const x = PX[i] + NX[i] * side * (out0 + 2), z = PZ[i] + NZ[i] * side * (out0 + 2);
       let fine = side * BEND[i] <= 0 || (out0 + 3) * Math.abs(BEND[i]) < 0.85;   // no stand folding inside a hairpin
+      if (hybridReserved(x,z,30)) fine = false;
       if (onHw(i) || BR[i] || TUN[wrap(i - 10)] || TUN[wrap(i + 10)] || TUN[i]) fine = false;   // no stands on a bridge or by the cave
       const V = volcanoInfo();
       if (V && Math.hypot(x - V.x, z - V.z) < V.R + 15) fine = false;               // nor in the volcano
@@ -124,6 +125,7 @@ function updateFlashes(dt) {
 }
 
 function distToTrack(x, z) {
+  if (hybridReserved(x,z,16)) return 0;
   if (TRACK.data.lake && lakeIn(x, z) > -8) return 0;    // nothing stands on the lake (trees, props, signs)
   if (TRACK.data.gorge && gorgeBlocked(x, z)) return 0;  // nor in Cascade Gorge's gorge, pyramid or gallery cliff (gorge.js)
   const V = volcanoInfo();

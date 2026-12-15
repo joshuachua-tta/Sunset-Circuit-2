@@ -103,7 +103,7 @@ svg.mi.gold { color: var(--accent); }
 .mtc .meta small { color: var(--dim); font-size: 14px; }
 .mtc.on { border-color: var(--accent); transform: translateY(-6px); }
 .mtc:hover:not(.on) { border-color: rgba(255, 178, 62, 0.4); }
-.mlv.Easy, .mdot.Easy { background: #7be07b; } .mlv.Medium, .mdot.Medium { background: #ffb23e; } .mlv.Hard, .mdot.Hard { background: #ff5e62; } .mlv.Rally { background: #d9a066; }
+.mlv.Easy, .mdot.Easy { background: #7be07b; } .mlv.Medium, .mdot.Medium { background: #ffb23e; } .mlv.Hard, .mdot.Hard { background: #ff5e62; } .mlv.Rally { background: #d9a066; } .mlv.Hybrid { background: #50e1d9; }
 .mside { flex: 0 0 min(320px, 32vw); margin: 10px 0; overflow-y: auto; background: var(--glass); border-radius: 22px; padding: 12px 16px; }
 .mnote { position: absolute; left: 24px; right: 24px; bottom: 96px; margin: 0; font-size: 13px; color: var(--dim); z-index: 1; }
 .mbar { position: absolute; left: calc(20px + env(safe-area-inset-left)); right: calc(20px + env(safe-area-inset-right)); bottom: calc(22px + env(safe-area-inset-bottom));

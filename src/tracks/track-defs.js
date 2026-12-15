@@ -278,14 +278,92 @@ const TRACKS = [
               { at: [472,295], clear: 15, gap: 150, span: 47 }],
     tunnel: { from: [450,114], to: [650,244], style: 'vault' },
     theme: Object.assign({}, JUNGLE, { light: [0xffd597, 1.05], sun: [0xffe4ac, 85, 1200, 340, -650] }) },
-  // ---- Rally (Joshua 12-04): dirt stages. def.rally gives random width segments (80-120%), steep
-  // Daytona-style banking, random hills and a few jumps on straights (see rallyShape), no grass,
-  // barriers right at the edge, 20% less grip and oversteer when you hold a turn too long.
-  { id: 'canopy', name: 'Canopy Run', biome: 'Jungle', level: 'Rally', rally: { seed: 4127, jumps: 3 }, music: 'jungleDrums', laps: 3, road: 11, grip: 0.7, grade: 0.1,
-    blurb: 'Rally stage: a red-dirt jungle road with banked bends, blind crests and a few jumps. Hold a turn too long and the tail steps out.',
-    start: [0, 0], scale: 1.1,
-    corners: [[0, 300, 52], [220, 400, 48], [440, 300, 44], [400, 80, 34], [520, -120, 48], [300, -300, 52], [60, -240, 44]],
-    theme: Object.assign({}, JUNGLE, { rally: { dirt: '#8a5a3c', rut: 'rgba(52,30,18,0.3)', light: 'rgba(214,170,120,0.16)' } }) }
+  // Rally: grounded dirt stages. Heights follow the selected upper and lower passes.
+  { id: 'orchid', name: 'Orchid Basin', biome: 'Jungle', level: 'Rally', music: 'jungleDrums', laps: 3, road: 11, grip: 0.7,
+    rally: { seed: 4217, dirt: '#905538', theme: 'serpent' },
+    blurb: 'Climb the limestone arch and spiral down past hanging orchids into the sinkhole.',
+    start: [102.33675,490], scale: 0.8411,
+    corners: [[220,490,55],[390,415,55],[580,480,55],[750,355,55],[750,130,55],[435,130,55],[465,300,55],[580,325,50.05758],[610,5,55],[405,-65,55],[215,45,55],[310,220,55],[110,290,55],[35,150,53.83028],[-115,315,55],[-40,490,55]],
+    levels: [[102.33675,490,13],[485,447.5,21],[598.28125,130,18],[598.28125,130,3],[310,-10,12],[210,255,5],[-40,232.5,10]],
+    crosses: [{ at: [598.28125,130], over: 'first', gap: 140, span: 48 }] },
+  { id: 'ridge', name: 'Corkscrew Ridge', biome: 'Forest', level: 'Rally', music: 'synthwave', laps: 3, road: 11, grip: 0.7,
+    rally: { seed: 4101, dirt: '#996641', theme: 'sunset' }, woodCross: true,
+    blurb: 'Climb to the fire lookout, spiral down and pass under both timber trestles.',
+    start: [114.64419,510], scale: 0.67112,
+    corners: [[340,510,55],[285,105,55],[580,15,55],[790,120,55],[740,345,55],[485,440,55],[430,185,55],[610,130,55],[635,310,55],[20,310,55],[-85,105,49.39282],[-185,210,55],[-40,355,55],[-135,510,48.865]],
+    levels: [[114.64419,510,12],[312.83951,310,25],[685,67.5,39],[456.96078,310,17],[456.96078,310,3],[312.83951,310,3],[-135,157.5,10]],
+    crosses: [{ at: [312.83951,310], over: 'first', gap: 140, span: 43 }, { at: [456.96078,310], over: 'first', gap: 140, span: 43 }] },
+  { id: 'threepeaks', name: 'Three Peaks', biome: 'Mountain', level: 'Rally', music: 'chipBells', laps: 3, road: 11, grip: 0.7,
+    rally: { seed: 4130, dirt: '#b3c8d7', theme: 'frostpeak' }, shed: [[[145,250],[320,250]], [[370,250],[540,250]], [[600,250],[770,250]]], peaks: [{ at: [120,50], R: 155, top: 85 }, { at: [565,50], R: 135, top: 100 }, { at: [920,450], R: 195, top: 115 }],
+    blurb: 'Cross the snowy ridge, then weave back below all three bridges.',
+    start: [93.70941,580], scale: 0.73527,
+    corners: [[-55,580,55],[-55,250,55],[865,250,55],[870,45,55],[685,0,55],[685,435,55],[455,460,55],[455,70,55],[235,30,55],[235,375,55],[60,405,31.72583],[350,580,45.25405]],
+    levels: [[93.70941,580,17],[235,250,27],[455,250,28],[685,250,27],[685,250,11],[570,447.5,4],[455,250,11],[345,50,6],[235,250,11]],
+    crosses: [{ at: [685,250], over: 'first', gap: 140, span: 62 }, { at: [455,250], over: 'first', gap: 140, span: 62 }, { at: [235,250], over: 'first', gap: 140, span: 62 }] },
+  { id: 'manta', name: 'Manta Ray', biome: 'Island', level: 'Rally', music: 'islandSteel', laps: 3, road: 11, grip: 0.7,
+    rally: { seed: 4159, dirt: '#d5ac72', theme: 'cove2' }, woodCross: true,
+    blurb: 'Skim two sand spits and climb the timber causeway above the reef.',
+    start: [144.73069,505], scale: 0.72057,
+    corners: [[265,505,55],[420,440,55],[420,60,55],[550,-45,55],[795,10,55],[850,225,51.05518],[660,155,55],[540,260,55],[75,260,55],[-70,385,55],[-195,210,55],[-100,40,55],[145,15,55],[250,145,55],[120,360,55],[-85,505,38.31722]],
+    levels: [[144.73069,505,6],[420,260,5],[672.5,-17.5,10],[755,190,6],[420,260,18],[180.46512,260,18],[-147.5,125,10],[180.46512,260,5]],
+    crosses: [{ at: [420,260], over: 'second', gap: 140, span: 52 }, { at: [180.46512,260], over: 'first', gap: 140, span: 52 }] },
+  { id: 'meteor', name: 'Meteor Bowl', biome: 'Desert', level: 'Rally', music: 'desertRock', laps: 3, road: 11, grip: 0.7,
+    rally: { seed: 4188, dirt: '#c47842', theme: 'canyon' },
+    blurb: 'Trace the crater rim, curl into the bowl and race beneath the sandstone arch.',
+    start: [191.31922,505], scale: 0.72891,
+    corners: [[365,505,55],[630,455,55],[810,265,55],[685,40,55],[320,0,55],[320,365,55],[545,300,55],[505,160,55],[0,160,55],[-100,40,41.76717],[-165,235,55],[75,295,45.73199],[-90,415,52.20447],[0,505,55]],
+    levels: [[191.31922,505,12],[497.5,480,18],[747.5,152.5,32],[320,160,23],[320,160,4],[-132.5,137.5,10],[-7.5,355,6]],
+    crosses: [{ at: [320,160], over: 'first', gap: 140, span: 48 }] },
+  { id: 'switchyard', name: 'Switchyard', biome: 'City', level: 'Rally', music: 'darkTechno', laps: 3, road: 11, grip: 0.7,
+    rally: { seed: 4246, dirt: '#6e6870', theme: 'docks' },
+    blurb: 'Take the high freight viaduct, then double back under its girders past the signal box.',
+    start: [213.92279,650], scale: 0.55285,
+    corners: [[370,650,55],[545,505,55],[790,545,55],[790,230,55],[110,230,55],[110,60,55],[340,55,55],[340,470,55],[660,65,55],[815,65,42.62728],[730,-80,55],[-55,-80,55],[-55,350,55],[135,350,55],[-10,650,55]],
+    levels: [[213.92279,650,5],[667.5,525,7],[529.62963,230,16],[340,230,16],[340,230,3],[529.62963,230,3],[337.5,-80,8],[40,350,4]],
+    crosses: [{ at: [340,230], over: 'first', gap: 140, span: 48 }, { at: [529.62963,230], over: 'first', gap: 140, span: 48 }] },
+  // Hybrid distances are measured from the grid. The first and last stretches share the same asphalt.
+  { id: 'nightshift', name: 'Night Shift', biome: 'City', level: 'Hybrid', music: 'darkTechno', laps: 2, road: 11, grip: 1,
+    blurb: 'Link the depot to the expressway on a sweeping 270-degree ramp.',
+    hybrid: { base: 'switchyard', length: 4590, grid: 342, changes: [1003.76,1824.76,3063.76,3986.76],
+      heights: [[0,16],[1200,2],[2335,25],[2876,9],[3721,37]] },
+    start: [-80,237.4413159], scale: 0.8956717,
+    corners: [[-80,30,34], [6,-38,55], [107,72,39], [230,30,21.9357426], [170,135,36], [235,220,40.1965003], [150,267,41], [70,215,24.8545563], [70,355,55], [710,355,39], [746,424,46], [735,520,36], [843,543,51], [945,490,41], [959,388,34], [864,333,55], [897,240,39], [991,220,40.9528025], [945,85,36], [640,85,90], [640,265,90], [820,265,90], [820,-60,55], [657,-108,39], [573,-68,46], [547,9,30.3912958], [440,-60,33.3085172], [440,530,35.8533439], [330,471,34], [241,592,48.0348258], [160,530,39], [140,455,31.777228], [71,482,36], [-18,438,51], [-80,460,22.3019937]],
+    crosses: [{ at: [440,355], over: 'second', gap: 150, span: 42, clear: 13 }, { at: [820,85], over: 'first', gap: 150, span: 42, clear: 13 }] },
+  { id: 'mirage', name: 'Mirage Mile', biome: 'Desert', level: 'Hybrid', music: 'desertRock', laps: 2, road: 11, grip: 1,
+    blurb: 'Three crossings and a long loose run through the salt flats.',
+    hybrid: { base: 'meteor', length: 4470, grid: 190, changes: [445.91,1952.91,2824.91,3910.91],
+      heights: [[0,30],[860,4],[1468,5],[2156,37],[2641,55],[3080,69]] },
+    start: [590.1826215,171.5527034], scale: 0.9810411,
+    corners: [[575,280,46], [610,367,36], [715,360,51], [755,430,18.3725778], [365,365,34], [220,585,55], [127,640,39], [40,625,43.0775828], [110,175,36], [205,156,51], [275,75,20.6603094], [298,149,34], [355,190,18.9099433], [-60,365,36], [160,510,51], [375,470,41], [500,600,34], [565,511,55], [665,495,39], [723,560,46], [825,581,36], [910,540,51], [895,458,41], [975,380,34], [960,265,48.973265], [856,282,39], [790,180,46], [863,99,36], [880,0,51], [787,-50,25.3744923], [770,15,34], [708,60,55], [610,30,39]],
+    crosses: [{ at: [67.3843335,448.9578562], over: 'second', gap: 150, span: 42, clear: 13 }, { at: [284.7259036,486.7951807], over: 'second', gap: 150, span: 42, clear: 13 }, { at: [90.3037249,301.6189112], over: 'second', gap: 150, span: 42, clear: 13 }] },
+  { id: 'cloudbreak', name: 'Cloudbreak', biome: 'Mountain', level: 'Hybrid', music: 'chipBells', laps: 2, road: 11, grip: 1,
+    blurb: 'Climb above the pass, then descend through rapid changes of direction.',
+    hybrid: { base: 'threepeaks', length: 4970, grid: 283, changes: [501.58,1910.58,3329.58,4424.58],
+      heights: [[0,50],[830,4],[1672,41],[3000,144]] },
+    start: [461.7308853,434.1489652], scale: 1.0017734,
+    corners: [[495,610,39], [372,638,46], [320,730,28.9782232], [264,664,51], [162,710,41], [95,650,34], [200,255,55], [45,205,35.8315413], [18,267,46], [-80,298,36], [-110,370,35.5839879], [225,490,55], [370,335,39], [287,135,46], [110,95,36], [40,0,51], [104,-71,41], [228,-18,34], [285,-70,43.3365113], [365,-6,39], [344,96,46], [410,155,26.8967513], [436,67,50.6581165], [577,88,41], [620,5,34], [732,-36,55], [796,59,39], [885,45,19.1766535], [790,190,36], [820,278,51], [937,269,41], [985,360,34], [907,388,55], [877,485,39], [810,510,46], [697,450,36], [700,335,36.2150981], [607,354,41], [542,235,34], [425,240,48.6350159]],
+    crosses: [{ at: [145.1362774,461.3920994], over: 'second', gap: 150, span: 42, clear: 13 }] },
+  { id: 'rainbird', name: 'Rainbird Run', biome: 'Jungle', level: 'Hybrid', music: 'jungleDrums', laps: 2, road: 11, grip: 1,
+    blurb: 'A fast diagonal across a tight sequence of red clay bends.',
+    hybrid: { base: 'orchid', length: 4210, grid: 186, changes: [816.62,1828.62,2664.62,4034.62],
+      heights: [[0,25],[740,4],[1700,59],[2420,35],[3300,8]] },
+    start: [152.3114429,9.9650876], scale: 1.1467792,
+    corners: [[280,-40,46], [303,83,36], [405,125,19.2839066], [329,165,41], [300,265,34], [580,465,55], [700,479,39], [780,425,24.3067103], [718,383,36], [710,300,38.6743499], [807,294,41], [885,205,34], [815,132,55], [830,10,21.5170138], [744,79,46], [645,65,36], [566,142,51], [511,205,41], [500,305,34], [310,465,55], [206,446,39], [120,525,46], [40,507,36], [5,435,26.1150337], [124,426,41], [180,325,34], [190,180,34.1262482], [75,245,39], [26,316,46], [-65,300,51], [-76,181,27.4832148], [-6,189,34], [56,152,55], [50,50,39]],
+    crosses: [{ at: [433.9130435,360.6521739], over: 'second', gap: 150, span: 42, clear: 13 }] },
+  { id: 'kiln', name: 'Kiln Creek', biome: 'Forest', level: 'Hybrid', music: 'synthwave', laps: 2, road: 11, grip: 1,
+    blurb: 'Find the two timber crossings in a winding downhill gravel run.',
+    hybrid: { base: 'ridge', length: 4620, grid: 224, changes: [310.27,1735.27,2965.27,4022.27],
+      heights: [[0,62],[1350,88],[2415,30],[2623,31],[3442,3],[4316,48]] },
+    start: [268.3065577,541.9242296], scale: 0.984397,
+    corners: [[145,500,34], [114,416,34.1271461], [45,446,39], [-29,400,46], [-40,295,36], [62,215,51], [50,100,36], [139,28,51], [209,12,41], [278,42,34], [365,-30,55], [453,-30,39], [520,50,32.2108982], [570,-23,36], [675,25,49.0679049], [725,-35,41], [799,13,34], [845,115,55], [750,240,39], [900,350,21.613122], [816,377,36], [849,453,51], [804,516,41], [680,545,34], [450,450,55], [440,105,39], [349,99,46], [279,192,36], [190,180,29.5181504], [215,284,41], [310,350,34], [615,310,55], [642,221,39], [585,165,29.0275599], [690,105,36], [745,360,51], [395,585,41]],
+    crosses: [{ at: [544.3676471,488.9779412], over: 'second', gap: 150, span: 42, clear: 13 }, { at: [446.5822485,332.087574], over: 'first', gap: 150, span: 42, clear: 13 }] },
+  { id: 'breakwater', name: 'Breakwater Bay', biome: 'Island', level: 'Hybrid', music: 'islandSteel', laps: 2, road: 11, grip: 1,
+    blurb: 'A long launch straight leads to sand and two overlapping coastal loops.',
+    hybrid: { base: 'manta', length: 4340, grid: 363, changes: [917,1821,3253,4101],
+      heights: [[0,12],[1100,44],[1744,32],[2027,25],[2481,5],[2932,4]] },
+    start: [274.9493224,30], scale: 0.9806763,
+    corners: [[480,30,51], [635,170,30.0845495], [662,72,34], [785,90,49.5914116], [805,-5,39], [895,23,46], [896,114,36], [965,140,37.0205721], [934,235,41], [855,270,26.8736204], [925,333,55], [940,425,29.9872081], [841,402,46], [780,462,36], [797,541,28.1739833], [690,530,41], [612,505,34], [570,455,55], [310,420,39], [265,175,46], [130,205,36], [140,330,48.578433], [555,205,41], [420,575,34], [289,615,55], [217,513,39], [100,545,46], [34,524,36], [-26,464,51], [-50,385,41], [-35,314,34], [-129,220,55], [-100,145,39], [1,136,46], [70,30,36]],
+    crosses: [{ at: [468.7565024,441.3710676], over: 'first', gap: 150, span: 42, clear: 13 }, { at: [285.4240447,286.1975769], over: 'first', gap: 150, span: 42, clear: 13 }] }
 ];
 
 // Cubic control points in map order. Sample before fitting the game's closed road spline.
@@ -328,7 +406,9 @@ function roundCorners(def) {
     const theta = Math.acos(clamp(d1[0] * d2[0] + d1[1] * d2[1], -1, 1));
     const len1 = Math.hypot(P[0] - A[0], P[1] - A[1]), len2 = Math.hypot(B[0] - P[0], B[1] - P[1]);
     let r = P[2];
-    const t = Math.min(r * Math.tan(theta / 2), len1 * 0.48, len2 * 0.48);
+    // Hybrid radii were fitted in the layout editor. Adjacent arcs may meet tangentially.
+    const limit = def.hybrid ? 0.5 : 0.48;
+    const t = Math.min(r * Math.tan(theta / 2), len1 * limit, len2 * limit);
     r = t / Math.tan(theta / 2);
     const bis = norm2(d2[0] - d1[0], d2[1] - d1[1]);
     const cx = P[0] + bis[0] * r / Math.cos(theta / 2), cz = P[1] + bis[1] * r / Math.cos(theta / 2);
@@ -347,6 +427,7 @@ function roundCorners(def) {
   const filled = [];
   for (let i = 0; i < out.length; i++) {
     const a = out[i], b = out[(i + 1) % out.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (def.hybrid && L < 0.0001) continue;
     filled.push(a);
     const parts = Math.floor(L / 50);
     for (let s = 1; s < parts; s++) filled.push([lerp(a[0], b[0], s / parts), lerp(a[1], b[1], s / parts)]);
@@ -354,6 +435,42 @@ function roundCorners(def) {
   return filled;
 }
 function norm2(x, z) { const l = Math.hypot(x, z) || 1; return [x / l, z / l]; }
+
+// Arc-length elevation keys and two loose sections per lap, all in metres.
+// Grip blends over 14 m. Width changes ease over the first and last 45 m of dirt.
+function hybridProfile(def, T) {
+  const { length, changes, heights } = def.hybrid;
+  const keys = heights.concat([[length, heights[0][1]]]);
+  T.loose = new Float32Array(T.n);
+  T.widthMix = new Float32Array(T.n);
+  T.dirt = new Uint8Array(T.n);
+  const edge = s => Math.max(Math.min(s - changes[0], changes[1] - s), Math.min(s - changes[2], changes[3] - s));
+  let j = 0;
+  for (let i = 0; i < T.n; i++) {
+    const s = length * i / T.n, d = edge(s);
+    while (keys[j + 1][0] < s) j++;
+    const [a, low] = keys[j], [b, high] = keys[j + 1];
+    T.H[i] = lerp(low, high, 0.5 - 0.5 * Math.cos(Math.PI * (s - a) / (b - a)));
+    T.loose[i] = smooth01((d + 7) / 14);
+    T.widthMix[i] = smooth01(d / 45);
+    T.dirt[i] = edge(s + length / (2 * T.n)) >= 0 ? 1 : 0;
+  }
+}
+
+function buildHills(def, T) {
+  const n = T.n;
+  // Hills: a few gentle waves along the lap, scaled so the steepest bit is
+  // def.grade (a 5% grade climbs 5 m every 100 m), then lifted so the lowest point is 0.
+  for (let i = 0; i < n; i++) {
+    let h = 0;
+    for (const [waves, phase, weight] of def.hills) h += weight * Math.sin(Math.PI * 2 * waves * i / n + phase);
+    T.H.push(h);
+  }
+  let steepest = 0;
+  for (let i = 0; i < n; i++) steepest = Math.max(steepest, Math.abs(T.H[(i + 1) % n] - T.H[i]) / T.seg);
+  const k = def.grade / steepest, low = Math.min(...T.H) * k;
+  for (let i = 0; i < n; i++) T.H[i] = T.H[i] * k - low + 0.5;
+}
 
 // Sample a track into evenly spaced points with tangents and side vectors.
 function computeTrack(def) {
@@ -367,20 +484,11 @@ function computeTrack(def) {
     T.PX.push(p.x); T.PZ.push(p.z); T.TX.push(t.x / l); T.TZ.push(t.z / l);
     T.NX.push(t.z / l); T.NZ.push(-t.x / l);
   }
-  // Hills: a few gentle waves along the lap, scaled so the steepest bit is
-  // def.grade (a 5% grade climbs 5 m every 100 m), then lifted so the lowest point is 0.
-  for (let i = 0; i < n; i++) {
-    let h = 0;
-    for (const [waves, phase, weight] of def.hills) h += weight * Math.sin(Math.PI * 2 * waves * i / n + phase);
-    T.H.push(h);
-  }
-  let steepest = 0;
-  for (let i = 0; i < n; i++) steepest = Math.max(steepest, Math.abs(T.H[(i + 1) % n] - T.H[i]) / T.seg);
-  const k = def.grade / steepest, low = Math.min(...T.H) * k;
-  for (let i = 0; i < n; i++) T.H[i] = T.H[i] * k - low + 0.5;
+  if (def.hybrid) hybridProfile(def, T);
+  else if (def.levels) applyLevels(def, T);
+  else buildHills(def, T);
   // an elevated highway (Joshua 12-11, Skyway Loop): the whole lap is lifted onto a deck, the city ground stays at 0.
   // Part of a lap (12-13, City Hard): def.levels sets the heights and highway.from/to says which part is deck.
-  if (def.levels) applyLevels(def, T);
   T.HW = new Uint8Array(n);                                   // samples on the highway deck
   if (def.highway) {
     if (def.highway.from) {
@@ -423,7 +531,8 @@ function computeTrack(def) {
   for (let i = 0; i < n; i++) {
     const a = (i - 1 + n) % n, b = (i + 1) % n;
     const c = ((T.TX[b] - T.TX[a]) * T.NX[i] + (T.TZ[b] - T.TZ[a]) * T.NZ[i]) / (2 * T.seg);   // 1/radius, + bends toward +N
-    raw.push(def.bank === false ? 0 : def.rally ? clamp(-c * 22, -0.4, 0.4)   // rally: up to about 20 deg
+    raw.push(def.hybrid ? lerp(clamp(-c * 3, -0.08, 0.08), clamp(-c * 22, -0.4, 0.4), T.loose[i])
+      : def.bank === false ? 0 : def.rally ? clamp(-c * 22, -0.4, 0.4)   // rally: up to about 20 deg
       : def.bankDeg ? -Math.sign(c) * 1.8 * Math.tan(def.bankDeg * Math.PI / 180) * smooth01((Math.abs(c) - 1 / 450) / (1 / 160 - 1 / 450))   // bankDeg: that bank on most bends, gentle to sharp
       : clamp(-c * 3, -0.08, 0.08));
   }
@@ -458,15 +567,15 @@ function computeTrack(def) {
   }
   T.K = K;
   T.RW = new Float32Array(n).fill(def.road);    // road half-width at each sample (varies on rally stages)
-  if (def.rally) rallyShape(def, T);
   if (T.lake && T.lake.shore) plankNarrow(def, T, 9);
   if (T.viaduct) plankNarrow(def, T, 8);            // the rail viaduct is 10% narrower too
   if (T.highway && T.highway.part) { const f = hwEase(T); for (let i = 0; i < n; i++) T.RW[i] = def.road * lerp(1, PLANK_NARROW, f[i]); }   // the highway is 10% narrower
-  if (def.levels) findOvers(T);
+  if (def.levels || def.hybrid) findOvers(T);
   if (def.shed) {                                   // avalanche sheds (Mountain Hard, 12-13): [from, to] spans in lap order
     T.SHED = new Uint8Array(n);
     for (const [a, b] of def.shed) { const t0 = nearSample(def, T, a), L = ((nearSample(def, T, b) - t0) % n + n) % n; for (let s = 0; s <= L; s++) T.SHED[(t0 + s) % n] = 1; }
   }
+  if (def.rally || def.hybrid) rallyShape(def, T);
   if (def.peaks) {                                  // mountain peaks (Mountain Hard, 12-13): top = metres over the roads near the middle
     const sc = def.scale || 1;
     T.peaks = def.peaks.map(p => {
@@ -595,10 +704,8 @@ function plankNarrow(def, T, id) {
 }
 // Rally stages (Joshua 12-04). Width: the road holds a random width (80-120% of def.road) for
 // 150-250 m, then blends to the next over 40-60 m; the start straight stays at 100%.
-// Jumps: def.rally.jumps kickers (one medium at most, the rest small), only on straights with
-// at least 200 m of straight after the lip, so you land with time to set up for the next bend.
 function rallyShape(def, T) {
-  const n = T.n, seg = T.seg, R = seededRng(def.rally.seed * 7 + 3), wr = i => ((i % n) + n) % n;
+  const n = T.n, seg = T.seg, R = seededRng((def.rally ? def.rally.seed : def.hybrid.length) * 7 + 3);
   const factor = new Float32Array(n);
   let i = 0, f = 1, first = true;
   while (i < n) {
@@ -610,30 +717,15 @@ function rallyShape(def, T) {
     for (let k = 0; k < blend && i < n; k++, i++) factor[i] = lerp(f, next, smooth01(k / blend));
     f = next; first = false;
   }
-  for (let k = 0; k < n; k++) T.RW[k] = def.road * factor[k];
-  // jumps
-  const straight = k => Math.abs(T.K[wr(k)]) < 1 / 400;
-  const cands = [];
-  for (let k = Math.round(160 / seg); k < n - Math.round(220 / seg); k++) {
-    let ok = true;
-    for (let s = -Math.round(25 / seg); s <= Math.round(150 / seg) && ok; s++) ok = straight(k + s);
-    if (ok) cands.push(k);
-  }
-  const lips = [], want = def.rally.jumps || 0;
-  for (let tries = 0; tries < 400 && lips.length < want && cands.length; tries++) {
-    const k = cands[Math.floor(R() * cands.length)];
-    if (lips.every(l => Math.min(Math.abs(l - k), n - Math.abs(l - k)) * seg > 220)) lips.push(k);
-  }
-  T.jumps = [];
-  lips.forEach((lip, j) => {
-    const h = j === 0 && lips.length > 1 ? 0.8 : 0.5, up = 20, down = 30;   // lip slope 2h/up: 8% medium, 5% small
-    for (let s = -Math.round(up / seg); s <= Math.round(down / seg); s++) {
-      const d = s * seg;
-      T.H[wr(lip + s)] += d <= 0 ? h * (1 + d / up) ** 2 : h * (1 - d / down) ** 2;
+  const blend = new Float32Array(n).fill(1);
+  // Bridge parapets and gallery walls are built at a fixed width.
+  for (let j = 0; j < n; j++) if (T.BR[j] || (T.SHED && T.SHED[j])) {
+    for (let d = -14; d <= 14; d++) {
+      const k = (j + d + n) % n;
+      blend[k] = Math.min(blend[k], Math.abs(d) / 14);
     }
-    T.jumps.push({ i: lip, h });
-  });
-  T.climb = Math.max(...T.H) - Math.min(...T.H);
+  }
+  for (let k = 0; k < n; k++) T.RW[k] = def.road * lerp(1, factor[k], smooth01(blend[k]) * (T.widthMix ? T.widthMix[k] : 1));
 }
 // Over and under (12-01). A track that crosses itself (def.cross) finds where, then lifts
 // the later pass and lowers the earlier one with smooth ramps until there is
@@ -809,10 +901,10 @@ const NEON = th => th.scenery === 'city' && !th.day;
 // a small seeded random generator (same numbers every load)
 const seededRng = seed => { let s = seed % 2147483647 || 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
 TRACKS.forEach(def => {
-  if (def.rally && !def.hills) {                 // rally: random rolling hills, a different set per stage
-    const R = seededRng(def.rally.seed);
-    def.hills = [];
-    for (let w = 0; w < 6; w++) def.hills.push([1 + Math.floor(R() * (w < 2 ? 3 : 5)), R() * 6.28, w < 2 ? 0.7 + R() * 0.5 : 0.15 + R() * 0.35]);
+  if (def.rally) {
+    const theme = TRACKS.find(t => t.id === def.rally.theme).theme;
+    def.theme = { ...theme, rally: { dirt: def.rally.dirt, rut: 'rgba(43,30,23,0.3)', light: 'rgba(255,220,174,0.16)' } };
   }
+  if (def.hybrid) def.theme = TRACKS.find(t => t.id === def.hybrid.base).theme;
   def.data = computeTrack(def);
 });

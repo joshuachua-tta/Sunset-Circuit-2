@@ -273,10 +273,10 @@ function buildBridge(stone, c) {
   const all = (TRACK.data.crosses || []).filter(o => o.id === id);
   if (all[0] !== c) return;                       // a merged viaduct is built once, by its first crossing
   const lows = all.map(o => o.lo);
-  const rail = id === 8 && !!TRACK.data.viaduct;  // the rail viaduct (Rattlesnake Rails): steel girders, lattice railings, sandstone piers
-  const mat = lambert(0xffffff, { map: rail || quarryInfo() ? sandstoneTexture() : stone, side: THREE.DoubleSide });   // (the quarry: sandstone too)
+  const rail = (id === 8 && !!TRACK.data.viaduct) || TRACK.base.id === 'switchyard' || TRACK.base.id === 'nightshift';  // the rail viaduct (Rattlesnake Rails): steel girders, lattice railings, sandstone piers
+  const mat = lambert(0xffffff, { map: rail || quarryInfo() || TRACK.base.id === 'meteor' || TRACK.base.id === 'mirage' ? sandstoneTexture() : stone, side: THREE.DoubleSide });   // (the quarry: sandstone too)
   const span = i => BR[i] === id && BR[wrap(i + 1)] === id;
-  const wood = !rail && !!TRACK.woodCross;          // timber bridges where the loops cross over (Mountain Hard)
+  const wood = !rail && (!!TRACK.woodCross || TRACK.base.id === 'kiln' || TRACK.base.id === 'rainbird');          // timber bridges where the loops cross over (Mountain Hard)
   const timber = wood ? lambert(0x9a6a44, { map: plankTexture(), side: THREE.DoubleSide }) : null, beam = wood ? lambert(0x5e3b22, { side: THREE.DoubleSide }) : null;
   if (rail) {
     const steel = lambert(0xffffff, { map: girderTexture(), side: THREE.DoubleSide }), dark = lambert(0x3a2e28, { side: THREE.DoubleSide });

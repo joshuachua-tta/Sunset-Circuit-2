@@ -28,7 +28,7 @@ function updateCineBars() {
 // over the last half second.
 // the grid pan: high above the kerb, looking down on the cars, travelling from up the grid back to you
 function gridPose(u) {
-  const n = cars.length, front = -9 / SEG, back = -(9 + (n - 1) * GRID_GAP) / SEG;
+  const n = cars.length, front = -9 / SEG, back = -(9 + (n - 1) * gridGap()) / SEG;
   const pr = lerp(Math.min(front + 8 / SEG, back + 180 / SEG), back + 6 / SEG, u);
   return [trackPt(pr, ROAD_HALF + 3, 13), trackPt(pr - 12 / SEG, 0, 0.5)];
 }

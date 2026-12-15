@@ -6,6 +6,8 @@ let TER = null;
 function terrainHeight(x, z, waterX) {
   if (HIGHWAY) return 0;                 // an elevated highway: flat city streets under the deck
   if (quarryInfo()) return quarryHeight(x, z);   // the quarry: its own pit, benches and shelves (quarry.js)
+  // Extra clearance for the 10 m terrain triangles across banked hybrid bends.
+  const clearance = TRACK.hybrid ? 0.75 : 0.45;
   let nearest = 1e9, nearH = 0, wsum = 0, hsum = 0, cap = 1e9, gorge = 1e9;
   const vol = TRACK.volcano;
   for (let i = 0; i < SAMPLES; i += 3) {
@@ -13,8 +15,8 @@ function terrainHeight(x, z, waterX) {
     const d2 = (x - PX[i]) ** 2 + (z - PZ[i]) ** 2;
     // never above any nearby road: the ground stays under it and banks up at 1:1 beyond its barrier
     // (12-05: by a crossing the higher road's ramp used to push a snow bank onto the road below)
-    if (d2 < (WALL + 30) ** 2) cap = Math.min(cap, H[i] - 0.45 + Math.max(0, Math.sqrt(d2) - WALL - 1)
-      + (STEEP ? BANK[i] * clamp((x - PX[i]) * NX[i] + (z - PZ[i]) * NZ[i], -WALL, WALL) : 0));   // steep banks: under the tilted edge
+    if (d2 < (WALL + 30) ** 2) cap = Math.min(cap, H[i] - clearance + Math.max(0, Math.sqrt(d2) - WALL - 1)
+      + ((STEEP || RALLY || TRACK.hybrid) ? BANK[i] * clamp((x - PX[i]) * NX[i] + (z - PZ[i]) * NZ[i], -WALL, WALL) : 0));   // steep banks: under the tilted edge
     // the volcano's gorges: a 9 m shelf beside each barrier before the rock rises (the coarse ground grid
     // would otherwise climb over the barrier)
     if (vol && d2 < (WALL + 70) ** 2) gorge = Math.min(gorge, H[i] - 0.45 + 1.3 * Math.max(0, Math.sqrt(d2) - WALL - 9));
@@ -24,7 +26,7 @@ function terrainHeight(x, z, waterX) {
   }
   const d = Math.sqrt(nearest);
   const blend = clamp((d - WALL - 1) / 40, 0, 1), sm = blend * blend * (3 - 2 * blend);
-  let h = Math.min(lerp(nearH - 0.45, hsum / wsum, sm), cap);
+  let h = Math.min(lerp(nearH - clearance, hsum / wsum, sm), cap);
   // ease down to sea level far away
   const fade = clamp(1 - (d - 220) / 260, 0, 1);
   h *= fade;
@@ -37,7 +39,7 @@ function terrainHeight(x, z, waterX) {
   if (TRACK.data.gorge) h = gorgeGround(x, z, h);   // Cascade Gorge: the river gorge (gorge.js)
   if (TRACK.theme.island) {
     // an island: sand runs out from the track, then the beach slopes into the sea
-    const shore = clamp((d - WALL - 45) / 70, 0, 1);
+    const shore = clamp(RALLY ? (d - WALL - 12) / 35 : (d - WALL - 45) / 70, 0, 1);
     h = lerp(h, -5, shore * shore * (3 - 2 * shore));
   }
   const V = volcanoInfo();
@@ -49,6 +51,14 @@ function terrainHeight(x, z, waterX) {
     else if (r < V.rim) h = Math.min(h, cap, gorge, volcanoY(V, x, z) - 1);
     else if (r < V.R) h = Math.min(h, cap, gorge);
   }
+  // Raise the outer rim of the crater and sinkhole, easing to the road at each cut.
+  if (RALLY && (TRACK.base.id === 'meteor' || TRACK.base.id === 'orchid')) {
+    const jungle = TRACK.base.id === 'orchid', sc = TRACK.scale;
+    const r = Math.hypot(x/sc - (jungle ? 535 : 430), z/sc - (jungle ? 216 : 238));
+    const rim = smooth01(1 - Math.abs(r - (jungle ? 155 : 210)) / 95);
+    h += (jungle ? 22 : 32) * rim * smooth01((d - WALL - 16) / 50);
+  }
+  if (hybridSites.length) h = hybridGround(x,z,h);
   if (TRACK.ski) h += skiHillHeight(x, z, d);       // Twin Bowls: the ski hills
   return h - 0.05 * (1 - fade);
 }
@@ -151,6 +161,7 @@ function buildWorld() {
 }
 function buildWorldInner() {
   disposeWorld();
+  prepareHybridSites();
   gorgeReset();                                    // Cascade Gorge: forget the last build's water and zones (gorge.js)
   world = new THREE.Group();
   scene.add(world);
@@ -182,13 +193,16 @@ function buildWorldInner() {
   farTex.repeat.set(500, 500);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(7000, 7000), lambert(0xffffff, { map: farTex }));
   ground.rotation.x = -Math.PI / 2;
-  ground.position.set(cx, th.island ? -9 : -0.15, cz);
+  // The far plain must also clear the low side of a banked road.
+  ground.position.set(cx, th.island || TRACK.hybrid ? -9 : -0.15, cz);
   if (!quarryInfo()) world.add(ground);           // (the quarry: the plain is at rim height, see buildQuarryPlain)
-  const groundMat = lambert(0xffffff, { map: groundTex });
+  const brightSnow = TRACK.base.id === 'cloudbreak' && !th.night;
+  const snowTint = brightSnow ? 0xc0d1e1 : 0xffffff;
+  const groundMat = lambert(snowTint, { map: groundTex });
   buildTerrain(minX, maxX, minZ, maxZ, groundMat);
   // the strip between kerb and barrier, laid exactly on the track's height
-  for (const side of [-1, 1]) ribbon(RALLY ? k => side * RW[k] : k => side * (RW[k] + KERB), k => side * (wallAt(k) + 0.6), 0.03, 0.03,
-    lambert(0xffffff, { map: groundTex, side: THREE.DoubleSide }), null, 0, true, k => !onPlanks(k));
+  for (const side of [-1, 1]) ribbon((RALLY || TRACK.hybrid) ? k => side * RW[k] : k => side * (RW[k] + KERB), k => side * (wallAt(k) + 0.6), 0.03, 0.03,
+    lambert(snowTint, { map: groundTex, side: THREE.DoubleSide }), null, 0, true, k => !onPlanks(k));
 
   // road surface with painted edge lines and a dashed centre line
   // One tile covers the full road width and 48 m of length, so repeats are
@@ -267,10 +281,11 @@ function buildWorldInner() {
       }
     }
   });
-  if (RALLY) {
+  const dirtTex = TRACK.hybrid ? canvasTexture(512, 1024, () => {}) : roadTex;
+  if (RALLY || TRACK.hybrid) {
     // Rally dirt (Joshua 12-04): packed earth, loose gravel, two worn wheel ruts each way,
     // no paint; darker damp edges with grass tufts creeping in
-    const rt = th.rally, g = roadTex.image.getContext('2d'), w = 512, h = 1024, R = rng;
+    const rt = th.rally, g = dirtTex.image.getContext('2d'), w = 512, h = 1024, R = rng;
     g.fillStyle = rt.dirt; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 70; i++) {
       const x = R() * w, y = R() * h, r = 30 + R() * 110, gr = g.createRadialGradient(x, y, 0, x, y, r), dark = R() < 0.55;
@@ -297,16 +312,25 @@ function buildWorldInner() {
       const x0 = side ? w : 0, gr = g.createLinearGradient(x0, 0, side ? w - 50 : 50, 0);
       gr.addColorStop(0, 'rgba(36,26,14,0.55)'); gr.addColorStop(1, 'rgba(36,26,14,0)');
       g.fillStyle = gr; g.fillRect(side ? w - 50 : 0, 0, 50, h);
+      if (th.scenery !== 'pines' && th.scenery !== 'jungle') {
+        // Pale snow, sand or loose ballast along the shoulder.
+        g.fillStyle = th.scenery === 'snowpines' ? 'rgba(245,251,255,0.8)' : rt.light;
+        for (let i = 0; i < 700; i++) {
+          const d = R() ** 2 * 34;
+          g.fillRect(side ? w - d : d, R() * h, 1 + R() * 4, 1 + R() * 5);
+        }
+        continue;
+      }
       for (let i = 0; i < 260; i++) {
         const y = R() * h, d = Math.pow(R(), 2.2) * 34, x = side ? w - d : d;
         g.strokeStyle = R() < 0.5 ? 'rgba(70,104,40,0.85)' : 'rgba(96,130,52,0.8)'; g.lineWidth = 1.5;
         for (let b = 0; b < 4; b++) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + (R() - 0.5) * 8, y - 4 - R() * 8); g.stroke(); }
       }
     }
-    roadTex.needsUpdate = true;
+    dirtTex.needsUpdate = true;
   }
-  roadTex.wrapT = THREE.RepeatWrapping;
-  roadTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());   // keeps the detail sharp at low angles
+  dirtTex.wrapT = roadTex.wrapT = THREE.RepeatWrapping;
+  dirtTex.anisotropy = roadTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());   // keeps the detail sharp at low angles
   const flat = { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
   // Veil Falls: use the same asphalt UVs through both portals, lit by the blue cave lamps.
   const vault = TRACK.data.tun && TRACK.data.tun.style === 'vault';
@@ -317,7 +341,11 @@ function buildWorldInner() {
     ribbon(k => RW[k], k => -RW[k], 0.06, 0.06, blueRoad, null, Math.round(TRACK_LEN / ROAD_TILE), false, vaultRoad);
   }
   ribbon(k => RW[k], k => -RW[k], 0.06, 0.06, lambert(0xffffff, Object.assign({ map: roadTex }, th.night ? { emissive: 0xffe2b8, emissiveMap: roadTex, emissiveIntensity: 0.55 } : {}, flat)),
-         null, Math.round(TRACK_LEN / ROAD_TILE), false, k => !onPlanks(k) && !vaultRoad(k));
+         null, Math.round(TRACK_LEN / ROAD_TILE), false, k => !onPlanks(k) && !vaultRoad(k) && !(TRACK.hybrid && dirtAt(k)));
+  if (TRACK.hybrid) {
+    const dirtMat = lambert(brightSnow ? 0xdce7f2 : 0xffffff, { ...flat, map: dirtTex, ...(th.night ? { emissive: 0xffe2b8, emissiveMap: dirtTex, emissiveIntensity: 0.55 } : {}) });
+    ribbon(k => RW[k], k => -RW[k], 0.06, 0.06, dirtMat, null, Math.round(TRACK_LEN / ROAD_TILE), false, dirtAt);
+  }
   // (Joshua 12-13: the highway deck at night is lit up almost like daytime, in a cool white: HW_GLOW)
   if (HIGHWAY) ribbon(k => wallAt(k), k => -wallAt(k), 0.06, 0.06, lambert(0xffffff, Object.assign({ map: roadTex }, th.night || NEON(th) ? { emissive: HW_GLOW[0], emissiveMap: roadTex, emissiveIntensity: HW_GLOW[1] } : {}, flat)),
          null, Math.round(TRACK_LEN / ROAD_TILE), false, onHw);   // highway: tarmac wall to wall, the edge lines just inside the walls
@@ -335,12 +363,12 @@ function buildWorldInner() {
   const kerbMat = lambert(0xffffff, Object.assign({ vertexColors: true }, flat));
   const kerbCols = stripes(2, [0.85, 0.16, 0.2], [0.95, 0.93, 0.88]);
   if (!RALLY) {                                    // no kerbs on dirt
-    ribbon(k => RW[k] + KERB, k => RW[k], 0.08, 0.08, kerbMat, kerbCols, 0, false, k => !onPlanks(k));
-    ribbon(k => -RW[k], k => -RW[k] - KERB, 0.08, 0.08, kerbMat, kerbCols, 0, false, k => !onPlanks(k));
+    ribbon(k => RW[k] + KERB, k => RW[k], 0.08, 0.08, kerbMat, kerbCols, 0, false, k => !onPlanks(k) && !dirtAt(k));
+    ribbon(k => -RW[k], k => -RW[k] - KERB, 0.08, 0.08, kerbMat, kerbCols, 0, false, k => !onPlanks(k) && !dirtAt(k));
   }
   if (lighting) world.children.forEach(o => {
     const mat = o.material;
-    if (mat && (mat.map === groundTex || mat === kerbMat || (mat.map === roadTex && mat !== blueRoad))) lighting.apply(mat);
+    if (mat && (mat.map === groundTex || mat === kerbMat || ((mat.map === roadTex || mat.map === dirtTex) && mat !== blueRoad))) lighting.apply(mat);
   });
   const wallMat = NEON(th)
     ? new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })   // glowing neon barriers
@@ -373,6 +401,8 @@ function buildWorldInner() {
     if (TRACK.shed) buildShed(stone);
     if (TRACK.data.gorge) buildGorge(stone, th);   // Cascade Gorge (gorge.js)
   }
+  if (RALLY) buildRallyLandmarks();
+  if (TRACK.hybrid) buildHybridLandmarks();
   if (TRACK.data.peaks) buildPeaks();             // Mountain Hard's tall peaks over the tunnels (peaks.js)
   if (TRACK.lighthouse) buildLighthouse(TRACK.lighthouse);
   if (TRACK.ski) buildSkiResort(th);
@@ -383,7 +413,7 @@ function buildWorldInner() {
   if (crowdOn) buildCrowd((() => { let s = 777; return () => (s = (s * 16807) % 2147483647) / 2147483647; })());
   NIGHT = NEON(th) || !!th.night;
   HOT = th.scenery === 'cactus' || th.scenery === 'beach';
-  DUST = new THREE.Color(th.ground[0]).lerp(new THREE.Color(0xffffff), 0.25).getHex();
+  DUST = new THREE.Color((RALLY || TRACK.hybrid) ? th.rally.dirt : th.ground[0]).lerp(new THREE.Color(0xffffff), 0.25).getHex();
 
   // start line and gantry
   const chequer = canvasTexture(128, 32, (g) => {
@@ -473,7 +503,7 @@ function buildWorldInner() {
     while (spots.length < count && tries++ < count * 15) {
       const x = x0 + rng() * (x1 - x0), z = z0 + rng() * (z1 - z0), size = 0.8 + rng() * 0.9;
       const nearest = distToTrack(x, z);
-      if (nearest > WALL + clearance(size) && (nearest < nearBias || rng() < 0.35) && !skiBlocked(x, z) && !peakBlocked(x, z)) spots.push([x, z, size, rng() * 6.28]);
+      if (nearest > WALL + clearance(size) && (nearest < nearBias || rng() < 0.35) && !(TRACK.base.id === 'ridge' && Math.hypot(x-535*TRACK.scale,z-215*TRACK.scale)<13) && !skiBlocked(x, z) && !peakBlocked(x, z)) spots.push([x, z, size, rng() * 6.28]);
     }
     return spots;
   }
@@ -490,6 +520,17 @@ function buildWorldInner() {
   if (th.scenery === 'pines' || th.scenery === 'snowpines') {
     const snowy = th.scenery === 'snowpines';
     const spots = scatter(420, () => 7, 150);
+    if (TRACK.base.id === 'kiln') {
+      // Small roadside groves, with openings at the mills and pond.
+      for (let i = 0; i < SAMPLES; i += 8) {
+        const side = rng() < 0.5 ? -1 : 1;
+        for (let j = 0; j < 3; j++) {
+          const k = wrap(i + 3*j), offset = side * (WALL + 12 + rng()*28);
+          const x = PX[k] + NX[k]*offset, z = PZ[k] + NZ[k]*offset;
+          if (distToTrack(x,z) > WALL + 9) spots.push([x,z,0.9+rng()*0.65,rng()*6.28]);
+        }
+      }
+    }
     instanced(new THREE.CylinderGeometry(0.4, 0.55, 3, 6), lambert(0x5a3b2e), spots,
       ([x, z, k], s, v, q) => { s.setScalar(k); v.set(x, Math.max(groundAt(x, z), hillAt(x, z)) + 1.5 * k, z); q.identity(); });
     if (lighting) for (const [x,z,k,r] of spots) lighting.shadow('pine',x,z,3.4*k,11.5*k*(gfx.trees ? 0.88+0.04*r : 1));
@@ -509,14 +550,14 @@ function buildWorldInner() {
     let tries = 0;
     while (palms.length < 340 && tries++ < 8000) {
       const x = x0 + rng() * (x1 - x0), z = z0 + rng() * (z1 - z0), d = distToTrack(x, z);
-      if (d > WALL + 8 && d < WALL + 60) palms.push({ x, z, y: groundAt(x, z), r: rng() });
+      if (d > WALL + 8 && d < WALL + (RALLY ? 23 : 60)) palms.push({ x, z, y: groundAt(x, z), r: rng() });
     }
     palmTrees(palms, instanced, up);
     // the sea: see-through turquoise over the sand, so the shallows look lighter
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000),
       new THREE.MeshPhongMaterial({ color: 0x18a8c0, shininess: 90, specular: 0x9ff6ff, transparent: true, opacity: 0.82 }));
     sea.rotation.x = -Math.PI / 2;
-    sea.position.set(cx, -0.25, cz);
+    sea.position.set(cx, islandSeaLevel(), cz);
     sea.renderOrder = -4;
     world.add(sea);
   } else if (th.scenery === 'cactus') {
@@ -573,6 +614,8 @@ function buildWorldInner() {
     while (blocks.length < 105 && tries++ < 6000) {
       const x = x0 + rng() * (x1 - x0), z = z0 + rng() * (z1 - z0);
       const w = 14 + rng() * 22, d = 14 + rng() * 22, h = 12 + rng() * rng() * 90, dist = distToTrack(x, z);
+      if (hybridReserved(x,z,Math.hypot(w,d)/2+10)) continue;
+      if (TRACK.base.id === 'switchyard' && ((z > -35 && z < 20) || Math.hypot(x-225*TRACK.scale,z-145*TRACK.scale)<38)) continue;
       if (dist <= WALL + 6 + Math.hypot(w, d) / 2) continue;
       if (dist > WALL + 90) { if (far >= 12) continue; far++; }
       blocks.push([x, z, w, d, h]);

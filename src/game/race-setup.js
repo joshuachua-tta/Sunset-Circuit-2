@@ -8,8 +8,9 @@ const FOLDERS = [
   ['desert', 'Desert', 'data:image/png;base64,@asset(icons/biome-desert.png)'],
   ['city', 'City', 'data:image/png;base64,@asset(icons/biome-city.png)']
 ];
-const FOLDER_OF = { sunset: 'forest', lakeside: 'forest', hillzone: 'forest', rattlesnake: 'desert', quarry: 'desert', skyway: 'city', cityhard: 'city', serpent: 'jungle', cascade: 'jungle', veil: 'jungle', canopy: 'jungle', frostpeak: 'mountain', skibowls: 'mountain', summit: 'mountain', cove2: 'island', lagoon2: 'island', volcano2: 'island',
-  canyon: 'desert', docks: 'city' };
+const FOLDER_OF = { sunset: 'forest', lakeside: 'forest', hillzone: 'forest', rattlesnake: 'desert', quarry: 'desert', skyway: 'city', cityhard: 'city', serpent: 'jungle', cascade: 'jungle', veil: 'jungle', ridge: 'forest', threepeaks: 'mountain', manta: 'island', meteor: 'desert', orchid: 'jungle', switchyard: 'city', frostpeak: 'mountain', skibowls: 'mountain', summit: 'mountain', cove2: 'island', lagoon2: 'island', volcano2: 'island',
+  canyon: 'desert', docks: 'city',
+  nightshift: 'city', mirage: 'desert', cloudbreak: 'mountain', rainbird: 'jungle', kiln: 'forest', breakwater: 'island' };
 const folderOf = def => FOLDER_OF[(def.base || def).id] || 'forest';
 let menuFolder = null;                 // the open folder on the track screen (null: the current track's)
 function setCarType(type, keepSaved) {
@@ -37,6 +38,8 @@ let fieldSize = 16, difficulty = 'Medium', mode = 'race';   // mode: race, trial
 const rolling = () => mode === 'test' || mode === 'trial';
 const TRIAL_PAY = { Easy: 750, Medium: 1000, Hard: 1250 };
 const RACE_LAPS = { Easy: 2, Medium: 3, Hard: 4 };   // Joshua 11-30: race length by difficulty
+function raceLaps(def) { return RACE_LAPS[difficulty] - (def.hybrid ? 1 : 0); }
+function lapText(def) { const n = raceLaps(def); return n + (n === 1 ? ' lap' : ' laps'); }
 // Time Trial: alone, any car, any difficulty, nitro on, standing start, 3 laps.
 // Track Test: the Pegasus (best top speed and launch, worst handling) at Hard speed, no nitro, rolling start, lap until you
 // quit. Your fastest clean lap becomes the rivals' line, and one AI car drives
@@ -97,17 +100,24 @@ function menuGrid() {
   const t = trackPoint(p.prog, 0);
   p.x = t.x; p.z = t.z; p.y = t.y; p.heading = t.heading; p.tilt = -Math.atan(t.grade);
   p.bankRoll = gridRoll(p.prog, p.heading);
-  p.idx = wrap(Math.round(p.prog)); p.air = false; p.vy = 0;
+  p.idx = wrap(Math.round(p.prog));
   placeModel(p);
+}
+
+// The line is halfway down the straight in both directions. Stagger the two columns
+// so even the back row fits, leaving room for the grid car and chase view.
+function gridGap() {
+  if (!TRACK.hybrid || cars.length < 2) return GRID_GAP;
+  return Math.min(GRID_GAP, (TRACK.hybrid.grid / 2 - 17) / (cars.length - 1));
 }
 
 function gridReset() {
   clearSkids();
   const solo = cars.length === 1 || mode === 'test';
   cars.forEach((car, slot) => {
-    // F1-style staggered grid: two columns, each car GRID_GAP behind the one before.
+    // F1-style staggered grid: two columns, each car one gap behind the one before.
     // The player is always last in the list, so always at the back.
-    car.prog = -(9 + slot * GRID_GAP) / SEG;
+    car.prog = -(9 + slot * gridGap()) / SEG;
     car.d = solo ? 0 : (slot % 2 ? -4.5 : 4.5);
     car.wallHits = 0; car.inWall = false;
     car.speed = 0;

@@ -257,7 +257,7 @@ function updateAudio() {
   // pull at speed also fires the one-shot screech
   {
     const h = player.heading, side = Math.abs((player.vx || 0) * Math.cos(h) - (player.vz || 0) * Math.sin(h));
-    const onRoad = RALLY || onPlanks(player.idx || 0) || Math.abs(player.d || 0) <= RW[player.idx || 0] + KERB, spd = Math.abs(player.speed || 0);
+    const onRoad = dirtAt(player.idx || 0) || onPlanks(player.idx || 0) || Math.abs(player.d || 0) <= RW[player.idx || 0] + KERB, spd = Math.abs(player.speed || 0);
     const ok = live && state !== 'countdown' && onRoad && spd > 8;
     const sq = ok ? clamp((side - 3.5) / 9, 0, 1) : 0;
     const sc = audio.screech;
