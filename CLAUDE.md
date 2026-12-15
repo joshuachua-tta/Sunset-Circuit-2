@@ -103,3 +103,12 @@ Working practice
 - Don't commit or push unless Joshua asks; he reviews and publishes.
 - After any change: `node build.js`, then load `index.html` and check the
   menus, a race and the garage (open the browser console for errors).
+
+## Other AI agents
+
+ChatGPT / Codex also works on this repo. `AGENTS.md` points them at this file
+and holds a shared "Agent notes" log where each AI records what it changed or
+left half-done. Read it before starting, and add a short note there when you
+finish a session (rules still live here, not there).
+
+@AGENTS.md
