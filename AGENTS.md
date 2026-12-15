@@ -41,5 +41,4 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
-- 2026-12-15 Claude: added AGENTS.md and the CLAUDE.md link to it (not
-  committed).
+- 2026-12-15 ChatGPT: redesigned Shinobi, Tempo, Sand Lover, Patriot and Volta, including Ampera sports coupe. Stats unchanged. Uncommitted for review.

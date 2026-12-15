@@ -23,7 +23,7 @@ const BRAKE_DIM = 0x8a4a4a;
 const PART_OF = { [COL.trim]: 'trim', [COL.carbon]: 'trim', [COL.chrome]: 'chrome', [COL.white]: 'stripe', 0xf2efe6: 'stripe' };
 function wheelFor(design, style) {
   const g = designGeo[design], w = g.wheel;
-  return g.wheels[style] || (g.wheels[style] = wheelGeo(w.r, w.w, w.rim, w.spokes, style));
+  return g.wheels[style] || (g.wheels[style] = wheelGeo(w.r, w.w, w.rim, w.spokes, style, w.trail));
 }
 // Stripe liveries for any car: ribbons laid onto the body by firing rays at it.
 // Stripes (ribbons laid on the body) and Vinyls (painted liveries, custom.vinyl) are separate

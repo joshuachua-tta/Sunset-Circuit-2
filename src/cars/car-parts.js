@@ -304,15 +304,21 @@ const RIM_BUILD = (() => {
         out.push([blade(fx, [[0.17, a - 0.11], [0.42, a + d * 0.3 - 0.05], [0.66, a + d * 0.78 - 0.035], [0.66, a + d * 0.78 + 0.035], [0.42, a + d * 0.3 + 0.05], [0.17, a + 0.11]], r), col]); } },
   };
 })();
-function wheelGeo(r, w, rimCol, spokes, style) {
+function wheelGeo(r, w, rimCol, spokes, style, trail) {
   const st = RIM_STYLES[style || 'stock'] || { n: spokes, t: 0.025, h: 0.13 };
   // the rim sits recessed inside the tyre wall, not proud of it
   const inset = Math.min(0.018, w * 0.05);
   // tread + sidewall rings, so you can see into the wheel well where the rim sits
-  const tread = new THREE.CylinderGeometry(r, r, w, 20, 1, true).rotateZ(Math.PI / 2);
+  const treadR = trail ? r * 0.964 : r;
+  const tread = new THREE.CylinderGeometry(treadR, treadR, w, 20, 1, true).rotateZ(Math.PI / 2);
   const tyre = [[tread, COL.rubber], [new THREE.CylinderGeometry(r * 0.7, r * 0.7, w, 20, 1, true).rotateZ(Math.PI / 2), 0x1d1a22],
                 [cylGeo(r * 0.66, w - inset * 2 + 0.005, 0, 0, 0, 'x', 18), 0x2a2630]];
-  for (const side of [-1, 1]) tyre.push([new THREE.RingGeometry(r * 0.7, r, 20).rotateY(side * Math.PI / 2).translate(side * w / 2, 0, 0), COL.rubber]);
+  for (const side of [-1, 1]) tyre.push([new THREE.RingGeometry(r * 0.7, treadR, 20).rotateY(side * Math.PI / 2).translate(side * w / 2, 0, 0), COL.rubber]);
+  // Recess the casing so tread blocks retain the stock rolling radius.
+  if (trail) for (let k = 0; k < 20; k++) {
+    const lug = boxGeo(w * 0.98, r * 0.067, r * 0.197, 0, r * 0.961, 0);
+    tyre.push([lug.rotateX(k * Math.PI / 10), 0x24212b]);
+  }
   const rim = [[cylGeo(r * 0.16, w - inset * 2 + 0.05, 0, 0, 0, 'x', 10), rimCol]];
   for (const side of [-1, 1]) {
     const fx = side * (w / 2 - inset + 0.012);
