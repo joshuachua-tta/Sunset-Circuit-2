@@ -35,7 +35,7 @@ function makeEngine(ctx, out, level) {
   gain.gain.value = 0;
   osc.connect(filter); sub.connect(subGain); subGain.connect(filter); filter.connect(gain); gain.connect(out);
   osc.start(); sub.start();
-  return { osc, sub, subGain, filter, gain, level, gear: 0, cut: 0, pull: 0, lastSpeed: 0 };
+  return { osc, sub, subGain, filter, gain, level, freeRev: 0, gear: 0, cut: 0, pull: 0, lastSpeed: 0 };
 }
 // Joshua's royalty-free tyre recordings (mp3, base64), 12-01
 const SCREECH_LOOP = '@asset(sounds/screech-loop.mp3)';
@@ -201,22 +201,25 @@ function shiftClunk(level) {
   thud.connect(low); low.connect(audio.sfx); thud.start(t); thud.stop(t+.1);
 }
 // Smooth the acceleration signal so small changes in speed do not chatter.
-function driveEngine(e, speed, throttle, volume, now, dt, design) {
+function driveEngine(e, speed, throttle, volume, now, dt, design, freeRev = 0) {
   const [gain, low, high, curve, electric] = ENGINE_TONES[design] || ENGINE_TONES.minos;
   // Volta follows road speed without audible gear steps. Leave driving physics alone.
-  volume *= gain * (electric ? smooth01(speed / 6) : 1);
+  volume *= gain * (electric ? Math.max(smooth01(speed / 6), freeRev) : 1);
   const gear = e === audio.me ? (player.gear || 0) : gearOf(speed);
   if (gear !== e.gear) {
     if (!electric && gear > e.gear && speed > 3) { e.cut = e === audio.me ? SHIFT_TIME : 0.12; if (e === audio.me && state === 'race') shiftClunk(0.06); }
     e.gear = gear;
   }
   if (electric) e.cut = 0;
-  const revs = electric ? clamp(speed / 74, 0, 1.08) : engineRevs(speed, gear);
+  // Free revs use the selected car's own voice. Only combustion engines hit a limiter.
+  const limiter = electric ? 0 : smooth01((freeRev-.84)/.15)*(.5+.5*Math.sin(now*39));
+  const roadRevs = electric ? clamp(speed / 74, 0, 1.08) : engineRevs(speed, gear);
+  const revs = Math.max(roadRevs, freeRev*(electric ? .65 : .97-.085*limiter));
   const accel = dt > 0 && volume > 0 ? clamp((speed - e.lastSpeed) / (dt * 9), 0, 1) : 0;
   e.lastSpeed = speed;
   e.pull = lerp(e.pull, accel, 1 - Math.exp(-dt * 9));
   // Open up the upper note under load, then settle into a quiet low hum at cruise.
-  const load = throttle * (0.32 + 0.68 * e.pull);
+  const load = Math.max(throttle * (.32 + .68 * e.pull), freeRev * (1 - .32*limiter));
   const freq = lerp(low, high, Math.pow(Math.max(0, revs), curve)) + (electric ? 2 : 9) * load;
   e.osc.frequency.setTargetAtTime(freq, now, e.cut > 0 ? 0.035 : 0.025);
   e.sub.frequency.setTargetAtTime(freq * 0.5, now, 0.045);
@@ -316,8 +319,13 @@ function updateAudio() {
   audio.speedSound(now,live);
   const me = audio.me;
   me.cut = Math.max(0, me.cut - dt);
-  const throttle = state === 'race' ? Math.max((keys.KeyW || keys.ArrowUp) ? 1 : 0, pad.gas, touch.gas) : 0;
-  driveEngine(me, Math.abs(player.speed || 0) / speedScale(), throttle, live ? me.level : 0, now, dt, carType.id);
+  const grid = state === 'countdown' && !rolling();
+  const throttle = state === 'race' || grid ? Math.max((keys.KeyW || keys.ArrowUp) ? 1 : 0, pad.gas, touch.gas) : 0;
+  // Let the revs fall into first gear on GO without changing launch physics.
+  const target = grid ? throttle : 0;
+  const rate = grid ? (target > me.freeRev ? 5 : 3.8) : 9;
+  me.freeRev = live ? lerp(me.freeRev || 0,target,1-Math.exp(-rate*dt)) : 0;
+  driveEngine(me, Math.abs(player.speed || 0) / speedScale(), throttle, live ? me.level : 0, now, dt, carType.id, me.freeRev);
 
   // nitro: burst when it kicks in, then a steady rush while it is held
   const nitroOn = live && !!player.nitroOn;

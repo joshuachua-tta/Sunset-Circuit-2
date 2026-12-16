@@ -41,4 +41,4 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
-- 2026-12-16 ChatGPT: cinematic grid and countdown, arcade camera, speed effects, trackside markers and driving audio. Uncommitted.
+- 2026-12-16 ChatGPT: grid throttle revs, slower orbit and 10 s pan with a hard cut in and crossfade back. Uncommitted.
