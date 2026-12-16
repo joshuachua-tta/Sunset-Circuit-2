@@ -54,9 +54,6 @@ function updatePlayer(dt) {
   const hand = racing && mode !== 'test' && (keys.Space || pad.hand || touch.hand);   // no handbrake drifting in Track Test: rivals can't drift, so lines are grip laps
   p.lightMode = brake > 0.05 && (racing || Math.hypot(p.vx || 0, p.vz || 0) > 0.5) ? 1 : hand ? 2 : 0;
   const rdt = dt;
-  // turning in eases over in about 0.3 s; letting go straightens more slowly (about 0.6 s)
-  p.steer += (turn - p.steer) * Math.min(1, (turn === 0 ? 5 : 9) * rdt);
-
   // where are we on the track?
   let best = 1e9, bestI = p.idx;
   for (let k = -14; k <= 14; k++) {
@@ -67,6 +64,13 @@ function updatePlayer(dt) {
   p.idx = bestI;
   p.d = (p.x - PX[bestI]) * NX[bestI] + (p.z - PZ[bestI]) * NZ[bestI];
   const loose = looseAt(bestI), onDirt = dirtAt(bestI), surfaceGrip = gripAt(bestI);
+  // Keep road steering as-is. On dirt, ease in consistently across frame rates.
+  const roadStep = Math.min(1, (turn === 0 ? 5 : 9) * rdt);
+  const previousSteer = p.steer;
+  const steerStep = loose ? lerp(roadStep, 1 - Math.exp(-(turn === 0 ? 6 : 9) * rdt), loose) : roadStep;
+  p.steer += (turn - p.steer) * steerStep;
+  // Sample halfway through the steering movement for this frame's yaw.
+  const steering = lerp(p.steer, previousSteer, 0.5 * loose);
   const offRoad = !onDirt && !onPlanks(bestI) && Math.abs(p.d) > RW[bestI] + KERB;   // rally: no grass, the whole width is dirt; plank bridges: wood to the walls
 
   // split velocity into forward and sideways parts
@@ -171,36 +175,41 @@ function updatePlayer(dt) {
     p.driftHold = 0;
     p.tyreGrip = Math.min(1, p.tyreGrip + carType.gripBack / 3 * p.driftMult * rdt);
   }
-  // Rally grip (Joshua 12-04 v4, rally stages only; in Track Test too since 12-11). Loose dirt: grip follows the
-  // steering, with no delay and no snap-back. The moment you steer at speed grip drops (20% lock and up
-  // = full slide, OVERSTEER_FLOOR); it stays loose while you counter-steer, and only comes back gently
-  // (RALLY_REGRIP per second) once you straighten up. Lifting off the throttle gives some grip back.
-  // This replaces the tarmac drift model's hold and alignment snap, which felt like extra traction.
+  // Build slip progressively. A handbrake pull still breaks traction immediately.
+  // While sideways, ease the return of grip even as the steering crosses centre.
+  const sideways = loose ? smooth01(slideDeg / 28) : 0;
+  const previousGrip = p.rallyGrip;
   if (loose) {
-    let target = 1 - (1 - OVERSTEER_FLOOR) * smooth01(steerAmt / 0.2) * clamp((Math.hypot(p.vx, p.vz) - 8) / 17, 0, 1);   // total speed: sideways counts too
-    if (gas < 0.2) target = Math.min(1, target + 0.3);
-    if (hand) target = Math.min(target, DRIFT_SET);
-    const g0 = p.rallyGrip == null ? 1 : p.rallyGrip;
-    p.rallyGrip = target < g0 ? target : Math.min(target, g0 + RALLY_REGRIP * rdt);
-    p.tyreGrip = loose === 1 ? p.rallyGrip : lerp(p.tyreGrip, p.rallyGrip, loose);
+    const speedFactor = smooth01((Math.hypot(p.vx, p.vz) - 8) / 17);
+    const demand = smooth01(steerAmt / 0.72) * speedFactor;
+    const target = hand ? DRIFT_SET : 1 - demand * (1 - OVERSTEER_FLOOR - 0.24 * (1 - gas));
+    const grip = p.rallyGrip;
+    const recovery = RALLY_REGRIP * (1 - 0.52 * sideways * speedFactor);
+    p.rallyGrip = hand ? target : grip + clamp(target - grip, -RALLY_BREAKAWAY * rdt, recovery * rdt);
+    p.tyreGrip = lerp(p.tyreGrip, p.rallyGrip, loose);
   } else p.rallyGrip = p.tyreGrip;
   const slide = 1 - p.tyreGrip;
   // steering ignores the slipstream bonus speed, so a tow never makes the car turn wider (Joshua 11-30)
-  const spSeen = sp / (1 + 0.05 * (p.tow || 0));
+  const spSeen = (loose ? lerp(sp, Math.hypot(vf, vrNow), loose) : sp) / (1 + 0.05 * (p.tow || 0));
   // lifting off the throttle eases in up to 20% extra turn-in (Joshua 11-30), over about a quarter second
   p.liftTurn = (p.liftTurn || 0) + ((1 - gas) - (p.liftTurn || 0)) * Math.min(1, 6 * dt);
-  const turnRate = 2.7 * Math.min(1, spSeen / 9) / (1 + spSeen / (24 * carType.hiTurn)) * (1 + carType.slideTurn * slide) * (1 + 0.2 * p.liftTurn);
-  // Daytona banking (rally): turning toward the low side of a banked bend turns up to ~50% harder,
-  // so you carry more speed round it. (Heading up is a turn toward +N; BANK < 0 means +N is low.)
+  const yawSlide = loose && !hand ? lerp(slide, 1 - previousGrip, 0.5 * loose) : slide;
+  const turnRate = 2.7 * Math.min(1, spSeen / 9) / (1 + spSeen / (24 * carType.hiTurn)) * (1 + carType.slideTurn * yawSlide) * (1 + 0.2 * p.liftTurn);
+  // Filter bank changes and fade assistance through centre or countersteer.
+  // Limit the combined yaw and grip bonus to 12% even on steep banks.
   let bankAssist = 0;
-  if (loose) { const turnN = -p.steer * (vf < 0 ? -1 : 1), facingT = fx * TX[bestI] + fz * TZ[bestI];
-    bankAssist = Math.max(0, -Math.sign(turnN) * BANK[bestI] * Math.sign(facingT));
-    bankAssist *= loose * Math.min(1, slideDeg / 45); }       // only while sliding: none when gripping, full from 45 deg sideways (Joshua 12-04)
-  else if (STEEP) { const turnN = -p.steer * (vf < 0 ? -1 : 1), facingT = fx * TX[bestI] + fz * TZ[bestI];
+  if (!loose) p.rallyBank = 0;
+  if (loose) {
+    const direction = steering * (vf < 0 ? -1 : 1);
+    const bank = clamp(BANK[bestI] * facing, -0.24, 0.24);
+    p.rallyBank += (bank - p.rallyBank) * (1 - Math.exp(-7 * dt));
+    const intoSlide = smooth01(steering * vrNow / 4);
+    bankAssist = loose * Math.max(0, Math.sign(direction) * p.rallyBank) * intoSlide * smooth01(slideDeg / 40);
+  } else if (STEEP) { const turnN = -p.steer * (vf < 0 ? -1 : 1), facingT = fx * TX[bestI] + fz * TZ[bestI];
     bankAssist = STEEP_BANK_ASSIST * Math.max(0, -Math.sign(turnN) * BANK[bestI] * Math.sign(facingT)); }
   // rally kick (Joshua 12-04: the slide must show within ~0.2 s): a loose car swings its tail out faster
-  const rallyKick = loose ? 1 + loose * RALLY_KICK * clamp(slide / (1 - OVERSTEER_FLOOR), 0, 1) : 1;
-  const yawNow = -p.steer * turnRate * rallyKick * (1 + BANK_GRIP * bankAssist) * (vf < 0 ? -1 : 1);
+  const rallyKick = loose ? 1 + loose * RALLY_KICK * clamp(yawSlide / (1 - OVERSTEER_FLOOR), 0, 1) : 1;
+  const yawNow = -steering * turnRate * rallyKick * (1 + BANK_GRIP * bankAssist) * (vf < 0 ? -1 : 1);
   p.heading += yawNow * rdt;
   p.latA = lerp(p.latA || 0, yawNow * vf, Math.min(1, 6 * dt));    // sideways acceleration, + when turning toward +x
 
@@ -216,7 +225,9 @@ function updatePlayer(dt) {
   // forwards, so the car swings round to head where it faces sooner
   // without losing its momentum.
   const vrBefore = vr;
-  vr *= Math.exp(-lerp(carType.slideFloor * DRIFT_GRIP, (offRoad ? 3.5 : 7.5) * surfaceGrip * (1 + BANK_GRIP * bankAssist), p.tyreGrip * p.tyreGrip) * rdt);
+  // Let established slides carry a little further on dirt, retaining car differences.
+  const slideGrip = carType.slideFloor * DRIFT_GRIP * (1 - 0.16 * loose * sideways);
+  vr *= Math.exp(-lerp(slideGrip, (offRoad ? 3.5 : 7.5) * surfaceGrip * (1 + BANK_GRIP * bankAssist), p.tyreGrip * p.tyreGrip) * rdt);
   if (vf > 0 && !offRoad) {
     // never more than the scrubbed speed itself: the car can't gain overall speed by sliding
     // gripping (no handbrake slide): ordinary cornering keeps its speed, the tyres turn the car's
@@ -230,7 +241,9 @@ function updatePlayer(dt) {
   // the velocity, not a speed gain). Stronger on higher tiers.
   if (gas > 0 && vf > 5 && slide > 0.05 && !offRoad) {
     const ang = Math.atan2(vr, vf), spd = Math.hypot(vf, vr);
-    const turn = Math.min(Math.abs(ang), POWERSLIDE[carType.tier] * gas * Math.min(1, slide / (1 - DRIFT_SET)) * rdt);
+    // Taper throttle alignment near straight ahead so small slides ease out.
+    const catchUp = loose ? lerp(1, smooth01(Math.abs(ang) / 0.35), loose) : 1;
+    const turn = Math.min(Math.abs(ang), catchUp * POWERSLIDE[carType.tier] * gas * Math.min(1, slide / (1 - DRIFT_SET)) * rdt);
     const a2 = ang - Math.sign(ang) * turn;
     vf = spd * Math.cos(a2); vr = spd * Math.sin(a2);
   }
@@ -326,6 +339,7 @@ function updatePlayer(dt) {
     const pt = trackPoint(p.rollS / SEG, 0), v = ROLL_SPEED();
     p.x = pt.x; p.z = pt.z; p.y = pt.y; p.heading = pt.heading;
     p.vx = Math.sin(pt.heading) * v; p.vz = Math.cos(pt.heading) * v; p.steer = 0;
+    if (loose) { p.rallyGrip = p.tyreGrip = 1; p.rallyBank = p.slideV = 0; }
     p.prog = p.rollS / SEG; p.idx = wrap(Math.round(p.prog));
   }
   if (state !== 'finished') countLaps(p);      // cool-down laps don't count (no Time Trial pay or records)

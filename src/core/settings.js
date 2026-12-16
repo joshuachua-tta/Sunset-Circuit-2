@@ -14,11 +14,9 @@ const AI_GRIP = 32;
 const aiBoost = () => difficulty === 'Hard' && TRACK && TRACK.aiBoost ? TRACK.aiBoost : 1;           // sideways acceleration the rivals can hold, m/s^2
 const GRAVITY = 9.8;
 const KERB = 1.2;
-// Rally oversteer (Joshua 12-04): how fast grip eases down while you turn (per second) and the
-// level it reaches at full lock and speed (part lock: part of the way)
-const OVERSTEER_FLOOR = 0.15, RALLY_REGRIP = 1.2, RALLY_KICK = 0.8;
-// Daytona banking (Joshua 12-04): grip and turn-in gain per unit of bank slope; 0.5 x the steepest bank (0.4) = 1.2x,
-// and only while sliding (scales from 0 at 0 deg to full at 45 deg sideways). Rivals don't slide, so they get half (BANK_GRIP / 2).
+// Loose surfaces. Grip changes in units per second, kick scales full-slide yaw.
+const OVERSTEER_FLOOR = 0.15, RALLY_BREAKAWAY = 5.6, RALLY_REGRIP = 0.95, RALLY_KICK = 0.55;
+// Banking gain per unit slope. Player rally assist is capped and blended in player.js.
 const BANK_GRIP = 0.5;
 const STEEP_BANK_ASSIST = 0.7;   // Twin Bowls (12-13): turning into a 30 deg bank turns and grips up to 20% harder, sliding or not   // 12-04 v3 (Joshua: very aggressive, like a drift button; handbrake drift is 0.12)
 const FIELD_BY_DIFF = { Easy: 8, Medium: 16, Hard: 24 };   // total drivers (you included), set by difficulty
