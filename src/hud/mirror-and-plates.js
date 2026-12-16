@@ -41,13 +41,13 @@ function makePlate() {
   return { el, ps: el.querySelector('.ps'), st: el.querySelector('.st'), nm: el.querySelector('.nm'), key: '' };
 }
 const plateV = new THREE.Vector3();
-const PLATE_SIZE = 0.8;        // every plate 20% smaller (Joshua 12-04)
+const PLATE_SIZE = 0.56;        // 30% smaller than the previous 0.8 on every device
 function showPlate(pl, car, place, gap, sx, sy, scale, alpha) {
   const ahead = gap >= 0, txt = (ahead ? '+' : '\u2212') + Math.abs(gap).toFixed(1);
   const key = place + car.name + txt;
   if (pl.key !== key) {
     pl.key = key;
-    pl.ps.textContent = 'P' + place; pl.nm.textContent = car.name;
+    pl.ps.textContent = place ? 'P' + place : 'RIVAL'; pl.nm.textContent = car.name;
     pl.st.style.background = hex(car.colour);
   }
   pl.el.style.display = 'block';
@@ -68,6 +68,18 @@ function updatePlates(dt) {
   plates.main.forEach(pl => { pl.el.style.display = 'none'; });
   plates.mirror.forEach(pl => { pl.el.style.display = 'none'; });
   let used = 0, usedM = 0;
+  // Ghosts are visual rivals only. Never put one into standings or collisions.
+  if (live && ghost && ghost.model.group.visible) {
+    const pos = ghost.model.group.position;
+    plateV.copy(pos); plateV.y += 1.9;
+    const distance = plateV.distanceTo(camera.position);
+    plateV.project(camera);
+    if (distance < 150 && plateV.z < 1 && Math.abs(plateV.x) <= 1 && Math.abs(plateV.y) <= 1) {
+      const closeness = smooth01((120 - distance) / 110);
+      showPlate(plates.main[used++], ghost, 0, 0, (plateV.x + 1) * cw / 2, (1 - plateV.y) * ch / 2,
+        0.45 + 0.85 * closeness, smooth01((150 - distance) / 60) * smooth01((distance - 4) / 6));
+    }
+  }
   for (const car of cars) {
     if (car.isPlayer) continue;
     const place = order.indexOf(car) + 1;

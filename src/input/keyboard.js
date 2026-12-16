@@ -24,6 +24,12 @@ window.addEventListener('keydown', e => {
   const onButton = e.target && e.target.tagName === 'BUTTON';
   if (DRIVE_KEYS.includes(e.code) && !onButton) e.preventDefault();
   if (e.repeat) return;
+  if (state === 'menu' && menuStep === 'setup' && $('lbview').classList.contains('hidden') &&
+      (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {
+    e.preventDefault();
+    $('panel').querySelector('[data-cycle="' + (e.code === 'ArrowLeft' ? -1 : 1) + '"]').click();
+    return;
+  }
   keys[e.code] = true;
   if (e.code === 'Enter' && !onButton && state === 'finished') finishedEnter();
   if (e.code === 'Space' && state === 'loading') { e.preventDefault(); beginRace(); }

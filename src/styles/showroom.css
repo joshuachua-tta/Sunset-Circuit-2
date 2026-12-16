@@ -31,7 +31,6 @@ body.inmenu #flare, body.inmenu #glow, body.inmenu #fxblur { display:none; }
 .driverCard .mst { grid-template-columns:75px 1fr 15px; margin:2px 0; font-size:13px; gap:6px; }
 .driverCard .mst s { height:6px; }
 .s-setup .mbody { right:43%; }
-.s-setup .mcards { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr)); grid-auto-rows:clamp(176px,27vh,242px); overflow:auto; scroll-snap-type:none; gap:12px; align-content:start; }
 .s-setup .mtc { min-width:0; background:#17182f; border-radius:17px; }
 .s-setup .mtc.on { border-color:var(--accent); transform:none; }
 .s-setup .mtc .meta { padding:9px 12px; }
@@ -81,7 +80,6 @@ body.inmenu #flare, body.inmenu #glow, body.inmenu #fxblur { display:none; }
   .driverCard { padding:11px 16px; bottom:7%; width:auto; gap:14px; }
   .driverCard>div { display:none; }
   .s-title .mver { display:none; }
-  .s-setup .mcards { grid-template-columns:repeat(auto-fill,minmax(min(142px,100%),1fr)); grid-auto-rows:150px; gap:7px; }
   .s-setup .mtc .meta { padding:6px; }
   .s-setup .mtc .meta b { font-size:12px; }
   .s-setup .mtc .meta small { font-size:11px; }
@@ -135,4 +133,93 @@ body.inmenu #notice:not(:empty) {
   top:auto !important; bottom:max(8px,env(safe-area-inset-bottom)); z-index:10;
   width:fit-content; max-width:90%; margin:auto; padding:7px 16px; border-radius:14px;
   background:#11162cf5; color:#ffdc92; font:700 15px var(--body); pointer-events:none;
+}
+
+/* A single course, with the trial board below it. */
+.coursePicker { flex:1; min-height:0; min-width:0; display:grid; grid-template-columns:auto minmax(0, 380px) auto;
+  grid-template-rows:34px minmax(0, 315px); align-content:center; justify-content:center; align-items:center; gap:5px 18px; padding:4px; }
+.courseDots { grid-column:1/-1; display:flex; justify-content:center; }
+.courseDots button { display:grid; place-items:center; width:35px; height:32px; background:none; border:0; cursor:pointer; padding:0; }
+.courseDots button::before { content:''; width:9px; height:9px; background:#ffffff55; border-radius:12px; }
+.courseDots button[aria-pressed=true]::before { width:24px; background:var(--accent); }
+.coursePicker .mtc { height:100%; width:100%; cursor:default; border:2px solid; }
+.coursePicker .mtc .art { display:grid; width:100%; }
+.coursePicker .meta { color:var(--ink); }
+.s-setup .coursePicker .meta b { font-size:19px; }
+.s-setup .coursePicker .mlv { top:10px; left:10px; font-size:12px; }
+.s-setup .coursePicker .mmedals { bottom:7px; }
+.s-setup .withlb .coursePicker { grid-template-rows:29px minmax(0, 215px); }
+.s-setup .withlb { bottom:124px; gap:8px; }
+.s-setup .withlb .mside { flex:0 1 auto; min-height:100px; max-height:50%; padding:11px 17px; }
+.trialHead,.trialFoot,.rivalCard,#expandBoard { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.trialHead { color:#ffcf80; font:900 14px var(--display); }
+#expandBoard { color:#9bf5ef; background:#ffffff10; border:0; padding:7px 12px; border-radius:10px; cursor:pointer; font:700 15px var(--body); }
+#expandBoard svg.mi { font-size:18px; }
+.quickTimes { font-size:15px; }
+.quickTimes table.lbt { margin:3px 0 0; }
+.quickTimes table.lbt td { padding:3px 5px; }
+#lbview #trialPicker { width:min(1030px,100%); border-radius:22px; background:#161a32; box-shadow:0 24px 100px #050815a8; }
+#trialPicker .sub { font:600 16px var(--body); }
+#trialTimes { display:grid; grid-template-columns:1.15fr 1fr; gap:20px; align-items:center; margin:12px 0; }
+#trialTimes .lbpod { margin:0; background:linear-gradient(145deg,#38255c,#20284b); border-radius:18px; }
+#trialTimes .lbpod:only-child { grid-column:1/-1; width:min(480px,100%); justify-self:center; }
+#trialTimes .pn { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.podChoice { display:grid; justify-items:center; padding:8px 1px; gap:5px; border-radius:12px; }
+.podChoice b { max-width:100%; }
+.podChoice[data-gon],#trialTimes tr[data-gon] { background:#62f0ff20; }
+.podChoice strong { font:700 13px var(--display); }
+#trialTimes .gbtn { width:42px; height:36px; }
+#trialTimes table.lbt { margin:0; font-size:16px; }
+#trialTimes table.lbt td { padding:5px 3px; }
+#trialTimes table.lbt td:nth-child(4) { font:700 14px var(--display); }
+.trialFoot { border-top:1px solid #ffffff25; padding-top:12px; color:var(--dim); }
+.trialFoot>button { flex:none; }
+.rivalCard { justify-content:flex-start; color:var(--ink); font:600 14px var(--body); text-align:left; }
+.rivalCard img { width:126px; }
+.rivalCard small { font:900 10px var(--display); color:#70e8e2; letter-spacing:.12em; }
+.rivalCard b { font:900 16px var(--display); display:block; }
+#loading .ctrl:has(.rivalCard) { width:min(1200px,100%); }
+#loading .rivalCard { padding:14px; text-align:center; flex-direction:column-reverse; justify-content:center; background:#161a32ed; border:1px solid #70e8e255; border-radius:18px; }
+#loading .rivalCard img { width:min(200px,100%); }
+#loading .rivalCard b { margin:8px 0; }
+#loading .rivalCard small { font-size:14px; }
+@media(max-height:640px),(max-width:900px) {
+  .coursePicker { gap:1px 9px; grid-template-columns:auto minmax(0,280px) auto; grid-template-rows:26px minmax(0,255px); }
+  .s-setup .coursePicker .meta b { font-size:14px; }
+  .courseDots button { height:24px; width:30px; }
+  .s-setup .withlb { gap:5px; }
+  .s-setup .withlb .mside { padding:6px 10px; }
+  .quickTimes table.lbt td { font-size:12px; padding:1px; }
+  .quickTimes table.lbt td:first-child { width:2.4em; }
+  .trialHead,#expandBoard { font-size:12px; }
+  #expandBoard { padding:3px 6px; }
+  #trialTimes { grid-template-columns:1fr 1fr; gap:8px; }
+  #trialTimes table.lbt td,#trialTimes .pn b,#trialTimes table.lbt td:nth-child(4) { font-size:12px; padding:1px; }
+  #trialTimes .gbtn { height:30px; width:34px; }
+  #trialTimes .pn strong { font-size:11px; }
+  .rivalCard img { width:86px; }
+  .rivalCard b { font-size:13px; }
+}
+@media(max-height:500px) {
+  .s-setup .withlb { bottom:80px; overflow:auto; }
+  .s-setup .withlb .coursePicker { min-height:91px; grid-template-rows:20px minmax(0, 122px); }
+  .quickTimes table.lbt td { line-height:15px; height:17px; padding:0; }
+  .s-setup .withlb .mside { flex:none; max-height:none; min-height:0; overflow:visible; }
+  .s-setup .withlb .mtc { flex-direction:row; align-items:stretch; }
+  .s-setup .withlb .mtc .meta { width:53%; align-content:center; }
+  .s-setup .withlb .mtc .art img { height:calc(100% - 22px); top:20px; }
+  .s-setup .withlb .mlv { top:3px; left:5px; font-size:8px; }
+  .s-setup .withlb .mbest { display:none; }
+  #trialTimes { margin:4px 0; }
+  #trialTimes .lbpod canvas { max-height:110px; }
+  #trialPicker .trialHead h2 { font-size:17px; }
+  #trialPicker .mround { height:34px; width:34px; }
+  .trialFoot { padding-top:3px; }
+  #loading .ctrl:has(.rivalCard) { grid-template-columns:repeat(5, minmax(0,1fr)); }
+}
+@media(max-width:650px) and (orientation:portrait) {
+  .s-setup .withlb { bottom:127px; }
+  #trialTimes { grid-template-columns:1fr; }
+  #loading .ctrl:has(.rivalCard) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #loading .rivalCard { grid-column:1/-1; flex-direction:row; }
 }

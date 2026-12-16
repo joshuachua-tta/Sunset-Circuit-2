@@ -12,7 +12,10 @@ const FOLDER_OF = { sunset: 'forest', lakeside: 'forest', hillzone: 'forest', ra
   canyon: 'desert', docks: 'city',
   nightshift: 'city', mirage: 'desert', cloudbreak: 'mountain', rainbird: 'jungle', kiln: 'forest', breakwater: 'island' };
 const folderOf = def => FOLDER_OF[(def.base || def).id] || 'forest';
-let menuFolder = null;                 // the open folder on the track screen (null: the current track's)
+const courseOrder = ['Easy', 'Medium', 'Hard', 'Rally', 'Hybrid'];
+function coursesIn(folder) {
+  return TRACKS.filter(t => folderOf(t) === folder).sort((a, b) => courseOrder.indexOf(a.level) - courseOrder.indexOf(b.level));
+}
 function setCarType(type, keepSaved) {
   carType = type;
   if (!keepSaved) store.set('car', type.id);

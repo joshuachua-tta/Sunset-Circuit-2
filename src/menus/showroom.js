@@ -59,19 +59,83 @@ function flightControl() {
   button.setAttribute('aria-label', flyPaused ? 'Play flyover' : 'Pause flyover');
   button.innerHTML = flyPaused ? mi('play', 'fill') : '<svg class="mi" viewBox="0 0 24 24"><path d="M8 4v16M16 4v16" stroke-width="4"/></svg>';
 }
+// Fixed world-space crane moves. Pick bends by change of heading over 64 m,
+// separated around the lap. Each shot travels across the local road normal.
+let courseShots = [];
+function planCourseShots() {
+  const def = TRACK.base, span = Math.max(1, Math.round(32 / SEG));
+  const candidates = [];
+  for (let i = 0; i < SAMPLES; i++) {
+    const a = wrap(i - span), b = wrap(i + span);
+    if (TUN[i] || TUN[a] || TUN[b]) continue;
+    candidates.push({ i, score: 1 - TX[a] * TX[b] - TZ[a] * TZ[b] });
+  }
+  candidates.sort((a, b) => b.score - a.score);
+  const bends = [];
+  for (const { i } of candidates) {
+    if (bends.every(k => Math.abs(loopDelta(i - k)) > SAMPLES * 0.16)) bends.push(i);
+    if (bends.length === 3) break;
+  }
+  const shots = [];
+  function shot(i, reach, high, side, focus) {
+    const x = PX[i], z = PZ[i], y = H[i];
+    const crossing = wrap(i - Math.round(reach * 0.76 / SEG)), across = reach * 0.74 * side;
+    const start = new THREE.Vector3(PX[crossing], H[crossing], PZ[crossing]);
+    const end = start.clone();
+    start.x -= NX[crossing] * across; start.z -= NZ[crossing] * across;
+    end.x += NX[crossing] * across; end.z += NZ[crossing] * across;
+    // Clear the terrain across the whole shot, including the centre of the pass.
+    let floor = Math.max(y, H[crossing]);
+    for (let j = 0; j <= 8; j++) floor = Math.max(floor, groundAt(lerp(start.x, end.x, j / 8), lerp(start.z, end.z, j / 8)));
+    start.y = floor + high; end.y = floor + high * 0.72;
+    const target = new THREE.Vector3(x, y + 2, z);
+    if (focus) target.lerp(focus, 0.62);
+    shots.push({ start, end, target });
+  }
+  const first = bends[0] || 0;
+  shot(first, 56, 47, 1);
+  const scale = def.scale || 1, volcano = volcanoInfo();
+  const site = def.hybrid && hybridSites.find(s => !s.water);
+  const landmark = def.lighthouse || ({ ridge: [535, 215], switchyard: [225, 145], meteor: [430, 238], orchid: [535, 216] })[def.id];
+  let focus = null;
+  if (site) focus = new THREE.Vector3(site.x, site.y + 8, site.z);
+  else if (volcano) focus = new THREE.Vector3(volcano.x, volcano.lava + 20, volcano.z);
+  else if (landmark) {
+    const x = landmark[0] * scale, z = landmark[1] * scale;
+    focus = new THREE.Vector3(x, groundAt(x, z) + 10, z);
+  } else if (TRACK.data.gorge) {
+    const [x, z, y] = TRACK.data.gorge.river[0];
+    focus = new THREE.Vector3(x, y + 23, z);
+  }
+  let feature = 0, best = -Infinity;
+  for (let i = 0; i < SAMPLES; i++) {
+    if (TUN[i]) continue;
+    const score = focus ? -Math.hypot(PX[i] - focus.x, PZ[i] - focus.z) :
+      (BR[i] ? 100 : 0) + H[i] + 20 * Math.abs(loopDelta(first - i)) / SAMPLES;
+    if (score > best) { feature = i; best = score; }
+  }
+  shot(feature, volcano ? 134 : 92, volcano ? 168 : 81, -1, focus);
+  shot(bends[1] ?? first, 43, 34, -1);
+  shot(bends[2] ?? feature, 97, 93, 1);
+  return shots;
+}
+function frameCourseShot(seconds) {
+  const n = seconds / 5.5, shot = courseShots[Math.floor(n) % courseShots.length];
+  const u = n % 1;
+  flyCam.position.lerpVectors(shot.start, shot.end, lerp(u, smooth01(u), 0.35));
+  flyCam.lookAt(shot.target);
+}
+
 function flyover(dt) {
   const out = $('trackFlight');
-  if (!out) return;
-  if (flyTrack !== TRACK) { flyTrack = TRACK; flyTime = 0; }
+  if (!out || !$('lbview').classList.contains('hidden')) return;
+  if (flyTrack !== TRACK) { flyTrack = TRACK; flyTime = 0; courseShots = planCourseShots(); }
   if (!flyPaused) flyTime += dt;
   if (out.dataset.ready && (flyPaused || clock - flyFrame < 1 / 22)) return;
   out.dataset.ready = '1'; flyFrame = clock;
-  const distance = flyTime * 37;
-  const eye = trackPoint(distance / SEG, 0), aim = trackPoint((distance + 55) / SEG, 0);
+  frameCourseShot(flyTime);
   const ratio = renderer.getPixelRatio();
   const w = Math.min(640 / ratio, canvas.clientWidth, canvas.clientHeight * 16 / 9), h = w * 9 / 16;
-  flyCam.position.set(eye.x, Math.max(eye.y, aim.y) + 34, eye.z);
-  flyCam.lookAt(aim.x, aim.y, aim.z);
   flyCam.aspect = w / h; flyCam.updateProjectionMatrix();
   renderer.setScissorTest(true);
   renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h);

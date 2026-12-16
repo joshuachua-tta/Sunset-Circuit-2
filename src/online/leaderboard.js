@@ -147,55 +147,122 @@ async function lbLoad(board) {
 }
 // the setup screen redraws on every click: reuse a board fetched in the last 30 s
 const lbCache = {};
+const pendingBoards = new Map();
 async function lbLoadCached(board) {
   const c = lbCache[board];
   if (c && performance.now() - c.at < 30000) return c.res;
-  const res = await lbLoad(board);
-  lbCache[board] = { at: performance.now(), res };
-  return res;
+  if (pendingBoards.has(board)) return pendingBoards.get(board);
+  const request = lbLoad(board).then(res => {
+    lbCache[board] = { at: performance.now(), res };
+    return res;
+  }).finally(() => pendingBoards.delete(board));
+  pendingBoards.set(board, request);
+  return request;
 }
-// picker: the setup screen's board gets a ghost button on every row that has a recording
-function lbTable(res, picker) {
+function ghostButton(r, i) {
+  return r.ghost ? '<button type="button" class="gbtn" data-ghost="' + i + '" aria-label="Race ghost of ' +
+    lbEsc(r.name) + '" title="Race this ghost">' + GHOST_ICON + '</button>' :
+    '<span class="gnone" title="No ghost saved with this time">' + GHOST_ICON + '</span>';
+}
+function lbTable(res, offset = 0) {
   if (!res.list.length) return '<p class="lineinfo">No times yet. Set the first one!</p>';
-  const on = r => picker && ghostPick && ghostPick.board === picker && ghostPick.uid === r.uid;
-  const gcell = (r, i) => !picker ? '' : '<td class="lbg">' + (r.ghost
-    ? '<button type="button" class="gbtn' + (on(r) ? ' on' : '') + '" data-ghost="' + i + '" aria-pressed="' + on(r) + '" title="Race this ghost">' + GHOST_ICON + '</button>'
-    : '<span class="gnone" title="No ghost saved with this time">' + GHOST_ICON + '</span>') + '</td>';
-  const row = (r, i, k) => '<tr' + (r.me ? ' class="me"' : '') + (on(r) ? ' data-gon="1"' : '') + '><td>' + ordinal(i) + '</td><td>' + lbEsc(r.name) + '</td><td class="lbcar">' + lbEsc(r.car) + '</td><td>' + fmt(r.lap) + '</td>' + (k == null ? (picker ? '<td></td>' : '') : gcell(r, k)) + '</tr>';
-  return '<table class="lbt' + (picker ? ' pick' : '') + '">' + res.list.map((r, i) => row(r, i + 1, i)).join('') +
-    (res.me ? '<tr class="gap"><td colspan="' + (picker ? 5 : 4) + '">···</td></tr>' + row(res.me, res.me.rank, null) : '') + '</table>';
+  const row = (r, rank) => '<tr' + (r.me ? ' class="me"' : '') + '><td>' + ordinal(rank) + '</td><td>' + lbEsc(r.name) +
+    '</td><td class="lbcar">' + lbEsc(r.car || '') + '</td><td>' + fmt(r.lap) + '</td>' +
+    (offset ? '<td class="lbg">' + ghostButton(r, rank - 1) + '</td>' : '') + '</tr>';
+  return '<table class="lbt' + (offset ? ' pick' : '') + '">' + res.list.map((r, i) => row(r, i + 1 + offset)).join('') +
+    (res.me ? '<tr class="gap"><td colspan="4">···</td></tr>' + row(res.me, res.me.rank) : '') + '</table>';
 }
 const GHOST_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V10a7 7 0 0 1 14 0v11l-2.4-1.8L14.3 21 12 19.2 9.7 21l-2.3-1.8Z"/><circle cx="9.5" cy="10.5" r="1.4"/><circle cx="14.5" cy="10.5" r="1.4"/></svg>';
-// only the table and the picker redraw when a ghost is picked (the podium stays as it is)
-function ghostBind(box, res, board) {
-  const body = box.querySelector('.lbbody');
-  if (!body) return;
-  const redraw = focus => {
-    if (!body.isConnected) return;
-    body.innerHTML = ghostBar(res, board) + lbTable(res, board);
-    ghostBind(box, res, board);
-    const f = focus && body.querySelector(focus); if (f) f.focus();
-  };
-  body.querySelectorAll('[data-ghost]').forEach(b => b.addEventListener('click', () => {
-    const r = res.list[+b.dataset.ghost], sel = '[data-ghost="' + b.dataset.ghost + '"]';
-    if (ghostPick && ghostPick.board === board && ghostPick.uid === r.uid) { ghostChoose(null); redraw(sel); return; }   // tap again: no ghost
-    ghostChoose(r, board).then(() => redraw());
-    redraw(sel);
-  }));
-  const ng = body.querySelector('[data-noghost]');
-  if (ng) ng.addEventListener('click', () => { ghostChoose(null); redraw('[data-noghost]'); });
+// The setup card and expanded picker share the same board snapshot.
+function rivalCard(p) {
+  return '<div class="rivalCard"><img alt="" src="' + p.preview + '"><div><small>YOUR RIVAL</small><b>' + lbEsc(p.name) +
+    '</b><span>' + lbEsc(p.car) + ' · ' + fmt(p.lap) + '</span></div></div>';
 }
-// the ghost picker under the setup board: 'No ghost' (default) or one row's ghost
-function ghostBar(res, board) {
-  const any = res && res.list.some(r => r.ghost);
-  const p = ghostPick && ghostPick.board === board ? ghostPick : null;
-  const what = !p ? (any ? 'Tap a ghost in the list to race against that lap.' : 'No ghosts on this board yet. Times set from now on save one.')
-    : p.status === 'loading' ? 'Loading ' + lbEsc(p.name) + '\u2019s ghost…'
-    : p.status === 'failed' ? 'Couldn\u2019t load that ghost. Pick another one.'
-    : 'Racing <b>' + lbEsc(p.name) + '</b>\u2019s ghost · ' + fmt(p.lap);
-  return '<div class="ghostbar"><button type="button" class="chip' + (p ? '' : ' on') + '" data-noghost aria-pressed="' + !p + '">No ghost</button><span>' + what + '</span></div>';
+function rivalStatus() {
+  if (!ghostBoardOk()) return '';
+  if (ghostPick.status === 'ready') return rivalCard(ghostPick);
+  return '<span class="rivalStatus">' + (ghostPick.status === 'loading' ? 'Loading rival…' : 'Ghost unavailable. Choose another lap.') + '</span>';
 }
-// fills a box with the board, the name form if needed, and the post status
+async function trialSummary(box, board) {
+  box.innerHTML = '<div class="trialHead">TOP 3 <button type="button" id="expandBoard">Leaderboard ' + mi('full') + '</button></div>' +
+    '<div class="quickTimes">Loading…</div><div id="pickedRival">' + rivalStatus() + '</div>';
+  box.querySelector('#expandBoard').onclick = lbOpen;
+  const times = box.querySelector('.quickTimes');
+  try {
+    const res = await lbLoadCached(board);
+    if (times.isConnected) times.innerHTML = lbTable({ list: res.list.slice(0, 3) });
+  } catch (err) { times.textContent = 'Leaderboard offline'; }
+}
+
+// Take one transparent snapshot using the podium renderer, then resume its animation.
+function rivalPreview(row) {
+  const r = lbPod.r, stage = new THREE.Scene(), cam = new THREE.PerspectiveCamera(25, 2, 0.1, 50);
+  const m = makeCarModel(0xffffff, lbCarId(row.cid, row.car), lbLookIn(row.look));
+  stage.add(m.group); m.beam.visible = false;
+  const sun = new THREE.DirectionalLight(0xfff2df, 0.88);
+  sun.position.set(4, 7, 3); stage.add(sun, new THREE.HemisphereLight(0xfffaff, 0x9992b1, 1));
+  cam.position.set(5.1, 2.25, 4.5); cam.lookAt(0, 0.79, 0);
+  const size = r.getSize(new THREE.Vector2());
+  r.setSize(320 / r.getPixelRatio(), 160 / r.getPixelRatio(), false);
+  r.render(stage, cam);
+  const img = r.domElement.toDataURL();
+  r.setSize(size.x, size.y, false); r.render(lbPod.scene, lbPod.cam);
+  m.paint.dispose(); m.glass.dispose();
+  Object.values(m.parts).forEach(mat => mat.dispose());
+  return img;
+}
+function refreshRival() {
+  const p = ghostBoardOk() && ghostPick;
+  if (p && !p.preview) p.preview = rivalPreview(p);
+  const mini = $('pickedRival');
+  if (mini) mini.innerHTML = rivalStatus();
+  const picker = $('trialPicker');
+  if (!picker) return;
+  picker.querySelectorAll('[data-ghost]').forEach(b => {
+    const on = !!p && p.uid === b.dataset.uid;
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+    b.closest('tr, .podChoice').toggleAttribute('data-gon', on);
+  });
+  $('rivalSelection').innerHTML = rivalStatus() || 'Choose a ghost to race its recorded lap.';
+  $('clearRival').disabled = !p;
+}
+async function lbOpen() {
+  const el = $('lbview'), board = lbBoard();
+  el.innerHTML = '<div class="lbcard" id="trialPicker" role="dialog" aria-modal="true" aria-label="Time Trial leaderboard">' +
+    '<div class="trialHead"><div><h2>Leaderboard</h2><div class="sub">' + lbEsc(TRACK.name) + ' · ' + difficulty + '</div></div>' +
+    '<button type="button" class="mround" id="lbclose" aria-label="Close leaderboard">' + mi('back') + '</button></div>' +
+    '<div id="trialTimes">Loading…</div><div class="trialFoot"><div id="rivalSelection" aria-live="polite"></div>' +
+    '<button type="button" class="chip" id="clearRival">No ghost</button></div></div>';
+  el.classList.remove('hidden'); $('panel').inert = true;
+  $('lbclose').onclick = lbClose; $('lbclose').focus();
+  $('clearRival').onclick = () => { ghostChoose(null); refreshRival(); $('lbclose').focus(); };
+  refreshRival();
+  const host = $('trialTimes');
+  let res;
+  try { res = await lbLoadCached(board); }
+  catch (err) { host.textContent = 'The leaderboard is offline right now.'; return; }
+  if (!host.isConnected || el.classList.contains('hidden')) return;
+  const top = res.list.slice(0, 3);
+  if (!top.length) { host.textContent = 'No times yet. Set the first one!'; return; }
+  host.innerHTML = '<div class="lbpod"><div class="pn">' + [1, 0, 2].map(i => {
+    const r = top[i];
+    return r ? '<div class="podChoice p' + (i + 1) + '"><b>' + ordinal(i + 1) + ' ' + lbEsc(r.name) + '</b><span>' +
+      lbEsc(r.car) + '</span><strong>' + fmt(r.lap) + '</strong>' + ghostButton(r, i) + '</div>' : '<div></div>';
+  }).join('') + '</div></div>' + (res.list.length > 3 ? lbTable({ list: res.list.slice(3, 10) }, 3) : '');
+  lbPodium(host.querySelector('.lbpod'), top);
+  host.querySelectorAll('[data-ghost]').forEach(b => {
+    const row = res.list[+b.dataset.ghost];
+    b.dataset.uid = row.uid;
+    b.onclick = () => {
+      const clear = ghostBoardOk() && ghostPick.uid === row.uid && ghostPick.status !== 'failed';
+      const request = ghostChoose(clear ? null : row, board);
+      refreshRival();
+      request.then(refreshRival);
+    };
+  });
+  refreshRival();
+}
+
 async function lbFill(box, board, title, status) {
   if (!box) return;
   const nameForm = lbName() ? '<p class="lineinfo">Posting as <b>' + lbEsc(lbName()) + '</b> <button type="button" class="link" data-lbrename>Change name</button></p>' : '';
@@ -206,15 +273,15 @@ async function lbFill(box, board, title, status) {
   box.innerHTML = '<div class="label">' + title + '</div><p class="lineinfo">Loading…</p>';
   let body;
   let res = null;
-  const setup = box.id === 'lbsetup';
-  try { res = await (setup ? lbLoadCached(board) : lbLoad(board)); body = setup ? '<div class="lbbody">' + ghostBar(res, board) + lbTable(res, board) + '</div>' : lbTable(res); }
+  try { res = await lbLoad(board); body = lbTable(res); }
   catch (err) { body = '<p class="lineinfo">The leaderboard is offline right now.</p>'; }
+  if (!box.isConnected) return;
   const top3 = res ? res.list.slice(0, 3) : [];
   const pod = top3.length ? '<div class="lbpod"><div class="pn">' + [1, 0, 2].map(k => top3[k]
     ? '<div class="p' + (k + 1) + '"><b>' + ordinal(k + 1) + ' ' + lbEsc(top3[k].name) + '</b><span>' + lbEsc(top3[k].car) + '</span></div>' : '<div></div>').join('') + '</div></div>' : '';
   box.innerHTML = '<div class="label">' + title + '</div>' + pod + body + msg + (status === 'noname' || box.dataset.rename ? ask : nameForm);
   if (top3.length) lbPodium(box.querySelector('.lbpod'), top3);
-  if (setup && res) ghostBind(box, res, board);
+
   const save = box.querySelector('[data-lbsave]');
   if (save) save.addEventListener('click', async () => {
     const n = lbCleanName($('lbNameIn').value);
@@ -282,17 +349,12 @@ function lbPodium(host, top3) {
   lbPod.host = host;
   if (!lbPod.running) { lbPod.running = true; requestAnimationFrame(lbPod.tick); }
 }
-// Leaderboard card from the Time Trial setup screen
-function lbOpen() {
-  const el = $('lbview');
-  el.innerHTML = '<div class="lbcard"><h2>Leaderboard</h2><p class="sub">' + lbEsc(TRACK.name) + ' · ' + difficulty + ' · best lap</p><div id="lbbox"></div>' +
-    '<div class="nav"><button type="button" id="lbclose">Close</button></div></div>';
-  el.classList.remove('hidden');
-  $('lbclose').addEventListener('click', lbClose);
-  $('lbclose').focus();
-  lbFill($('lbbox'), lbBoard(), 'Top ' + LB.top);
+function lbClose() {
+  const target = $('trialPicker') ? $('expandBoard') : $('lbbtn');
+  $('lbview').classList.add('hidden'); $('lbview').replaceChildren();
+  $('panel').inert = false;
+  if (target) target.focus();
 }
-function lbClose() { $('lbview').classList.add('hidden'); const b = $('lbbtn'); if (b) b.focus(); }
 window.addEventListener('keydown', e => { if (e.code === 'Escape' && !$('lbview').classList.contains('hidden')) { e.stopImmediatePropagation(); lbClose(); } }, true);
 setTimeout(() => { if (Object.keys(lbJSON('lbPending') || {}).length) lbSubmit().catch(() => {}); }, 3000);   // post any times left from an offline session
 

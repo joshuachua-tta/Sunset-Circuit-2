@@ -124,8 +124,6 @@ function medalBoard(def) {
   return '<span class="mmedals">' + MEDAL_DIFFS.map((d, k) => '<span class="mmset" style="animation-delay:-' + Math.round(((off - k * MEDAL_CYCLE) % (MEDAL_CYCLE * 3) + MEDAL_CYCLE * 3) % (MEDAL_CYCLE * 3)) + 'ms">' +
     '<i class="mdot ' + d + '"></i><small>' + d.toUpperCase() + '</small>' + medalChip(def.id, d, nightOf(def, false)) + medalChip(def.id + '-rev', d, nightOf(def, true)) + '</span>').join('') + '</span>';
 }
-// track layouts are Beginner/Advanced/Expert on screen (Joshua 12-11), so they don't read as the race difficulty
-const TRACK_LEVEL_NAMES = { Easy: 'Beginner', Medium: 'Advanced', Hard: 'Expert' };
 let prestigeSure = false;              // the Prestige button asks for a second tap
 // Milestones screen: one card per line, with the next goal and its reward
 function milesHTML() {
@@ -257,35 +255,35 @@ function showMenu(step, back) {
       (devTools ? '<div class="mfiles">' + (anyLine ? '<button id="export" class="ghost small" type="button">Save my lines (.json)</button>' : '') +
         '<button id="import" class="ghost small" type="button">Load lines (.json)</button></div>' : '');
   } else if (step === 'setup') {
-    const openF = menuFolder || folderOf(TRACK);
+    const openF = folderOf(TRACK), courses = coursesIn(openF), base = TRACK.base || TRACK;
     const tabs = FOLDERS.map(([id, name, icon]) => {
       const count = TRACKS.filter(d => folderOf(d) === id).length, on = id === openF;
       return '<button type="button" class="mtab' + (on ? ' on' : '') + '" data-folder="' + id + '" aria-pressed="' + on + '">' +
         '<i style="--icon:url(' + icon + ')"></i>' + name.toUpperCase() + '<small>' + count + '</small></button>';
     }).join('');
     const laps = def => test ? 'laps until Esc' : trial ? 'endless laps' : lapText(def);
-    let k = 0;
-    const cards = TRACKS.map((def, i) => {
-      if (folderOf(def) !== openF) return '';
-      const best = parseFloat(store.get(bestKey(def)));
-      const here = def === TRACK.base;
-      const lv = def.level || 'Medium';
-      return '<button type="button" class="mtc mpop' + (here ? ' on' : '') + '" style="--d:' + (k++ * 40) + 'ms" data-track="' + i + '" aria-pressed="' + here + '">' +
-        '<span class="art" style="background:linear-gradient(160deg,' + (BIOME_ART[openF] || BIOME_ART.forest) + ')"><span class="mlv ' + lv + '">' + (TRACK_LEVEL_NAMES[lv] || lv).toUpperCase() + '</span>' +
-        (best > 0 ? '<span class="mbest">' + mi('watch') + fmt(best) + '</span>' : '') + '<img src="' + MINI[i] + '" alt="">' + (mode === 'race' ? medalBoard(def) : '') + '</span>' +
-        '<span class="meta"><b>' + def.name + '</b><small>' + (def.data.len / 1000).toFixed(1) + ' km · ' + laps(def) + (def.grip < 1 ? ' · low grip' : '') + '</small></span></button>';
-    }).join('');
+    const i = TRACKS.indexOf(base), lv = base.level, best = parseFloat(store.get(bestKey(TRACK)));
+    const dots = courses.map((def, k) => '<button type="button" data-course="' + k + '" aria-label="' + def.level + ' · ' + def.name +
+      '" aria-pressed="' + (base === def) + '"></button>').join('');
+    const cards = '<div class="courseDots">' + dots + '</div>' +
+      '<button class="mround" type="button" data-cycle="-1" aria-label="Previous track">' + mi('back') + '</button>' +
+      '<div class="mtc on" aria-live="polite"><span class="art" style="background:linear-gradient(160deg,' + BIOME_ART[openF] + ')">' +
+        '<span class="mlv ' + lv + '">' + lv.toUpperCase() + '</span>' +
+        (best > 0 ? '<span class="mbest">' + mi('watch') + fmt(best) + '</span>' : '') +
+        '<img src="' + MINI[i] + '" alt="">' + (mode === 'race' ? medalBoard(base) : '') + '</span>' +
+        '<span class="meta"><b>' + base.name + '</b><small>' + (base.data.len / 1000).toFixed(1) + ' km · ' + laps(base) +
+        (base.grip < 1 ? ' · low grip' : '') + '</small></span></div>' +
+      '<button class="mround" type="button" data-cycle="1" aria-label="Next track">' + mi('next') + '</button>';
     const line = savedLine(TRACK);
     const lineText = line
       ? 'Rivals follow <b>your</b> line from a ' + fmt(line.t) + ' lap here.'
       : BAKED_LINES[TRACK.id]
         ? 'Rivals follow the recorded line (a ' + fmt(BAKED_LINES[TRACK.id].lapTime) + ' lap). Drive a clean lap in Track Test and they copy yours.'
         : 'Rivals use the built-in racing line. Drive a clean lap in Track Test and they copy yours.';
-    const base = TRACK.base || TRACK;
     const diffs = (trial ? TRIAL_DIFFS : Object.keys(DIFFICULTY)).map(d => [d, '<i class="mdot ' + d + '"></i>' + d.toUpperCase()]);
     html = topBar('setup', test ? 'TRACK TEST' : trial ? 'TIME TRIAL' : 'RACE', crumbs('setup')) +
       '<div class="mtabs">' + tabs + '</div>' +
-      '<div class="mbody' + (trial ? ' withlb' : '') + '"><div class="mcards">' + cards + '</div>' +
+      '<div class="mbody' + (trial ? ' withlb' : '') + '"><div class="coursePicker">' + cards + '</div>' +
         (trial ? '<div id="lbsetup" class="lbsetup mside"></div>' : '') + '</div>' +
       '<aside class="flight"><canvas width="640" height="360" id="trackFlight" aria-label="Flyover of ' + base.name + '"></canvas>' +
         '<div>' + mi('road') + base.name + (reverseOn ? ' · Reverse' : '') + '</div><button type="button" id="flightToggle"></button></aside>' +
@@ -377,19 +375,27 @@ function showMenu(step, back) {
   }
   else if (step === 'miles') html = topBar('miles', 'MILESTONES') + milesHTML();
   $('panel').className = cls;
-  const scroll = !moved && $('panel').querySelector('.mcards');
-  const scrollTop = scroll ? scroll.scrollTop : 0;
   $('panel').innerHTML = '<div class="step' + (moved ? '' : ' still') + (back ? ' back' : '') + '">' + html + '</div><div id="carSpace" aria-hidden="true"></div>';
-  if (scroll && $('panel').querySelector('.mcards')) $('panel').querySelector('.mcards').scrollTop = scrollTop;
   if (!moved) $('panel').firstChild.style.animation = 'none';
   const on = (sel, fn) => $('panel').querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
   if (step === 'setup') {
     flightControl();
     on('#flightToggle', () => { flyPaused = !flyPaused; flightControl(); });
   }
-  on('[data-mode]', b => { startAudio(); setMode(b.dataset.mode); menuFolder = null; showMenu('setup'); focusSel('#go'); });
-  on('[data-folder]', b => { menuFolder = b.dataset.folder; showMenu('setup'); focusSel('[data-folder="' + menuFolder + '"]'); });
-  on('[data-track]', b => { loadTrack(TRACKS[+b.dataset.track]); showMenu('setup'); focusSel('[data-track="' + b.dataset.track + '"]'); });
+  on('[data-mode]', b => { startAudio(); setMode(b.dataset.mode); showMenu('setup'); focusSel('#go'); });
+  function selectCourse(def, selector) {
+    if (def !== TRACK.base) { loadTrack(def); showMenu('setup'); }
+    focusSel(selector);
+  }
+  on('[data-folder]', b => {
+    const list = coursesIn(b.dataset.folder);
+    selectCourse(list.find(t => t.level === TRACK.base.level) || list[0], '[data-folder="' + b.dataset.folder + '"]');
+  });
+  on('[data-course]', b => selectCourse(coursesIn(folderOf(TRACK))[+b.dataset.course], '[data-course="' + b.dataset.course + '"]'));
+  on('[data-cycle]', b => {
+    const list = coursesIn(folderOf(TRACK)), next = (list.indexOf(TRACK.base) + +b.dataset.cycle + list.length) % list.length;
+    selectCourse(list[next], '[data-cycle="' + b.dataset.cycle + '"]');
+  });
   on('[data-dir]', b => { reverseOn = b.dataset.dir === 'rev'; store.set('reverse', reverseOn ? 1 : 0); loadTrack(TRACK); showMenu('setup'); focusSel('[data-dir="' + b.dataset.dir + '"]'); });
   on('[data-crowd]', b => { crowdOn = b.dataset.crowd === 'on'; store.set('crowd', crowdOn ? 1 : 0); buildWorld(); fitMap(); showMenu(menuStep); focusSel('[data-crowd]'); });
   on('[data-diff]', b => { difficulty = b.dataset.diff; diffBeforeTrial = null; store.set('difficulty', difficulty); refreshBest(); showMenu('setup'); focusSel('[data-diff="' + difficulty + '"]'); });
@@ -433,15 +439,14 @@ function showMenu(step, back) {
   on('[data-preset]', b => { if (b.dataset.preset === 'Custom') return; const keys = presetKeys(b.dataset.preset); setGfxGroup(keys); showMenu('settings'); focusSel('[data-preset="' + b.dataset.preset + '"]'); });
   on('#allfx', () => { setGfxGroup(presetKeys('Max')); showMenu('settings'); focusSel('#allfx'); });
   on('#nofx', () => { setGfxGroup([]); showMenu('settings'); focusSel('#nofx'); });
-  if ($('lbsetup')) lbFill($('lbsetup'), lbBoard(), 'Leaderboard · ' + lbEsc(TRACK.name) + ' · ' + difficulty + ' · top ' + LB.top);
+  if ($('lbsetup')) trialSummary($('lbsetup'), lbBoard());
   on('#togarage', () => openGarage('car', 'perf'));
   on('#topaint', () => openGarage('car', 'look'));
   on('[data-buy]', b => {
     askCar(CAR_TYPES.find(t => t.id === b.dataset.buy), '[data-buy]');
   });
-  on('#go', () => { startAudio(); if (step === 'setup' && !test) { carFrom = 'setup'; menuMake = carType.make; showMenu('car'); focusSel('#go'); } else showLoading(); });
-  const sel = $('panel').querySelector('.mtc.on');
-  if (sel && moved) sel.scrollIntoView({ block: 'nearest', inline: 'center' });
+  on('#go', () => { startAudio(); if (mode === 'trial' && ghostBoardOk() && ghostPick.status === 'loading') { toast = 'Loading rival…'; toastTime = 2; return; } if (step === 'setup' && !test) { carFrom = 'setup'; menuMake = carType.make; showMenu('car'); focusSel('#go'); } else showLoading(); });
+  if (step === 'setup') $('panel').querySelector('.mtab.on').scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
 // Before the race: the world blurs behind cards showing the controls, and
@@ -474,6 +479,9 @@ function showLoading() {
     (pad.on ? '<p class="padhelp"><b>Gamepad:</b> left stick steer · RT throttle · LT brake · A drift · X or RB nitro · Y camera · LB back to track · View mirror · Start pause</p>' : '') +
     (touch.on ? '<button type="button" class="ready" id="ready">Tap here to start racing</button>' :
     '<button type="button" class="ready" id="ready">Press <span class="key wide hot">Space</span>' + (pad.on ? ' or <span class="key hot">A</span>' : '') + ' to start racing</button>');
+  if (mode === 'trial' && ghostBoardOk() && ghostPick.data) {
+    el.querySelector('.ctrl').insertAdjacentHTML('beforeend', rivalCard(ghostPick));
+  }
   el.classList.remove('hidden');
   $('ready').addEventListener('click', beginRace);
 }

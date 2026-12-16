@@ -147,7 +147,7 @@ function ghostSetup() {
     };
     o.material = Array.isArray(o.material) ? o.material.map(swap) : swap(o.material);
   });
-  ghost = { model: m, mats, d: ghostPick.data, lap: ghostPick.lap, name: ghostPick.name, op: -1 };
+  ghost = { model: m, mats, d: ghostPick.data, lap: ghostPick.lap, name: ghostPick.name, colour: lbLookIn(ghostPick.look).body, op: -1 };
   m.group.visible = false;
   document.body.classList.add('ghoston');
   $('t_ghostname').textContent = ghostPick.name;
