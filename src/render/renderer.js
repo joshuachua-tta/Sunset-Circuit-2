@@ -24,6 +24,13 @@ const GFX_OPTS = [
   ['surfaces', 'Road detail', 'Local stone, sand, leaves and street details'],
   ['trees', 'Detailed trees', 'Layered pines, rainforest crowns and curved palm leaves'],
   ['blur', 'Speed blur', 'Screen edges blur at high speed and on nitro'],
+  ['lines', 'Speed lines', 'Streaks near the edges at high speed'],
+  ['debris', 'Airborne particles', 'Leaves, sand, snow and city lights'],
+  ['spin', 'Wheel blur', 'Soften fast spinning spokes'],
+  ['trails', 'Light trails', 'Short streaks behind rivals at night'],
+  ['motion', 'Chase motion', 'Acceleration, braking, speed height and corner tilt'],
+  ['boostFX', 'Nitro effects', 'Colour bursts, longer flames and extra camera pullback'],
+  ['markers', 'Trackside detail', 'Roadside markers and overhead gates'],
   ['flare', 'Lens flare', 'When you drive towards the sun'],
   ['ao', 'Ambient occlusion', 'Soft shading where walls meet the ground'],
   ['skids', 'Skid marks', 'Rubber marks on the road when you slide or brake hard'],
@@ -37,7 +44,7 @@ const GFX_OPTS = [
 const GFX_PRESETS = {
   Low: ['grade', 'vignette', 'shadows'],
   Medium: ['reflect', 'skids', 'sparks', 'dust', 'shake', 'ao', 'lights'],
-  High: ['bloom', 'flare', 'blur', 'sceneryLight', 'surfaces', 'trees'],
+  High: ['lines','debris','spin','trails','motion','boostFX','markers','bloom', 'flare', 'blur', 'sceneryLight', 'surfaces', 'trees'],
   Max: ['rtshadows']
 };
 function presetKeys(name) {
@@ -59,7 +66,7 @@ const gfx = {};
   const high = presetKeys('High');
   // Keep existing Low and Medium profiles lightweight when adding High options.
   if (saved && !saved.bloom && !saved.flare && !saved.blur && !saved.rtshadows) {
-    for (const key of ['sceneryLight', 'surfaces', 'trees']) if (saved[key] === undefined) saved[key] = false;
+    for (const key of ['sceneryLight','surfaces','trees','lines','debris','spin','trails','motion','boostFX','markers']) if (saved[key] === undefined) saved[key] = false;
   }
   for (const [k] of GFX_OPTS) gfx[k] = saved && saved[k] !== undefined ? !!saved[k] : high.includes(k);
 })();

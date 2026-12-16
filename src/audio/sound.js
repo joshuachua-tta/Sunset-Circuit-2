@@ -119,7 +119,7 @@ function startAudio() {
     const echo = ctx.createGain(), eDelay = ctx.createDelay(1), eFb = ctx.createGain(), eLow = ctx.createBiquadFilter();
     echo.gain.value = 0; eDelay.delayTime.value = 0.11; eFb.gain.value = 0.38; eLow.type = 'lowpass'; eLow.frequency.value = 2400;
     sfx.connect(echo); echo.connect(eDelay); eDelay.connect(eLow); eLow.connect(eFb); eFb.connect(eDelay); eLow.connect(master);
-    audio = { ctx, master, sfx, me, pack, noise, nitro, screech, road, echo };
+    audio = { ctx, master, sfx, me, pack, noise, nitro, screech, road, echo, speedSound: speedSound(ctx,sfx,hiss) };
     startMusicBus();
     if (TRACK) { music.song = null; playSongFor(TRACK); }
     setInterval(musicTick, 25);
@@ -193,6 +193,12 @@ function shiftClunk(level) {
   g.gain.value = level;
   src.connect(band); band.connect(g); g.connect(audio.sfx);
   src.start();
+  const t = ctx.currentTime, thud = ctx.createOscillator(), low = ctx.createGain();
+  thud.frequency.setValueAtTime(135,t);
+  thud.frequency.exponentialRampToValueAtTime(64,t+.085);
+  low.gain.setValueAtTime(level,t);
+  low.gain.exponentialRampToValueAtTime(.0001,t+.095);
+  thud.connect(low); low.connect(audio.sfx); thud.start(t); thud.stop(t+.1);
 }
 // Smooth the acceleration signal so small changes in speed do not chatter.
 function driveEngine(e, speed, throttle, volume, now, dt, design) {
@@ -201,7 +207,7 @@ function driveEngine(e, speed, throttle, volume, now, dt, design) {
   volume *= gain * (electric ? smooth01(speed / 6) : 1);
   const gear = e === audio.me ? (player.gear || 0) : gearOf(speed);
   if (gear !== e.gear) {
-    if (!electric && gear > e.gear && speed > 3) { e.cut = e === audio.me ? SHIFT_TIME : 0.12; if (e === audio.me && state === 'race') shiftClunk(0.038); }
+    if (!electric && gear > e.gear && speed > 3) { e.cut = e === audio.me ? SHIFT_TIME : 0.12; if (e === audio.me && state === 'race') shiftClunk(0.06); }
     e.gear = gear;
   }
   if (electric) e.cut = 0;
@@ -231,15 +237,83 @@ function nitroBurst() {
   src.connect(f); f.connect(g); g.connect(audio.sfx); src.start(t); src.stop(t + 0.45);
   const osc = ctx.createOscillator(), og = ctx.createGain();
   osc.frequency.setValueAtTime(90, t); osc.frequency.exponentialRampToValueAtTime(45, t + 0.25);
-  og.gain.setValueAtTime(0.09, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+  og.gain.setValueAtTime(0.15, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
   osc.connect(og); og.connect(audio.sfx); osc.start(t); osc.stop(t + 0.32);
 }
 let audioLast = 0;
+// Wind, tyre texture and brief passes share the existing SFX bus and mute.
+function speedSound(ctx, bus, hiss) {
+  function loop(type,offset) {
+    const src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+    src.buffer = hiss; src.loop = true; filter.type = type; filter.Q.value = .76;
+    gain.gain.value = 0;
+    src.connect(filter); filter.connect(gain); gain.connect(bus); src.start(0,offset);
+    return { src, filter, gain:gain.gain };
+  }
+  const wind = loop('lowpass',.2), tyres = loop('bandpass',1.1);
+  const relative = new WeakMap();
+  let previous = null, cooldown = 0, lastPass = 0;
+  function pass(now,pan,volume) {
+    const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = hiss; f.type = 'bandpass'; f.Q.value = .72;
+    f.frequency.setValueAtTime(1950,now); f.frequency.exponentialRampToValueAtTime(240,now+.32);
+    g.gain.setValueAtTime(.001,now); g.gain.exponentialRampToValueAtTime(volume,now+.045);
+    g.gain.exponentialRampToValueAtTime(.001,now+.35);
+    src.connect(f); f.connect(g);
+    if (ctx.createStereoPanner && pan) {
+      const stereo = ctx.createStereoPanner();
+      stereo.pan.value = pan; g.connect(stereo); stereo.connect(bus);
+    } else g.connect(bus);
+    src.start(now); src.stop(now+.36);
+  }
+  return (now,live) => {
+    const p = player, i = p.idx, speed = Math.abs(p.speed);
+    const k = live && state === 'race' ? clamp(speed/70,0,1.2) : 0;
+    if (!k) {
+      wind.gain.setTargetAtTime(0,now,.07); tyres.gain.setTargetAtTime(0,now,.07);
+      previous=null; return;
+    }
+    const wall = smooth01(1-(wallAt(i)-Math.abs(p.d)-1)/3);
+    wind.filter.frequency.setTargetAtTime(250+1150*k+650*wall,now,.09);
+    wind.gain.setTargetAtTime(k*k*(.135+.12*wall),now,.1);
+    const planks = woodX(i) || (PLANKS && BR[i]===9);
+    const loose = dirtAt(i) || (!onPlanks(i) && Math.abs(p.d)>RW[i]+KERB);
+    const sand = loose && (TRACK.theme.scenery==='beach'||TRACK.theme.scenery==='cactus');
+    const hz = planks?155:sand?420:loose?810:230;
+    const joints = planks ? .13*Math.max(0,Math.cos((p.prog*SEG)*Math.PI))**4 : 0;
+    tyres.src.playbackRate.setTargetAtTime(.42+k,now,.06);
+    tyres.filter.frequency.setTargetAtTime(hz*(.55+k),now,.07);
+    tyres.gain.setTargetAtTime(k*(planks ? .17+joints : sand ? .092 : loose ? .125 : .075),now,.025);
+    const dx=Math.sin(p.heading), dz=Math.cos(p.heading);
+    for (const c of cars) {
+      if (c===p) continue;
+      const x=c.x-p.x, z=c.z-p.z, along=x*dx+z*dz, side=x*dz-z*dx;
+      const before=relative.get(c);
+      if (previous!==null && before!=null && before*along<=0 && Math.abs(before-along)>.01 &&
+          Math.abs(side)<9 && Math.abs(c.y-p.y)<3 && speed>12 && now>lastPass+.15) {
+        pass(now,clamp(-side/4,-.95,.95),.22-.015*Math.abs(side)); lastPass=now;
+      }
+      relative.set(c,along);
+    }
+    if (previous!==null && previous!==i && speed>15 && now>cooldown) {
+      const advance = loopDelta(i-previous);
+      const crossed = k => loopDelta(k-previous)>0 && loopDelta(k-previous)<=advance;
+      if (advance>0 && advance<10 && (crossed(0) || rushGates.some(crossed) ||
+          (TRACK.data.overs||[]).some(o=>crossed(o.lo)) || (TRACK.data.crosses||[]).some(o=>crossed(o.lo)) ||
+          (!TUN[previous] && TUN[i]))) {
+        pass(now,0,.18*k); cooldown=now+.35;
+      }
+    }
+    previous=i;
+  };
+}
+
 function updateAudio() {
   if (!audio || !audio.me) return;
   const now = audio.ctx.currentTime, dt = Math.min(0.1, now - audioLast || 0);
   audioLast = now;
   const live = (state === 'race' || state === 'countdown' || state === 'finished') && !paused && !muted;
+  audio.speedSound(now,live);
   const me = audio.me;
   me.cut = Math.max(0, me.cut - dt);
   const throttle = state === 'race' ? Math.max((keys.KeyW || keys.ArrowUp) ? 1 : 0, pad.gas, touch.gas) : 0;
@@ -249,7 +323,7 @@ function updateAudio() {
   const nitroOn = live && !!player.nitroOn;
   if (nitroOn && !audio.nitro.on) nitroBurst();
   audio.nitro.on = nitroOn;
-  audio.nitro.gain.gain.setTargetAtTime(nitroOn ? 0.06 : 0, now, nitroOn ? 0.05 : 0.12);
+  audio.nitro.gain.gain.setTargetAtTime(nitroOn ? 0.092 : 0, now, nitroOn ? 0.05 : 0.12);
   audio.nitro.band.frequency.setTargetAtTime(900 + Math.abs(player.speed || 0) * 25, now, 0.1);
 
   // tyre screech: the recorded squeal fades in with how fast the car is moving sideways on

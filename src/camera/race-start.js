@@ -1,14 +1,14 @@
 // ---------------------------------------------------------------- TV-style race start
 // the grid pan is longer on the harder difficulties, which have bigger grids (Joshua 12-01)
-const INTRO_BY_DIFF = { Easy: 3, Medium: 4, Hard: 5 }, COUNT_T = 3.2, HANDOVER = 1;   // seconds easing into your own camera
-let intro = 0, introLen = 4, cineOn = false, cineFrom = null;
+const INTRO_BY_DIFF = { Easy: 3, Medium: 4, Hard: 5 }, COUNT_T = 3.2;
+let intro = 0, introLen = 4, cineOn = false;
 // Steep banks (Twin Bowls, Joshua 12-13: OK for the camera to tilt with the bank): the chase and hood cams
 // roll with the road's full tilt under the car (1:1, Joshua 12-13), quickly smoothed. Every other track keeps a level camera.
 function bankCam(p, dt) {
   camRoll = lerp(camRoll, STEEP && state !== 'garage' ? (p.bankRoll || 0) : 0, Math.min(1, 12 * dt));   // Joshua 12-13: full 1:1 roll, quick follow (was 0.5x at 5/s)
   if (Math.abs(camRoll) > 1e-4) camera.rotateZ(-camRoll);
 }
-function setCine(on) { cineOn = on; document.body.classList.toggle('cine', on); if (!on) updateCineBars(); }
+function setCine(on) { on = on && !quietMenus.matches; cineOn = on; document.body.classList.toggle('cine', on); if (!on) updateCineBars(); }
 // a point on the track at a fractional sample position, d metres to the side, up metres high
 function trackPt(prog, d, up) {
   const i = Math.floor(prog), t = prog - i, a = wrap(i), b = wrap(i + 1);
@@ -23,54 +23,82 @@ function updateCineBars() {
   const hgt = (k * full * 100).toFixed(2) + 'vh';
   if ($('lbTop').style.height !== hgt) { $('lbTop').style.height = hgt; $('lbBot').style.height = hgt; }
 }
-// Runs after the normal camera has been placed, and takes over from it:
-// the grid pan, then a sweep round your car that hands back to the chase cam
-// over the last half second.
-// the grid pan: high above the kerb, looking down on the cars, travelling from up the grid back to you
-function gridPose(u) {
-  const n = cars.length, front = -9 / SEG, back = -(9 + (n - 1) * gridGap()) / SEG;
-  const pr = lerp(Math.min(front + 8 / SEG, back + 180 / SEG), back + 6 / SEG, u);
-  return [trackPt(pr, ROAD_HALF + 3, 13), trackPt(pr - 12 / SEG, 0, 0.5)];
-}
-// Runs after the normal camera has been placed, and takes over from it. The grid pan
-// flows straight into a spiral down round your car, which hands over to your own
-// camera view (chase, far chase or hood) over the last second.
+// Two establishing shots, then one detail per countdown beat. Work in the
+// model's frame to follow the slope and bank even on the starting grid.
 function cineCamera() {
-  const p = player, h = p.heading, car = new THREE.Vector3(p.x, p.y + 0.75, p.z);
-  let pos, look, fov, b = 1;
+  const car = player.model, time = COUNT_T - countdown;
+  let pos, look, tilt, fov;
   if (intro > 0) {
-    [pos, look] = gridPose(smooth01(1 - intro / introLen));
-    fov = 50;
-  } else {
-    if (!cineFrom) {
-      // where the pan ended, as an angle, distance and height round the car
-      const [P0, L0] = gridPose(1), ox = P0.x - p.x, oz = P0.z - p.z;
-      let phi = Math.atan2(-ox, -oz) - h;
-      phi = ((phi % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-      cineFrom = { phi, to: Math.PI * 2 - phi >= phi ? Math.PI * 2 : 0, R: Math.hypot(ox, oz), up: P0.y - p.y, L0 };
+    const t = 1 - intro / introLen;
+    const front = cars[0].prog, rear = player.prog;
+    if (t < .43) {
+      const u = t / .43, k = lerp(front + 12 / SEG, front, u);
+      pos = trackPt(k, lerp(-10, 4, u), lerp(19, 11, u));
+      look = trackPt(front - 24 / SEG, 0, 0.7);
+      tilt = lerp(-6, 0, u); fov = 57;
+    } else {
+      const u = (t - .43) / .57, k = lerp(front, rear + 4 / SEG, u);
+      pos = trackPt(k, 0, lerp(2.7, .92, u));
+      look = trackPt(k - 12 / SEG, player.d * u ** 5, .65);
+      tilt = lerp(1, 7, u); fov = 68;
     }
-    const f = cineFrom, t = COUNT_T - countdown;
-    const u = smooth01(t / (COUNT_T - HANDOVER)), drop = 1 - (1 - u) * (1 - u);
-    const th = lerp(f.phi, f.to, u), R = lerp(f.R, 6.2, drop);
-    pos = new THREE.Vector3(p.x - Math.sin(h + th) * R, p.y + lerp(f.up, 2.3, drop), p.z - Math.cos(h + th) * R);
-    look = f.L0.clone().lerp(car, smooth01(t / 1.2));
-    fov = lerp(50, 56, u);
-    if (countdown < HANDOVER) { const x = clamp(countdown / HANDOVER, 0, 1); b = x * x * x * (x * (x * 6 - 15) + 10); }   // smootherstep
+  } else {
+    const local = (x,y,z) => new THREE.Vector3(x,y,z).applyQuaternion(car.group.quaternion).add(car.group.position);
+    const side = player.d > 0 ? -1 : 1;
+    if (countdown > 2) {
+      const u = time / (COUNT_T - 2);
+      pos = local(side * lerp(2.65,1.28,u), .53 + .32*u, 3.83);
+      look = local(.26*side,.72,1.62);
+      tilt = -11; fov = 43;
+    } else if (countdown > 1) {
+      const u = 2 - countdown, z = car.wheelZ;
+      pos = local(side * (car.wheelX + 1.6), .48, z + .85 - 1.55*u);
+      look = local(side * car.wheelX,.5,z-.24);
+      tilt = 13; fov = 45;
+    } else {
+      const u = 1-countdown;
+      pos = local(-side * (1.9 - 1.6*u), .62 + u*.9, -3.85 - u);
+      look = local(0,.75,-1.55);
+      tilt = -9 + 6*u; fov = 47;
+    }
   }
-  if (b < 1) {
-    // the normal camera for your chosen view has just been placed: ease into it
-    const np = camera.position.clone(), nl = np.clone().add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(10));
-    pos = np.lerp(pos, b); look = nl.lerp(look, b); fov = lerp(camera.fov, fov, b);
-  }
+  // Blend orientation directly, including tilt. Cut to the hood view instead
+  // of flying through the rear glass. All views are ready before GO.
+  const hand = smooth01((.46 - countdown) / .38);
+  if (hand >= 1 || (camMode === 2 && hand > .5)) return;
+  const blend = camMode === 2 ? 0 : hand;
+  const normal = camera.quaternion.clone();
+  const drivingPosition = camera.position.clone();
   camera.position.copy(pos);
   camera.lookAt(look);
-  camera.fov = fov;
+  camera.rotateZ(tilt * Math.PI / 180);
+  camera.position.lerp(drivingPosition,blend);
+  camera.quaternion.slerp(normal,blend);
+  camera.fov = lerp(fov,camera.fov,blend);
+}
+
+const chaseMotion = { speed:0, grade:0, surge:0, roll:0, dip:0, crest:0 };
+function updateChaseMotion(p, dt) {
+  const c = chaseMotion;
+  if (paused || dt <= 0) return;
+  const active = state === 'race' && gfx.motion && !quietMenus.matches;
+  const acceleration = (p.speed - c.speed) / dt;
+  const vertical = (p.grade - c.grade) * p.speed / dt;
+  c.speed = p.speed; c.grade = p.grade || 0;
+  if (!active) { c.surge = c.roll = c.dip = c.crest = 0; return; }
+  const speed = smooth01(p.speed / 44);
+  c.surge = lerp(c.surge, clamp(acceleration * .019,-.34,.39),1-Math.exp(-6*dt));
+  c.roll = lerp(c.roll,clamp((p.latA || 0) * .001,-.032,.032)*speed,1-Math.exp(-5*dt));
+  c.crest = Math.max(0,c.crest-dt);
+  if (vertical < -8 && p.speed > 22) c.crest = 1.4;
+  c.dip *= Math.exp(-8*dt);
+  if (c.crest && vertical > 5) { c.dip = Math.min(.17,vertical*.012); c.crest = 0; }
 }
 // Nitro camera (Joshua 12-05). On ignition the view kicks wider fast (NITRO_KICK degrees in about
 // 0.12 s), then eases back to NITRO_HOLD over 2 s while the boost carries on; bloom follows the same shape.
 // The first half second adds a fine engine-vibration shake, and the chase camera falls back up to
-// NITRO_LAG metres for a moment so the car lurches away from you (Joshua 12-05: builds to 10 cm over 0.4 s).
-const NITRO_KICK = 13, NITRO_HOLD = 9, NITRO_LAG = 0.1, NITRO_RAMP = 15, CAM_RISE = 0.2;   // 12-05: up to 15 more degrees over 3 s while held (30 was too much); camera rise at speed   // 12-05: kick eases back over 2 s; lag 20 cm
+// NITRO_LAG metres for a moment so the car lurches away from you (Joshua 12-05: builds to 55 cm over 0.4 s).
+const NITRO_KICK = 13, NITRO_HOLD = 9, NITRO_LAG = 0.55, NITRO_RAMP = 15;
 function nitroPulse(p, dt) {
   if (paused) return;
   const on = !!p.nitroOn && state === 'race';
@@ -84,8 +112,8 @@ function nitroPulse(p, dt) {
   // held (Joshua 12-05): the view keeps widening, NITRO_RAMP degrees more over 3 s; on release it eases back with the kick
   p.nRamp = on ? Math.min(1, t / 3) : Math.max(0, (p.nRamp || 0) - 2.2 * dt);
   p.nShake = on && t < 0.5 ? 1 - t / 0.5 : 0;
-  // camera lag (Joshua 12-05): out over 0.1 s, back over 2 s
-  p.nLag = on ? (t < 0.4 ? smooth01(t / 0.4) : 1 - smooth01((t - 0.4) / 2)) : Math.max(0, (p.nLag || 0) - 0.5 * dt);
+  // Brief pullback and recovery on ignition.
+  p.nLag = on ? (t < .14 ? smooth01(t / .14) : 1 - smooth01((t - .14) / .87)) : Math.max(0, (p.nLag || 0) - 0.5 * dt);
 }
 // Finish orbit (Joshua 12-11): after the flag your car cruises round the racing line and
 // the camera swings out from the chase view and circles it endlessly, under the results
@@ -127,6 +155,7 @@ function cruiseCamera(p, dt) {
 function updateCamera(dt) {
   const p = player;
   nitroPulse(p, dt);
+  updateChaseMotion(p, dt);
   const inGarage = state === 'menu' && menuStep === 'garage';
   if (!inGarage && (gcam || gshift)) { gcam = null; gshift = 0; camera.clearViewOffset(); }
   const cruising = state === 'finished';
@@ -195,7 +224,7 @@ function updateCamera(dt) {
     let slipA = Math.atan2(p.vx || 0, p.vz || 0) - p.heading;
     while (slipA > Math.PI) slipA -= Math.PI * 2;
     while (slipA < -Math.PI) slipA += Math.PI * 2;
-    const aimHeading = p.heading + slipA * 0.85 * p.camDrift;
+    const aimHeading = p.heading + slipA * (gfx.motion && !quietMenus.matches ? .97 : .85) * p.camDrift;
     let turn = aimHeading - camHeading;
     while (turn > Math.PI) turn -= Math.PI * 2;
     while (turn < -Math.PI) turn += Math.PI * 2;
@@ -203,21 +232,22 @@ function updateCamera(dt) {
     const cam = CAMS[camMode];
     // The camera rides along with the car: only its offset is smoothed, so it
     // no longer trails further behind as you speed up.
-    const back = cam.back + Math.abs(p.speed) * 0.001;   // 0.1 cm per m/s: distance barely changes, arcade style (Joshua 12-05)
+    const back = cam.back + Math.abs(p.speed) * .001 + chaseMotion.surge;   // 0.1 cm per m/s: distance barely changes, arcade style (Joshua 12-05)
     // Keep the view level on slopes (no pitching). Going downhill the road behind
     // is higher, so lift the camera and its aim point together to stay above it.
     const lift = Math.max(0, -p.grade) * back;
-    // speed rise (Joshua 12-05): up to 20 cm higher at 250 km/h, so you see the road over the car; the aim point stays put
-    const rise = CAM_RISE * clamp(Math.abs(p.speed || 0) * 3.6 / 250, 0, 1);
+    const rise = gfx.motion && !quietMenus.matches ?
+      -.38 * smooth01(p.speed / 69) - chaseMotion.dip : .2 * clamp(Math.abs(p.speed) / 69,0,1);
     camOff.set(-Math.sin(camHeading) * back, cam.up + lift + rise, -Math.cos(camHeading) * back);
     camOffNow.lerp(camOff, Math.min(1, 14 * dt));
     const nfx = camMode === 0 ? 0.7 : 1;            // far chase: nitro camera effects 30% softer (Joshua 12-05)
-    const lag = NITRO_LAG * nfx * (p.nLag || 0);         // nitro: the camera trails for a moment, the car lurches away
+    const lag = (gfx.boostFX && !quietMenus.matches ? NITRO_LAG : .1) * nfx * (p.nLag || 0);         // nitro: the camera trails for a moment, the car lurches away
     camera.position.set(p.x + camOffNow.x - Math.sin(camHeading) * lag, p.y + camOffNow.y, p.z + camOffNow.z - Math.cos(camHeading) * lag);
     camLook.set(p.x + Math.sin(aimHeading) * cam.ahead, p.y + cam.aim + camOffNow.y - cam.up - rise, p.z + Math.cos(aimHeading) * cam.ahead);
     camera.lookAt(camLook);
     camera.rotateX(cam.tilt * Math.PI / 180);       // look a little up the road, less down at the car (Joshua 12-05: close 2, far 3 deg)
     bankCam(p, dt);
+    camera.rotateZ(chaseMotion.roll);
     // nitro: the kick (nitroPulse) sits on top of the smoothed speed FOV, so it lands at once
     // far chase: every FOV change (speed widening and nitro) at half strength (Joshua 12-05)
     camFovBase = lerp(camFovBase || camera.fov, cam.fov + speedFov(p) * cam.fovFx, Math.min(1, 4 * dt));
@@ -226,7 +256,7 @@ function updateCamera(dt) {
   if (cineOn && state === 'countdown') cineCamera();
   updateTunnel(dt);
   // a very small shake while the nitro burns, plus a fine engine buzz for the first half second
-  if (p.nitroOn && state === 'race' && !paused) {
+  if (gfx.shake && !quietMenus.matches && p.nitroOn && state === 'race' && !paused) {
     camera.position.x += (Math.random() - 0.5) * 0.04;
     camera.position.y += (Math.random() - 0.5) * 0.03;
     if (p.nShake > 0 && gfx.shake) {

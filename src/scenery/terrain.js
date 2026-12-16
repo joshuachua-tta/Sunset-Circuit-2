@@ -657,6 +657,7 @@ function buildWorldInner() {
   buildProps(th, rng, instanced, up);
   buildBanners(th, rng, adAtlas());
   buildChevrons(th);
+  buildSpeedMarkers(th);
   // night lights (reverse at night, Joshua 12-04): lamp posts every ~24 m, alternating sides, each
   // with an arm over the road, a glowing head and a warm pool of light on the road under it
   // (Joshua 12-11: the highway at night gets them too, closer together, so the deck is well lit)

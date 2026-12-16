@@ -322,7 +322,7 @@ function updatePlayer(dt) {
   // nitro shows as flickering flames at the exhausts (no smoke)
   for (const f of m.flames) {
     f.visible = !!p.nitroOn;
-    if (p.nitroOn) { const k = 0.75 + Math.random() * 0.5; f.scale.set(k, k, 0.7 + Math.random() * 0.7); }
+    if (p.nitroOn) { const k = 0.75 + Math.random() * 0.5; f.scale.set(k, k, (0.7 + Math.random() * 0.7) * (gfx.boostFX ? 1.55 : 1)); }
   }
   if (m.rainbow && p.nitroOn) m.flame.color.setHSL((clock * 0.8) % 1, 1, 0.55);
   const dirt = offRoad || onDirt;

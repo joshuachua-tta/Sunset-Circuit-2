@@ -18,7 +18,11 @@ function frame(now) {
       else if (shown !== before || !$('flash').textContent) {
         const n = Math.min(3, shown);
         flash(String(n), 1.2);
-        if (n !== lastBeep) { lastBeep = n; beep(523, 0.2); }
+        if (n !== lastBeep) {
+          lastBeep = n; beep(523, 0.2);
+          if (cineOn) $('flash').animate?.([{ scale:'1.42', opacity:.3 }, { scale:'1', opacity:1 }],
+            { duration:170, easing:'ease-out' });
+        }
       }
     }
     const gdt = dt;
@@ -37,6 +41,8 @@ function frame(now) {
     updateSparks(dt);
     updateFlashes(dt);
   }
+  for (const car of cars) blurWheels(car);
+  updateTrails();
   updateCamera(dt);
   updateBackdrop();
   // rivals far down the road are only a few pixels in the fog: skip drawing them
@@ -57,6 +63,7 @@ function frame(now) {
   renderer.render(scene, camera);
   renderMirror();
   updateBloom(dt);
+  drawRush();
   updatePlates(dt);
 }
 

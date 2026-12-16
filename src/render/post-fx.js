@@ -96,7 +96,7 @@ function updateBloom(dt) {
     const W = fxBlur.width, Hh = fxBlur.height;
     for (const [k, a] of [[1.05, 0.5], [1.1, 0.4], [1.18, 0.3]]) {
       fxCtx.globalAlpha = a;
-      fxCtx.drawImage(fxBlur, W * (1 - k) / 2, Hh * (1 - k) / 2, W * k, Hh * k);
+      fxCtx.drawImage(fxBlur, W * (1 - k) * (.5 - travelBias()*.48), Hh * (1 - k) / 2, W * k, Hh * k);
     }
     fxCtx.globalAlpha = 1;
     fxBlur.style.opacity = blurAmt.toFixed(3);
@@ -104,7 +104,7 @@ function updateBloom(dt) {
 }
 // Settings menu toggles
 // Apply all preset changes before rebuilding the track once.
-const worldOptions = ['ao', 'surfaces', 'trees', 'sceneryLight'];
+const worldOptions = ['markers', 'ao', 'surfaces', 'trees', 'sceneryLight'];
 function setGfxGroup(keys) {
   let rebuild = false;
   for (const [key] of GFX_OPTS) {
