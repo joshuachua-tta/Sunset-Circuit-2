@@ -68,7 +68,12 @@ loadTrack(ALL_TRACKS.find(t => t.id === store.get('track')) || TRACKS[0]);
 buildSmoke();
 showMenu();
 resize();
-requestAnimationFrame(frame);
+requestAnimationFrame(now => {
+  frame(now);
+  const splash = $('splash');
+  splash.style.opacity = 0;
+  setTimeout(() => splash.remove(), 500);
+});
 
 // read-only hooks for automated checks
 // test helper: render a few seconds of a song offline and report its loudness

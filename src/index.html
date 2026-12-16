@@ -16,6 +16,7 @@
 </style>
 </head>
 <body>
+<!-- @include src/ui/splash.html -->
 <canvas id="view"></canvas>
 <canvas id="glow" width="192" height="108"></canvas>
 <canvas id="fxblur" width="192" height="108"></canvas>
@@ -120,7 +121,7 @@
 // @include assets/three.min.js
 </script>
 <script>
-(() => {
+requestAnimationFrame(() => requestAnimationFrame(() => {
 'use strict';
 
 // @include src/core/settings.js
@@ -182,7 +183,7 @@
 // @include src/render/post-fx.js
 // @include src/menus/showroom.js
 // @include src/main/loop.js
-})();
+}));
 </script>
 
 </body>

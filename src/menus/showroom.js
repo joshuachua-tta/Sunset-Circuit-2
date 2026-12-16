@@ -52,97 +52,107 @@ function studioSky(style) {
 
 // Draw the selected world into a small corner of the shared WebGL buffer before
 // the studio pass. Cache that frame in the side panel between flyover updates.
-const flyCam = new THREE.PerspectiveCamera(52, 1, 1, 1100);
+const flyCam = new THREE.PerspectiveCamera(52, 1, 0.25, 6000);
 let flyTrack = null, flyTime = 0, flyFrame = -1, flyPaused = quietMenus.matches;
 function flightControl() {
   const button = $('flightToggle');
   button.setAttribute('aria-label', flyPaused ? 'Play flyover' : 'Pause flyover');
   button.innerHTML = flyPaused ? mi('play', 'fill') : '<svg class="mi" viewBox="0 0 24 24"><path d="M8 4v16M16 4v16" stroke-width="4"/></svg>';
 }
-// Fixed world-space crane moves. Pick bends by change of heading over 64 m,
-// separated around the lap. Each shot travels across the local road normal.
-let courseShots = [];
+// Orbit the circuit centre, then dolly across one open stretch
+// at eye height. The fade changes opacity only. Both paths have constant speed.
+let courseShots, flightStamp;
 function planCourseShots() {
-  const def = TRACK.base, span = Math.max(1, Math.round(32 / SEG));
-  const candidates = [];
+  const centre = new THREE.Vector3((Math.min(...PX) + Math.max(...PX)) / 2,
+    (Math.min(...H) + Math.max(...H)) / 2, (Math.min(...PZ) + Math.max(...PZ)) / 2);
+  let radius = 0;
+  const ahead = Math.round(36 / SEG);
   for (let i = 0; i < SAMPLES; i++) {
-    const a = wrap(i - span), b = wrap(i + span);
-    if (TUN[i] || TUN[a] || TUN[b]) continue;
-    candidates.push({ i, score: 1 - TX[a] * TX[b] - TZ[a] * TZ[b] });
+    radius = Math.max(radius, Math.hypot(PX[i] - centre.x, H[i] - centre.y, PZ[i] - centre.z));
   }
-  candidates.sort((a, b) => b.score - a.score);
-  const bends = [];
-  for (const { i } of candidates) {
-    if (bends.every(k => Math.abs(loopDelta(i - k)) > SAMPLES * 0.16)) bends.push(i);
-    if (bends.length === 3) break;
+  // Compare both passes in world space. Two different bends can still have
+  // parallel normals, so exclude that direction when choosing the reverse shot.
+  function crossing(direction, avoid) {
+    let best = -Infinity, cross = 0;
+    for (let i = 0; i < SAMPLES; i++) {
+      const j = wrap(i + direction * ahead), k = wrap(j + direction * ahead);
+      if (TUN[i] || TUN[j] || TUN[k]) continue;
+      if (avoid != null && NX[i] * NX[avoid] + NZ[i] * NZ[avoid] < -.65) continue;
+      const score = 1 - TX[i] * TX[k] - TZ[i] * TZ[k] - Math.abs(BANK[i]) * 4
+        - Math.abs(H[j] - H[i]) / 12 - (Math.abs(loopDelta(i)) * SEG < 100 ? 4 : 0);
+      if (score > best) { best = score; cross = i; }
+    }
+    return cross;
   }
-  const shots = [];
-  function shot(i, reach, high, side, focus) {
-    const x = PX[i], z = PZ[i], y = H[i];
-    const crossing = wrap(i - Math.round(reach * 0.76 / SEG)), across = reach * 0.74 * side;
-    const start = new THREE.Vector3(PX[crossing], H[crossing], PZ[crossing]);
-    const end = start.clone();
-    start.x -= NX[crossing] * across; start.z -= NZ[crossing] * across;
-    end.x += NX[crossing] * across; end.z += NZ[crossing] * across;
-    // Clear the terrain across the whole shot, including the centre of the pass.
-    let floor = Math.max(y, H[crossing]);
-    for (let j = 0; j <= 8; j++) floor = Math.max(floor, groundAt(lerp(start.x, end.x, j / 8), lerp(start.z, end.z, j / 8)));
-    start.y = floor + high; end.y = floor + high * 0.72;
-    const target = new THREE.Vector3(x, y + 2, z);
-    if (focus) target.lerp(focus, 0.62);
-    shots.push({ start, end, target });
-  }
-  const first = bends[0] || 0;
-  shot(first, 56, 47, 1);
-  const scale = def.scale || 1, volcano = volcanoInfo();
-  const site = def.hybrid && hybridSites.find(s => !s.water);
-  const landmark = def.lighthouse || ({ ridge: [535, 215], switchyard: [225, 145], meteor: [430, 238], orchid: [535, 216] })[def.id];
-  let focus = null;
-  if (site) focus = new THREE.Vector3(site.x, site.y + 8, site.z);
-  else if (volcano) focus = new THREE.Vector3(volcano.x, volcano.lava + 20, volcano.z);
-  else if (landmark) {
-    const x = landmark[0] * scale, z = landmark[1] * scale;
-    focus = new THREE.Vector3(x, groundAt(x, z) + 10, z);
-  } else if (TRACK.data.gorge) {
-    const [x, z, y] = TRACK.data.gorge.river[0];
-    focus = new THREE.Vector3(x, y + 23, z);
-  }
-  let feature = 0, best = -Infinity;
-  for (let i = 0; i < SAMPLES; i++) {
-    if (TUN[i]) continue;
-    const score = focus ? -Math.hypot(PX[i] - focus.x, PZ[i] - focus.z) :
-      (BR[i] ? 100 : 0) + H[i] + 20 * Math.abs(loopDelta(first - i)) / SAMPLES;
-    if (score > best) { feature = i; best = score; }
-  }
-  shot(feature, volcano ? 134 : 92, volcano ? 168 : 81, -1, focus);
-  shot(bends[1] ?? first, 43, 34, -1);
-  shot(bends[2] ?? feature, 97, 93, 1);
-  return shots;
+  const cross = crossing(1, reverseOn ? crossing(-1) : null);
+  const i = cross, half = RW[i] * .86;
+  const point = side => new THREE.Vector3(PX[i] + side * NX[i], H[i] + 1.65 + side * BANK[i], PZ[i] + side * NZ[i]);
+  const j = wrap(i + ahead);
+  const gaze = new THREE.Vector3(PX[j] - PX[i], H[j] - H[i] - 1, PZ[j] - PZ[i]);
+  return { centre, radius, start: point(-half), end: point(half), gaze };
 }
-function frameCourseShot(seconds) {
-  const n = seconds / 5.5, shot = courseShots[Math.floor(n) % courseShots.length];
-  const u = n % 1;
-  flyCam.position.lerpVectors(shot.start, shot.end, lerp(u, smooth01(u), 0.35));
-  flyCam.lookAt(shot.target);
+function frameCourseShot(seconds, out) {
+  const { centre, radius, start, end, gaze } = courseShots;
+  const time = seconds % 20, phase = time % 10;
+  out.style.opacity = Math.min(1, (10 - phase) / .55, seconds < 10 ? 1 : phase / .55);
+  if (time < 10) {
+    const angle = (30 + (reverseOn ? -20 : 20) * time) * Math.PI / 180;
+    // Account for the preview window cropping the 16:9 canvas.
+    const aspect = out.clientWidth / Math.max(1, out.clientHeight);
+    const crop = Math.max(1, aspect * 9 / 16);
+    // Let foreground corners pass under the frame for a closer view of the road.
+    const distance = (radius + ROAD_HALF) * Math.max(1.48, 1.27 + .21 * crop, 1.35 / aspect);
+    flyCam.setViewOffset(16, 9, 0, 1.4 / crop, 16, 9);
+    flyCam.position.set(Math.sin(angle) * .8, .6, Math.cos(angle) * .8).multiplyScalar(distance).add(centre);
+    flyCam.lookAt(centre);
+  } else {
+    flyCam.clearViewOffset();
+    flyCam.position.lerpVectors(start, end, phase / 10);
+    flyCam.lookAt(flyCam.position.clone().add(gaze));
+  }
 }
 
-function flyover(dt) {
+// Horizontal drags only in the regular showroom. Garage View owns its own gestures.
+let studioDrag = null, studioAngle = null;
+function bindStudioTurn(slot) {
+  studioDrag = null;
+  if (!['title', 'car', 'garage'].includes(menuStep) || (menuStep === 'garage' && garageView)) return;
+  slot.classList.add('turnable');
+  slot.onpointerdown = e => {
+    if (e.button !== 0 || !e.isPrimary) return;
+    slot.setPointerCapture(e.pointerId);
+    studioDrag = { x: e.clientX, yaw: studioPose.yaw, id: e.pointerId };
+  };
+  slot.onpointermove = e => {
+    if (studioDrag && studioDrag.id === e.pointerId) {
+      studioAngle = studioDrag.yaw - (e.clientX - studioDrag.x) * 2 * Math.PI / slot.clientWidth;
+    }
+  };
+  slot.onlostpointercapture = () => { studioDrag = null; };
+}
+
+function flyover() {
   const out = $('trackFlight');
-  if (!out || !$('lbview').classList.contains('hidden')) return;
-  if (flyTrack !== TRACK) { flyTrack = TRACK; flyTime = 0; courseShots = planCourseShots(); }
-  if (!flyPaused) flyTime += dt;
+  if (!out || !$('lbview').classList.contains('hidden')) { flightStamp = null; return; }
+  if (flyTrack !== TRACK) { flyTrack = TRACK; flyTime = 0; flightStamp = null; courseShots = planCourseShots(); }
+  const now = performance.now() / 1000;
+  if (!flyPaused && flightStamp != null) flyTime += now - flightStamp;
+  flightStamp = now;
   if (out.dataset.ready && (flyPaused || clock - flyFrame < 1 / 22)) return;
   out.dataset.ready = '1'; flyFrame = clock;
-  frameCourseShot(flyTime);
+  frameCourseShot(flyTime, out);
   const ratio = renderer.getPixelRatio();
   const w = Math.min(640 / ratio, canvas.clientWidth, canvas.clientHeight * 16 / 9), h = w * 9 / 16;
   flyCam.aspect = w / h; flyCam.updateProjectionMatrix();
   renderer.setScissorTest(true);
   renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h);
+  const fog = scene.fog;
+  if (flyTime % 20 < 10) scene.fog = null;
   try {
     renderer.render(scene, flyCam);
     out.getContext('2d').drawImage(canvas, 0, canvas.height - h * ratio, w * ratio, h * ratio, 0, 0, out.width, out.height);
   } finally {
+    scene.fog = fog;
     renderer.setScissorTest(false);
     renderer.setViewport(0, 0, canvas.clientWidth, canvas.clientHeight);
   }
@@ -155,13 +165,14 @@ function drawShowroom(dt) {
   const slot = $('carSpace').getBoundingClientRect(), pose = studioPose;
   const t = !showroom.background || quietMenus.matches ? 1 : 1 - Math.exp(-10 * dt);
   const target = (k, value) => { pose[k] = lerp(pose[k], value, t); };
-  target('x', (slot.left + slot.width / 2) / w);
-  target('y', (slot.top + slot.height / 2) / h);
-  target('span', Math.min(slot.width / w, slot.height * 1.95 / w));
+  const setup = menuStep === 'setup';
+  target('x', setup ? .5 : (slot.left + slot.width / 2) / w);
+  target('y', setup ? .53 : (slot.top + slot.height / 2) / h);
+  target('span', setup ? Math.min(1.31, 3 / (w / h)) : Math.min(slot.width / w, slot.height * 1.95 / w));
   const orbit = quietMenus.matches ? 0 : 0.23 * Math.sin(clock * 0.32);
-  const yaw = view ? gview.yaw : nitro ? 2.73 : (garage ? 1.18 : 0.91) + orbit;
+  const yaw = view ? gview.yaw : setup ? Math.PI / 2 : studioAngle ?? (nitro ? 2.73 : (garage ? 1.18 : 0.91) + orbit);
   target('yaw', pose.yaw + Math.atan2(Math.sin(yaw - pose.yaw), Math.cos(yaw - pose.yaw)));
-  target('pitch', view ? gview.pitch : nitro ? 0.12 : 0.2);
+  target('pitch', view ? gview.pitch : setup ? .045 : nitro ? 0.12 : 0.2);
   const dist = view ? gview.dist : 5.65 / (Math.max(0.05, pose.span) * w / h * 0.517);
   const radius = dist * Math.cos(pose.pitch);
   showroomCam.position.set(Math.sin(pose.yaw) * radius, 0.81 + dist * Math.sin(pose.pitch), Math.cos(pose.yaw) * radius);
@@ -172,7 +183,8 @@ function drawShowroom(dt) {
   studioPos.copy(car.position); studioRot.copy(car.quaternion);
   showroom.add(car); car.position.set(0, 0, 0); car.quaternion.identity();
   try {
-    if (menuStep === 'setup') flyover(dt);
+    if (setup) flyover();
+    else flightStamp = null;
     renderer.render(showroom, showroomCam);
   } finally {
     scene.add(car); car.position.copy(studioPos); car.quaternion.copy(studioRot);

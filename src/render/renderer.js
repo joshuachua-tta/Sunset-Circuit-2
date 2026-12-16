@@ -4,6 +4,7 @@ let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 } catch (err) {
+  $('splash').remove();
   $('panel').innerHTML = '<h1>Sunset Circuit 2</h1><p>This browser could not start 3D graphics (WebGL). ' +
     'Try a current version of Chrome, Safari, Firefox or Edge, and check that hardware acceleration is on.</p>';
   return;

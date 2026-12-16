@@ -217,6 +217,47 @@ function peekHint(c, own) {
   const b = canBuy(c);
   return b.ok ? '<small class="mhint go">Tap again to buy</small>' : '<small class="mhint no">' + b.why + '</small>';
 }
+// Short enough to sit beside the map on a landscape phone.
+const courseNotes = {
+  sunset: 'Ease into the forest bends and find your rhythm under the pines.',
+  lakeside: 'Carry speed by the water, but leave room for the next turn.',
+  hillzone: 'Brake before the crest. The hills hide your next apex.',
+  canyon: 'Read the red rock walls and line up your exit early.',
+  rattlesnake: 'Follow the rails through the desert and try a few wider lines.',
+  quarry: 'The quarry rewards a clean climb. One wide exit costs momentum.',
+  docks: 'Keep a steady line along the waterfront and watch the barriers.',
+  skyway: 'Enjoy the skyline and let the long bends guide you home.',
+  cityhard: 'Thread the city at speed. A late turn puts you into the wall.',
+  frostpeak: 'Pick a smooth line through the pass and mind the changes in grade.',
+  skibowls: 'Ride the snowy slopes and get comfortable with the climbs.',
+  summit: 'Commit to the climb, then save some brakes for the descent.',
+  cove2: 'Cruise past the palms and follow the coast around the cove.',
+  lagoon2: 'Link the lagoon bends without drifting wide on the way out.',
+  volcano2: 'Brake early at the crater. Lava makes a fierce backdrop.',
+  serpent: 'Unwind the jungle curves one gentle turn at a time.',
+  cascade: 'Keep your eyes on the far side of the gorge as you turn in.',
+  veil: 'Look past the spray. These jungle bends demand precise timing.',
+  orchid: 'Slide through the basin and catch the car before the next bend.',
+  ridge: 'Set up the slide early and unwind it through the corkscrew.',
+  threepeaks: 'Balance the throttle as the loose road rises and falls.',
+  manta: 'Skim the island dirt with a light touch on the steering.',
+  meteor: 'Let the tail swing around the bowl, then straighten up for speed.',
+  switchyard: 'Kick up dust through the yard. Keep the slide tight near the rails.',
+  nightshift: 'Expert hybrid. Switch grip in tight city quarters with no room to drift wide.',
+  mirage: 'Expert hybrid. The desert changes grip just when you want to push.',
+  cloudbreak: 'Expert hybrid. Master the slopes and the surface changes in one run.',
+  rainbird: 'Expert hybrid. Read the jungle road early or lose the next two turns.',
+  kiln: 'Expert hybrid. Tame the loose sections and nail the return to tarmac.',
+  breakwater: 'Expert hybrid. Trade slides for clean exits on the changing coast.'
+};
+function courseBrief(base, best) {
+  const stats = [['Distance', (TRACK_LEN / 1000).toFixed(2) + ' km'],
+    ['Elevation span', Math.round(Math.max(...H) - Math.min(...H)) + ' m'],
+    ['Laps', mode === 'race' ? raceLaps(base) : 'Endless'], ['Best lap', best > 0 ? fmt(best) : '—']];
+  return '<section class="courseBrief"><div>' + courseNotes[base.id] + '</div><dl>' +
+    stats.map(([label, value]) => '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>').join('') + '</dl></section>';
+}
+
 function showMenu(step, back) {
   step = step || 'title';
   const moved = step !== menuStep || state !== 'menu' || back !== undefined;
@@ -286,7 +327,7 @@ function showMenu(step, back) {
       '<div class="mbody' + (trial ? ' withlb' : '') + '"><div class="coursePicker">' + cards + '</div>' +
         (trial ? '<div id="lbsetup" class="lbsetup mside"></div>' : '') + '</div>' +
       '<aside class="flight"><canvas width="640" height="360" id="trackFlight" aria-label="Flyover of ' + base.name + '"></canvas>' +
-        '<div>' + mi('road') + base.name + (reverseOn ? ' · Reverse' : '') + '</div><button type="button" id="flightToggle"></button></aside>' +
+        '<div>' + mi('road') + base.name + (reverseOn ? ' · Reverse' : '') + '</div><button type="button" id="flightToggle"></button></aside>' + courseBrief(base, best) +
       (test ? '<p class="mnote">Track Test: the Testca (Speed 10, Accel 10, Handling 3, Braking 4) at Hard speed, no nitro, no handbrake, rolling start, lap until you press Esc. Your fastest clean lap becomes the rivals\' line.</p>' : '') +
       (devTools ? '<p class="mnote">' + lineText + (line ? ' <button type="button" class="link" id="forget">Forget it</button>' : '') + '</p>' : '') +
       '<div class="mbar">' +
@@ -376,6 +417,7 @@ function showMenu(step, back) {
   else if (step === 'miles') html = topBar('miles', 'MILESTONES') + milesHTML();
   $('panel').className = cls;
   $('panel').innerHTML = '<div class="step' + (moved ? '' : ' still') + (back ? ' back' : '') + '">' + html + '</div><div id="carSpace" aria-hidden="true"></div>';
+  bindStudioTurn($('carSpace'));
   if (!moved) $('panel').firstChild.style.animation = 'none';
   const on = (sel, fn) => $('panel').querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
   if (step === 'setup') {
