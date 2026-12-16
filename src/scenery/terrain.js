@@ -75,11 +75,13 @@ function volcanoY(V, x, z) {
   const t = clamp((V.R - r) / (V.R - rr), 0, 1);
   return V.base + (top - V.base) * Math.pow(t, 1.5) + 1.6 * Math.sin(a * 29 + r * 0.15) * t * (1 - t) * 4;
 }
-function buildTerrain(minX, maxX, minZ, maxZ, material) {
+function buildTerrain(minX, maxX, minZ, maxZ, material, waterX) {
   const Q = quarryInfo(), step = Q ? 5 : 10, pad = Q ? 200 : 520;   // (the quarry: a finer grid for the pit walls; the plain round it is flat)
-  const x0 = minX - pad, z0 = minZ - pad;
-  const nx = Math.ceil((maxX - minX + pad * 2) / step) + 1, nz = Math.ceil((maxZ - minZ + pad * 2) / step) + 1;
-  const waterX = TRACK.theme.scenery === 'city' ? maxX + 120 : null;
+  // End the city grid exactly at the quay. Near-coplanar ground under
+  // the harbour used to break through the water in distant aerial views.
+  const east = waterX ?? (maxX + pad);
+  const nx = Math.ceil((east - minX + pad) / step) + 1, nz = Math.ceil((maxZ - minZ + pad * 2) / step) + 1;
+  const x0 = waterX == null ? minX - pad : east - (nx - 1) * step, z0 = minZ - pad;
   const hs = new Float32Array(nx * nz), pos = [], uv = [], idx = [];
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const x = x0 + i * step, z = z0 + j * step;
@@ -191,15 +193,16 @@ function buildWorldInner() {
   const farTex = groundTex.clone();
   farTex.needsUpdate = true;
   farTex.repeat.set(500, 500);
+  const waterX = th.scenery === 'city' ? maxX + 120 : null;
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(7000, 7000), lambert(0xffffff, { map: farTex }));
   ground.rotation.x = -Math.PI / 2;
   // The far plain must also clear the low side of a banked road.
-  ground.position.set(cx, th.island || TRACK.hybrid ? -9 : -0.15, cz);
+  ground.position.set(waterX == null ? cx : waterX - 3500, th.island || TRACK.hybrid ? -9 : -0.15, cz);
   if (!quarryInfo()) world.add(ground);           // (the quarry: the plain is at rim height, see buildQuarryPlain)
   const brightSnow = TRACK.base.id === 'cloudbreak' && !th.night;
   const snowTint = brightSnow ? 0xc0d1e1 : 0xffffff;
   const groundMat = lambert(snowTint, { map: groundTex });
-  buildTerrain(minX, maxX, minZ, maxZ, groundMat);
+  buildTerrain(minX, maxX, minZ, maxZ, groundMat, waterX);
   planClassicSites();
   buildClassicLandmarks(lighting);
   // the strip between kerb and barrier, laid exactly on the track's height
@@ -618,6 +621,7 @@ function buildWorldInner() {
     while (blocks.length < 105 && tries++ < 6000) {
       const x = x0 + rng() * (x1 - x0), z = z0 + rng() * (z1 - z0);
       const w = 14 + rng() * 22, d = 14 + rng() * 22, h = 12 + rng() * rng() * 90, dist = distToTrack(x, z);
+      if (x + w / 2 > waterX - 3) continue;
       if (hybridReserved(x,z,Math.hypot(w,d)/2+10) || classicReserved(x,z,Math.hypot(w,d)/2+4)) continue;
       if (TRACK.base.id === 'switchyard' && ((z > -35 && z < 20) || Math.hypot(x-225*TRACK.scale,z-145*TRACK.scale)<38)) continue;
       if (dist <= WALL + 6 + Math.hypot(w, d) / 2) continue;
@@ -642,12 +646,15 @@ function buildWorldInner() {
     instanced(new THREE.SphereGeometry(0.55, 8, 6), th.day ? lambert(0xe8e4d8) : new THREE.MeshBasicMaterial({ color: 0xffe2a8 }), lamps,
       ([x, z, y], s, v, q) => { s.setScalar(1); v.set(x, y + 6.9, z); q.identity(); });
     if (lighting && !HIGHWAY) for (const [x,z] of lamps) lighting.pool(x,z,true);
-    // the harbour: dark water off to one side
-    const water = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000),
+    // A vertical quay joins both ground layers to the lower water surface.
+    const quay = new THREE.Mesh(new THREE.BoxGeometry(2, 10, 7000), lambert(th.day ? 0x565f70 : 0x252638));
+    quay.position.set(waterX - 1, -4.5, cz);
+    world.add(quay);
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(7000, 7000),
       th.day ? new THREE.MeshPhongMaterial({ color: 0x2c6c96, shininess: 80, specular: 0xbfe4ff })
              : new THREE.MeshPhongMaterial({ color: 0x15183a, shininess: 80, specular: 0x6a5acd }));
     water.rotation.x = -Math.PI / 2;
-    water.position.set(maxX + 120 + 1500, 0.03, cz);
+    water.position.set(waterX + 3500, -1.5, cz);
     world.add(water);
   }
 

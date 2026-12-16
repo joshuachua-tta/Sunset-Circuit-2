@@ -52,7 +52,9 @@ function studioSky(style) {
 
 // Draw the selected world into a small corner of the shared WebGL buffer before
 // the studio pass. Cache that frame in the side panel between flyover updates.
-const flyCam = new THREE.PerspectiveCamera(52, 1, 0.25, 6000);
+// The preview stays high above the road. A more distant near plane gives
+// water, shores and thin road markings enough depth precision at that range.
+const flyCam = new THREE.PerspectiveCamera(52, 1, 5, 6000);
 let flyTrack = null, flyTime = 0, flyFrame = -1, flyPaused = quietMenus.matches;
 function flightControl() {
   const button = $('flightToggle');
