@@ -5,7 +5,7 @@
 #panel.scr { left: 0; top: 0; right: 0; bottom: 0; width: auto; max-height: none; transform: none; padding: 0; border-radius: 0;
              background: none; backdrop-filter: none; -webkit-backdrop-filter: none; overflow: hidden; z-index: 5; }
 #panel.scr > .step { position: absolute; inset: 0; animation-duration: 0.18s; animation-timing-function: var(--mease); }
-#panel.scr > .step.still, #panel.scr .still .mpop { animation: none; }
+#panel.scr > .step.still, #panel.scr .still .mpop, #panel.scr .still .gsec-b { animation: none; }
 body.mblur #panel.scr::before { content: ''; position: absolute; inset: 0; background: rgba(20, 8, 36, 0.45);
              backdrop-filter: blur(7px) saturate(1.1); -webkit-backdrop-filter: blur(7px) saturate(1.1); }
 body.inmenu:not(.mblur) #panel.s-title::before, #panel.s-car::before { content: ''; position: absolute; inset: 0; pointer-events: none;

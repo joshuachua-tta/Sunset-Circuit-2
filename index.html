@@ -521,7 +521,7 @@ body.ghoston #times .ghostrow { display: block; }
 #panel.scr { left: 0; top: 0; right: 0; bottom: 0; width: auto; max-height: none; transform: none; padding: 0; border-radius: 0;
              background: none; backdrop-filter: none; -webkit-backdrop-filter: none; overflow: hidden; z-index: 5; }
 #panel.scr > .step { position: absolute; inset: 0; animation-duration: 0.18s; animation-timing-function: var(--mease); }
-#panel.scr > .step.still, #panel.scr .still .mpop { animation: none; }
+#panel.scr > .step.still, #panel.scr .still .mpop, #panel.scr .still .gsec-b { animation: none; }
 body.mblur #panel.scr::before { content: ''; position: absolute; inset: 0; background: rgba(20, 8, 36, 0.45);
              backdrop-filter: blur(7px) saturate(1.1); -webkit-backdrop-filter: blur(7px) saturate(1.1); }
 body.inmenu:not(.mblur) #panel.s-title::before, #panel.s-car::before { content: ''; position: absolute; inset: 0; pointer-events: none;
@@ -12783,10 +12783,18 @@ function showMenu(step, back) {
       '</div></div>';
   }
   else if (step === 'miles') html = topBar('miles', 'MILESTONES') + milesHTML();
+  // Same-screen re-renders (picking a car, make or paint) keep every list's scroll position (Joshua 12-16:
+  // the screen looked like it refreshed). Matched by class name, first element wins.
+  const keepScroll = moved ? [] : [...$('panel').querySelectorAll('*')].filter(e => e.scrollTop || e.scrollLeft)
+    .map(e => [e.id, e.className, e.scrollTop, e.scrollLeft]);
   $('panel').className = cls;
   $('panel').innerHTML = '<div class="step' + (moved ? '' : ' still') + (back ? ' back' : '') + '">' + html + '</div><div id="carSpace" aria-hidden="true"></div>';
   bindStudioTurn($('carSpace'));
   if (!moved) $('panel').firstChild.style.animation = 'none';
+  for (const [id, c, top, left] of keepScroll) {
+    const e = id ? $('panel').querySelector('#' + CSS.escape(id)) : [...$('panel').querySelectorAll('*')].find(x => x.className === c);
+    if (e) { e.scrollTop = top; e.scrollLeft = left; }
+  }
   const on = (sel, fn) => $('panel').querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
   if (step === 'setup') {
     flightControl();
@@ -13209,12 +13217,12 @@ function carsHTML() {
 }
 function bindCars() {
   const on = (sel, fn) => $('panel').querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
-  on('[data-gmake]', b => { switchMake(b.dataset.gmake); showMenu('garage', false); focusSel('[data-gmake="' + menuMake + '"]'); });
-  on('[data-gcar]', b => { peekCar(null); setCarType(CAR_TYPES.find(c => c.id === b.dataset.gcar)); rememberTier(carType); refreshBest(); beep(1100, 0.05); showMenu('garage', false); focusSel('[data-gcar="' + carType.id + '"]'); });
+  on('[data-gmake]', b => { switchMake(b.dataset.gmake); showMenu('garage'); focusSel('[data-gmake="' + menuMake + '"]'); });
+  on('[data-gcar]', b => { peekCar(null); setCarType(CAR_TYPES.find(c => c.id === b.dataset.gcar)); rememberTier(carType); refreshBest(); beep(1100, 0.05); showMenu('garage'); focusSel('[data-gcar="' + carType.id + '"]'); });
   on('[data-gpeek]', b => {
     const c = CAR_TYPES.find(t => t.id === b.dataset.gpeek);
     if (c === carPeek && peekArmed) { askCar(c, '[data-gpeek="' + c.id + '"]'); return; }
-    peekCar(c, true); showMenu('garage', false); focusSel('[data-gpeek="' + c.id + '"]');
+    peekCar(c, true); showMenu('garage'); focusSel('[data-gpeek="' + c.id + '"]');
   });
   on('[data-gbuy]', b => askCar(CAR_TYPES.find(t => t.id === b.dataset.gbuy), '[data-gbuy]'));
 }
@@ -15304,6 +15312,19 @@ function positionCourseCameras(time, orbiting, out) {
 
 // Horizontal drags only in the regular showroom. Garage View owns its own gestures.
 let studioDrag = null, studioAngle = null;
+// Auto-spin (Joshua 12-16): 3 s after the last drag the car starts turning slowly on its own from where
+// it was left, easing in over SPIN_EASE s. Any new press stops it at once.
+const SPIN_WAIT = 3, SPIN_EASE = 1.5, SPIN_SPEED = 0.3;   // seconds, seconds, radians per second
+let studioIdle = 0, studioSpin = 0;
+function studioTouched() { studioIdle = 0; studioSpin = 0; }
+function studioAutoSpin(dt) {
+  if (studioAngle == null || studioDrag || quietMenus.matches) return;
+  studioIdle += dt;
+  if (studioIdle < SPIN_WAIT) return;
+  studioSpin = Math.min(1, studioSpin + dt / SPIN_EASE);
+  const ease = studioSpin * studioSpin * (3 - 2 * studioSpin);
+  studioAngle = (studioAngle + SPIN_SPEED * ease * dt) % (2 * Math.PI);
+}
 function bindStudioTurn(slot) {
   studioDrag = null;
   if (!['title', 'car', 'garage'].includes(menuStep) || (menuStep === 'garage' && garageView)) return;
@@ -15312,13 +15333,15 @@ function bindStudioTurn(slot) {
     if (e.button !== 0 || !e.isPrimary) return;
     slot.setPointerCapture(e.pointerId);
     studioDrag = { x: e.clientX, yaw: studioPose.yaw, id: e.pointerId };
+    studioTouched();
   };
   slot.onpointermove = e => {
     if (studioDrag && studioDrag.id === e.pointerId) {
       studioAngle = studioDrag.yaw - (e.clientX - studioDrag.x) * 2 * Math.PI / slot.clientWidth;
+      studioTouched();
     }
   };
-  slot.onlostpointercapture = () => { studioDrag = null; };
+  slot.onlostpointercapture = () => { studioDrag = null; studioTouched(); };
 }
 
 function flyover() {
@@ -15370,6 +15393,7 @@ function drawShowroom(dt) {
   target('x', setup ? .5 : (slot.left + slot.width / 2) / w);
   target('y', setup ? .53 : (slot.top + slot.height / 2) / h);
   target('span', setup ? Math.min(1.31, 3 / (w / h)) : Math.min(slot.width / w, slot.height * 1.95 / w));
+  if (!view && !setup) studioAutoSpin(dt);
   const orbit = quietMenus.matches ? 0 : 0.23 * Math.sin(clock * 0.32);
   const yaw = view ? gview.yaw : setup ? Math.PI / 2 : studioAngle ?? (nitro ? 2.73 : (garage ? 1.18 : 0.91) + orbit);
   target('yaw', pose.yaw + Math.atan2(Math.sin(yaw - pose.yaw), Math.cos(yaw - pose.yaw)));

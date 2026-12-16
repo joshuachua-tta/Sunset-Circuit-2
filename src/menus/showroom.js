@@ -101,6 +101,19 @@ function positionCourseCameras(time, orbiting, out) {
 
 // Horizontal drags only in the regular showroom. Garage View owns its own gestures.
 let studioDrag = null, studioAngle = null;
+// Auto-spin (Joshua 12-16): 3 s after the last drag the car starts turning slowly on its own from where
+// it was left, easing in over SPIN_EASE s. Any new press stops it at once.
+const SPIN_WAIT = 3, SPIN_EASE = 1.5, SPIN_SPEED = 0.3;   // seconds, seconds, radians per second
+let studioIdle = 0, studioSpin = 0;
+function studioTouched() { studioIdle = 0; studioSpin = 0; }
+function studioAutoSpin(dt) {
+  if (studioAngle == null || studioDrag || quietMenus.matches) return;
+  studioIdle += dt;
+  if (studioIdle < SPIN_WAIT) return;
+  studioSpin = Math.min(1, studioSpin + dt / SPIN_EASE);
+  const ease = studioSpin * studioSpin * (3 - 2 * studioSpin);
+  studioAngle = (studioAngle + SPIN_SPEED * ease * dt) % (2 * Math.PI);
+}
 function bindStudioTurn(slot) {
   studioDrag = null;
   if (!['title', 'car', 'garage'].includes(menuStep) || (menuStep === 'garage' && garageView)) return;
@@ -109,13 +122,15 @@ function bindStudioTurn(slot) {
     if (e.button !== 0 || !e.isPrimary) return;
     slot.setPointerCapture(e.pointerId);
     studioDrag = { x: e.clientX, yaw: studioPose.yaw, id: e.pointerId };
+    studioTouched();
   };
   slot.onpointermove = e => {
     if (studioDrag && studioDrag.id === e.pointerId) {
       studioAngle = studioDrag.yaw - (e.clientX - studioDrag.x) * 2 * Math.PI / slot.clientWidth;
+      studioTouched();
     }
   };
-  slot.onlostpointercapture = () => { studioDrag = null; };
+  slot.onlostpointercapture = () => { studioDrag = null; studioTouched(); };
 }
 
 function flyover() {
@@ -167,6 +182,7 @@ function drawShowroom(dt) {
   target('x', setup ? .5 : (slot.left + slot.width / 2) / w);
   target('y', setup ? .53 : (slot.top + slot.height / 2) / h);
   target('span', setup ? Math.min(1.31, 3 / (w / h)) : Math.min(slot.width / w, slot.height * 1.95 / w));
+  if (!view && !setup) studioAutoSpin(dt);
   const orbit = quietMenus.matches ? 0 : 0.23 * Math.sin(clock * 0.32);
   const yaw = view ? gview.yaw : setup ? Math.PI / 2 : studioAngle ?? (nitro ? 2.73 : (garage ? 1.18 : 0.91) + orbit);
   target('yaw', pose.yaw + Math.atan2(Math.sin(yaw - pose.yaw), Math.cos(yaw - pose.yaw)));

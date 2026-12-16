@@ -233,12 +233,12 @@ function carsHTML() {
 }
 function bindCars() {
   const on = (sel, fn) => $('panel').querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
-  on('[data-gmake]', b => { switchMake(b.dataset.gmake); showMenu('garage', false); focusSel('[data-gmake="' + menuMake + '"]'); });
-  on('[data-gcar]', b => { peekCar(null); setCarType(CAR_TYPES.find(c => c.id === b.dataset.gcar)); rememberTier(carType); refreshBest(); beep(1100, 0.05); showMenu('garage', false); focusSel('[data-gcar="' + carType.id + '"]'); });
+  on('[data-gmake]', b => { switchMake(b.dataset.gmake); showMenu('garage'); focusSel('[data-gmake="' + menuMake + '"]'); });
+  on('[data-gcar]', b => { peekCar(null); setCarType(CAR_TYPES.find(c => c.id === b.dataset.gcar)); rememberTier(carType); refreshBest(); beep(1100, 0.05); showMenu('garage'); focusSel('[data-gcar="' + carType.id + '"]'); });
   on('[data-gpeek]', b => {
     const c = CAR_TYPES.find(t => t.id === b.dataset.gpeek);
     if (c === carPeek && peekArmed) { askCar(c, '[data-gpeek="' + c.id + '"]'); return; }
-    peekCar(c, true); showMenu('garage', false); focusSel('[data-gpeek="' + c.id + '"]');
+    peekCar(c, true); showMenu('garage'); focusSel('[data-gpeek="' + c.id + '"]');
   });
   on('[data-gbuy]', b => askCar(CAR_TYPES.find(t => t.id === b.dataset.gbuy), '[data-gbuy]'));
 }

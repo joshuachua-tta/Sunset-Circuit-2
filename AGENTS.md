@@ -42,3 +42,5 @@ uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
 - 2026-12-16 ChatGPT: track previews crossfade directly between moving cameras both ways. Uncommitted.
+- 2026-12-16 Claude: menu/Garage showroom car resumes a slow spin 3 s after the last drag (SPIN_WAIT/SPIN_EASE/SPIN_SPEED, studioAutoSpin in src/menus/showroom.js), smoothstep ease-in from where it was left; off with reduced motion and in Garage View. Uncommitted.
+- 2026-12-16 Claude: Garage car/make/preview taps called showMenu(garage, false), which counts as a screen change and replayed the whole slide-in animation (looked like a refresh); now showMenu(garage). Same-screen re-renders also keep list scroll positions (keepScroll in showMenu) and skip the .gsec-b animation. Uncommitted.

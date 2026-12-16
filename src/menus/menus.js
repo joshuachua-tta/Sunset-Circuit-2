@@ -415,10 +415,18 @@ function showMenu(step, back) {
       '</div></div>';
   }
   else if (step === 'miles') html = topBar('miles', 'MILESTONES') + milesHTML();
+  // Same-screen re-renders (picking a car, make or paint) keep every list's scroll position (Joshua 12-16:
+  // the screen looked like it refreshed). Matched by class name, first element wins.
+  const keepScroll = moved ? [] : [...$('panel').querySelectorAll('*')].filter(e => e.scrollTop || e.scrollLeft)
+    .map(e => [e.id, e.className, e.scrollTop, e.scrollLeft]);
   $('panel').className = cls;
   $('panel').innerHTML = '<div class="step' + (moved ? '' : ' still') + (back ? ' back' : '') + '">' + html + '</div><div id="carSpace" aria-hidden="true"></div>';
   bindStudioTurn($('carSpace'));
   if (!moved) $('panel').firstChild.style.animation = 'none';
+  for (const [id, c, top, left] of keepScroll) {
+    const e = id ? $('panel').querySelector('#' + CSS.escape(id)) : [...$('panel').querySelectorAll('*')].find(x => x.className === c);
+    if (e) { e.scrollTop = top; e.scrollLeft = left; }
+  }
   const on = (sel, fn) => $('panel').querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
   if (step === 'setup') {
     flightControl();
