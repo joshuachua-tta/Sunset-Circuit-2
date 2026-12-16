@@ -9,8 +9,8 @@ const HYBRID_SITES = {
   breakwater: [['airport',0,-87,155,46], ['inlet',1320,86,80,45], ['beacon',2570,67,48,26], ['inlet',3720,86,75,45]]
 };
 let hybridSites = [];
-// Breakwater Bay's lowest banked shoulder dips to -2.30 m.
-function islandSeaLevel() { return TRACK.base.id === 'breakwater' ? -3.25 : -0.25; }
+// Allow for the low side of banked shoulders, including Manta Ray at -3.49 m.
+function islandSeaLevel() { return TRACK.base.id === 'manta' ? -4.5 : TRACK.base.id === 'breakwater' ? -3.25 : -0.25; }
 function prepareHybridSites() {
   const T = TRACK.base.data;
   hybridSites = (HYBRID_SITES[TRACK.base.id] || []).map(([kind, metres, offset, w, h]) => {
@@ -188,15 +188,5 @@ function buildHybridLandmarks() {
       }
     }
   }
-  for (const [shape,parts] of batches) {
-    const geo = shape==='rock' ? new THREE.DodecahedronGeometry(1) :
-      shape==='cap' ? new THREE.ConeGeometry(1,1,9) :
-      shape==='drum' ? new THREE.CylinderGeometry(1,1,1,12) : new THREE.BoxGeometry(1,1,1);
-    const mesh = new THREE.InstancedMesh(geo,shape==='lamp'?new THREE.MeshBasicMaterial():lambert(0xffffff),parts.length);
-    parts.forEach(([matrix,colour],i)=>{
-      mesh.setMatrixAt(i,matrix);
-      mesh.setColorAt(i,new THREE.Color(colour));
-    });
-    world.add(mesh);
-  }
+  drawLandmarkBatches(batches);
 }

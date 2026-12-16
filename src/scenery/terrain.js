@@ -6,8 +6,8 @@ let TER = null;
 function terrainHeight(x, z, waterX) {
   if (HIGHWAY) return 0;                 // an elevated highway: flat city streets under the deck
   if (quarryInfo()) return quarryHeight(x, z);   // the quarry: its own pit, benches and shelves (quarry.js)
-  // Extra clearance for the 10 m terrain triangles across banked hybrid bends.
-  const clearance = TRACK.hybrid ? 0.75 : 0.45;
+  // Extra clearance under banked shoulders where 10 m terrain triangles cut across bends.
+  const clearance = TRACK.hybrid || TRACK.base.id === 'manta' ? 0.75 : 0.45;
   let nearest = 1e9, nearH = 0, wsum = 0, hsum = 0, cap = 1e9, gorge = 1e9;
   const vol = TRACK.volcano;
   for (let i = 0; i < SAMPLES; i += 3) {
@@ -40,7 +40,7 @@ function terrainHeight(x, z, waterX) {
   if (TRACK.theme.island) {
     // an island: sand runs out from the track, then the beach slopes into the sea
     const shore = clamp(RALLY ? (d - WALL - 12) / 35 : (d - WALL - 45) / 70, 0, 1);
-    h = lerp(h, -5, shore * shore * (3 - 2 * shore));
+    h = lerp(h, TRACK.base.id === 'manta' ? -8.75 : -5, shore * shore * (3 - 2 * shore));
   }
   const V = volcanoInfo();
   if (V) {
@@ -200,6 +200,8 @@ function buildWorldInner() {
   const snowTint = brightSnow ? 0xc0d1e1 : 0xffffff;
   const groundMat = lambert(snowTint, { map: groundTex });
   buildTerrain(minX, maxX, minZ, maxZ, groundMat);
+  planClassicSites();
+  buildClassicLandmarks(lighting);
   // the strip between kerb and barrier, laid exactly on the track's height
   for (const side of [-1, 1]) ribbon((RALLY || TRACK.hybrid) ? k => side * RW[k] : k => side * (RW[k] + KERB), k => side * (wallAt(k) + 0.6), 0.03, 0.03,
     lambert(snowTint, { map: groundTex, side: THREE.DoubleSide }), null, 0, true, k => !onPlanks(k));
@@ -503,7 +505,7 @@ function buildWorldInner() {
     while (spots.length < count && tries++ < count * 15) {
       const x = x0 + rng() * (x1 - x0), z = z0 + rng() * (z1 - z0), size = 0.8 + rng() * 0.9;
       const nearest = distToTrack(x, z);
-      if (nearest > WALL + clearance(size) && (nearest < nearBias || rng() < 0.35) && !(TRACK.base.id === 'ridge' && Math.hypot(x-535*TRACK.scale,z-215*TRACK.scale)<13) && !skiBlocked(x, z) && !peakBlocked(x, z)) spots.push([x, z, size, rng() * 6.28]);
+      if (!classicReserved(x,z,7) && nearest > WALL + clearance(size) && (nearest < nearBias || rng() < 0.35) && !(TRACK.base.id === 'ridge' && Math.hypot(x-535*TRACK.scale,z-215*TRACK.scale)<13) && !skiBlocked(x, z) && !peakBlocked(x, z)) spots.push([x, z, size, rng() * 6.28]);
     }
     return spots;
   }
@@ -520,6 +522,7 @@ function buildWorldInner() {
   if (th.scenery === 'pines' || th.scenery === 'snowpines') {
     const snowy = th.scenery === 'snowpines';
     const spots = scatter(420, () => 7, 150);
+    addClassicGroves(spots);
     if (TRACK.base.id === 'kiln') {
       // Small roadside groves, with openings at the mills and pond.
       for (let i = 0; i < SAMPLES; i += 8) {
@@ -550,7 +553,7 @@ function buildWorldInner() {
     let tries = 0;
     while (palms.length < 340 && tries++ < 8000) {
       const x = x0 + rng() * (x1 - x0), z = z0 + rng() * (z1 - z0), d = distToTrack(x, z);
-      if (d > WALL + 8 && d < WALL + (RALLY ? 23 : 60)) palms.push({ x, z, y: groundAt(x, z), r: rng() });
+      if (!classicReserved(x,z,5) && d > WALL + 8 && d < WALL + (RALLY ? 23 : 60)) palms.push({ x, z, y: groundAt(x, z), r: rng() });
     }
     palmTrees(palms, instanced, up);
     // the sea: see-through turquoise over the sand, so the shallows look lighter
@@ -580,6 +583,7 @@ function buildWorldInner() {
   } else if (th.scenery === 'jungle') {
     // rainforest: tall trees with layered canopies (they grow on the cave hill too)
     const spots = scatter(620, k => 5 + k * 3, 100);
+    addClassicGroves(spots);
     const lift = (x, z) => Math.max(groundAt(x, z), hillAt(x, z));
     instanced(new THREE.CylinderGeometry(0.45, 0.85, 17, 6).translate(0, 8.5, 0), lambert(0x5b4632), spots,
       ([x, z, k, r], s, v, q) => { s.set(k, k * (0.85 + r * 0.05), k); v.set(x, lift(x, z) - 0.5, z); q.setFromAxisAngle(up, r); });
@@ -614,7 +618,7 @@ function buildWorldInner() {
     while (blocks.length < 105 && tries++ < 6000) {
       const x = x0 + rng() * (x1 - x0), z = z0 + rng() * (z1 - z0);
       const w = 14 + rng() * 22, d = 14 + rng() * 22, h = 12 + rng() * rng() * 90, dist = distToTrack(x, z);
-      if (hybridReserved(x,z,Math.hypot(w,d)/2+10)) continue;
+      if (hybridReserved(x,z,Math.hypot(w,d)/2+10) || classicReserved(x,z,Math.hypot(w,d)/2+4)) continue;
       if (TRACK.base.id === 'switchyard' && ((z > -35 && z < 20) || Math.hypot(x-225*TRACK.scale,z-145*TRACK.scale)<38)) continue;
       if (dist <= WALL + 6 + Math.hypot(w, d) / 2) continue;
       if (dist > WALL + 90) { if (far >= 12) continue; far++; }

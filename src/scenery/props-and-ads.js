@@ -359,7 +359,7 @@ function buildProps(th, rng, instanced, up) {
       for (const side of sides) {
         const off = WALL + offMin + rng() * (offMax - offMin);
         const x = PX[i] + NX[i] * side * off, z = PZ[i] + NZ[i] * side * off;
-        if (distToTrack(x, z) < off - 2) continue;
+        if (classicReserved(x,z,8) || distToTrack(x, z) < off - 2) continue;
         if (TUN[i] || hillAt(x, z) > -1e8) continue;      // nothing inside the cave hill
         out.push({ x, z, y: groundAt(x, z), i, side, h: Math.atan2(TX[i], TZ[i]), r: rng() });
       }
@@ -472,7 +472,7 @@ function buildProps(th, rng, instanced, up) {
     while (pyr.length < 4 && tries++ < 3000) {
       const i = Math.floor(rng() * SAMPLES), side = rng() < 0.5 ? -1 : 1, off = WALL + 70 + rng() * 60;
       const x = PX[i] + NX[i] * side * off, z = PZ[i] + NZ[i] * side * off;
-      if (distToTrack(x, z) < WALL + 60 || hillAt(x, z) > -1e8 || pyr.some(p => Math.hypot(p.x - x, p.z - z) < 150)) continue;
+      if (classicReserved(x,z,25) || distToTrack(x, z) < WALL + 60 || hillAt(x, z) > -1e8 || pyr.some(p => Math.hypot(p.x - x, p.z - z) < 150)) continue;
       pyr.push({ x, z, y: groundAt(x, z), r: rng() });
     }
     const tiers = pyr.flatMap(p => [0, 1, 2, 3, 4, 5].map(t => [p, t]));

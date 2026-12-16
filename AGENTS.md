@@ -41,4 +41,4 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
-- 2026-12-16 ChatGPT: Pegasus splash, draggable showroom cars, closer orbit and ground preview, course notes and stats. Uncommitted.
+- 2026-12-16 ChatGPT: reviewed 30 tracks, refreshed older scenery and lowered Manta Ray water. Uncommitted for review.
