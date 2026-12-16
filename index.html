@@ -12747,6 +12747,10 @@ function showMenu(step, back) {
       '<div class="mrow">' + mi('eye') + '<div class="mgrow"><b>Menu size</b><small>Bigger menus and HUD for TVs and big screens. Now ' + Math.round(uiS * 100) + '%.</small></div>' +
         seg(UI_SCALES.map(v => [v, v === 'auto' ? 'AUTO' : v + '%']), uiPick, 'uiscale') + '</div>' : '') +
       '<div class="mlab">Graphics</div>' +
+      // Frame rate (Joshua 12-16): every refresh, or every 2nd/3rd/4th one, shown as the fps it gives on this screen
+      (() => { const hz = refreshHz(), opts = [1, 2, 3, 4].filter(n => n <= Math.max(2, fpsDiv) || hz / n >= 28);
+        return '<div class="mrow">' + mi('clock') + '<div class="mgrow"><b>Frame rate</b><small>Lower it if the race looks choppy on a fast (120 Hz+) screen. Screen: ' + hz + ' Hz.</small></div>' +
+          seg(opts.map(n => [n, n === 1 ? 'MAX' : Math.round(hz / n) + '']), fpsDiv, 'fpsdiv') + '</div>'; })() +
       '<div class="mrow">' + mi('eye') + '<div class="mgrow"><b>Quality</b><small>Low suits school laptops. Max adds real-time shadows.</small></div>' +
         seg(Object.keys(GFX_PRESETS).map(n => [n, n.toUpperCase()]).concat(cur === 'Custom' ? [['Custom', 'CUSTOM']] : []), cur, 'preset') + '</div>' +
       GFX_OPTS.map(([key, name, about]) => '<div class="mrow">' + mi('sparkle') + '<div class="mgrow"><b>' + name + '</b><small>' + about + '</small></div>' + sw(gfx[key], 'gfx', key, name) + '</div>').join('') +
@@ -12852,6 +12856,7 @@ function showMenu(step, back) {
     setDriverName(v); profileRename = false; showMenu('profile'); focusSel('#prename');
   });
   if ($('pname')) $('pname').addEventListener('keydown', e => { if (e.code === 'Enter') $('psave').click(); });
+  on('[data-fpsdiv]', b => { setFpsDiv(+b.dataset.fpsdiv); showMenu('settings'); focusSel('[data-fpsdiv="' + b.dataset.fpsdiv + '"]'); });   // Frame rate (Joshua 12-16)
   on('[data-uiscale]', b => { const v = b.dataset.uiscale; setUiScale(v === 'auto' ? 'auto' : +v); showMenu('settings'); focusSel('[data-uiscale="' + v + '"]'); });   // Menu size (Joshua 12-14)
   on('[data-gfx]', b => { setGfx(b.dataset.gfx, !gfx[b.dataset.gfx]); showMenu('settings'); focusSel('[data-gfx="' + b.dataset.gfx + '"]'); });
   on('[data-preset]', b => { if (b.dataset.preset === 'Custom') return; const keys = presetKeys(b.dataset.preset); setGfxGroup(keys); showMenu('settings'); focusSel('[data-preset="' + b.dataset.preset + '"]'); });
@@ -14961,7 +14966,7 @@ const fxBlur = $('fxblur'), fxCtx = fxBlur.getContext('2d');
 const flareEl = $('flare'), probe = document.createElement('canvas');
 probe.width = probe.height = 1;
 const probeCtx = probe.getContext('2d', { willReadFrequently: true });
-let blurAmt = 0, flareSeen = 0, flareFrame = 0;
+let blurAmt = 0, flareSeen = 0, flareWait = 0;
 // One transparent peripheral layer for speed streaks, airborne debris and boost.
 const rushCanvas = $('rush'), rushCtx = rushCanvas.getContext('2d');
 const rushSeeds = (() => {
@@ -15103,6 +15108,7 @@ function sampleBloom(source, dest) {
     source = ctx.canvas;
   }
   dest.drawImage(source, 0, 0, width, height);
+  return source;                       // the smallest reduced copy, reused for the blur/flare copy
 }
 function updateBloom(dt) {
   if (!paused) {
@@ -15115,12 +15121,14 @@ function updateBloom(dt) {
   const wantBlur = gfx.blur && racing ? clamp((kmh - 130) / 120, 0, 1) * 0.85 + bloom * 0.15 : 0;
   blurAmt += (wantBlur - blurAmt) * Math.min(1, dt * 4);
   const needCopy = (!gfx.bloom && bloom > 0.01) || blurAmt > 0.01 || gfx.flare;
-  if (needCopy) fxCtx.drawImage(canvas, 0, 0, fxBlur.width, fxBlur.height);   // one small copy of the frame, right after it is drawn
+  // Read the full-size 3D frame only once per frame (Joshua 12-16 stutter fix: copying the
+  // WebGL canvas is slow, and it was copied twice a frame when bloom and blur/flare were on).
+  let small = canvas;
+  if (gfx.bloom) { glowCtx.globalCompositeOperation = 'copy'; small = sampleBloom(canvas, glowCtx); }
+  if (needCopy) fxCtx.drawImage(small, 0, 0, fxBlur.width, fxBlur.height);   // one small copy of the frame, right after it is drawn
   // bloom: the bright parts (the small copy multiplied by itself) screened over the frame
   if (bloom > 0.01 || gfx.bloom) {
-    glowCtx.globalCompositeOperation = 'copy';
-    if (gfx.bloom) sampleBloom(canvas, glowCtx);
-    else glowCtx.drawImage(fxBlur, 0, 0);
+    if (!gfx.bloom) { glowCtx.globalCompositeOperation = 'copy'; glowCtx.drawImage(fxBlur, 0, 0); }
     if (gfx.bloom) {
       // nitro (Joshua 12-05): keep a softer glow (x^2: mid-bright parts too) to add on top, so the
       // flash shows; the normal bloom alone is only near-white pixels and barely changed
@@ -15145,7 +15153,11 @@ function updateBloom(dt) {
   if (gfx.flare && sun.visible) {
     sunNdc.copy(sun.position).project(camera);
     const onScreen = sunNdc.z < 1 && Math.abs(sunNdc.x) < 1.1 && Math.abs(sunNdc.y) < 1.1;
-    if (onScreen && ++flareFrame % 10 === 0) {
+    // reading a pixel back makes the CPU wait for the graphics card, so do it ~7 times a second
+    // whatever the frame rate (was every 10th frame: 16 waits a second at 165 Hz; Joshua 12-16)
+    flareWait -= dt;
+    if (onScreen && flareWait <= 0) {
+      flareWait = 0.15;
       const px = (sunNdc.x + 1) / 2 * fxBlur.width, py = (1 - sunNdc.y) / 2 * fxBlur.height;
       let seen = 0;
       if (px >= 0 && py >= 0 && px < fxBlur.width && py < fxBlur.height) {
@@ -15417,8 +15429,25 @@ function drawShowroom(dt) {
   }
 }
 
+// Frame-rate limit (Joshua 12-16: choppy on a 120/165 Hz laptop, smooth at 60 Hz).
+// The game draws on every refresh, or on every 2nd/3rd/4th one (fpsDiv), so
+// frames stay evenly spaced: a plain "60 fps" cap on a 165 Hz screen would mix
+// 2- and 3-refresh gaps and judder. rafGaps keeps the last 60 refresh times.
+let fpsDiv = (v => v >= 1 && v <= 4 ? v : 1)(Math.round(+store.get('fpsDiv') || 1));
+let lastRaf = 0, rafSkip = 0, rafN = 0;
+const rafGaps = new Float64Array(60);
+function setFpsDiv(v) { fpsDiv = v; rafSkip = 0; store.set('fpsDiv', v); }
+function refreshHz() {                               // the screen's refresh rate (median gap, so dropped frames don't count)
+  const g = Array.from(rafGaps.subarray(0, Math.min(rafN, 60))).filter(x => x > 0.002).sort((a, b) => a - b);
+  return g.length ? Math.round(1 / g[g.length >> 1]) : 60;
+}
 function frame(now) {
   requestAnimationFrame(frame);
+  const raw = (now - lastRaf) / 1000;
+  lastRaf = now;
+  rafGaps[rafN++ % 60] = raw;
+  if (fpsDiv > 1 && --rafSkip > 0) return;          // not this refresh: wait for the next frame slot
+  rafSkip = fpsDiv;
   pollPad();
   // The first animation timestamp can predate startup work on slower devices.
   const dt = clamp((now - last) / 1000, 0, 0.05);

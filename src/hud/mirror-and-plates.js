@@ -135,4 +135,4 @@ const fxBlur = $('fxblur'), fxCtx = fxBlur.getContext('2d');
 const flareEl = $('flare'), probe = document.createElement('canvas');
 probe.width = probe.height = 1;
 const probeCtx = probe.getContext('2d', { willReadFrequently: true });
-let blurAmt = 0, flareSeen = 0, flareFrame = 0;
+let blurAmt = 0, flareSeen = 0, flareWait = 0;

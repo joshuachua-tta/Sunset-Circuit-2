@@ -26,6 +26,7 @@ function sampleBloom(source, dest) {
     source = ctx.canvas;
   }
   dest.drawImage(source, 0, 0, width, height);
+  return source;                       // the smallest reduced copy, reused for the blur/flare copy
 }
 function updateBloom(dt) {
   if (!paused) {
@@ -38,12 +39,14 @@ function updateBloom(dt) {
   const wantBlur = gfx.blur && racing ? clamp((kmh - 130) / 120, 0, 1) * 0.85 + bloom * 0.15 : 0;
   blurAmt += (wantBlur - blurAmt) * Math.min(1, dt * 4);
   const needCopy = (!gfx.bloom && bloom > 0.01) || blurAmt > 0.01 || gfx.flare;
-  if (needCopy) fxCtx.drawImage(canvas, 0, 0, fxBlur.width, fxBlur.height);   // one small copy of the frame, right after it is drawn
+  // Read the full-size 3D frame only once per frame (Joshua 12-16 stutter fix: copying the
+  // WebGL canvas is slow, and it was copied twice a frame when bloom and blur/flare were on).
+  let small = canvas;
+  if (gfx.bloom) { glowCtx.globalCompositeOperation = 'copy'; small = sampleBloom(canvas, glowCtx); }
+  if (needCopy) fxCtx.drawImage(small, 0, 0, fxBlur.width, fxBlur.height);   // one small copy of the frame, right after it is drawn
   // bloom: the bright parts (the small copy multiplied by itself) screened over the frame
   if (bloom > 0.01 || gfx.bloom) {
-    glowCtx.globalCompositeOperation = 'copy';
-    if (gfx.bloom) sampleBloom(canvas, glowCtx);
-    else glowCtx.drawImage(fxBlur, 0, 0);
+    if (!gfx.bloom) { glowCtx.globalCompositeOperation = 'copy'; glowCtx.drawImage(fxBlur, 0, 0); }
     if (gfx.bloom) {
       // nitro (Joshua 12-05): keep a softer glow (x^2: mid-bright parts too) to add on top, so the
       // flash shows; the normal bloom alone is only near-white pixels and barely changed
@@ -68,7 +71,11 @@ function updateBloom(dt) {
   if (gfx.flare && sun.visible) {
     sunNdc.copy(sun.position).project(camera);
     const onScreen = sunNdc.z < 1 && Math.abs(sunNdc.x) < 1.1 && Math.abs(sunNdc.y) < 1.1;
-    if (onScreen && ++flareFrame % 10 === 0) {
+    // reading a pixel back makes the CPU wait for the graphics card, so do it ~7 times a second
+    // whatever the frame rate (was every 10th frame: 16 waits a second at 165 Hz; Joshua 12-16)
+    flareWait -= dt;
+    if (onScreen && flareWait <= 0) {
+      flareWait = 0.15;
       const px = (sunNdc.x + 1) / 2 * fxBlur.width, py = (1 - sunNdc.y) / 2 * fxBlur.height;
       let seen = 0;
       if (px >= 0 && py >= 0 && px < fxBlur.width && py < fxBlur.height) {

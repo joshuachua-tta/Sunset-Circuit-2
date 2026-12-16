@@ -379,6 +379,10 @@ function showMenu(step, back) {
       '<div class="mrow">' + mi('eye') + '<div class="mgrow"><b>Menu size</b><small>Bigger menus and HUD for TVs and big screens. Now ' + Math.round(uiS * 100) + '%.</small></div>' +
         seg(UI_SCALES.map(v => [v, v === 'auto' ? 'AUTO' : v + '%']), uiPick, 'uiscale') + '</div>' : '') +
       '<div class="mlab">Graphics</div>' +
+      // Frame rate (Joshua 12-16): every refresh, or every 2nd/3rd/4th one, shown as the fps it gives on this screen
+      (() => { const hz = refreshHz(), opts = [1, 2, 3, 4].filter(n => n <= Math.max(2, fpsDiv) || hz / n >= 28);
+        return '<div class="mrow">' + mi('clock') + '<div class="mgrow"><b>Frame rate</b><small>Lower it if the race looks choppy on a fast (120 Hz+) screen. Screen: ' + hz + ' Hz.</small></div>' +
+          seg(opts.map(n => [n, n === 1 ? 'MAX' : Math.round(hz / n) + '']), fpsDiv, 'fpsdiv') + '</div>'; })() +
       '<div class="mrow">' + mi('eye') + '<div class="mgrow"><b>Quality</b><small>Low suits school laptops. Max adds real-time shadows.</small></div>' +
         seg(Object.keys(GFX_PRESETS).map(n => [n, n.toUpperCase()]).concat(cur === 'Custom' ? [['Custom', 'CUSTOM']] : []), cur, 'preset') + '</div>' +
       GFX_OPTS.map(([key, name, about]) => '<div class="mrow">' + mi('sparkle') + '<div class="mgrow"><b>' + name + '</b><small>' + about + '</small></div>' + sw(gfx[key], 'gfx', key, name) + '</div>').join('') +
@@ -484,6 +488,7 @@ function showMenu(step, back) {
     setDriverName(v); profileRename = false; showMenu('profile'); focusSel('#prename');
   });
   if ($('pname')) $('pname').addEventListener('keydown', e => { if (e.code === 'Enter') $('psave').click(); });
+  on('[data-fpsdiv]', b => { setFpsDiv(+b.dataset.fpsdiv); showMenu('settings'); focusSel('[data-fpsdiv="' + b.dataset.fpsdiv + '"]'); });   // Frame rate (Joshua 12-16)
   on('[data-uiscale]', b => { const v = b.dataset.uiscale; setUiScale(v === 'auto' ? 'auto' : +v); showMenu('settings'); focusSel('[data-uiscale="' + v + '"]'); });   // Menu size (Joshua 12-14)
   on('[data-gfx]', b => { setGfx(b.dataset.gfx, !gfx[b.dataset.gfx]); showMenu('settings'); focusSel('[data-gfx="' + b.dataset.gfx + '"]'); });
   on('[data-preset]', b => { if (b.dataset.preset === 'Custom') return; const keys = presetKeys(b.dataset.preset); setGfxGroup(keys); showMenu('settings'); focusSel('[data-preset="' + b.dataset.preset + '"]'); });
