@@ -263,8 +263,7 @@ function closePage() {
   showMenu('garage', true); focusSel('[data-gpage="' + was + '"]');
 }
 function garageViewOn() {
-  const c = player, dx = camera.position.x - c.x, dz = camera.position.z - c.z, dy = camera.position.y - (c.y || 0) - 0.7, d = Math.hypot(dx, dy, dz) || 7;
-  gview.yaw = Math.atan2(dx, dz); gview.dist = clamp(d, 4, 12); gview.pitch = clamp(Math.asin(clamp(dy / d, -1, 1)), 0.03, 1.35);
+  gview.yaw = studioPose.yaw; gview.pitch = studioPose.pitch; gview.dist = 7;
   gview.pts.clear(); garageView = true;
   showMenu('garage', false); focusSel('#gvback');
 }

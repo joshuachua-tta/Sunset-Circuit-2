@@ -948,6 +948,144 @@ button.mcarplate:active { transform: translateY(3px) scale(0.98); box-shadow: 0 
 @media (max-width: 700px) and (min-height: 501px) {
   .mcarplate { display: flex; left: 26px; right: 26px; bottom: 236px; } .mcarplate .mgar { margin-left: auto; }
 }
+/* Shared menu layout. The empty slot guides the 3D camera independently of page animation. */
+#carSpace { position:absolute; pointer-events:none; inset:24% 3% 12% 65%; }
+body.peek #carSpace, .gviewing #carSpace { inset:0; }
+body.inmenu #flare, body.inmenu #glow, body.inmenu #fxblur { display:none; }
+#panel.scr { --glass:rgba(16,20,45,.89); --cool:#68eee3; --accent:#ffca73; --dock:34%; }
+#panel.scr::before { display:none; }
+.scr :is(.mtile,.mround,.mchip,.mtc,.mstats,.gpanel,.mcc,.gtab,.mmake) { box-shadow:inset 0 0 0 1px #ffffff20; }
+.scr .mbtn:not(.hot,.cool) { background:linear-gradient(110deg,#ffe086,#ff9265); box-shadow:0 5px 16px #140d292e; }
+.scr button:hover:not(:disabled) { filter:brightness(1.13); }
+.scr .mchip, .scr .mround { background:#14142bdb; }
+.scr .mtip { text-shadow:0 1px 4px #120d25; }
+.s-title #carSpace { inset:29% 39% 20% 2%; }
+.s-title .mlogo { left:3%; top:12%; width:32%; max-height:26%; object-fit:contain; }
+.s-title .mver { top:auto; left:auto; right:3%; bottom:2%; font:600 12px var(--body); background:none; }
+.s-title .mdock { width:var(--dock); right:max(3%,env(safe-area-inset-right)); bottom:10%; gap:14px; }
+.raceCard,.s-title .mtile,.driverCard { border:1px solid #ffffff26; border-radius:22px; background:#11162ced; text-align:left; color:#fff; }
+.raceCard { position:relative; overflow:hidden; padding:6%; background:linear-gradient(130deg,#29214dfa,#261737fa); }
+.raceCard img { position:absolute; width:46%; right:-4%; top:-10%; opacity:.19; pointer-events:none; }
+.raceCard small,.driverCard small { color:#ffcf80; display:flex; align-items:center; gap:9px; font:900 13px var(--display); letter-spacing:.13em; text-transform:uppercase; }
+.raceCard b,.driverCard b { display:block; position:relative; font:900 clamp(18px,2vw,35px) var(--display); margin:8% 0 5px; }
+.raceCard span { color:#e0d7ee; font:600 17px var(--body); }
+#panel .raceCard .mplay { justify-content:space-between; animation:none; font:900 italic 26px var(--display); padding:15px 22px; margin-top:8%; border-radius:14px; }
+.raceCard .mplay svg.mi { font-size:24px; }
+.s-title .mtile { flex-direction:row; padding:17px 6%; gap:16px; font:700 22px var(--body); }
+.s-title .mtile svg.mi { font-size:26px; color:#ffce86; }
+.s-title .mtile svg:last-child { margin-left:auto; font-size:20px; color:#fff; }
+.driverCard { position:absolute; left:max(3%,env(safe-area-inset-left)); bottom:10%; width:57%; padding:18px 22px; display:flex; gap:5%; align-items:center; }
+.driverCard small { font:700 13px var(--body); }
+.driverCard b { margin:0; font-size:20px; text-transform:uppercase; }
+.driverCard>div { flex:1; display:grid; grid-template-columns:1fr 1fr; column-gap:6%; }
+.driverCard .mst { grid-template-columns:75px 1fr 15px; margin:2px 0; font-size:13px; gap:6px; }
+.driverCard .mst s { height:6px; }
+.s-setup .mbody { right:43%; }
+.s-setup .mcards { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr)); grid-auto-rows:clamp(176px,27vh,242px); overflow:auto; scroll-snap-type:none; gap:12px; align-content:start; }
+.s-setup .mtc { min-width:0; background:#17182f; border-radius:17px; }
+.s-setup .mtc.on { border-color:var(--accent); transform:none; }
+.s-setup .mtc .meta { padding:9px 12px; }
+.s-setup .mtc .meta b { font-size:15px; }
+.s-setup .mtc .art img { position:absolute; inset:25px 0 29px; height:calc(100% - 54px); margin:auto; }
+.s-setup .mlv,.s-setup .mbest { top:6px; font-size:10px; padding:3px 7px; }
+.s-setup .mlv { left:7px; }
+.s-setup .mbest { right:7px; }
+.s-setup .mmedals { bottom:3px; height:25px; left:3px; right:3px; }
+.s-setup .mmd { min-width:38px; height:21px; padding:0 5px; font-size:11px; }
+.s-setup .mmset { gap:3px; }
+.s-setup .mmset>small { font-size:9px; }
+.s-setup .mmedals svg.mi { font-size:11px; }
+.s-setup .mtc .art:not(:has(.mmedals)) img { bottom:0; height:calc(100% - 27px); }
+#flightToggle { position:absolute; right:8px; top:8px; width:40px; height:40px; display:grid; place-items:center; background:#11162cce; border:1px solid #ffffff50; border-radius:50%; color:white; font-size:19px; cursor:pointer; }
+#panel #flightToggle:focus-visible { outline-offset:-3px; }
+@media(prefers-reduced-motion:reduce) { .s-setup .mmset:first-child { opacity:1; } }
+.s-setup .withlb { flex-direction:column; gap:0; }
+.s-setup .mside { flex:0 0 36%; margin:0; }
+.flight { position:absolute; top:150px; right:2%; width:39%; height:35%; overflow:hidden; background:#16192f; border-radius:18px; border:1px solid #ffffff32; }
+.flight canvas { width:100%; height:100%; object-fit:cover; display:block; }
+.flight div { position:absolute; inset:auto 0 0; padding:32px 17px 13px; background:linear-gradient(transparent,#0a0b20ee); display:flex; gap:10px; align-items:center; font:900 16px var(--display); }
+.flight svg.mi { color:var(--accent); }
+.s-setup #carSpace { inset:calc(35% + 151px) 2% 14% 59%; }
+.s-setup .mbar { background:#12142bd9; padding:12px 16px; border-radius:18px; }
+.s-setup .mnote { bottom:118px; }
+.s-setup .mnote + .mnote { bottom:150px; }
+.s-setup .step:has(.mnote) .mbody { bottom:172px; }
+.s-car #carSpace { inset:16% min(370px,34%) 20% 15%; }
+.s-garage #carSpace { left:min(630px,49%); top:17%; bottom:10%; }
+.s-garage .gtabs,.s-garage .gpanel { width:min(600px,46%); }
+.s-garage .gpanel,.s-garage .gtab:not(.on) { background:#161a30f5; }
+#panel.s-garage .mttl h1,.s-garage .mtip { color:#161a30; text-shadow:none; }
+.s-garage.gviewing #carSpace { inset:0; }
+.s-settings .msheet { left:2%; transform:none; width:59%; background:#191933; animation:none; }
+.s-profile .mprof,.s-miles .mmiles { right:36%; }
+.s-profile .mgrid { grid-template-columns:repeat(2,1fr); }
+@media(max-height:610px),(max-width:970px) {
+  .s-title .mdock { gap:8px; bottom:7%; width:36%; }
+  .s-title .mlogo { top:16%; width:28%; }
+  .raceCard { padding:12px 17px; }
+  .raceCard b { margin:8px 0 2px; font-size:17px; }
+  .raceCard span { font-size:13px; }
+  #panel .raceCard .mplay { margin-top:10px; padding:9px 14px; font-size:19px; }
+  .s-title .mtile { padding:9px 16px; font-size:17px; }
+  .s-title .mtile svg.mi { font-size:21px; }
+  .driverCard { padding:11px 16px; bottom:7%; width:auto; gap:14px; }
+  .driverCard>div { display:none; }
+  .s-title .mver { display:none; }
+  .s-setup .mcards { grid-template-columns:repeat(auto-fill,minmax(min(142px,100%),1fr)); grid-auto-rows:150px; gap:7px; }
+  .s-setup .mtc .meta { padding:6px; }
+  .s-setup .mtc .meta b { font-size:12px; }
+  .s-setup .mtc .meta small { font-size:11px; }
+  .s-setup .mbar { padding:5px; gap:5px; }
+  .s-setup .mseg button { font-size:10px; padding:7px; }
+  .flight { top:105px; height:calc((100% - 170px) * .53); }
+  .flight div { font-size:12px; padding:15px 10px 7px; }
+  .s-setup #carSpace { inset:calc(105px + (100% - 170px) * .53) 2% 78px 59%; }
+  .s-setup .mnote { display:none; }
+  .s-garage .gtabs,.s-garage .gpanel { width:56%; }
+  .s-garage #carSpace { left:59%; }
+  .s-profile .mprof { grid-template-columns:1fr; overflow:auto; }
+  .s-profile .mgrid { overflow:visible; }
+}
+@media(min-height:501px) and (max-height:610px) {
+  .flight { top:148px; height:calc((100% - 260px) * .54); }
+  .s-setup #carSpace { inset:calc(148px + (100% - 260px) * .54) 2% 115px 59%; }
+}
+@media(max-height:500px) {
+  .s-title #carSpace { inset:35% 40% 23% 1%; }
+  .s-title .mlogo { top:14%; max-height:23%; }
+  .s-setup .mlv,.s-setup .mbest { font-size:9px; }
+  .s-setup .mmd { min-width:32px; padding:0 3px; }
+  .s-setup .mmset>small { font-size:8px; }
+  .s-setup .mtc .meta { line-height:1.15; }
+}
+@media(max-width:650px) and (orientation:portrait) {
+  .s-title .mlogo { top:10%; width:55%; }
+  .s-title #carSpace { inset:22% 4% 46%; }
+  .s-title .mdock { left:5%; width:90%; bottom:4%; grid-template-columns:1fr 1fr; }
+  .raceCard { grid-column:1/-1; }
+  .driverCard { bottom:39%; left:5%; }
+  .s-setup .mbody { top:44%; right:10px; bottom:127px; }
+  .flight { top:21%; height:22%; left:3%; width:53%; }
+  .s-setup #carSpace { inset:21% 1% 57% 57%; }
+  .s-setup .mbar { flex-wrap:wrap; bottom:10px; }
+  .s-setup .mlab { display:none; }
+  .s-setup .mbar .mbtn { font-size:14px; padding:10px; }
+  .s-garage .gtabs,.s-garage .gpanel { width:94%; }
+  .s-garage .gtabs { top:34%; }
+  .s-garage .gpanel { top:43%; max-height:54%; }
+  .s-garage #carSpace { inset:10% 8% 66%; }
+  .s-car #carSpace { inset:10% 3% 62% 27%; }
+  .s-car .mstats { top:39%; width:69%; max-height:32%; overflow:auto; }
+  .s-settings .msheet { width:96%; max-height:65%; }
+  .s-profile .mprof,.s-miles .mmiles { right:12px; top:34%; }
+  #panel:is(.s-profile,.s-settings,.s-miles) #carSpace { inset:10% 10% 66%; }
+}
+
+body.inmenu #notice:not(:empty) {
+  top:auto !important; bottom:max(8px,env(safe-area-inset-bottom)); z-index:10;
+  width:fit-content; max-width:90%; margin:auto; padding:7px 16px; border-radius:14px;
+  background:#11162cf5; color:#ffdc92; font:700 15px var(--body); pointer-events:none;
+}
 </style>
 </head>
 <body>
@@ -11892,18 +12030,18 @@ function showMenu(step, back) {
   let html = '', cls = 'scr s-' + step;
   if (step === 'title') {
     const anyLine = ALL_TRACKS.some(savedLine);
-    const make = MAKES.find(m => m.id === carType.make);
+    const base = TRACK.base || TRACK;
     html = topBar('title') +
       '<svg class="mlogo" viewBox="0 0 640 300" role="img" aria-label="Sunset Circuit 2"><use href="#sc2-logo"/></svg>' +
-      '<span class="mver">v' + SC2_VERSION.num + ' ' + SC2_VERSION.name + ' update</span>' +
-      // Joshua 12-13: your car's plate is the Garage button; Time Trial gets its own full-width row under PLAY
-      '<button type="button" class="mcarplate mpop" id="garage" aria-label="Garage: cars, upgrades and paint"><svg class="mmk" viewBox="0 0 260 150" aria-hidden="true"><use href="#logo-' + make.id + '"/></svg>' +
-        '<div><b>' + carType.name + '</b><small>' + carType.makeName + ' · Tier ' + carType.tier + '</small></div>' +
-        '<span class="mgar">' + mi('wrench') + 'GARAGE</span></button>' +
-      '<div class="mdock">' +
-        '<button type="button" class="mbtn mplay mpop" data-mode="race">' + mi('play', 'fill') + 'PLAY</button>' +
-        '<button type="button" class="mtile tt mpop" data-mode="trial">' + mi('watch') + '<span>TIME TRIAL<small>Beat the clock</small></span></button>' +
-        '</div>' +
+      '<div class="driverCard"><section><small>' + carType.makeName + ' &nbsp; / &nbsp; TIER ' + carType.tier + '</small><b>' + carType.name + '</b></section>' +
+        '<div>' + STAT_KEYS.slice(0, 4).map(([key, label]) => statRow(carType, key, label)).join('') + '</div></div>' +
+      '<div class="mdock"><div class="raceCard">' +
+        '<img src="' + MINI[TRACKS.indexOf(base)] + '" alt=""><small>' + mi('flag') + ' RACE</small>' +
+        '<b>' + base.name + '</b><span>' + base.biome + ' &nbsp; / &nbsp; ' + (base.data.len / 1000).toFixed(1) + ' km' + (reverseOn ? ' &nbsp; / &nbsp; Reverse' : '') + '</span>' +
+        '<button type="button" class="mbtn mplay" data-mode="race">PLAY' + mi('next') + '</button></div>' +
+        '<button type="button" class="mtile" data-mode="trial">' + mi('watch') + 'Time Trial' + mi('next') + '</button>' +
+        '<button type="button" class="mtile" id="garage">' + mi('wrench') + 'Garage' + mi('next') + '</button></div>' +
+      '<span class="mver">v' + SC2_VERSION.num + ' ' + SC2_VERSION.name + '</span>' +
       (devTools ? '<div class="mfiles">' + (anyLine ? '<button id="export" class="ghost small" type="button">Save my lines (.json)</button>' : '') +
         '<button id="import" class="ghost small" type="button">Load lines (.json)</button></div>' : '');
   } else if (step === 'setup') {
@@ -11937,6 +12075,8 @@ function showMenu(step, back) {
       '<div class="mtabs">' + tabs + '</div>' +
       '<div class="mbody' + (trial ? ' withlb' : '') + '"><div class="mcards">' + cards + '</div>' +
         (trial ? '<div id="lbsetup" class="lbsetup mside"></div>' : '') + '</div>' +
+      '<aside class="flight"><canvas width="640" height="360" id="trackFlight" aria-label="Flyover of ' + base.name + '"></canvas>' +
+        '<div>' + mi('road') + base.name + (reverseOn ? ' · Reverse' : '') + '</div><button type="button" id="flightToggle"></button></aside>' +
       (test ? '<p class="mnote">Track Test: the Testca (Speed 10, Accel 10, Handling 3, Braking 4) at Hard speed, no nitro, no handbrake, rolling start, lap until you press Esc. Your fastest clean lap becomes the rivals\' line.</p>' : '') +
       (devTools ? '<p class="mnote">' + lineText + (line ? ' <button type="button" class="link" id="forget">Forget it</button>' : '') + '</p>' : '') +
       '<div class="mbar">' +
@@ -12025,10 +12165,16 @@ function showMenu(step, back) {
   }
   else if (step === 'miles') html = topBar('miles', 'MILESTONES') + milesHTML();
   $('panel').className = cls;
-  document.body.classList.toggle('mblur', step === 'setup' || step === 'settings' || step === 'profile' || step === 'miles');
-  $('panel').innerHTML = '<div class="step' + (moved ? '' : ' still') + (back ? ' back' : '') + '">' + html + '</div>';
+  const scroll = !moved && $('panel').querySelector('.mcards');
+  const scrollTop = scroll ? scroll.scrollTop : 0;
+  $('panel').innerHTML = '<div class="step' + (moved ? '' : ' still') + (back ? ' back' : '') + '">' + html + '</div><div id="carSpace" aria-hidden="true"></div>';
+  if (scroll && $('panel').querySelector('.mcards')) $('panel').querySelector('.mcards').scrollTop = scrollTop;
   if (!moved) $('panel').firstChild.style.animation = 'none';
   const on = (sel, fn) => $('panel').querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
+  if (step === 'setup') {
+    flightControl();
+    on('#flightToggle', () => { flyPaused = !flyPaused; flightControl(); });
+  }
   on('[data-mode]', b => { startAudio(); setMode(b.dataset.mode); menuFolder = null; showMenu('setup'); focusSel('#go'); });
   on('[data-folder]', b => { menuFolder = b.dataset.folder; showMenu('setup'); focusSel('[data-folder="' + menuFolder + '"]'); });
   on('[data-track]', b => { loadTrack(TRACKS[+b.dataset.track]); showMenu('setup'); focusSel('[data-track="' + b.dataset.track + '"]'); });
@@ -12463,8 +12609,7 @@ function closePage() {
   showMenu('garage', true); focusSel('[data-gpage="' + was + '"]');
 }
 function garageViewOn() {
-  const c = player, dx = camera.position.x - c.x, dz = camera.position.z - c.z, dy = camera.position.y - (c.y || 0) - 0.7, d = Math.hypot(dx, dy, dz) || 7;
-  gview.yaw = Math.atan2(dx, dz); gview.dist = clamp(d, 4, 12); gview.pitch = clamp(Math.asin(clamp(dy / d, -1, 1)), 0.03, 1.35);
+  gview.yaw = studioPose.yaw; gview.pitch = studioPose.pitch; gview.dist = 7;
   gview.pts.clear(); garageView = true;
   showMenu('garage', false); focusSel('#gvback');
 }
@@ -14271,10 +14416,129 @@ function setGfx(key, on, batch = false) {
 for (const [k] of GFX_OPTS) document.body.classList.toggle('fx-' + k, gfx[k]);
 
 let last = performance.now();
+// One studio camera for menu navigation. Leave the race camera and track transforms alone.
+const showroom = new THREE.Scene(), showroomCam = new THREE.PerspectiveCamera(29, 1, 0.1, 80);
+showroom.add(new THREE.HemisphereLight(0xfffaff, 0xbfc6e0, 0.88));
+for (const [x, y, z, power] of [[4, 7, 3, 0.83], [-4, 3, -4, 0.62]]) {
+  const light = new THREE.DirectionalLight(0xfff9ef, power);
+  light.position.set(x, y, z); showroom.add(light);
+}
+const quietMenus = window.matchMedia('(prefers-reduced-motion: reduce)');
+const studioPose = { x: 0.32, y: 0.58, span: 0.5, yaw: 0.88, pitch: 0.19 };
+const studioPos = new THREE.Vector3(), studioRot = new THREE.Quaternion();
+const studioSkies = {};
+function studioSky(style) {
+  if (studioSkies[style]) return studioSkies[style];
+  return studioSkies[style] = canvasTexture(1440, 810, (g, w, h) => {
+    const sky = g.createLinearGradient(0, 0, 0, h);
+    const stops = style === 'light' ? ['#c1cee0', '#f6f4ef', '#e7eef4', '#a3b4cc'] :
+      style === 'dusk' ? ['#14112e', '#823e83', '#ff8872', '#ffc677'] : ['#0c1225', '#222044', '#433664', '#67527b'];
+    stops.forEach((c, i) => sky.addColorStop(i * 0.19, c));
+    g.fillStyle = sky; g.fillRect(0, 0, w, h);
+    if (style === 'light') {
+      g.fillStyle = '#ffffff63'; g.transform(1, 0, -0.62, 1, 0, 0);
+      for (let x = 1050; x < 1450; x += 95) g.fillRect(x, 0, 73, h);
+      return;
+    }
+    if (style === 'dusk') {
+      const sun = g.createLinearGradient(0, 137, 0, 465);
+      sun.addColorStop(0, '#fff69c'); sun.addColorStop(1, '#ff8158');
+      g.save(); g.beginPath(); g.arc(660, 307, 166, 0, Math.PI * 2); g.clip();
+      g.fillStyle = sun; g.fillRect(490, 136, 340, 142);
+      for (let y = 280; y < 478; y += 21) g.fillRect(490, y, 340, 17);
+      g.restore();
+    }
+    for (let i = 0; i < 3; i++) {
+      g.beginPath(); g.moveTo(0, 530);
+      for (let x = 0; x <= w; x += 24)
+        g.lineTo(x, 360 + i * 54 + 29 * Math.sin(x / 92 + i) + 13 * Math.cos(x / 51) + Math.sin(x * 2) * 9);
+      g.lineTo(w, 530); g.fillStyle = ['#a74b89', '#542965', '#261b46'][i];
+      g.globalAlpha = style === 'dusk' ? 1 : 0.28; g.fill();
+    }
+    g.globalAlpha = 1;
+    const floor = g.createLinearGradient(0, 480, 0, 780);
+    floor.addColorStop(0, style === 'dusk' ? '#843d78' : '#332956'); floor.addColorStop(1, '#0c1022');
+    g.fillStyle = floor; g.fillRect(0, 480, w, 330);
+    g.strokeStyle = '#ffb2e223'; g.beginPath();
+    for (let x = -1800; x < 3300; x += 180) {
+      g.moveTo(480 + (x - 480) * 0.24, 480); g.lineTo(x, h);
+    }
+    for (let y = 482; y < h; y += 12 + (y - 480) * 0.29) { g.moveTo(0, y); g.lineTo(w, y); }
+    g.stroke();
+  });
+}
+
+// Draw the selected world into a small corner of the shared WebGL buffer before
+// the studio pass. Cache that frame in the side panel between flyover updates.
+const flyCam = new THREE.PerspectiveCamera(52, 1, 1, 1100);
+let flyTrack = null, flyTime = 0, flyFrame = -1, flyPaused = quietMenus.matches;
+function flightControl() {
+  const button = $('flightToggle');
+  button.setAttribute('aria-label', flyPaused ? 'Play flyover' : 'Pause flyover');
+  button.innerHTML = flyPaused ? mi('play', 'fill') : '<svg class="mi" viewBox="0 0 24 24"><path d="M8 4v16M16 4v16" stroke-width="4"/></svg>';
+}
+function flyover(dt) {
+  const out = $('trackFlight');
+  if (!out) return;
+  if (flyTrack !== TRACK) { flyTrack = TRACK; flyTime = 0; }
+  if (!flyPaused) flyTime += dt;
+  if (out.dataset.ready && (flyPaused || clock - flyFrame < 1 / 22)) return;
+  out.dataset.ready = '1'; flyFrame = clock;
+  const distance = flyTime * 37;
+  const eye = trackPoint(distance / SEG, 0), aim = trackPoint((distance + 55) / SEG, 0);
+  const ratio = renderer.getPixelRatio();
+  const w = Math.min(640 / ratio, canvas.clientWidth, canvas.clientHeight * 16 / 9), h = w * 9 / 16;
+  flyCam.position.set(eye.x, Math.max(eye.y, aim.y) + 34, eye.z);
+  flyCam.lookAt(aim.x, aim.y, aim.z);
+  flyCam.aspect = w / h; flyCam.updateProjectionMatrix();
+  renderer.setScissorTest(true);
+  renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h);
+  try {
+    renderer.render(scene, flyCam);
+    out.getContext('2d').drawImage(canvas, 0, canvas.height - h * ratio, w * ratio, h * ratio, 0, 0, out.width, out.height);
+  } finally {
+    renderer.setScissorTest(false);
+    renderer.setViewport(0, 0, canvas.clientWidth, canvas.clientHeight);
+  }
+}
+
+function drawShowroom(dt) {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  const garage = menuStep === 'garage', view = garage && garageView;
+  const nitro = garage && garageTab === 'look' && garageSub === 'nitro';
+  const slot = $('carSpace').getBoundingClientRect(), pose = studioPose;
+  const t = !showroom.background || quietMenus.matches ? 1 : 1 - Math.exp(-10 * dt);
+  const target = (k, value) => { pose[k] = lerp(pose[k], value, t); };
+  target('x', (slot.left + slot.width / 2) / w);
+  target('y', (slot.top + slot.height / 2) / h);
+  target('span', Math.min(slot.width / w, slot.height * 1.95 / w));
+  const orbit = quietMenus.matches ? 0 : 0.23 * Math.sin(clock * 0.32);
+  const yaw = view ? gview.yaw : nitro ? 2.73 : (garage ? 1.18 : 0.91) + orbit;
+  target('yaw', pose.yaw + Math.atan2(Math.sin(yaw - pose.yaw), Math.cos(yaw - pose.yaw)));
+  target('pitch', view ? gview.pitch : nitro ? 0.12 : 0.2);
+  const dist = view ? gview.dist : 5.65 / (Math.max(0.05, pose.span) * w / h * 0.517);
+  const radius = dist * Math.cos(pose.pitch);
+  showroomCam.position.set(Math.sin(pose.yaw) * radius, 0.81 + dist * Math.sin(pose.pitch), Math.cos(pose.yaw) * radius);
+  showroomCam.lookAt(0, 0.81, 0);
+  showroomCam.setViewOffset(w, h, (0.5 - pose.x) * w, (0.5 - pose.y) * h, w, h);
+  showroom.background = studioSky(garage ? 'light' : menuStep === 'title' ? 'dusk' : 'dark');
+  const car = player.model.group;
+  studioPos.copy(car.position); studioRot.copy(car.quaternion);
+  showroom.add(car); car.position.set(0, 0, 0); car.quaternion.identity();
+  try {
+    if (menuStep === 'setup') flyover(dt);
+    renderer.render(showroom, showroomCam);
+  } finally {
+    scene.add(car); car.position.copy(studioPos); car.quaternion.copy(studioRot);
+    car.updateMatrixWorld(true);
+  }
+}
+
 function frame(now) {
   requestAnimationFrame(frame);
   pollPad();
-  const dt = Math.min(0.05, (now - last) / 1000);
+  // The first animation timestamp can predate startup work on slower devices.
+  const dt = clamp((now - last) / 1000, 0, 0.05);
   last = now;
   if (!paused) {
     clock += dt;
@@ -14322,6 +14586,10 @@ function frame(now) {
   if (skidDirty) { skidGeo.attributes.position.needsUpdate = true; skidDirty = false; }
   followSunShadow(player);
   animDecals(clock);                    // moving number decals (12-13)
+  if (state === 'menu') {
+    drawShowroom(dt); renderMirror(); updatePlates(dt);
+    return;
+  }
   renderer.render(scene, camera);
   renderMirror();
   updateBloom(dt);

@@ -1,7 +1,8 @@
 function frame(now) {
   requestAnimationFrame(frame);
   pollPad();
-  const dt = Math.min(0.05, (now - last) / 1000);
+  // The first animation timestamp can predate startup work on slower devices.
+  const dt = clamp((now - last) / 1000, 0, 0.05);
   last = now;
   if (!paused) {
     clock += dt;
@@ -49,6 +50,10 @@ function frame(now) {
   if (skidDirty) { skidGeo.attributes.position.needsUpdate = true; skidDirty = false; }
   followSunShadow(player);
   animDecals(clock);                    // moving number decals (12-13)
+  if (state === 'menu') {
+    drawShowroom(dt); renderMirror(); updatePlates(dt);
+    return;
+  }
   renderer.render(scene, camera);
   renderMirror();
   updateBloom(dt);

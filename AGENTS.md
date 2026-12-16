@@ -41,4 +41,4 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
-- 2026-12-16 ChatGPT: progressive rally steering, slide recovery and banking assist. Tuning uncommitted, lap pace unverified.
+- 2026-12-16 ChatGPT: sunset menu dashboard, persistent showroom car and track flyover. Uncommitted, physical phone performance untested.

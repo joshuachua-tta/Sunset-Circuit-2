@@ -242,18 +242,18 @@ function showMenu(step, back) {
   let html = '', cls = 'scr s-' + step;
   if (step === 'title') {
     const anyLine = ALL_TRACKS.some(savedLine);
-    const make = MAKES.find(m => m.id === carType.make);
+    const base = TRACK.base || TRACK;
     html = topBar('title') +
       '<svg class="mlogo" viewBox="0 0 640 300" role="img" aria-label="Sunset Circuit 2"><use href="#sc2-logo"/></svg>' +
-      '<span class="mver">v' + SC2_VERSION.num + ' ' + SC2_VERSION.name + ' update</span>' +
-      // Joshua 12-13: your car's plate is the Garage button; Time Trial gets its own full-width row under PLAY
-      '<button type="button" class="mcarplate mpop" id="garage" aria-label="Garage: cars, upgrades and paint"><svg class="mmk" viewBox="0 0 260 150" aria-hidden="true"><use href="#logo-' + make.id + '"/></svg>' +
-        '<div><b>' + carType.name + '</b><small>' + carType.makeName + ' · Tier ' + carType.tier + '</small></div>' +
-        '<span class="mgar">' + mi('wrench') + 'GARAGE</span></button>' +
-      '<div class="mdock">' +
-        '<button type="button" class="mbtn mplay mpop" data-mode="race">' + mi('play', 'fill') + 'PLAY</button>' +
-        '<button type="button" class="mtile tt mpop" data-mode="trial">' + mi('watch') + '<span>TIME TRIAL<small>Beat the clock</small></span></button>' +
-        '</div>' +
+      '<div class="driverCard"><section><small>' + carType.makeName + ' &nbsp; / &nbsp; TIER ' + carType.tier + '</small><b>' + carType.name + '</b></section>' +
+        '<div>' + STAT_KEYS.slice(0, 4).map(([key, label]) => statRow(carType, key, label)).join('') + '</div></div>' +
+      '<div class="mdock"><div class="raceCard">' +
+        '<img src="' + MINI[TRACKS.indexOf(base)] + '" alt=""><small>' + mi('flag') + ' RACE</small>' +
+        '<b>' + base.name + '</b><span>' + base.biome + ' &nbsp; / &nbsp; ' + (base.data.len / 1000).toFixed(1) + ' km' + (reverseOn ? ' &nbsp; / &nbsp; Reverse' : '') + '</span>' +
+        '<button type="button" class="mbtn mplay" data-mode="race">PLAY' + mi('next') + '</button></div>' +
+        '<button type="button" class="mtile" data-mode="trial">' + mi('watch') + 'Time Trial' + mi('next') + '</button>' +
+        '<button type="button" class="mtile" id="garage">' + mi('wrench') + 'Garage' + mi('next') + '</button></div>' +
+      '<span class="mver">v' + SC2_VERSION.num + ' ' + SC2_VERSION.name + '</span>' +
       (devTools ? '<div class="mfiles">' + (anyLine ? '<button id="export" class="ghost small" type="button">Save my lines (.json)</button>' : '') +
         '<button id="import" class="ghost small" type="button">Load lines (.json)</button></div>' : '');
   } else if (step === 'setup') {
@@ -287,6 +287,8 @@ function showMenu(step, back) {
       '<div class="mtabs">' + tabs + '</div>' +
       '<div class="mbody' + (trial ? ' withlb' : '') + '"><div class="mcards">' + cards + '</div>' +
         (trial ? '<div id="lbsetup" class="lbsetup mside"></div>' : '') + '</div>' +
+      '<aside class="flight"><canvas width="640" height="360" id="trackFlight" aria-label="Flyover of ' + base.name + '"></canvas>' +
+        '<div>' + mi('road') + base.name + (reverseOn ? ' · Reverse' : '') + '</div><button type="button" id="flightToggle"></button></aside>' +
       (test ? '<p class="mnote">Track Test: the Testca (Speed 10, Accel 10, Handling 3, Braking 4) at Hard speed, no nitro, no handbrake, rolling start, lap until you press Esc. Your fastest clean lap becomes the rivals\' line.</p>' : '') +
       (devTools ? '<p class="mnote">' + lineText + (line ? ' <button type="button" class="link" id="forget">Forget it</button>' : '') + '</p>' : '') +
       '<div class="mbar">' +
@@ -375,10 +377,16 @@ function showMenu(step, back) {
   }
   else if (step === 'miles') html = topBar('miles', 'MILESTONES') + milesHTML();
   $('panel').className = cls;
-  document.body.classList.toggle('mblur', step === 'setup' || step === 'settings' || step === 'profile' || step === 'miles');
-  $('panel').innerHTML = '<div class="step' + (moved ? '' : ' still') + (back ? ' back' : '') + '">' + html + '</div>';
+  const scroll = !moved && $('panel').querySelector('.mcards');
+  const scrollTop = scroll ? scroll.scrollTop : 0;
+  $('panel').innerHTML = '<div class="step' + (moved ? '' : ' still') + (back ? ' back' : '') + '">' + html + '</div><div id="carSpace" aria-hidden="true"></div>';
+  if (scroll && $('panel').querySelector('.mcards')) $('panel').querySelector('.mcards').scrollTop = scrollTop;
   if (!moved) $('panel').firstChild.style.animation = 'none';
   const on = (sel, fn) => $('panel').querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
+  if (step === 'setup') {
+    flightControl();
+    on('#flightToggle', () => { flyPaused = !flyPaused; flightControl(); });
+  }
   on('[data-mode]', b => { startAudio(); setMode(b.dataset.mode); menuFolder = null; showMenu('setup'); focusSel('#go'); });
   on('[data-folder]', b => { menuFolder = b.dataset.folder; showMenu('setup'); focusSel('[data-folder="' + menuFolder + '"]'); });
   on('[data-track]', b => { loadTrack(TRACKS[+b.dataset.track]); showMenu('setup'); focusSel('[data-track="' + b.dataset.track + '"]'); });
