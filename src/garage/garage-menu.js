@@ -445,7 +445,7 @@ function importLines() {
 }
 
 function startRace() {
-  LAPS = rolling() ? Infinity : RACE_LAPS[difficulty];
+  LAPS = rolling() ? Infinity : raceLaps(TRACK);
   player.trialCr = 0; player.trialLaps = 0; player.bestGhost = null; ghostRec = null;
   $('laps').textContent = LAPS === Infinity ? '' : ' / ' + LAPS;
   shuffleField();
@@ -472,7 +472,8 @@ function backToTrack() {
   const i = player.idx;
   player.x = PX[i]; player.z = PZ[i]; player.y = H[i];
   player.heading = Math.atan2(TX[i], TZ[i]);
-  player.vx = player.vz = 0; player.air = false; player.gyPrev = null; player.vy = 0;
+  player.gear = 0; player.shiftLeft = 0;
+  player.vx = player.vz = 0;
   if (player.rec && player.rec.clean && mode !== 'race' && player.timing) { toast = 'Lap invalid: track reset used'; toastTime = 2.5; }
   if (player.rec) player.rec.clean = false;      // this lap won't count
 }

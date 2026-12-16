@@ -18,6 +18,7 @@ function miniMap(def, size) {
       g.stroke();
     }
   }
+  if (def.hybrid) drawHybridRoad(g, T, pt, 5);
   const [sx, sy] = pt(0);
   g.fillStyle = '#ffb23e'; g.beginPath(); g.arc(sx, sy, 7, 0, Math.PI * 2); g.fill();
   return c.toDataURL();
@@ -230,7 +231,7 @@ function showMenu(step, back) {
   state = 'menu'; paused = false; ghostClear();
   document.body.classList.add('inmenu');
   menuMusic();                             // menus play MENU_SONG (none yet), not the track's song
-  LAPS = TRACK.laps;
+  LAPS = TRACK.hybrid ? raceLaps(TRACK) : TRACK.laps;
   $('laps').textContent = ' / ' + LAPS;
   $('loading').classList.add('hidden');
   chooseField();
@@ -262,7 +263,7 @@ function showMenu(step, back) {
       return '<button type="button" class="mtab' + (on ? ' on' : '') + '" data-folder="' + id + '" aria-pressed="' + on + '">' +
         '<i style="--icon:url(' + icon + ')"></i>' + name.toUpperCase() + '<small>' + count + '</small></button>';
     }).join('');
-    const laps = test ? 'laps until Esc' : trial ? 'endless laps' : RACE_LAPS[difficulty] + ' laps';
+    const laps = def => test ? 'laps until Esc' : trial ? 'endless laps' : lapText(def);
     let k = 0;
     const cards = TRACKS.map((def, i) => {
       if (folderOf(def) !== openF) return '';
@@ -272,7 +273,7 @@ function showMenu(step, back) {
       return '<button type="button" class="mtc mpop' + (here ? ' on' : '') + '" style="--d:' + (k++ * 40) + 'ms" data-track="' + i + '" aria-pressed="' + here + '">' +
         '<span class="art" style="background:linear-gradient(160deg,' + (BIOME_ART[openF] || BIOME_ART.forest) + ')"><span class="mlv ' + lv + '">' + (TRACK_LEVEL_NAMES[lv] || lv).toUpperCase() + '</span>' +
         (best > 0 ? '<span class="mbest">' + mi('watch') + fmt(best) + '</span>' : '') + '<img src="' + MINI[i] + '" alt="">' + (mode === 'race' ? medalBoard(def) : '') + '</span>' +
-        '<span class="meta"><b>' + def.name + '</b><small>' + (def.data.len / 1000).toFixed(1) + ' km · ' + laps + (def.grip < 1 ? ' · low grip' : '') + '</small></span></button>';
+        '<span class="meta"><b>' + def.name + '</b><small>' + (def.data.len / 1000).toFixed(1) + ' km · ' + laps(def) + (def.grip < 1 ? ' · low grip' : '') + '</small></span></button>';
     }).join('');
     const line = savedLine(TRACK);
     const lineText = line
@@ -421,9 +422,9 @@ function showMenu(step, back) {
   if ($('pname')) $('pname').addEventListener('keydown', e => { if (e.code === 'Enter') $('psave').click(); });
   on('[data-uiscale]', b => { const v = b.dataset.uiscale; setUiScale(v === 'auto' ? 'auto' : +v); showMenu('settings'); focusSel('[data-uiscale="' + v + '"]'); });   // Menu size (Joshua 12-14)
   on('[data-gfx]', b => { setGfx(b.dataset.gfx, !gfx[b.dataset.gfx]); showMenu('settings'); focusSel('[data-gfx="' + b.dataset.gfx + '"]'); });
-  on('[data-preset]', b => { if (b.dataset.preset === 'Custom') return; const keys = presetKeys(b.dataset.preset); GFX_OPTS.forEach(([k]) => { if (gfx[k] !== keys.includes(k)) setGfx(k, keys.includes(k)); }); showMenu('settings'); focusSel('[data-preset="' + b.dataset.preset + '"]'); });
-  on('#allfx', () => { GFX_OPTS.forEach(([k]) => { if (!gfx[k]) setGfx(k, true); }); showMenu('settings'); focusSel('#allfx'); });
-  on('#nofx', () => { GFX_OPTS.forEach(([k]) => { if (gfx[k]) setGfx(k, false); }); showMenu('settings'); focusSel('#nofx'); });
+  on('[data-preset]', b => { if (b.dataset.preset === 'Custom') return; const keys = presetKeys(b.dataset.preset); setGfxGroup(keys); showMenu('settings'); focusSel('[data-preset="' + b.dataset.preset + '"]'); });
+  on('#allfx', () => { setGfxGroup(presetKeys('Max')); showMenu('settings'); focusSel('#allfx'); });
+  on('#nofx', () => { setGfxGroup([]); showMenu('settings'); focusSel('#nofx'); });
   if ($('lbsetup')) lbFill($('lbsetup'), lbBoard(), 'Leaderboard · ' + lbEsc(TRACK.name) + ' · ' + difficulty + ' · top ' + LB.top);
   on('#togarage', () => openGarage('car', 'perf'));
   on('#topaint', () => openGarage('car', 'look'));
@@ -446,7 +447,7 @@ function showLoading() {
   const el = $('loading');
   el.innerHTML =
     '<h2>' + TRACK.name + '</h2>' +
-    '<div class="sub">' + (mode === 'test' ? 'Track Test · laps until Esc · Hard' : mode === 'trial' ? 'Time Trial · endless laps · ' + difficulty : 'Race · ' + RACE_LAPS[difficulty] + ' laps · ' + fieldSize + ' drivers · ' + difficulty) +
+    '<div class="sub">' + (mode === 'test' ? 'Track Test · laps until Esc · Hard' : mode === 'trial' ? 'Time Trial · endless laps · ' + difficulty : 'Race · ' + lapText(TRACK) + ' · ' + fieldSize + ' drivers · ' + difficulty) +
     ' · ' + carType.makeName + ' ' + carType.name + '</div>' +
     (touch.on ? touchHelp() :
     '<div class="ctrl">' +

@@ -4,6 +4,7 @@ let world = null;
 function disposeWorld() {
   if (!world) return;
   scene.remove(world);
+  if (world.userData.lightTex) world.userData.lightTex.dispose();
   world.traverse(o => {
     if (o.geometry) o.geometry.dispose();
     if (o.material) {

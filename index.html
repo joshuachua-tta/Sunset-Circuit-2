@@ -619,7 +619,7 @@ svg.mi.gold { color: var(--accent); }
 .mtc .meta small { color: var(--dim); font-size: 14px; }
 .mtc.on { border-color: var(--accent); transform: translateY(-6px); }
 .mtc:hover:not(.on) { border-color: rgba(255, 178, 62, 0.4); }
-.mlv.Easy, .mdot.Easy { background: #7be07b; } .mlv.Medium, .mdot.Medium { background: #ffb23e; } .mlv.Hard, .mdot.Hard { background: #ff5e62; } .mlv.Rally { background: #d9a066; }
+.mlv.Easy, .mdot.Easy { background: #7be07b; } .mlv.Medium, .mdot.Medium { background: #ffb23e; } .mlv.Hard, .mdot.Hard { background: #ff5e62; } .mlv.Rally { background: #d9a066; } .mlv.Hybrid { background: #50e1d9; }
 .mside { flex: 0 0 min(320px, 32vw); margin: 10px 0; overflow-y: auto; background: var(--glass); border-radius: 22px; padding: 12px 16px; }
 .mnote { position: absolute; left: 24px; right: 24px; bottom: 96px; margin: 0; font-size: 13px; color: var(--dim); z-index: 1; }
 .mbar { position: absolute; left: calc(20px + env(safe-area-inset-left)); right: calc(20px + env(safe-area-inset-right)); bottom: calc(22px + env(safe-area-inset-bottom));
@@ -1092,6 +1092,10 @@ button.mcarplate:active { transform: translateY(3px) scale(0.98); box-shadow: 0 
 'use strict';
 
 // ---------------------------------------------------------------- settings
+// Five-speed automatic. Shift points use Medium speeds, like the engine pitch.
+const SHIFT_TIME = 0.08;
+const GEARS = [0, 17, 31, 45, 56, 999];       // upshift speeds in m/s (61, 112, 162, 202 km/h)
+function gearOf(speed) { let g = 0; while (speed >= GEARS[g + 1]) g++; return g; }
 const VMAX = 60;              // top speed, m/s (216 km/h)
 const VMAX_NITRO = 72;    // nitro 25% weaker (Joshua 11-30): +12 m/s over VMAX instead of +16
 const AI_VMAX = VMAX * 1.01 * 0.955;   // rivals' base top speed = a Speed-7 car on the 12-11 scale (Joshua 12-11; was 0.97 = old top-speed 7), whatever you drive
@@ -1402,15 +1406,133 @@ const TRACKS = [
               [230, 90, 18], [230, 30, 18], [60, 30, 22], [60, -200, 35], [-210, -200, 30], [-260, -100, 18], [-200, -40, 18], [-260, 30, 18],
               [-205, 100, 18], [-260, 170, 18], [-340, 170, 24], [-400, 250, 30]],
     theme: JUNGLE },
-  // ---- Rally (Joshua 12-04): dirt stages. def.rally gives random width segments (80-120%), steep
-  // Daytona-style banking, random hills and a few jumps on straights (see rallyShape), no grass,
-  // barriers right at the edge, 20% less grip and oversteer when you hold a turn too long.
-  { id: 'canopy', name: 'Canopy Run', biome: 'Jungle', level: 'Rally', rally: { seed: 4127, jumps: 3 }, music: 'jungleDrums', laps: 3, road: 11, grip: 0.7, grade: 0.1,
-    blurb: 'Rally stage: a red-dirt jungle road with banked bends, blind crests and a few jumps. Hold a turn too long and the tail steps out.',
-    start: [0, 0], scale: 1.1,
-    corners: [[0, 300, 52], [220, 400, 48], [440, 300, 44], [400, 80, 34], [520, -120, 48], [300, -300, 52], [60, -240, 44]],
-    theme: Object.assign({}, JUNGLE, { rally: { dirt: '#8a5a3c', rut: 'rgba(52,30,18,0.3)', light: 'rgba(214,170,120,0.16)' } }) }
+  // Veil Falls. Coordinates follow the concept map. The two loops cross at different levels.
+  { id: 'veil', name: 'Veil Falls', biome: 'Jungle', level: 'Hard', music: 'jungleDrums', laps: 4, road: 9, grip: 1, grade: 0.08,
+    blurb: 'Climb the Root Steps, drive through the waterfall and spiral down through Echo Vault to the Temple Knot.',
+    hills: [[1, 0, 1]], scale: 0.867, points: veilRoute(0.867),
+    levels: [[230,403,22], [57,317,25], [341,296,57], [99,190,67], [383,114,75], [548,114,74],
+             [548,114,47], [650,244,21], [539,368,0], [472,295,2], [455,176,10], [472,295,19]],
+    crosses: [{ at: [548,114], over: 'first', clear: 23, gap: 170, span: 40 },
+              { at: [472,295], clear: 15, gap: 150, span: 47 }],
+    tunnel: { from: [450,114], to: [650,244], style: 'vault' },
+    theme: Object.assign({}, JUNGLE, { light: [0xffd597, 1.05], sun: [0xffe4ac, 85, 1200, 340, -650] }) },
+  // Rally: grounded dirt stages. Heights follow the selected upper and lower passes.
+  { id: 'orchid', name: 'Orchid Basin', biome: 'Jungle', level: 'Rally', music: 'jungleDrums', laps: 3, road: 11, grip: 0.7,
+    rally: { seed: 4217, dirt: '#905538', theme: 'serpent' },
+    blurb: 'Climb the limestone arch and spiral down past hanging orchids into the sinkhole.',
+    start: [102.33675,490], scale: 0.8411,
+    corners: [[220,490,55],[390,415,55],[580,480,55],[750,355,55],[750,130,55],[435,130,55],[465,300,55],[580,325,50.05758],[610,5,55],[405,-65,55],[215,45,55],[310,220,55],[110,290,55],[35,150,53.83028],[-115,315,55],[-40,490,55]],
+    levels: [[102.33675,490,13],[485,447.5,21],[598.28125,130,18],[598.28125,130,3],[310,-10,12],[210,255,5],[-40,232.5,10]],
+    crosses: [{ at: [598.28125,130], over: 'first', gap: 140, span: 48 }] },
+  { id: 'ridge', name: 'Corkscrew Ridge', biome: 'Forest', level: 'Rally', music: 'synthwave', laps: 3, road: 11, grip: 0.7,
+    rally: { seed: 4101, dirt: '#996641', theme: 'sunset' }, woodCross: true,
+    blurb: 'Climb to the fire lookout, spiral down and pass under both timber trestles.',
+    start: [114.64419,510], scale: 0.67112,
+    corners: [[340,510,55],[285,105,55],[580,15,55],[790,120,55],[740,345,55],[485,440,55],[430,185,55],[610,130,55],[635,310,55],[20,310,55],[-85,105,49.39282],[-185,210,55],[-40,355,55],[-135,510,48.865]],
+    levels: [[114.64419,510,12],[312.83951,310,25],[685,67.5,39],[456.96078,310,17],[456.96078,310,3],[312.83951,310,3],[-135,157.5,10]],
+    crosses: [{ at: [312.83951,310], over: 'first', gap: 140, span: 43 }, { at: [456.96078,310], over: 'first', gap: 140, span: 43 }] },
+  { id: 'threepeaks', name: 'Three Peaks', biome: 'Mountain', level: 'Rally', music: 'chipBells', laps: 3, road: 11, grip: 0.7,
+    rally: { seed: 4130, dirt: '#b3c8d7', theme: 'frostpeak' }, shed: [[[145,250],[320,250]], [[370,250],[540,250]], [[600,250],[770,250]]], peaks: [{ at: [120,50], R: 155, top: 85 }, { at: [565,50], R: 135, top: 100 }, { at: [920,450], R: 195, top: 115 }],
+    blurb: 'Cross the snowy ridge, then weave back below all three bridges.',
+    start: [93.70941,580], scale: 0.73527,
+    corners: [[-55,580,55],[-55,250,55],[865,250,55],[870,45,55],[685,0,55],[685,435,55],[455,460,55],[455,70,55],[235,30,55],[235,375,55],[60,405,31.72583],[350,580,45.25405]],
+    levels: [[93.70941,580,17],[235,250,27],[455,250,28],[685,250,27],[685,250,11],[570,447.5,4],[455,250,11],[345,50,6],[235,250,11]],
+    crosses: [{ at: [685,250], over: 'first', gap: 140, span: 62 }, { at: [455,250], over: 'first', gap: 140, span: 62 }, { at: [235,250], over: 'first', gap: 140, span: 62 }] },
+  { id: 'manta', name: 'Manta Ray', biome: 'Island', level: 'Rally', music: 'islandSteel', laps: 3, road: 11, grip: 0.7,
+    rally: { seed: 4159, dirt: '#d5ac72', theme: 'cove2' }, woodCross: true,
+    blurb: 'Skim two sand spits and climb the timber causeway above the reef.',
+    start: [144.73069,505], scale: 0.72057,
+    corners: [[265,505,55],[420,440,55],[420,60,55],[550,-45,55],[795,10,55],[850,225,51.05518],[660,155,55],[540,260,55],[75,260,55],[-70,385,55],[-195,210,55],[-100,40,55],[145,15,55],[250,145,55],[120,360,55],[-85,505,38.31722]],
+    levels: [[144.73069,505,6],[420,260,5],[672.5,-17.5,10],[755,190,6],[420,260,18],[180.46512,260,18],[-147.5,125,10],[180.46512,260,5]],
+    crosses: [{ at: [420,260], over: 'second', gap: 140, span: 52 }, { at: [180.46512,260], over: 'first', gap: 140, span: 52 }] },
+  { id: 'meteor', name: 'Meteor Bowl', biome: 'Desert', level: 'Rally', music: 'desertRock', laps: 3, road: 11, grip: 0.7,
+    rally: { seed: 4188, dirt: '#c47842', theme: 'canyon' },
+    blurb: 'Trace the crater rim, curl into the bowl and race beneath the sandstone arch.',
+    start: [191.31922,505], scale: 0.72891,
+    corners: [[365,505,55],[630,455,55],[810,265,55],[685,40,55],[320,0,55],[320,365,55],[545,300,55],[505,160,55],[0,160,55],[-100,40,41.76717],[-165,235,55],[75,295,45.73199],[-90,415,52.20447],[0,505,55]],
+    levels: [[191.31922,505,12],[497.5,480,18],[747.5,152.5,32],[320,160,23],[320,160,4],[-132.5,137.5,10],[-7.5,355,6]],
+    crosses: [{ at: [320,160], over: 'first', gap: 140, span: 48 }] },
+  { id: 'switchyard', name: 'Switchyard', biome: 'City', level: 'Rally', music: 'darkTechno', laps: 3, road: 11, grip: 0.7,
+    rally: { seed: 4246, dirt: '#6e6870', theme: 'docks' },
+    blurb: 'Take the high freight viaduct, then double back under its girders past the signal box.',
+    start: [213.92279,650], scale: 0.55285,
+    corners: [[370,650,55],[545,505,55],[790,545,55],[790,230,55],[110,230,55],[110,60,55],[340,55,55],[340,470,55],[660,65,55],[815,65,42.62728],[730,-80,55],[-55,-80,55],[-55,350,55],[135,350,55],[-10,650,55]],
+    levels: [[213.92279,650,5],[667.5,525,7],[529.62963,230,16],[340,230,16],[340,230,3],[529.62963,230,3],[337.5,-80,8],[40,350,4]],
+    crosses: [{ at: [340,230], over: 'first', gap: 140, span: 48 }, { at: [529.62963,230], over: 'first', gap: 140, span: 48 }] },
+  // Hybrid distances are measured from the grid. The first and last stretches share the same asphalt.
+  { id: 'nightshift', name: 'Night Shift', biome: 'City', level: 'Hybrid', music: 'darkTechno', laps: 2, road: 11, grip: 1,
+    blurb: 'Link the depot to the expressway on a sweeping 270-degree ramp.',
+    hybrid: { base: 'switchyard', length: 4590, grid: 342, changes: [1003.76,1824.76,3063.76,3986.76],
+      heights: [[0,16],[1200,2],[2335,25],[2876,9],[3721,37]] },
+    start: [-80,237.4413159], scale: 0.8956717,
+    corners: [[-80,30,34], [6,-38,55], [107,72,39], [230,30,21.9357426], [170,135,36], [235,220,40.1965003], [150,267,41], [70,215,24.8545563], [70,355,55], [710,355,39], [746,424,46], [735,520,36], [843,543,51], [945,490,41], [959,388,34], [864,333,55], [897,240,39], [991,220,40.9528025], [945,85,36], [640,85,90], [640,265,90], [820,265,90], [820,-60,55], [657,-108,39], [573,-68,46], [547,9,30.3912958], [440,-60,33.3085172], [440,530,35.8533439], [330,471,34], [241,592,48.0348258], [160,530,39], [140,455,31.777228], [71,482,36], [-18,438,51], [-80,460,22.3019937]],
+    crosses: [{ at: [440,355], over: 'second', gap: 150, span: 42, clear: 13 }, { at: [820,85], over: 'first', gap: 150, span: 42, clear: 13 }] },
+  { id: 'mirage', name: 'Mirage Mile', biome: 'Desert', level: 'Hybrid', music: 'desertRock', laps: 2, road: 11, grip: 1,
+    blurb: 'Three crossings and a long loose run through the salt flats.',
+    hybrid: { base: 'meteor', length: 4470, grid: 190, changes: [445.91,1952.91,2824.91,3910.91],
+      heights: [[0,30],[860,4],[1468,5],[2156,37],[2641,55],[3080,69]] },
+    start: [590.1826215,171.5527034], scale: 0.9810411,
+    corners: [[575,280,46], [610,367,36], [715,360,51], [755,430,18.3725778], [365,365,34], [220,585,55], [127,640,39], [40,625,43.0775828], [110,175,36], [205,156,51], [275,75,20.6603094], [298,149,34], [355,190,18.9099433], [-60,365,36], [160,510,51], [375,470,41], [500,600,34], [565,511,55], [665,495,39], [723,560,46], [825,581,36], [910,540,51], [895,458,41], [975,380,34], [960,265,48.973265], [856,282,39], [790,180,46], [863,99,36], [880,0,51], [787,-50,25.3744923], [770,15,34], [708,60,55], [610,30,39]],
+    crosses: [{ at: [67.3843335,448.9578562], over: 'second', gap: 150, span: 42, clear: 13 }, { at: [284.7259036,486.7951807], over: 'second', gap: 150, span: 42, clear: 13 }, { at: [90.3037249,301.6189112], over: 'second', gap: 150, span: 42, clear: 13 }] },
+  { id: 'cloudbreak', name: 'Cloudbreak', biome: 'Mountain', level: 'Hybrid', music: 'chipBells', laps: 2, road: 11, grip: 1,
+    blurb: 'Climb above the pass, then descend through rapid changes of direction.',
+    hybrid: { base: 'threepeaks', length: 4970, grid: 283, changes: [501.58,1910.58,3329.58,4424.58],
+      heights: [[0,50],[830,4],[1672,41],[3000,144]] },
+    start: [461.7308853,434.1489652], scale: 1.0017734,
+    corners: [[495,610,39], [372,638,46], [320,730,28.9782232], [264,664,51], [162,710,41], [95,650,34], [200,255,55], [45,205,35.8315413], [18,267,46], [-80,298,36], [-110,370,35.5839879], [225,490,55], [370,335,39], [287,135,46], [110,95,36], [40,0,51], [104,-71,41], [228,-18,34], [285,-70,43.3365113], [365,-6,39], [344,96,46], [410,155,26.8967513], [436,67,50.6581165], [577,88,41], [620,5,34], [732,-36,55], [796,59,39], [885,45,19.1766535], [790,190,36], [820,278,51], [937,269,41], [985,360,34], [907,388,55], [877,485,39], [810,510,46], [697,450,36], [700,335,36.2150981], [607,354,41], [542,235,34], [425,240,48.6350159]],
+    crosses: [{ at: [145.1362774,461.3920994], over: 'second', gap: 150, span: 42, clear: 13 }] },
+  { id: 'rainbird', name: 'Rainbird Run', biome: 'Jungle', level: 'Hybrid', music: 'jungleDrums', laps: 2, road: 11, grip: 1,
+    blurb: 'A fast diagonal across a tight sequence of red clay bends.',
+    hybrid: { base: 'orchid', length: 4210, grid: 186, changes: [816.62,1828.62,2664.62,4034.62],
+      heights: [[0,25],[740,4],[1700,59],[2420,35],[3300,8]] },
+    start: [152.3114429,9.9650876], scale: 1.1467792,
+    corners: [[280,-40,46], [303,83,36], [405,125,19.2839066], [329,165,41], [300,265,34], [580,465,55], [700,479,39], [780,425,24.3067103], [718,383,36], [710,300,38.6743499], [807,294,41], [885,205,34], [815,132,55], [830,10,21.5170138], [744,79,46], [645,65,36], [566,142,51], [511,205,41], [500,305,34], [310,465,55], [206,446,39], [120,525,46], [40,507,36], [5,435,26.1150337], [124,426,41], [180,325,34], [190,180,34.1262482], [75,245,39], [26,316,46], [-65,300,51], [-76,181,27.4832148], [-6,189,34], [56,152,55], [50,50,39]],
+    crosses: [{ at: [433.9130435,360.6521739], over: 'second', gap: 150, span: 42, clear: 13 }] },
+  { id: 'kiln', name: 'Kiln Creek', biome: 'Forest', level: 'Hybrid', music: 'synthwave', laps: 2, road: 11, grip: 1,
+    blurb: 'Find the two timber crossings in a winding downhill gravel run.',
+    hybrid: { base: 'ridge', length: 4620, grid: 224, changes: [310.27,1735.27,2965.27,4022.27],
+      heights: [[0,62],[1350,88],[2415,30],[2623,31],[3442,3],[4316,48]] },
+    start: [268.3065577,541.9242296], scale: 0.984397,
+    corners: [[145,500,34], [114,416,34.1271461], [45,446,39], [-29,400,46], [-40,295,36], [62,215,51], [50,100,36], [139,28,51], [209,12,41], [278,42,34], [365,-30,55], [453,-30,39], [520,50,32.2108982], [570,-23,36], [675,25,49.0679049], [725,-35,41], [799,13,34], [845,115,55], [750,240,39], [900,350,21.613122], [816,377,36], [849,453,51], [804,516,41], [680,545,34], [450,450,55], [440,105,39], [349,99,46], [279,192,36], [190,180,29.5181504], [215,284,41], [310,350,34], [615,310,55], [642,221,39], [585,165,29.0275599], [690,105,36], [745,360,51], [395,585,41]],
+    crosses: [{ at: [544.3676471,488.9779412], over: 'second', gap: 150, span: 42, clear: 13 }, { at: [446.5822485,332.087574], over: 'first', gap: 150, span: 42, clear: 13 }] },
+  { id: 'breakwater', name: 'Breakwater Bay', biome: 'Island', level: 'Hybrid', music: 'islandSteel', laps: 2, road: 11, grip: 1,
+    blurb: 'A long launch straight leads to sand and two overlapping coastal loops.',
+    hybrid: { base: 'manta', length: 4340, grid: 363, changes: [917,1821,3253,4101],
+      heights: [[0,12],[1100,44],[1744,32],[2027,25],[2481,5],[2932,4]] },
+    start: [274.9493224,30], scale: 0.9806763,
+    corners: [[480,30,51], [635,170,30.0845495], [662,72,34], [785,90,49.5914116], [805,-5,39], [895,23,46], [896,114,36], [965,140,37.0205721], [934,235,41], [855,270,26.8736204], [925,333,55], [940,425,29.9872081], [841,402,46], [780,462,36], [797,541,28.1739833], [690,530,41], [612,505,34], [570,455,55], [310,420,39], [265,175,46], [130,205,36], [140,330,48.578433], [555,205,41], [420,575,34], [289,615,55], [217,513,39], [100,545,46], [34,524,36], [-26,464,51], [-50,385,41], [-35,314,34], [-129,220,55], [-100,145,39], [1,136,46], [70,30,36]],
+    crosses: [{ at: [468.7565024,441.3710676], over: 'first', gap: 150, span: 42, clear: 13 }, { at: [285.4240447,286.1975769], over: 'first', gap: 150, span: 42, clear: 13 }] }
 ];
+
+// Cubic control points in map order. Sample before fitting the game's closed road spline.
+function veilRoute(scale) {
+  const pts = [];
+  let x = 230, z = 403;
+  for (const [a,b,c,d,e,f] of [
+    [180,403,130,403,85,403], [25,403,16,354,57,317], [85,292,114,267,142,242],
+    [168,219,197,248,171,274], [153,291,134,308,116,325], [94,349,120,376,147,355],
+    [177,329,206,303,236,277], [267,249,294,282,267,308], [256,319,244,331,233,342],
+    [212,365,249,383,273,362], [296,340,318,318,341,296], [392,247,350,190,294,190],
+    [229,190,164,190,99,190], [25,190,22,111,71,78], [125,39,180,116,219,87],
+    [235,75,250,64,266,52], [282,40,297,42,310,58], [321,71,333,85,344,98],
+    [353,109,366,114,383,114], [454,114,524,114,595,114], [687,114,686,28,622,28],
+    [576,28,548,60,548,114], [548,140,548,167,548,193], [548,226,586,229,598,200],
+    [602,191,607,183,611,174], [631,140,682,159,678,201], [675,216,666,230,650,244],
+    [627,264,604,283,581,303], [546,337,587,358,614,331], [624,322,633,313,643,304],
+    [680,270,712,333,663,372], [622,405,574,407,539,368], [508,335,478,301,447,268],
+    [410,228,410,176,455,176], [493,176,505,216,487,258], [468,298,449,339,430,379],
+    [422,395,409,403,390,403], [337,403,283,403,230,403]
+  ]) {
+    const steps = Math.ceil((Math.hypot(a-x,b-z) + Math.hypot(c-a,d-b) + Math.hypot(e-c,f-d)) / 12);
+    for (let i = 0; i < steps; i++) {
+      const t = i / steps, u = 1 - t;
+      const bez = (p,q,r,s) => scale * (u*u*u*p + 3*u*u*t*q + 3*u*t*t*r + t*t*t*s);
+      pts.push([bez(x,a,c,e), bez(z,b,d,f)]);
+    }
+    x = e; z = f;
+  }
+  return pts;
+}
 
 // Turn a corner list into points: each corner becomes a circular arc.
 function roundCorners(def) {
@@ -1422,7 +1544,9 @@ function roundCorners(def) {
     const theta = Math.acos(clamp(d1[0] * d2[0] + d1[1] * d2[1], -1, 1));
     const len1 = Math.hypot(P[0] - A[0], P[1] - A[1]), len2 = Math.hypot(B[0] - P[0], B[1] - P[1]);
     let r = P[2];
-    const t = Math.min(r * Math.tan(theta / 2), len1 * 0.48, len2 * 0.48);
+    // Hybrid radii were fitted in the layout editor. Adjacent arcs may meet tangentially.
+    const limit = def.hybrid ? 0.5 : 0.48;
+    const t = Math.min(r * Math.tan(theta / 2), len1 * limit, len2 * limit);
     r = t / Math.tan(theta / 2);
     const bis = norm2(d2[0] - d1[0], d2[1] - d1[1]);
     const cx = P[0] + bis[0] * r / Math.cos(theta / 2), cz = P[1] + bis[1] * r / Math.cos(theta / 2);
@@ -1441,6 +1565,7 @@ function roundCorners(def) {
   const filled = [];
   for (let i = 0; i < out.length; i++) {
     const a = out[i], b = out[(i + 1) % out.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (def.hybrid && L < 0.0001) continue;
     filled.push(a);
     const parts = Math.floor(L / 50);
     for (let s = 1; s < parts; s++) filled.push([lerp(a[0], b[0], s / parts), lerp(a[1], b[1], s / parts)]);
@@ -1448,6 +1573,42 @@ function roundCorners(def) {
   return filled;
 }
 function norm2(x, z) { const l = Math.hypot(x, z) || 1; return [x / l, z / l]; }
+
+// Arc-length elevation keys and two loose sections per lap, all in metres.
+// Grip blends over 14 m. Width changes ease over the first and last 45 m of dirt.
+function hybridProfile(def, T) {
+  const { length, changes, heights } = def.hybrid;
+  const keys = heights.concat([[length, heights[0][1]]]);
+  T.loose = new Float32Array(T.n);
+  T.widthMix = new Float32Array(T.n);
+  T.dirt = new Uint8Array(T.n);
+  const edge = s => Math.max(Math.min(s - changes[0], changes[1] - s), Math.min(s - changes[2], changes[3] - s));
+  let j = 0;
+  for (let i = 0; i < T.n; i++) {
+    const s = length * i / T.n, d = edge(s);
+    while (keys[j + 1][0] < s) j++;
+    const [a, low] = keys[j], [b, high] = keys[j + 1];
+    T.H[i] = lerp(low, high, 0.5 - 0.5 * Math.cos(Math.PI * (s - a) / (b - a)));
+    T.loose[i] = smooth01((d + 7) / 14);
+    T.widthMix[i] = smooth01(d / 45);
+    T.dirt[i] = edge(s + length / (2 * T.n)) >= 0 ? 1 : 0;
+  }
+}
+
+function buildHills(def, T) {
+  const n = T.n;
+  // Hills: a few gentle waves along the lap, scaled so the steepest bit is
+  // def.grade (a 5% grade climbs 5 m every 100 m), then lifted so the lowest point is 0.
+  for (let i = 0; i < n; i++) {
+    let h = 0;
+    for (const [waves, phase, weight] of def.hills) h += weight * Math.sin(Math.PI * 2 * waves * i / n + phase);
+    T.H.push(h);
+  }
+  let steepest = 0;
+  for (let i = 0; i < n; i++) steepest = Math.max(steepest, Math.abs(T.H[(i + 1) % n] - T.H[i]) / T.seg);
+  const k = def.grade / steepest, low = Math.min(...T.H) * k;
+  for (let i = 0; i < n; i++) T.H[i] = T.H[i] * k - low + 0.5;
+}
 
 // Sample a track into evenly spaced points with tangents and side vectors.
 function computeTrack(def) {
@@ -1461,20 +1622,11 @@ function computeTrack(def) {
     T.PX.push(p.x); T.PZ.push(p.z); T.TX.push(t.x / l); T.TZ.push(t.z / l);
     T.NX.push(t.z / l); T.NZ.push(-t.x / l);
   }
-  // Hills: a few gentle waves along the lap, scaled so the steepest bit is
-  // def.grade (a 5% grade climbs 5 m every 100 m), then lifted so the lowest point is 0.
-  for (let i = 0; i < n; i++) {
-    let h = 0;
-    for (const [waves, phase, weight] of def.hills) h += weight * Math.sin(Math.PI * 2 * waves * i / n + phase);
-    T.H.push(h);
-  }
-  let steepest = 0;
-  for (let i = 0; i < n; i++) steepest = Math.max(steepest, Math.abs(T.H[(i + 1) % n] - T.H[i]) / T.seg);
-  const k = def.grade / steepest, low = Math.min(...T.H) * k;
-  for (let i = 0; i < n; i++) T.H[i] = T.H[i] * k - low + 0.5;
+  if (def.hybrid) hybridProfile(def, T);
+  else if (def.levels) applyLevels(def, T);
+  else buildHills(def, T);
   // an elevated highway (Joshua 12-11, Skyway Loop): the whole lap is lifted onto a deck, the city ground stays at 0.
   // Part of a lap (12-13, City Hard): def.levels sets the heights and highway.from/to says which part is deck.
-  if (def.levels) applyLevels(def, T);
   T.HW = new Uint8Array(n);                                   // samples on the highway deck
   if (def.highway) {
     if (def.highway.from) {
@@ -1517,7 +1669,8 @@ function computeTrack(def) {
   for (let i = 0; i < n; i++) {
     const a = (i - 1 + n) % n, b = (i + 1) % n;
     const c = ((T.TX[b] - T.TX[a]) * T.NX[i] + (T.TZ[b] - T.TZ[a]) * T.NZ[i]) / (2 * T.seg);   // 1/radius, + bends toward +N
-    raw.push(def.bank === false ? 0 : def.rally ? clamp(-c * 22, -0.4, 0.4)   // rally: up to about 20 deg
+    raw.push(def.hybrid ? lerp(clamp(-c * 3, -0.08, 0.08), clamp(-c * 22, -0.4, 0.4), T.loose[i])
+      : def.bank === false ? 0 : def.rally ? clamp(-c * 22, -0.4, 0.4)   // rally: up to about 20 deg
       : def.bankDeg ? -Math.sign(c) * 1.8 * Math.tan(def.bankDeg * Math.PI / 180) * smooth01((Math.abs(c) - 1 / 450) / (1 / 160 - 1 / 450))   // bankDeg: that bank on most bends, gentle to sharp
       : clamp(-c * 3, -0.08, 0.08));
   }
@@ -1552,15 +1705,15 @@ function computeTrack(def) {
   }
   T.K = K;
   T.RW = new Float32Array(n).fill(def.road);    // road half-width at each sample (varies on rally stages)
-  if (def.rally) rallyShape(def, T);
   if (T.lake && T.lake.shore) plankNarrow(def, T, 9);
   if (T.viaduct) plankNarrow(def, T, 8);            // the rail viaduct is 10% narrower too
   if (T.highway && T.highway.part) { const f = hwEase(T); for (let i = 0; i < n; i++) T.RW[i] = def.road * lerp(1, PLANK_NARROW, f[i]); }   // the highway is 10% narrower
-  if (def.levels) findOvers(T);
+  if (def.levels || def.hybrid) findOvers(T);
   if (def.shed) {                                   // avalanche sheds (Mountain Hard, 12-13): [from, to] spans in lap order
     T.SHED = new Uint8Array(n);
     for (const [a, b] of def.shed) { const t0 = nearSample(def, T, a), L = ((nearSample(def, T, b) - t0) % n + n) % n; for (let s = 0; s <= L; s++) T.SHED[(t0 + s) % n] = 1; }
   }
+  if (def.rally || def.hybrid) rallyShape(def, T);
   if (def.peaks) {                                  // mountain peaks (Mountain Hard, 12-13): top = metres over the roads near the middle
     const sc = def.scale || 1;
     T.peaks = def.peaks.map(p => {
@@ -1689,10 +1842,8 @@ function plankNarrow(def, T, id) {
 }
 // Rally stages (Joshua 12-04). Width: the road holds a random width (80-120% of def.road) for
 // 150-250 m, then blends to the next over 40-60 m; the start straight stays at 100%.
-// Jumps: def.rally.jumps kickers (one medium at most, the rest small), only on straights with
-// at least 200 m of straight after the lip, so you land with time to set up for the next bend.
 function rallyShape(def, T) {
-  const n = T.n, seg = T.seg, R = seededRng(def.rally.seed * 7 + 3), wr = i => ((i % n) + n) % n;
+  const n = T.n, seg = T.seg, R = seededRng((def.rally ? def.rally.seed : def.hybrid.length) * 7 + 3);
   const factor = new Float32Array(n);
   let i = 0, f = 1, first = true;
   while (i < n) {
@@ -1704,30 +1855,15 @@ function rallyShape(def, T) {
     for (let k = 0; k < blend && i < n; k++, i++) factor[i] = lerp(f, next, smooth01(k / blend));
     f = next; first = false;
   }
-  for (let k = 0; k < n; k++) T.RW[k] = def.road * factor[k];
-  // jumps
-  const straight = k => Math.abs(T.K[wr(k)]) < 1 / 400;
-  const cands = [];
-  for (let k = Math.round(160 / seg); k < n - Math.round(220 / seg); k++) {
-    let ok = true;
-    for (let s = -Math.round(25 / seg); s <= Math.round(150 / seg) && ok; s++) ok = straight(k + s);
-    if (ok) cands.push(k);
-  }
-  const lips = [], want = def.rally.jumps || 0;
-  for (let tries = 0; tries < 400 && lips.length < want && cands.length; tries++) {
-    const k = cands[Math.floor(R() * cands.length)];
-    if (lips.every(l => Math.min(Math.abs(l - k), n - Math.abs(l - k)) * seg > 220)) lips.push(k);
-  }
-  T.jumps = [];
-  lips.forEach((lip, j) => {
-    const h = j === 0 && lips.length > 1 ? 0.8 : 0.5, up = 20, down = 30;   // lip slope 2h/up: 8% medium, 5% small
-    for (let s = -Math.round(up / seg); s <= Math.round(down / seg); s++) {
-      const d = s * seg;
-      T.H[wr(lip + s)] += d <= 0 ? h * (1 + d / up) ** 2 : h * (1 - d / down) ** 2;
+  const blend = new Float32Array(n).fill(1);
+  // Bridge parapets and gallery walls are built at a fixed width.
+  for (let j = 0; j < n; j++) if (T.BR[j] || (T.SHED && T.SHED[j])) {
+    for (let d = -14; d <= 14; d++) {
+      const k = (j + d + n) % n;
+      blend[k] = Math.min(blend[k], Math.abs(d) / 14);
     }
-    T.jumps.push({ i: lip, h });
-  });
-  T.climb = Math.max(...T.H) - Math.min(...T.H);
+  }
+  for (let k = 0; k < n; k++) T.RW[k] = def.road * lerp(1, factor[k], smooth01(blend[k]) * (T.widthMix ? T.widthMix[k] : 1));
 }
 // Over and under (12-01). A track that crosses itself (def.cross) finds where, then lifts
 // the later pass and lowers the earlier one with smooth ramps until there is
@@ -1903,11 +2039,11 @@ const NEON = th => th.scenery === 'city' && !th.day;
 // a small seeded random generator (same numbers every load)
 const seededRng = seed => { let s = seed % 2147483647 || 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
 TRACKS.forEach(def => {
-  if (def.rally && !def.hills) {                 // rally: random rolling hills, a different set per stage
-    const R = seededRng(def.rally.seed);
-    def.hills = [];
-    for (let w = 0; w < 6; w++) def.hills.push([1 + Math.floor(R() * (w < 2 ? 3 : 5)), R() * 6.28, w < 2 ? 0.7 + R() * 0.5 : 0.15 + R() * 0.35]);
+  if (def.rally) {
+    const theme = TRACKS.find(t => t.id === def.rally.theme).theme;
+    def.theme = { ...theme, rally: { dirt: def.rally.dirt, rut: 'rgba(43,30,23,0.3)', light: 'rgba(255,220,174,0.16)' } };
   }
+  if (def.hybrid) def.theme = TRACKS.find(t => t.id === def.hybrid.base).theme;
   def.data = computeTrack(def);
 });
 // Reverse: the same road driven the other way. Sample 0 (the start line) stays
@@ -1915,6 +2051,9 @@ TRACKS.forEach(def => {
 function reverseData(T) {
   const n = T.n, at = k => (n - k) % n, flip = (arr, sg) => arr.map((_, k) => sg * arr[at(k)]);
   return Object.assign({}, T, { PX: flip(T.PX, 1), PZ: flip(T.PZ, 1), TX: flip(T.TX, -1), TZ: flip(T.TZ, -1), NX: flip(T.NX, -1), NZ: flip(T.NZ, -1),
+    // Vertex weights reverse around sample zero. Segment i runs from vertex i to i+1.
+    loose: T.loose && flip(T.loose, 1), widthMix: T.widthMix && flip(T.widthMix, 1),
+    dirt: T.dirt && T.dirt.map((_, k) => T.dirt[at(k + 1)]),
     H: flip(T.H, 1), RW: Float32Array.from(flip(Array.from(T.RW), 1)), BANK: flip(T.BANK, -1), K: flip(T.K, -1), BR: Uint8Array.from(flip(Array.from(T.BR), 1)), TUN: Uint8Array.from(flip(Array.from(T.TUN), 1)),
     cross: T.cross && { up: at(T.cross.up), lo: at(T.cross.lo), id: T.cross.id }, crosses: (T.crosses || []).map(c => ({ up: at(c.up), lo: at(c.lo), id: c.id })),
     lake: T.lake && Object.assign({}, T.lake, { t0: at((T.lake.t0 + T.lake.len) % n) }), tun: T.tun && Object.assign({}, T.tun, { t0: at((T.tun.t0 + T.tun.len) % n) }), tuns: T.tuns && T.tuns.map(t => Object.assign({}, t, { t0: at((t.t0 + t.len) % n) })),
@@ -1937,6 +2076,9 @@ let reverseOn = store.get('reverse') === '1';
 // the live track: everything below reads these
 let TRACK, LAPS, ROAD_HALF, WALL, GRIP, SAMPLES, TRACK_LEN, SEG, PX, PZ, TX, TZ, NX, NZ, H, BANK, BEND, BR, TUN, WALLS, RW, RALLY = false;
 // the barrier's distance from the centre line at sample k (closer in on bridges and in tunnels)
+const looseAt = k => RALLY ? 1 : TRACK.hybrid ? TRACK.data.loose[k] : 0;
+const dirtAt = k => RALLY || !!(TRACK.hybrid && TRACK.data.dirt[k]);
+const gripAt = k => TRACK.hybrid ? lerp(1, 0.7, looseAt(k)) : GRIP;
 const wallAt = k => WALLS[k];
 // Lakeside's bridges over the lake are wooden planks with low stone walls (Joshua 12-11)
 let PLANKS = false, VIADUCT = false, HIGHWAY = false, HWS = null;   // HWS: 1 on the highway deck (all of Skyway Loop, part of City Hard)
@@ -1962,7 +2104,7 @@ const wrap = i => ((i % SAMPLES) + SAMPLES) % SAMPLES;
 const loopDelta = d => { d = ((d % SAMPLES) + SAMPLES) % SAMPLES; return d > SAMPLES / 2 ? d - SAMPLES : d; };
 
 function useTrackData(def) {
-  TRACK = def; LAPS = def.laps; ROAD_HALF = def.road; WALL = def.road + 6.5; GRIP = def.grip;
+  TRACK = def; LAPS = def.hybrid ? raceLaps(def) : def.laps; ROAD_HALF = def.road; WALL = def.road + 6.5; GRIP = def.grip;
   const T = def.data;
   SAMPLES = T.n; TRACK_LEN = T.len; SEG = T.seg;
   PX = T.PX; PZ = T.PZ; TX = T.TX; TZ = T.TZ; NX = T.NX; NZ = T.NZ; H = T.H; BANK = T.BANK; BEND = T.K; BR = T.BR; TUN = T.TUN;
@@ -1993,7 +2135,10 @@ function useTrackData(def) {
       const a = i % n, b = (i + n - 1) % n, c = (n - 1 - (i % n)), d = (c + 1) % n;
       gap[a] = Math.min(gap[a], gap[b] + 1); gap[c] = Math.min(gap[c], gap[d] + 1);
     }
-    T.WALLS = Float32Array.from(gap, (g, i) => lerp(tight(i), WALL * RW[i] / def.road, smooth01(g / 10)));
+    T.WALLS = Float32Array.from(gap, (g, i) => {
+      const shoulder = lerp(tight(i), WALL * RW[i] / def.road, smooth01(g / 10));
+      return def.hybrid ? lerp(shoulder, RW[i] + 0.6, T.widthMix[i]) : shoulder;
+    });
   }
   WALLS = T.WALLS;
 }
@@ -2024,7 +2169,7 @@ function autoLine() {
 function speedPlan(line, taught) {
   const LX = [], LZ = [];
   for (let i = 0; i < SAMPLES; i++) { LX.push(PX[i] + NX[i] * line[i]); LZ.push(PZ[i] + NZ[i] * line[i]); }
-  const grip = AI_GRIP * GRIP * DIFFICULTY[difficulty] * aiBoost();
+  const grip = AI_GRIP * DIFFICULTY[difficulty] * aiBoost();
   const plan = [], curve = [];
   for (let i = 0; i < SAMPLES; i++) {
     const a = wrap(i - 3), b = wrap(i + 3);
@@ -2032,7 +2177,7 @@ function speedPlan(line, taught) {
     const turn = Math.abs(Math.atan2(ax * bz - az * bx, ax * bx + az * bz));
     const curvature = turn / Math.max(1, (Math.hypot(ax, az) + Math.hypot(bx, bz)) / 2);
     const bankK = 1 + BANK_GRIP / 2 * Math.abs(BANK[i]);      // banked bends hold more speed (rally)
-    let v = Math.sqrt(grip * bankK / Math.max(curvature, 1e-5));
+    let v = Math.sqrt(grip * gripAt(i) * bankK / Math.max(curvature, 1e-5));
     if (taught && taught[i] > v) v = lerp(v, taught[i], 0.85);
     // never faster than the rivals can actually steer (AI_STEER, with a margin),
     // even where your recorded lap was quicker
@@ -2043,7 +2188,7 @@ function speedPlan(line, taught) {
   for (let pass = 0; pass < 2; pass++) {
     for (let i = SAMPLES - 1; i >= 0; i--) {
       const j = wrap(i + 1), step = Math.hypot(LX[j] - LX[i], LZ[j] - LZ[i]);
-      plan[i] = Math.min(plan[i], Math.sqrt(plan[j] * plan[j] + 2 * 32 * GRIP * aiBoost() * step));
+      plan[i] = Math.min(plan[i], Math.sqrt(plan[j] * plan[j] + 2 * 32 * gripAt(i) * aiBoost() * step));
     }
   }
   CURVE = curve;
@@ -2137,6 +2282,9 @@ const GFX_OPTS = [
   ['bloom', 'Soft bloom', 'Bright things glow: the sun, lamps, white lines'],
   ['reflect', 'Reflections', 'Paint, chrome and glass reflect the sky'],
   ['shadows', 'Sun shadows', 'Car shadows fall away from the sun, dark tyre contact'],
+  ['sceneryLight', 'Scenery lighting', 'Tree and building shadows by day, pools of lamplight at night'],
+  ['surfaces', 'Road detail', 'Local stone, sand, leaves and street details'],
+  ['trees', 'Detailed trees', 'Layered pines, rainforest crowns and curved palm leaves'],
   ['blur', 'Speed blur', 'Screen edges blur at high speed and on nitro'],
   ['flare', 'Lens flare', 'When you drive towards the sun'],
   ['ao', 'Ambient occlusion', 'Soft shading where walls meet the ground'],
@@ -2151,7 +2299,7 @@ const GFX_OPTS = [
 const GFX_PRESETS = {
   Low: ['grade', 'vignette', 'shadows'],
   Medium: ['reflect', 'skids', 'sparks', 'dust', 'shake', 'ao', 'lights'],
-  High: ['bloom', 'flare', 'blur'],
+  High: ['bloom', 'flare', 'blur', 'sceneryLight', 'surfaces', 'trees'],
   Max: ['rtshadows']
 };
 function presetKeys(name) {
@@ -2171,7 +2319,10 @@ const gfx = {};
   let saved = null;
   try { saved = JSON.parse(store.get('gfx') || 'null'); } catch (err) {}
   const high = presetKeys('High');
-  // a fresh profile starts on High; switches added later default to on
+  // Keep existing Low and Medium profiles lightweight when adding High options.
+  if (saved && !saved.bloom && !saved.flare && !saved.blur && !saved.rtshadows) {
+    for (const key of ['sceneryLight', 'surfaces', 'trees']) if (saved[key] === undefined) saved[key] = false;
+  }
   for (const [k] of GFX_OPTS) gfx[k] = saved && saved[k] !== undefined ? !!saved[k] : high.includes(k);
 })();
 function gfxToneMapping() {
@@ -2244,6 +2395,7 @@ let world = null;
 function disposeWorld() {
   if (!world) return;
   scene.remove(world);
+  if (world.userData.lightTex) world.userData.lightTex.dispose();
   world.traverse(o => {
     if (o.geometry) o.geometry.dispose();
     if (o.material) {
@@ -2340,6 +2492,7 @@ function buildCrowd(rng) {
     for (let i = 0; i < SAMPLES; i++) {
       const x = PX[i] + NX[i] * side * (out0 + 2), z = PZ[i] + NZ[i] * side * (out0 + 2);
       let fine = side * BEND[i] <= 0 || (out0 + 3) * Math.abs(BEND[i]) < 0.85;   // no stand folding inside a hairpin
+      if (hybridReserved(x,z,30)) fine = false;
       if (onHw(i) || BR[i] || TUN[wrap(i - 10)] || TUN[wrap(i + 10)] || TUN[i]) fine = false;   // no stands on a bridge or by the cave
       const V = volcanoInfo();
       if (V && Math.hypot(x - V.x, z - V.z) < V.R + 15) fine = false;               // nor in the volcano
@@ -2429,6 +2582,7 @@ function updateFlashes(dt) {
 }
 
 function distToTrack(x, z) {
+  if (hybridReserved(x,z,16)) return 0;
   if (TRACK.data.lake && lakeIn(x, z) > -8) return 0;    // nothing stands on the lake (trees, props, signs)
   if (TRACK.data.gorge && gorgeBlocked(x, z)) return 0;  // nor in Cascade Gorge's gorge, pyramid or gallery cliff (gorge.js)
   const V = volcanoInfo();
@@ -2440,6 +2594,179 @@ function distToTrack(x, z) {
   return nearest;
 }
 
+// Static scenery lighting. One world-space texture per track, shared by the road,
+// kerbs and terrain. Neutral grey leaves the original lighting unchanged.
+function sceneryLight(th, cx, cz, span) {
+  const night = th.night || NEON(th), size = 1024;
+  const tex = canvasTexture(size, size, g => {
+    g.fillStyle = '#808080';
+    g.fillRect(0, 0, size, size);
+  });
+  tex.flipY = false;
+  const g = tex.image.getContext('2d'), scale = size / span;
+  g.setTransform(scale, 0, 0, scale, size / 2 - cx * scale, size / 2 - cz * scale);
+  const centre = new THREE.Vector3(cx, cz, 1 / span);
+  // Keep a neutral rim so the edge texels never streak across distant terrain.
+  g.beginPath(); g.rect(cx-span/2+4,cz-span/2+4,span-8,span-8); g.clip();
+  const angle = Math.atan2(SUN_AWAY.z, SUN_AWAY.x);
+  const reach = clamp(Math.hypot(th.sun[2], th.sun[4]) / Math.max(1, th.sun[3]), 0.5, 3.2);
+  function shadow(kind, x, z, w, h, depth) {
+    if (night) return;
+    const len = h * reach;
+    g.save();
+    g.translate(x, z);
+    g.fillStyle = '#4e586b';
+    if (kind === 'tower') {
+      // Sweep a rectangular footprint away from the sun.
+      const dx = len * SUN_AWAY.x, dz = len * SUN_AWAY.z;
+      g.fillRect(-w, -depth, 2*w, 2*depth);
+      g.fillRect(dx-w, dz-depth, 2*w, 2*depth);
+      for (const sign of [-1, 1]) {
+        g.beginPath();
+        g.moveTo(sign*w, -depth); g.lineTo(sign*w+dx, dz-depth);
+        g.lineTo(sign*w+dx, dz+depth); g.lineTo(sign*w, depth); g.fill();
+        g.beginPath();
+        g.moveTo(-w, sign*depth); g.lineTo(dx-w, dz+sign*depth);
+        g.lineTo(dx+w, dz+sign*depth); g.lineTo(w, sign*depth); g.fill();
+      }
+    } else {
+      g.rotate(angle);
+      g.fillRect(0, -0.46, len * 0.89, 0.92);
+      if (kind === 'pine') {
+        for (let i = 0; i < 3; i++) {
+          const base = len * (0.22 + i * 0.23), r = w * (1 - i * 0.21);
+          g.beginPath(); g.moveTo(base,-r); g.lineTo(base+len*0.35,0); g.lineTo(base,r); g.fill();
+        }
+      } else if (kind === 'palm') {
+        g.translate(len, 0);
+        for (let j = 0; j < 9; j++) {
+          g.rotate(2 * Math.PI / 9);
+          g.beginPath(); g.ellipse(w*0.43,0,w*0.58,0.54,0,0,Math.PI*2); g.fill();
+        }
+      } else if (kind === 'cactus') {
+        g.fillRect(len*0.4,-w,len*0.24,2*w);
+      } else {
+        for (let i = 0; i < 5; i++) {
+          const a = i * Math.PI * 0.4;
+          g.beginPath();
+          g.ellipse(len*0.82 + Math.cos(a)*w*0.63,Math.sin(a)*w*0.54,w*0.81,w*0.59,a,0,Math.PI*2);
+          g.fill();
+        }
+      }
+    }
+    g.restore();
+  }
+  function pool(x, z, cool) {
+    if (!night) return;
+    const r = 13, grad = g.createRadialGradient(x,z,0,x,z,r);
+    grad.addColorStop(0, cool ? '#97b6dc' : '#e0bc92');
+    grad.addColorStop(1, 'rgba(128,128,128,0)');
+    g.fillStyle = grad;
+    g.fillRect(x-r,z-r,2*r,2*r);
+  }
+  function apply(material) {
+    // The textured meshes here all use world coordinates. Sample before fog.
+    material.onBeforeCompile = shader => {
+      shader.uniforms.sceneryMap = { value: tex };
+      shader.uniforms.sceneryBounds = { value: centre };
+      shader.vertexShader = 'uniform vec3 sceneryBounds; varying vec2 sceneryUV;\n' +
+        shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nsceneryUV = (position.xz - sceneryBounds.xy) * sceneryBounds.z + 0.5;');
+      shader.fragmentShader = 'uniform sampler2D sceneryMap; varying vec2 sceneryUV;\n' +
+        shader.fragmentShader.replace('#include <envmap_fragment>', '#include <envmap_fragment>\noutgoingLight *= texture2D(sceneryMap, clamp(sceneryUV, 0.0, 1.0)).rgb * (255.0 / 128.0);');
+    };
+  }
+  return { tex, apply, shadow, pool, reach };
+}
+
+// Draw once into the existing asphalt tile. Use a separate seed so changes here
+// never move trees, billboards or other track props.
+function roadDetail(g, w, h, biome) {
+  const random = seededRng(801);
+  const edges = { pines: '#987344', jungle: '#63833f', beach: '#ffe3a3',
+    snowpines: '#d8ecff', cactus: '#de8849', city: '#677690' };
+  g.save();
+  const stone = { pines: '#593c2f', jungle: '#17382f', beach: '#bb9f78', snowpines: '#839bb6', cactus: '#a4552b', city: '#213454' };
+  g.globalAlpha = 0.15; g.fillStyle = stone[biome]; g.fillRect(0,0,w,h);
+  for (const side of [-1, 1]) {
+    g.save();
+    if (side < 0) { g.translate(w,0); g.scale(-1,1); }
+    const tint = edges[biome], grad = g.createLinearGradient(0,0,105,0);
+    grad.addColorStop(0,tint); grad.addColorStop(1,tint+'00');
+    g.globalAlpha = biome === 'snowpines' ? 0.48 : 0.28;
+    g.fillStyle = grad; g.fillRect(0,0,105,h);
+    if (biome === 'city') {
+      // Recessed drainage grates in the gutter.
+      for (const y of [124, 654]) {
+        g.globalAlpha = 0.75; g.fillStyle = '#232737'; g.fillRect(26,y,17,42);
+        g.fillStyle = '#797e88';
+        for (let i = 0; i < 7; i++) g.fillRect(27,y+2+i*6,15,2);
+      }
+    } else {
+      const leaves = biome === 'pines' || biome === 'jungle';
+      for (let j = 0; j < (leaves ? 68 : 430); j++) {
+        const x = 3 + Math.pow(random(), 3) * 100, y = random()*h;
+        g.fillStyle = j % 3 ? tint : (leaves ? '#d3a84c' : '#ffedd6');
+        g.globalAlpha = 0.2 + random()*0.48;
+        g.beginPath();
+        g.ellipse(x,y,leaves ? 3+random()*5 : 1+random()*3, leaves ? 1.9 : 1.1,random()*Math.PI,0,2*Math.PI);
+        g.fill();
+      }
+    }
+    g.restore();
+  }
+  g.restore();
+}
+
+// Colour each layer independently while keeping one instanced crown per tree.
+function foliage(parts) {
+  const geometry = mergeGeos(parts), colours = [];
+  for (const [geo, , , , tint] of parts) {
+    const c = new THREE.Color(tint), count = geo.index ? geo.index.count : geo.attributes.position.count;
+    for (let i = 0; i < count; i++) colours.push(c.r, c.g, c.b);
+  }
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+  return geometry;
+}
+function pineCrown(snow) {
+  const layers = [];
+  for (let i = 0; i < 4; i++) {
+    const r = 3.55 - i*0.63, h = 4.7 - i*0.38, y = 2.1 + i*2.04;
+    // Alternate drooping bough tips and shorter inner notches around each skirt.
+    const cone = new THREE.ConeGeometry(r,h,12).rotateY(i*0.79);
+    const pos = cone.attributes.position;
+    for (let j = 0; j < pos.count; j++) {
+      const x = pos.getX(j), z = pos.getZ(j);
+      if (Math.hypot(x,z) < r*0.5) continue;
+      const angle = Math.atan2(x,z) - i*0.79;
+      const tip = Math.cos(angle*6) > 0;
+      const length = (tip ? 1.08 : 0.82) + 0.06*Math.sin(angle*3+i);
+      pos.setXYZ(j,x*length,pos.getY(j) + (tip ? -0.38 : 0.29),z*length);
+    }
+    cone.computeVertexNormals();
+    layers.push([cone,0,y+h/2,0,[0x164637,0x20614a,0x317451,0x538957][i]]);
+    if (snow) layers.push([cone.clone().scale(0.89,0.76,0.89),0,y+h*0.64,0,i === 3 ? 0xf7fcff : 0xcbdfee]);
+  }
+  return foliage(layers);
+}
+function palmCrown() {
+  const leaves = [];
+  for (let i = 0; i < 10; i++) {
+    const a = i * Math.PI / 5, raised = i % 2, verts = [];
+    const row = (t, side) => {
+      const width = 0.69 * Math.sin(Math.PI*t);
+      return [width*side, 1.4*Math.sin(t*Math.PI) - t*(raised ? 0.35 : 1.9) - Math.abs(side)*width*0.46, t*(raised ? 3.5 : 4.7)];
+    };
+    for (let j = 0; j < 5; j++) for (const sd of [-1,1]) {
+      const a = j/5, b = (j+1)/5;
+      verts.push(...row(a,0),...row(a,sd),...row(b,0),...row(b,0),...row(a,sd),...row(b,sd));
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(verts,3));
+    geo.computeVertexNormals();
+    leaves.push([geo.rotateY(a),0,9,0,raised ? 0x69ac51 : 0x287945]);
+  }
+  return foliage(leaves);
+}
 // ---------------------------------------------------------------- terrain
 // A height grid around the track. Next to the road it sits just under the
 // track's own height; further out it eases into a smooth average of the
@@ -2448,6 +2775,8 @@ let TER = null;
 function terrainHeight(x, z, waterX) {
   if (HIGHWAY) return 0;                 // an elevated highway: flat city streets under the deck
   if (quarryInfo()) return quarryHeight(x, z);   // the quarry: its own pit, benches and shelves (quarry.js)
+  // Extra clearance for the 10 m terrain triangles across banked hybrid bends.
+  const clearance = TRACK.hybrid ? 0.75 : 0.45;
   let nearest = 1e9, nearH = 0, wsum = 0, hsum = 0, cap = 1e9, gorge = 1e9;
   const vol = TRACK.volcano;
   for (let i = 0; i < SAMPLES; i += 3) {
@@ -2455,8 +2784,8 @@ function terrainHeight(x, z, waterX) {
     const d2 = (x - PX[i]) ** 2 + (z - PZ[i]) ** 2;
     // never above any nearby road: the ground stays under it and banks up at 1:1 beyond its barrier
     // (12-05: by a crossing the higher road's ramp used to push a snow bank onto the road below)
-    if (d2 < (WALL + 30) ** 2) cap = Math.min(cap, H[i] - 0.45 + Math.max(0, Math.sqrt(d2) - WALL - 1)
-      + (STEEP ? BANK[i] * clamp((x - PX[i]) * NX[i] + (z - PZ[i]) * NZ[i], -WALL, WALL) : 0));   // steep banks: under the tilted edge
+    if (d2 < (WALL + 30) ** 2) cap = Math.min(cap, H[i] - clearance + Math.max(0, Math.sqrt(d2) - WALL - 1)
+      + ((STEEP || RALLY || TRACK.hybrid) ? BANK[i] * clamp((x - PX[i]) * NX[i] + (z - PZ[i]) * NZ[i], -WALL, WALL) : 0));   // steep banks: under the tilted edge
     // the volcano's gorges: a 9 m shelf beside each barrier before the rock rises (the coarse ground grid
     // would otherwise climb over the barrier)
     if (vol && d2 < (WALL + 70) ** 2) gorge = Math.min(gorge, H[i] - 0.45 + 1.3 * Math.max(0, Math.sqrt(d2) - WALL - 9));
@@ -2466,7 +2795,7 @@ function terrainHeight(x, z, waterX) {
   }
   const d = Math.sqrt(nearest);
   const blend = clamp((d - WALL - 1) / 40, 0, 1), sm = blend * blend * (3 - 2 * blend);
-  let h = Math.min(lerp(nearH - 0.45, hsum / wsum, sm), cap);
+  let h = Math.min(lerp(nearH - clearance, hsum / wsum, sm), cap);
   // ease down to sea level far away
   const fade = clamp(1 - (d - 220) / 260, 0, 1);
   h *= fade;
@@ -2479,7 +2808,7 @@ function terrainHeight(x, z, waterX) {
   if (TRACK.data.gorge) h = gorgeGround(x, z, h);   // Cascade Gorge: the river gorge (gorge.js)
   if (TRACK.theme.island) {
     // an island: sand runs out from the track, then the beach slopes into the sea
-    const shore = clamp((d - WALL - 45) / 70, 0, 1);
+    const shore = clamp(RALLY ? (d - WALL - 12) / 35 : (d - WALL - 45) / 70, 0, 1);
     h = lerp(h, -5, shore * shore * (3 - 2 * shore));
   }
   const V = volcanoInfo();
@@ -2491,6 +2820,14 @@ function terrainHeight(x, z, waterX) {
     else if (r < V.rim) h = Math.min(h, cap, gorge, volcanoY(V, x, z) - 1);
     else if (r < V.R) h = Math.min(h, cap, gorge);
   }
+  // Raise the outer rim of the crater and sinkhole, easing to the road at each cut.
+  if (RALLY && (TRACK.base.id === 'meteor' || TRACK.base.id === 'orchid')) {
+    const jungle = TRACK.base.id === 'orchid', sc = TRACK.scale;
+    const r = Math.hypot(x/sc - (jungle ? 535 : 430), z/sc - (jungle ? 216 : 238));
+    const rim = smooth01(1 - Math.abs(r - (jungle ? 155 : 210)) / 95);
+    h += (jungle ? 22 : 32) * rim * smooth01((d - WALL - 16) / 50);
+  }
+  if (hybridSites.length) h = hybridGround(x,z,h);
   if (TRACK.ski) h += skiHillHeight(x, z, d);       // Twin Bowls: the ski hills
   return h - 0.05 * (1 - fade);
 }
@@ -2593,6 +2930,7 @@ function buildWorld() {
 }
 function buildWorldInner() {
   disposeWorld();
+  prepareHybridSites();
   gorgeReset();                                    // Cascade Gorge: forget the last build's water and zones (gorge.js)
   world = new THREE.Group();
   scene.add(world);
@@ -2600,6 +2938,14 @@ function buildWorldInner() {
   const minX = Math.min(...PX), maxX = Math.max(...PX), minZ = Math.min(...PZ), maxZ = Math.max(...PZ);
   const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
   applyTheme(th, cx, cz);
+  const lighting = gfx.sceneryLight && sceneryLight(th, cx, cz, Math.max(maxX - minX, maxZ - minZ) + 180);
+  if (lighting) world.userData.lightTex = lighting.tex;
+  SUN_DIR.set(-300, 180, 500);
+  if (lighting) SUN_DIR.set(-SUN_AWAY.x, 1 / lighting.reach, -SUN_AWAY.z);
+  SUN_DIR.normalize();
+  sunLight.target.position.set(cx, 0, cz);
+  sunLight.target.updateMatrixWorld();
+  sunLight.position.copy(sunLight.target.position).addScaledVector(SUN_DIR, 200);
   const rng = (() => { let s = 12345; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
 
   // ground
@@ -2616,13 +2962,16 @@ function buildWorldInner() {
   farTex.repeat.set(500, 500);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(7000, 7000), lambert(0xffffff, { map: farTex }));
   ground.rotation.x = -Math.PI / 2;
-  ground.position.set(cx, th.island ? -9 : -0.15, cz);
+  // The far plain must also clear the low side of a banked road.
+  ground.position.set(cx, th.island || TRACK.hybrid ? -9 : -0.15, cz);
   if (!quarryInfo()) world.add(ground);           // (the quarry: the plain is at rim height, see buildQuarryPlain)
-  const groundMat = lambert(0xffffff, { map: groundTex });
+  const brightSnow = TRACK.base.id === 'cloudbreak' && !th.night;
+  const snowTint = brightSnow ? 0xc0d1e1 : 0xffffff;
+  const groundMat = lambert(snowTint, { map: groundTex });
   buildTerrain(minX, maxX, minZ, maxZ, groundMat);
   // the strip between kerb and barrier, laid exactly on the track's height
-  for (const side of [-1, 1]) ribbon(RALLY ? k => side * RW[k] : k => side * (RW[k] + KERB), k => side * (wallAt(k) + 0.6), 0.03, 0.03,
-    lambert(0xffffff, { map: groundTex, side: THREE.DoubleSide }), null, 0, true, k => !onPlanks(k));
+  for (const side of [-1, 1]) ribbon((RALLY || TRACK.hybrid) ? k => side * RW[k] : k => side * (RW[k] + KERB), k => side * (wallAt(k) + 0.6), 0.03, 0.03,
+    lambert(snowTint, { map: groundTex, side: THREE.DoubleSide }), null, 0, true, k => !onPlanks(k));
 
   // road surface with painted edge lines and a dashed centre line
   // One tile covers the full road width and 48 m of length, so repeats are
@@ -2669,6 +3018,7 @@ function buildWorldInner() {
     // a seam across the road where two lays of asphalt meet
     g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(0, h * 0.62, w, 2);
     // painted lines, a little worn
+    if (gfx.surfaces && !RALLY) roadDetail(g, w, h, th.scenery);
     const paint = (x, y, pw, ph) => {
       g.fillStyle = '#f2ead9'; g.fillRect(x, y, pw, ph);
       for (let i = 0; i < pw * ph / 40; i++) {
@@ -2700,10 +3050,11 @@ function buildWorldInner() {
       }
     }
   });
-  if (RALLY) {
+  const dirtTex = TRACK.hybrid ? canvasTexture(512, 1024, () => {}) : roadTex;
+  if (RALLY || TRACK.hybrid) {
     // Rally dirt (Joshua 12-04): packed earth, loose gravel, two worn wheel ruts each way,
     // no paint; darker damp edges with grass tufts creeping in
-    const rt = th.rally, g = roadTex.image.getContext('2d'), w = 512, h = 1024, R = rng;
+    const rt = th.rally, g = dirtTex.image.getContext('2d'), w = 512, h = 1024, R = rng;
     g.fillStyle = rt.dirt; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 70; i++) {
       const x = R() * w, y = R() * h, r = 30 + R() * 110, gr = g.createRadialGradient(x, y, 0, x, y, r), dark = R() < 0.55;
@@ -2730,19 +3081,40 @@ function buildWorldInner() {
       const x0 = side ? w : 0, gr = g.createLinearGradient(x0, 0, side ? w - 50 : 50, 0);
       gr.addColorStop(0, 'rgba(36,26,14,0.55)'); gr.addColorStop(1, 'rgba(36,26,14,0)');
       g.fillStyle = gr; g.fillRect(side ? w - 50 : 0, 0, 50, h);
+      if (th.scenery !== 'pines' && th.scenery !== 'jungle') {
+        // Pale snow, sand or loose ballast along the shoulder.
+        g.fillStyle = th.scenery === 'snowpines' ? 'rgba(245,251,255,0.8)' : rt.light;
+        for (let i = 0; i < 700; i++) {
+          const d = R() ** 2 * 34;
+          g.fillRect(side ? w - d : d, R() * h, 1 + R() * 4, 1 + R() * 5);
+        }
+        continue;
+      }
       for (let i = 0; i < 260; i++) {
         const y = R() * h, d = Math.pow(R(), 2.2) * 34, x = side ? w - d : d;
         g.strokeStyle = R() < 0.5 ? 'rgba(70,104,40,0.85)' : 'rgba(96,130,52,0.8)'; g.lineWidth = 1.5;
         for (let b = 0; b < 4; b++) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + (R() - 0.5) * 8, y - 4 - R() * 8); g.stroke(); }
       }
     }
-    roadTex.needsUpdate = true;
+    dirtTex.needsUpdate = true;
   }
-  roadTex.wrapT = THREE.RepeatWrapping;
-  roadTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());   // keeps the detail sharp at low angles
+  dirtTex.wrapT = roadTex.wrapT = THREE.RepeatWrapping;
+  dirtTex.anisotropy = roadTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());   // keeps the detail sharp at low angles
   const flat = { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
+  // Veil Falls: use the same asphalt UVs through both portals, lit by the blue cave lamps.
+  const vault = TRACK.data.tun && TRACK.data.tun.style === 'vault';
+  const vaultRoad = k => vault && TUN[k] && TUN[wrap(k + 1)];
+  let blueRoad;
+  if (vault) {
+    blueRoad = lambert(0x91cfee, { ...flat, map: roadTex, emissiveMap: roadTex, emissive: 0x60caff, emissiveIntensity: 1.45 });
+    ribbon(k => RW[k], k => -RW[k], 0.06, 0.06, blueRoad, null, Math.round(TRACK_LEN / ROAD_TILE), false, vaultRoad);
+  }
   ribbon(k => RW[k], k => -RW[k], 0.06, 0.06, lambert(0xffffff, Object.assign({ map: roadTex }, th.night ? { emissive: 0xffe2b8, emissiveMap: roadTex, emissiveIntensity: 0.55 } : {}, flat)),
-         null, Math.round(TRACK_LEN / ROAD_TILE), false, k => !onPlanks(k));
+         null, Math.round(TRACK_LEN / ROAD_TILE), false, k => !onPlanks(k) && !vaultRoad(k) && !(TRACK.hybrid && dirtAt(k)));
+  if (TRACK.hybrid) {
+    const dirtMat = lambert(brightSnow ? 0xdce7f2 : 0xffffff, { ...flat, map: dirtTex, ...(th.night ? { emissive: 0xffe2b8, emissiveMap: dirtTex, emissiveIntensity: 0.55 } : {}) });
+    ribbon(k => RW[k], k => -RW[k], 0.06, 0.06, dirtMat, null, Math.round(TRACK_LEN / ROAD_TILE), false, dirtAt);
+  }
   // (Joshua 12-13: the highway deck at night is lit up almost like daytime, in a cool white: HW_GLOW)
   if (HIGHWAY) ribbon(k => wallAt(k), k => -wallAt(k), 0.06, 0.06, lambert(0xffffff, Object.assign({ map: roadTex }, th.night || NEON(th) ? { emissive: HW_GLOW[0], emissiveMap: roadTex, emissiveIntensity: HW_GLOW[1] } : {}, flat)),
          null, Math.round(TRACK_LEN / ROAD_TILE), false, onHw);   // highway: tarmac wall to wall, the edge lines just inside the walls
@@ -2760,9 +3132,13 @@ function buildWorldInner() {
   const kerbMat = lambert(0xffffff, Object.assign({ vertexColors: true }, flat));
   const kerbCols = stripes(2, [0.85, 0.16, 0.2], [0.95, 0.93, 0.88]);
   if (!RALLY) {                                    // no kerbs on dirt
-    ribbon(k => RW[k] + KERB, k => RW[k], 0.08, 0.08, kerbMat, kerbCols, 0, false, k => !onPlanks(k));
-    ribbon(k => -RW[k], k => -RW[k] - KERB, 0.08, 0.08, kerbMat, kerbCols, 0, false, k => !onPlanks(k));
+    ribbon(k => RW[k] + KERB, k => RW[k], 0.08, 0.08, kerbMat, kerbCols, 0, false, k => !onPlanks(k) && !dirtAt(k));
+    ribbon(k => -RW[k], k => -RW[k] - KERB, 0.08, 0.08, kerbMat, kerbCols, 0, false, k => !onPlanks(k) && !dirtAt(k));
   }
+  if (lighting) world.children.forEach(o => {
+    const mat = o.material;
+    if (mat && (mat.map === groundTex || mat === kerbMat || ((mat.map === roadTex || mat.map === dirtTex) && mat !== blueRoad))) lighting.apply(mat);
+  });
   const wallMat = NEON(th)
     ? new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })   // glowing neon barriers
     : lambert(0xffffff, { vertexColors: true, side: THREE.DoubleSide });
@@ -2794,6 +3170,8 @@ function buildWorldInner() {
     if (TRACK.shed) buildShed(stone);
     if (TRACK.data.gorge) buildGorge(stone, th);   // Cascade Gorge (gorge.js)
   }
+  if (RALLY) buildRallyLandmarks();
+  if (TRACK.hybrid) buildHybridLandmarks();
   if (TRACK.data.peaks) buildPeaks();             // Mountain Hard's tall peaks over the tunnels (peaks.js)
   if (TRACK.lighthouse) buildLighthouse(TRACK.lighthouse);
   if (TRACK.ski) buildSkiResort(th);
@@ -2804,7 +3182,7 @@ function buildWorldInner() {
   if (crowdOn) buildCrowd((() => { let s = 777; return () => (s = (s * 16807) % 2147483647) / 2147483647; })());
   NIGHT = NEON(th) || !!th.night;
   HOT = th.scenery === 'cactus' || th.scenery === 'beach';
-  DUST = new THREE.Color(th.ground[0]).lerp(new THREE.Color(0xffffff), 0.25).getHex();
+  DUST = new THREE.Color((RALLY || TRACK.hybrid) ? th.rally.dirt : th.ground[0]).lerp(new THREE.Color(0xffffff), 0.25).getHex();
 
   // start line and gantry
   const chequer = canvasTexture(128, 32, (g) => {
@@ -2894,11 +3272,14 @@ function buildWorldInner() {
     while (spots.length < count && tries++ < count * 15) {
       const x = x0 + rng() * (x1 - x0), z = z0 + rng() * (z1 - z0), size = 0.8 + rng() * 0.9;
       const nearest = distToTrack(x, z);
-      if (nearest > WALL + clearance(size) && (nearest < nearBias || rng() < 0.35) && !skiBlocked(x, z) && !peakBlocked(x, z)) spots.push([x, z, size, rng() * 6.28]);
+      if (nearest > WALL + clearance(size) && (nearest < nearBias || rng() < 0.35) && !(TRACK.base.id === 'ridge' && Math.hypot(x-535*TRACK.scale,z-215*TRACK.scale)<13) && !skiBlocked(x, z) && !peakBlocked(x, z)) spots.push([x, z, size, rng() * 6.28]);
     }
     return spots;
   }
-  function instanced(geo, mat, spots, place) {
+  function instanced(geo, mat, spots, place, shadowKind) {
+    if (lighting && shadowKind === 'palm') {
+      for (const p of spots) lighting.shadow('palm', p.x, p.z, 4.4, 9 * (0.8 + p.r * 0.5));
+    }
     const mesh = new THREE.InstancedMesh(geo, mat, spots.length);
     spots.forEach((spot, i) => { place(spot, s, v, q); m.compose(v, q, s); mesh.setMatrixAt(i, m); });
     world.add(mesh);
@@ -2908,11 +3289,26 @@ function buildWorldInner() {
   if (th.scenery === 'pines' || th.scenery === 'snowpines') {
     const snowy = th.scenery === 'snowpines';
     const spots = scatter(420, () => 7, 150);
+    if (TRACK.base.id === 'kiln') {
+      // Small roadside groves, with openings at the mills and pond.
+      for (let i = 0; i < SAMPLES; i += 8) {
+        const side = rng() < 0.5 ? -1 : 1;
+        for (let j = 0; j < 3; j++) {
+          const k = wrap(i + 3*j), offset = side * (WALL + 12 + rng()*28);
+          const x = PX[k] + NX[k]*offset, z = PZ[k] + NZ[k]*offset;
+          if (distToTrack(x,z) > WALL + 9) spots.push([x,z,0.9+rng()*0.65,rng()*6.28]);
+        }
+      }
+    }
     instanced(new THREE.CylinderGeometry(0.4, 0.55, 3, 6), lambert(0x5a3b2e), spots,
       ([x, z, k], s, v, q) => { s.setScalar(k); v.set(x, Math.max(groundAt(x, z), hillAt(x, z)) + 1.5 * k, z); q.identity(); });
-    instanced(new THREE.ConeGeometry(3.2, 9, 7), phongFlat(snowy ? 0x2d5e57 : 0x1f6b57), spots,
+    if (lighting) for (const [x,z,k,r] of spots) lighting.shadow('pine',x,z,3.4*k,11.5*k*(gfx.trees ? 0.88+0.04*r : 1));
+    if (gfx.trees) {
+      instanced(pineCrown(snowy), phongFlat(0xffffff, { vertexColors: true }), spots,
+        ([x,z,k,r], s,v,q) => { s.set(k,k*(0.88+0.04*r),k); v.set(x,Math.max(groundAt(x,z),hillAt(x,z)),z); q.setFromAxisAngle(up,r); });
+    } else instanced(new THREE.ConeGeometry(3.2, 9, 7), phongFlat(snowy ? 0x2d5e57 : 0x1f6b57), spots,
       ([x, z, k], s, v, q) => { s.setScalar(k); v.set(x, Math.max(groundAt(x, z), hillAt(x, z)) + 7 * k, z); q.identity(); });
-    if (snowy) {
+    if (snowy && !gfx.trees) {
       // snow on the top third of each tree
       instanced(new THREE.ConeGeometry(3.2 * 0.42, 9 * 0.42, 7), phongFlat(0xf4f8fb), spots,
         ([x, z, k], s, v, q) => { s.setScalar(k * 1.04); v.set(x, Math.max(groundAt(x, z), hillAt(x, z)) + (2.5 + 9 * 0.79) * k, z); q.identity(); });
@@ -2923,14 +3319,14 @@ function buildWorldInner() {
     let tries = 0;
     while (palms.length < 340 && tries++ < 8000) {
       const x = x0 + rng() * (x1 - x0), z = z0 + rng() * (z1 - z0), d = distToTrack(x, z);
-      if (d > WALL + 8 && d < WALL + 60) palms.push({ x, z, y: groundAt(x, z), r: rng() });
+      if (d > WALL + 8 && d < WALL + (RALLY ? 23 : 60)) palms.push({ x, z, y: groundAt(x, z), r: rng() });
     }
     palmTrees(palms, instanced, up);
     // the sea: see-through turquoise over the sand, so the shallows look lighter
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000),
       new THREE.MeshPhongMaterial({ color: 0x18a8c0, shininess: 90, specular: 0x9ff6ff, transparent: true, opacity: 0.82 }));
     sea.rotation.x = -Math.PI / 2;
-    sea.position.set(cx, -0.25, cz);
+    sea.position.set(cx, islandSeaLevel(), cz);
     sea.renderOrder = -4;
     world.add(sea);
   } else if (th.scenery === 'cactus') {
@@ -2943,9 +3339,11 @@ function buildWorldInner() {
       [arm, -1.25, 3.65, 0]
     ]);
     const spots = scatter(260, () => 5, 140);
+    if (lighting) for (const [x,z,k] of spots) lighting.shadow('cactus',x,z,1.6*k,5.5*k);
     instanced(cactusGeo, phongFlat(0x4f7d3a), spots,
       ([x, z, k, r], s, v, q) => { s.setScalar(k); v.set(x, groundAt(x, z) - 0.2, z); q.setFromAxisAngle(up, r); });
     const rocks = scatter(160, k => 4 + k * 3, 220);
+    if (lighting) for (const [x,z,k] of rocks) lighting.shadow('rock',x,z,2*k,1.8*k);
     instanced(new THREE.DodecahedronGeometry(2.2, 0), phongFlat(0x9c5a3c), rocks,
       ([x, z, k, r], s, v, q) => { s.set(k * 1.4, k * 0.8, k * 1.1); v.set(x, groundAt(x, z) + 0.6 * k, z); q.setFromAxisAngle(up, r); });
   } else if (th.scenery === 'jungle') {
@@ -2955,9 +3353,16 @@ function buildWorldInner() {
     instanced(new THREE.CylinderGeometry(0.45, 0.85, 17, 6).translate(0, 8.5, 0), lambert(0x5b4632), spots,
       ([x, z, k, r], s, v, q) => { s.set(k, k * (0.85 + r * 0.05), k); v.set(x, lift(x, z) - 0.5, z); q.setFromAxisAngle(up, r); });
     const blob = new THREE.IcosahedronGeometry(1, 0);      // low poly: 20 faces per blob (perf)
-    const canopy = mergeGeos([[blob.clone().scale(6.5, 2.6, 6.5), 0, 16.5, 0], [blob.clone().scale(4.6, 2.3, 4.6), 1.8, 19, -1.2],
+    if (lighting) for (const [x,z,k] of spots) lighting.shadow('jungle',x,z,6*k,20*k);
+    const canopy = gfx.trees ? foliage([
+      [blob.clone().scale(5.3,2.5,5.6),0,14.7,0,0x82999a],
+      [blob.clone().scale(6.1,3.1,5.3),1.3,17,0,0xc0d5a6],
+      [blob.clone().scale(3.6,2.4,3.9),-3.1,16.6,2.1,0xafd18a],
+      [blob.clone().scale(4,2.7,4.2),-1,19,0,0xf7ffb9],
+      [blob.clone().scale(3.5,2.1,3.7),2.5,18.5,-2.6,0xe0f68d]
+    ]) : mergeGeos([[blob.clone().scale(6.5, 2.6, 6.5), 0, 16.5, 0], [blob.clone().scale(4.6, 2.3, 4.6), 1.8, 19, -1.2],
                               [blob.clone().scale(3.8, 2, 3.8), -2.4, 14.6, 2]]);
-    const trees = instanced(canopy, phongFlat(0xffffff), spots,
+    const trees = instanced(canopy, phongFlat(0xffffff, { vertexColors: gfx.trees }), spots,
       ([x, z, k, r], s, v, q) => { s.setScalar(k); v.set(x, lift(x, z) - 0.5, z); q.setFromAxisAngle(up, r * 3); });
     const c = new THREE.Color(), greens = [0x2f6b2a, 0x3d7d2e, 0x255a26, 0x4a8a34, 0x356f2c];
     for (let k = 0; k < trees.count; k++) { c.setHex(greens[k % greens.length]); trees.setColorAt(k, c); }
@@ -2978,10 +3383,13 @@ function buildWorldInner() {
     while (blocks.length < 105 && tries++ < 6000) {
       const x = x0 + rng() * (x1 - x0), z = z0 + rng() * (z1 - z0);
       const w = 14 + rng() * 22, d = 14 + rng() * 22, h = 12 + rng() * rng() * 90, dist = distToTrack(x, z);
+      if (hybridReserved(x,z,Math.hypot(w,d)/2+10)) continue;
+      if (TRACK.base.id === 'switchyard' && ((z > -35 && z < 20) || Math.hypot(x-225*TRACK.scale,z-145*TRACK.scale)<38)) continue;
       if (dist <= WALL + 6 + Math.hypot(w, d) / 2) continue;
       if (dist > WALL + 90) { if (far >= 12) continue; far++; }
       blocks.push([x, z, w, d, h]);
     }
+    if (lighting) for (const [x,z,w,d,h] of blocks) lighting.shadow('tower',x,z,w/2,h,d/2);
     const towers = instanced(new THREE.BoxGeometry(1, 1, 1), th.day ? lambert(0xffffff, { map: windows }) : lambert(0x2a2540, { emissive: 0xffffff, emissiveMap: windows }), blocks,
       ([x, z, w, d, h], s, v, q) => { s.set(w, h + 6, d); v.set(x, groundAt(x, z) + h / 2 - 3, z); q.identity(); });
     if (!th.day) towers.material.emissiveIntensity = 0.9;
@@ -2998,6 +3406,7 @@ function buildWorldInner() {
       ([x, z, y], s, v, q) => { s.setScalar(1); v.set(x, y + 3.2, z); q.identity(); });
     instanced(new THREE.SphereGeometry(0.55, 8, 6), th.day ? lambert(0xe8e4d8) : new THREE.MeshBasicMaterial({ color: 0xffe2a8 }), lamps,
       ([x, z, y], s, v, q) => { s.setScalar(1); v.set(x, y + 6.9, z); q.identity(); });
+    if (lighting && !HIGHWAY) for (const [x,z] of lamps) lighting.pool(x,z,true);
     // the harbour: dark water off to one side
     const water = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000),
       th.day ? new THREE.MeshPhongMaterial({ color: 0x2c6c96, shininess: 80, specular: 0xbfe4ff })
@@ -3044,6 +3453,10 @@ function buildWorldInner() {
       q.setFromEuler(e.set(0, Math.atan2(NX[L.i], NZ[L.i]), 0)); });
     instanced(new THREE.BoxGeometry(1.1, 0.14, 0.5), new THREE.MeshBasicMaterial({ color: 0xfff0c8 }), lamps, (L, s, v, q) => {
       const [hx, hy, hz] = head(L); s.setScalar(1); v.set(hx, hy - 0.05, hz); q.setFromEuler(e.set(0, L.yaw, 0)); });
+    if (lighting) for (const L of lamps) {
+      const [x, , z] = head(L);
+      lighting.pool(x,z,th.scenery === 'snowpines' || th.scenery === 'city');
+    }
     glowPoints(lamps.map(L => head(L)), 0xffd79a, 3.5);
   }
 }
@@ -3323,10 +3736,10 @@ function buildBridge(stone, c) {
   const all = (TRACK.data.crosses || []).filter(o => o.id === id);
   if (all[0] !== c) return;                       // a merged viaduct is built once, by its first crossing
   const lows = all.map(o => o.lo);
-  const rail = id === 8 && !!TRACK.data.viaduct;  // the rail viaduct (Rattlesnake Rails): steel girders, lattice railings, sandstone piers
-  const mat = lambert(0xffffff, { map: rail || quarryInfo() ? sandstoneTexture() : stone, side: THREE.DoubleSide });   // (the quarry: sandstone too)
+  const rail = (id === 8 && !!TRACK.data.viaduct) || TRACK.base.id === 'switchyard' || TRACK.base.id === 'nightshift';  // the rail viaduct (Rattlesnake Rails): steel girders, lattice railings, sandstone piers
+  const mat = lambert(0xffffff, { map: rail || quarryInfo() || TRACK.base.id === 'meteor' || TRACK.base.id === 'mirage' ? sandstoneTexture() : stone, side: THREE.DoubleSide });   // (the quarry: sandstone too)
   const span = i => BR[i] === id && BR[wrap(i + 1)] === id;
-  const wood = !rail && !!TRACK.woodCross;          // timber bridges where the loops cross over (Mountain Hard)
+  const wood = !rail && (!!TRACK.woodCross || TRACK.base.id === 'kiln' || TRACK.base.id === 'rainbird');          // timber bridges where the loops cross over (Mountain Hard)
   const timber = wood ? lambert(0x9a6a44, { map: plankTexture(), side: THREE.DoubleSide }) : null, beam = wood ? lambert(0x5e3b22, { side: THREE.DoubleSide }) : null;
   if (rail) {
     const steel = lambert(0xffffff, { map: girderTexture(), side: THREE.DoubleSide }), dark = lambert(0x3a2e28, { side: THREE.DoubleSide });
@@ -3464,6 +3877,304 @@ function buildBridge(stone, c) {
 // bridge and narrows to the banks at both ends, a stone deck with parapets over it, and
 // pillars standing in the ice. LAKE_W is how far the water reaches either side at its widest.
 const LAKE_W = 75;
+// Rally landmarks. Map coordinates are shared by both directions.
+function buildRallyLandmarks() {
+  const id = TRACK.base.id, sc = TRACK.scale;
+  if (id === 'threepeaks') return; // peaks and snow galleries use the mountain builders
+  const groups = new Map(), obj = new THREE.Object3D();
+  function piece(kind, colour, x, y, z, w, h, d, yaw = 0, roll = 0) {
+    if (!groups.has(kind)) groups.set(kind, []);
+    obj.position.set(x,y,z); obj.scale.set(w,h,d); obj.rotation.set(0,yaw,roll,'YXZ');
+    obj.updateMatrix();
+    groups.get(kind).push([obj.matrix.clone(), colour]);
+  }
+  if (id === 'ridge') {
+    const x = 535*sc, z = 215*sc, y = groundAt(x,z), top = y + 35;
+    for (const a of [-1,1]) for (const b of [-1,1]) {
+      piece('box',0x55371f,x+a*4,y+15,z+b*4,0.85,40,0.85);
+      for (let k=0; k<4; k++) {
+        piece('box',0x9a6235,x+a*4,y+4+k*8,z,0.42,11.5,0.42,Math.PI/2,b*Math.PI/4);
+        piece('box',0x9a6235,x,y+4+k*8,z+b*4,0.42,11.5,0.42,0,a*Math.PI/4);
+      }
+    }
+    piece('box',0x593c28,x,top,z,14,1,14);
+    piece('box',0xae492a,x,top+1.6,z,10,2.3,10);
+    piece('light',0xffda88,x,top+4,z,9.9,2.6,9.9);
+    piece('roof',0x983526,x,top+7,z,10,4,10,Math.PI/4);
+    piece('box',0x473932,x,top+11,z,0.3,9,0.3);
+    piece('light',0xff4020,x,top+15.6,z,0.7,0.7,0.7);
+  }
+  if (id === 'switchyard') {
+    // Signal cabin inside the freight hairpin, with corrugated containers along the siding.
+    const x = 225*sc, z = 145*sc, y = groundAt(x,z);
+    piece('box',0x763f32,x,y+4,z,12,14,9);
+    piece('light',0xffcc66,x,y+12,z,15,3,10);
+    piece('box',0x354053,x,y+14,z,17,1,12);
+    for (let i=-3; i<=3; i++) piece('box',0x343548,x+i*2.4,y+12,z,0.2,3,10.2);
+    for (const a of [-1,1]) {
+      piece('box',0x282934,x+a*12,y+5,z,0.6,15,0.6);
+      piece('box',0x191e2c,x+a*12,y+13,z,2.6,6,2);
+      for (let k=0;k<3;k++) piece('light',a===1?[0xff4235,0x482925,0x142a2d][k]:[0x482925,0x482925,0x52ffaf][k],x+a*12,y+15-2*k,z,1.3,1.3,2.2);
+    }
+    for (let j=0;j<12;j++) {
+      const X = (25+j*54)*sc, Z = -18*sc;
+      if (distToTrack(X,Z)<WALL+10) continue;
+      for (let k=0;k<1+j%3;k++) {
+        const Y = groundAt(X,Z)+1.4+k*3.2;
+        piece('box',[0xcb5930,0x226873,0xc6a34c][(k+j)%3],X,Y,Z,15,3.2,5);
+        for (let a=-7;a<=7;a++) piece('box',0x404557,X+a,Y,Z,0.13,3.1,5.1);
+      }
+    }
+  }
+  if (id === 'manta') {
+    // Pairs of striped navigation beacons at the ends of each timber span.
+    for (const {up} of TRACK.data.crosses) for (const sign of [-1,1]) {
+      const k = wrap(up + sign * Math.round(40/SEG));
+      for (const side of [-1,1]) {
+        const off = side * (wallAt(k)+0.4), x = PX[k]+NX[k]*off, z = PZ[k]+NZ[k]*off;
+        const y = H[k]+BANK[k]*off;
+        for (let j=0;j<5;j++) piece('box',j%2 ? 0xff633b : 0xfff6dc,x,y+0.7+j*1.3,z,0.75,1.35,0.75);
+        piece('light',0xffdf76,x,y+6.9,z,1,0.9,1);
+      }
+    }
+  }
+  if (id === 'meteor' || id === 'orchid') {
+    const jungle = id === 'orchid', {up} = TRACK.data.crosses[0];
+    const colours = jungle ? [0x8a9773,0x697857,0x516343] : [0x9a4c31,0xca6d3b,0xe78d48];
+    // A stone arch on both faces of the bridge. Keep the lower drive clear.
+    const yaw = Math.atan2(TX[up],TZ[up]);
+    for (const side of [-1,1]) for (let j=-9;j<=9;j++) {
+      const t = j/9, along = t*22, off = side*12.2;
+      const x = PX[up]+TX[up]*along+NX[up]*off, z = PZ[up]+TZ[up]*along+NZ[up]*off;
+      const y = H[up]-1.5-4*t*t;
+      piece('rock',colours[(j+9)%3],x,y,z,2.6,2.5+3*t*t,2.1,yaw+Math.PI/2);
+      if (jungle) {
+        const drop = 1.5+Math.cos(7*j+side);
+        piece('box',0x306634,x,y-drop/2,z,0.22,drop+4,0.22);
+        for (let m=0;m<4;m++) piece('rock',m===3?0xffd869:0xf16aba,x+0.45*Math.sin(m*2.1),y-drop-1.8+0.32*Math.cos(m*2.1),z,0.39,0.36,0.44);
+      }
+    }
+    // Broken rim around the hollow, outside both drivable corridors.
+    const R = seededRng(TRACK.rally.seed), cx = (jungle?535:430)*sc, cz = (jungle?216:238)*sc;
+    for (let j=0;j<52;j++) {
+      const a = Math.PI*2*j/52, r = (jungle?64:94)*sc*(0.88+R()*0.2);
+      const x = cx+r*Math.sin(a), z = cz+r*Math.cos(a);
+      if (distToTrack(x,z)<WALL+11) continue;
+      const h = 5+R()*15;
+      piece('rock',colours[j%3],x,groundAt(x,z)+h*0.2,z,8,h,7,a);
+    }
+  }
+  // One draw call for each geometry type, including the small flower clusters.
+  for (const [kind,parts] of groups) {
+    const geo = kind==='rock' ? new THREE.DodecahedronGeometry(1) : kind==='roof' ? new THREE.ConeGeometry(1,1,4) : new THREE.BoxGeometry(1,1,1);
+    const mat = kind==='light' ? new THREE.MeshBasicMaterial() : lambert(0xffffff);
+    const mesh = new THREE.InstancedMesh(geo,mat,parts.length);
+    parts.forEach(([matrix,colour],i)=>{ mesh.setMatrixAt(i,matrix); mesh.setColorAt(i,new THREE.Color(colour)); });
+    world.add(mesh);
+  }
+}
+// Hybrid landmarks: [kind, forward lap metres, signed roadside offset, half length, half depth].
+// Use the forward spline even in reverse, so each building stays on the same bank.
+const HYBRID_SITES = {
+  nightshift: [['freight',125,-67,57,26], ['freight',1474,-67,48,26], ['depot',3200,67,48,26], ['freight',4100,-67,48,26]],
+  mirage: [['solar',90,67,48,26], ['salt',1160,-95,78,54], ['solar',2280,67,48,26], ['dunes',3376,67,48,26]],
+  cloudbreak: [['ice',150,-85,75,44], ['summit',1194,166,90,80], ['station',2492,-67,48,26], ['summit',3574,-121,95,80], ['ice',4270,-67,48,26]],
+  rainbird: [['nursery',115,-67,48,26], ['lagoon',1350,-67,48,26], ['station',2220,67,48,26], ['lagoon',3402,83,80,42], ['nursery',4062,-67,48,26]],
+  kiln: [['mill',127,-67,48,26], ['kilns',870,-67,48,26], ['mill',1950,-67,48,26], ['pond',3324,87,72,46], ['kilns',4400,-67,48,26]],
+  breakwater: [['airport',0,-87,155,46], ['inlet',1320,86,80,45], ['beacon',2570,67,48,26], ['inlet',3720,86,75,45]]
+};
+let hybridSites = [];
+// Breakwater Bay's lowest banked shoulder dips to -2.30 m.
+function islandSeaLevel() { return TRACK.base.id === 'breakwater' ? -3.25 : -0.25; }
+function prepareHybridSites() {
+  const T = TRACK.base.data;
+  hybridSites = (HYBRID_SITES[TRACK.base.id] || []).map(([kind, metres, offset, w, h]) => {
+    const i = Math.round(metres / T.seg), a = T.TX[i], b = T.TZ[i];
+    return { kind, w, h, a, b, x: T.PX[i]-b*offset, z: T.PZ[i]+a*offset, y: T.H[i],
+      offset, water: ['ice','pond','lagoon','inlet'].includes(kind) };
+  });
+}
+// Keep random buildings, trees and crowd sections from obscuring the sites.
+function hybridReserved(x, z, pad) {
+  for (const s of hybridSites) {
+    const dx = x-s.x, dz = z-s.z;
+    // Keep the strip between each landmark and its road clear as well.
+    const along = Math.abs(dx*s.a+dz*s.b), across = (dz*s.a-dx*s.b)*Math.sign(s.offset);
+    if (along < s.w+pad && across < s.h+pad && across > -Math.abs(s.offset)) return true;
+  }
+  return false;
+}
+function hybridGround(x,z,height) {
+  for (const s of hybridSites) {
+    const dx=x-s.x, dz=z-s.z, u=dx*s.a+dz*s.b, v=dz*s.a-dx*s.b;
+    const edge = Math.max(Math.abs(u)-s.w, Math.abs(v)-s.h);
+    if (edge >= 18) continue;
+    let level = s.y;
+    if (s.water) {
+      const r = Math.hypot(u/s.w,v/s.h);
+      const floor = s.kind==='inlet' ? -5 : s.y-6;
+      level = lerp(floor,s.y,smooth01((r-0.55)/0.37));
+    }
+    height = lerp(level,height,smooth01((edge-5)/13));
+  }
+  return height;
+}
+
+function buildHybridLandmarks() {
+  const batches = new Map(), obj = new THREE.Object3D(), night = TRACK.theme.night || NEON(TRACK.theme);
+  const steel=0x35475b, cream=0xffebbe, red=0xcb4530, gold=0xffab2e, timber=0x693f26;
+  for (const site of hybridSites) {
+    const { kind, w, h, a, b } = site, yaw = Math.atan2(-b,a);
+    function part(shape, colour, x,y,z, sx,sy,sz, roll=0, pitch=0) {
+      if (!batches.has(shape)) batches.set(shape,[]);
+      obj.position.set(site.x+a*x-b*z,site.y+y,site.z+b*x+a*z);
+      obj.scale.set(sx,sy,sz);
+      obj.rotation.set(pitch,yaw,roll,'YXZ');
+      obj.updateMatrix();
+      batches.get(shape).push([obj.matrix.clone(),colour]);
+    }
+    const box = (colour,...args) => part('box',colour,...args);
+    const lamp = (colour,...args) => part('lamp',colour,...args);
+    const drum = (colour,...args) => part('drum',colour,...args);
+    function shed(x,z,width,depth,height,paint,roof) {
+      box(paint,x,height/2-0.5,z,width,height+1,depth);
+      for (const sign of [-1,1]) {
+        box(roof,x,height+depth*0.08,z+sign*depth/4,width+2,0.7,depth*0.56+1,0,sign*0.32);
+        for (let j=-2;j<=2;j++) lamp(night?0xffdc89:0x55909c,x+j*width/5,height*0.67,z+sign*(depth/2+0.1),width*0.15,height*0.33,0.18);
+      }
+    }
+    if (site.water) {
+      // The sea already fills the airport inlets. Other basins have independent water levels.
+      if (kind!=='inlet') {
+        drum(kind==='ice'?0x95d6ee:kind==='pond'?0x388897:0x27ae9d,0,-1.9,0,w*0.94,0.6,h*0.94);
+        for (let j=-3;j<=3;j++) box(0xc6eef0,j*w*0.10,-1.56,Math.sin(j*2)*h*0.39,5+j*0.6,0.05,0.44);
+      }
+      if (kind==='ice') {
+        for (let j=-2;j<=2;j++) part('rock',0xdeefff,j*7,0,h*0.48,5,4+Math.abs(j)*3,5);
+      } else {
+        const drop = kind==='inlet' ? Math.max(0,site.y-islandSeaLevel()) : 0;
+        box(timber,0,0.6,0.68*h,5,0.6,h*0.68);
+        for (const side of [-1,1]) for (let j=0;j<4;j++) drum(timber,side*2.5,-2-drop/2,h*(0.36+0.2*j),0.35,8+drop,0.35);
+        if (kind==='inlet') {
+          for (const side of [-1,1]) {
+            drum(red,side*14,islandSeaLevel()+0.55-site.y,0,1.1,1.4,1.1);
+            lamp(cream,side*14,islandSeaLevel()+1.55-site.y,0,0.5,1,0.5);
+          }
+        } else {
+          box(kind==='pond'?red:gold,6,-1.33,3,3,1,10);
+          box(timber,6,-0.77,3,2.3,0.2,8);
+          for (let j=-1;j<=1;j++) box(cream,6,-0.53,3+j*3,3,0.25,0.7);
+        }
+      }
+    }
+    if (kind==='mill' || kind==='kilns') {
+      if (kind==='mill') {
+        shed(0,4,36,21,17,0x973f2f,0x37434b);
+        box(steel,0,3,-6.7,12,6.4,0.4);
+        for (let i=-1;i<=1;i++) box(timber,i*5,3,-7,0.34,6,0.35);
+      } else for (const x of [-17,0,17]) {
+        drum(0x89462d,x,4,3,7,10,7);
+        part('cap',0x57392d,x,11,3,8,6,8);
+        box(0x392923,x,2,-4,4.5,4,1);
+        lamp(0xff9232,x,1.6,-4.55,3,2.8,0.15);
+      }
+      for (const x of [-32,32]) {
+        drum(0x9a5436,x,17,7,3.6,36,3.6);
+        for (const y of [25,30,34]) drum(cream,x,y,7,3.8,1.2,3.8);
+        for (let j=0;j<4;j++) for (let u=0;u<5-j;u++)
+          drum(j%2?0x926037:0xba834d,x,1+j*1.68,-16+(u+j/2)*2,1,19,1,Math.PI/2);
+      }
+    }
+    if (kind==='nursery' || kind==='station') {
+      const snow = TRACK.base.id==='cloudbreak';
+      for (const x of [-21,15]) {
+        shed(x,5,29,15,14,snow?red:0x317d68,snow?0xedf6ff:0x89cec2);
+        if (!snow) for (let j=0;j<16;j++) {
+          const u=x+(j-7.5)*1.7;
+          part('rock',0x257335,u,1,-11,1.6,2,3);
+          part('rock',[0xff678d,0xf6bc34,0xfed5e6][j%3],u,3,-11,1,1.1,1.4);
+        }
+      }
+      if (kind==='station') {
+        drum(steel,37,16,0,1,34,1);
+        for (let j=0;j<6;j++) drum(red,37,3+j*5,0,1.1,2.5,1.1);
+        part('rock',0xe3edf5,37,36,0,6,6,6);
+        lamp(0xff5344,37,42,0,1.4,1.4,1.4);
+      }
+    }
+    if (kind==='solar') {
+      for (let row=-2;row<=2;row++) for (let col=-4;col<=4;col++) {
+        const x=col*10,z=row*10;
+        drum(steel,x,3,z,0.34,7,0.34);
+        box(0xb8c8c8,x,6,z,9.6,0.4,7,0,0.48);
+        for (const side of [-1,1]) box(0x1a426f,x+side*2.3,6.3,z+0.16,4.46,0.25,6.6,0,0.48);
+      }
+    }
+    if (kind==='salt') {
+      box(0xe9ddbd,0,-0.25,0,2*w,0.8,2*h);
+      for (let j=-2;j<=2;j++) for (const side of [-1,1])
+        box([0xe8ac94,0x9ad1c8,0xffefc6][(j+3+side)%3],j*29,0.18,side*25,26,0.15,46);
+      for (let j=-2;j<=2;j++) part('cap',0xfff4dc,j*22,3,0,8,9,8);
+    }
+    if (kind==='summit' || kind==='dunes') {
+      const ice=kind==='summit';
+      for (let j=-1;j<=1;j++) {
+        const x=j*w*0.39, height=ice?125-41*Math.abs(j):18-5*j;
+        part('cap',ice?0x6a809d:0xd6924c,x,height/2-2,0,w*0.6,height,h*0.93);
+        if (ice) part('cap',0xe8f6ff,x,height*0.81-1,0,w*0.24,height*0.4,h*0.38);
+      }
+    }
+    if (kind==='airport') {
+      box(0x424b59,0,-0.4,14,300,1,34);
+      for (let x=-120;x<=120;x+=15) {
+        box(cream,x,0.15,14,7,0.08,0.7);
+        for (const side of [-1,1]) lamp(0x80efff,x,0.45,14+side*16,1,0.8,1);
+      }
+      for (const side of [-1,1]) {
+        for (let j=-4;j<=4;j++) box(cream,side*138,0.15,14+j*3,13,0.08,1.6);
+        shed(side*72,-22,62,30,15,0xc1ced6,0x36618b);
+      }
+      drum(cream,0,15,-22,5,32,5);
+      for (let y=5;y<30;y+=8) drum(red,0,y,-22,5.1,3,5.1);
+      box(steel,0,31,-22,19,2,16);
+      box(0x337a97,0,35,-22,16,6,13);
+      box(cream,0,38,-22,19,1,16);
+      drum(steel,0,42,-22,0.4,8,0.4);
+      lamp(red,0,46,-22,1,1,1);
+    }
+    if (kind==='beacon') buildLighthouse([site.x/TRACK.scale,site.z/TRACK.scale]);
+    if (kind==='freight' || kind==='depot') {
+      const depot = kind==='depot', paint=depot?0x3685ac:0xe56827;
+      for (const side of [-1,1]) {
+        for (const z of [-15,15]) box(paint,side*31,13,z,3,28,3);
+        box(paint,side*31,27,0,4,3,40);
+        lamp(0x55ffff,side*31,29,0,2,0.6,38);
+        box(steel,0,0.2,side*2,w*2,0.5,0.45);
+      }
+      box(paint,0,29,0,80,4,6);
+      box(steel,12,26,0,10,3,8);
+      for (const x of [9,15]) box(steel,x,20,0,0.25,12,0.25);
+      box(gold,12,14,0,10,1,3);
+      if (depot) shed(-10,13,31,14,16,steel,paint);
+      for (let j=-1;j<=1;j++) for (let k=0;k<2;k++) {
+        const z=depot?-11:0;
+        box([red,0x258783,gold][(j+k+1)%3],j*17,3+k*6,z,16,6,7);
+        for (const side of [-1,1]) lamp(cream,j*17+side*7,3+k*6,z,0.28,5,7.1);
+      }
+    }
+  }
+  for (const [shape,parts] of batches) {
+    const geo = shape==='rock' ? new THREE.DodecahedronGeometry(1) :
+      shape==='cap' ? new THREE.ConeGeometry(1,1,9) :
+      shape==='drum' ? new THREE.CylinderGeometry(1,1,1,12) : new THREE.BoxGeometry(1,1,1);
+    const mesh = new THREE.InstancedMesh(geo,shape==='lamp'?new THREE.MeshBasicMaterial():lambert(0xffffff),parts.length);
+    parts.forEach(([matrix,colour],i)=>{
+      mesh.setMatrixAt(i,matrix);
+      mesh.setColorAt(i,new THREE.Color(colour));
+    });
+    world.add(mesh);
+  }
+}
 // signed distance from a point to a polygon's edge: + inside, - outside (metres)
 function polyDist(poly, x, z) {
   let d = 1e18, inside = false;
@@ -3985,6 +4696,7 @@ function buildTunnel(stone, groundTex) {
   if (TRACK.tunnel && TRACK.tunnel.style === 'mine') return buildMineShaft(groundTex);   // the quarry (quarry.js)
   let iceTex = null;
   for (const tun of tunList()) {
+    if (tun.style === 'vault') { buildVeilFalls(tun, stone); continue; }
     if (tun.style === 'pyramid') { buildPyramidTunnel(tun, stone); continue; }   // Cascade Gorge's step pyramid (gorge.js)
     const ice = tun.style === 'ice' || (TRACK.tunnel && TRACK.tunnel.style) === 'ice';
     buildOneTunnel(tun, ice ? (iceTex = iceTex || iceTexture()) : stone, ice, groundTex);
@@ -4623,6 +5335,115 @@ function buildFarSetPieces(rock) {
     fallDown(x - Math.cos(a) * r * 0.95, z - Math.sin(a) * r * 0.95, top[1] - 3, 9 + R() * 5, -Math.cos(a), -Math.sin(a));
   }
 }
+// Veil Falls. Anchor scenery to the forward lap so it stays put at night.
+function buildVeilFalls(tun, stone) {
+  const def = TRACK.base, T = def.data, R = seededRng(9183);
+  const k0 = T.tun.t0, k1 = k0 + T.tun.len;
+  const at = (k, side, y, along = 0) => [
+    T.PX[k] + T.NX[k] * side + T.TX[k] * along, T.H[k] + y,
+    T.PZ[k] + T.NZ[k] * side + T.TZ[k] * along
+  ];
+  const mesh = (geo, mat, xyz) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(...xyz);
+    world.add(m);
+    return m;
+  };
+  const batches = (geo, mat, items) => {
+    if (!items.length) return;
+    const group = new THREE.InstancedMesh(geo, mat, items.length), obj = new THREE.Object3D();
+    items.forEach(([pos, x, y, z, tilt = 0], i) => {
+      obj.position.set(...pos);
+      obj.scale.set(x, y, z);
+      obj.rotation.set(0, pos[0], tilt);
+      obj.updateMatrix();
+      group.setMatrixAt(i, obj.matrix);
+    });
+    world.add(group);
+  };
+  const rock = lambert(0x596e6b, { map: rockTexture(), side: THREE.DoubleSide, emissive: 0x061820 });
+  const moss = lambert(0x647e46, { map: stone });
+  const block = lambert(0xa49c74, { map: stone });
+  const light = new THREE.MeshBasicMaterial({ color: 0x67ffe7 });
+  const inside = k => wrap(k - tun.t0) < tun.len;
+  // A single closed arch at each level leaves the lower road clear of the upper deck.
+  const shell = [[-13,-2],[-13,6],[-10,10],[-6,13],[0,15],[6,13],[10,10],[13,6],[13,-2]];
+  sweep(shell, inside, rock, (k, p) => H[k] + shell[p][1] * (1 + 0.08 * Math.sin(k * 0.62 + p)), 12);
+  for (const sd of [-1,1]) {
+    sweep([[sd * 10.3,0.08],[sd * 13.2,0.08]], inside, lambert(0x086577, { emissive: 0x074856, side: THREE.DoubleSide }));
+    sweep([[sd * 11.2,1.06],[sd * 11.2,1.17]], inside, new THREE.MeshBasicMaterial({ color: 0x47e0d3, side: THREE.DoubleSide }));
+  }
+  const spikes = [], gems = [], lights = [], caps = [], stems = [], flies = [];
+  for (let k = k0 + 1; k < k1; k++) {
+    const sd = k % 2 ? 1 : -1, o = sd * (2 + R() * 7), h = 2 + R() * 4;
+    spikes.push([at(k, o, 14 - Math.abs(o) * 0.37 - h / 2), 1.1, h, 1.1]);
+    if (k % 5 === 0) {
+      for (let i = -1; i <= 1; i++) {
+        const size = i ? 1.3 : 2.6;
+        gems.push([at(k, sd * 11.95, 1 + size * 0.5, i), 0.52, size, 0.5, i * 0.25]);
+      }
+      lights.push(at(k, sd * 11.3, 3));
+    } else if (R() < 0.49) {
+      const y = 1.35 + R();
+      stems.push([at(k, sd * 11.8, y / 2), 0.13, y, 0.13]);
+      caps.push([at(k, sd * 11.8, y), 0.52, 0.35, 0.52]);
+    }
+  }
+  batches(new THREE.ConeGeometry(1,1,5).rotateX(Math.PI), rock, spikes);
+  batches(new THREE.OctahedronGeometry(1), light, gems);
+  batches(new THREE.CylinderGeometry(1,1,1,5), moss, stems);
+  batches(new THREE.SphereGeometry(1,7,4,0,Math.PI*2,0,Math.PI/2), new THREE.MeshBasicMaterial({ color: 0xb69aff }), caps);
+  glowPoints(lights, 0x39fada, 6);
+
+  // Cliff pillars flank the road. Leave a clear 26 m opening through the moving curtain.
+  const mist = [], cliffs = [];
+  for (const sd of [-1,1]) {
+    for (let i = 0; i < 6; i++) {
+      const top = 89 - i * 6 + R() * 12;
+      cliffs.push([at(k0, sd * (22 + i * 7), top / 2 - 6, 9 + R() * 6), 9, top + 14, 10]);
+      cliffs.push([at(k1, sd * (19 + i * 3), 6, -5 - R() * 4), 6, 38 + R() * 10, 7]);
+    }
+    for (let i = 0; i < 85; i++) mist.push(at(k0, sd * (7 + R() * 24), R() * 6, -R() * 8));
+  }
+  batches(new THREE.CylinderGeometry(0.88,1,1,7), rock, cliffs);
+  for (const [k, height] of [[k0,85],[k1,26]]) {
+    const lip = mesh(new THREE.BoxGeometry(44,height-12,16), rock, at(k, 0, (height+12)/2, k === k0 ? 8 : -8));
+    lip.rotation.y = Math.atan2(T.TX[k], T.TZ[k]);
+  }
+  const falls = waterSheetMat([4,4], 1.12);
+  falls.opacity = 0.76;
+  const sheet = mesh(new THREE.PlaneGeometry(54,88), falls, at(k0, 0, 41, -1));
+  sheet.rotation.y = Math.atan2(T.TX[k0], T.TZ[k0]);
+  mistPoints(mist, 7, 0.46);
+  mistPoints(Array.from({ length: 60 }, () => at(k0, R()*24-12, R()*3, -R()*4)), 2.6, 0.22);
+
+  // Living arches over the ascent, and the stepped shrine inside the last loop.
+  const bark = lambert(0x513b26);
+  for (const pt of [[87,290],[164,340],[310,326],[226,190]]) {
+    const k = nearSample(def, T, pt);
+    for (const sd of [-1,1]) {
+      const path = [[17,-5,0],[16,6,0],[12,11,2],[6,14,3],[-3,16,5],[-15,19,8]];
+      const curve = new THREE.CatmullRomCurve3(path.map(([x,y,z]) => new THREE.Vector3(...at(k, x*sd, y, z*sd))));
+      mesh(new THREE.TubeGeometry(curve, 14, 1.55, 7, false), bark, [0,0,0]);
+    }
+  }
+  const x = 457 * def.scale, z = 223 * def.scale, y = groundAt(x,z);
+  for (let i = 0; i < 6; i++) {
+    const w = 31 - 4*i;
+    mesh(new THREE.BoxGeometry(w, 5, w), block, [x,y+i*4,z]);
+    mesh(new THREE.BoxGeometry(w+1, 0.7, w+1), moss, [x,y+i*4+2.4,z]);
+  }
+  for (const dx of [-4,4]) for (const dz of [-4,4])
+    mesh(new THREE.BoxGeometry(2,7,2), block, [x+dx,y+26,z+dz]);
+  mesh(new THREE.BoxGeometry(13,2,13), moss, [x,y+30,z]);
+  mesh(new THREE.OctahedronGeometry(2.5), light, [x,y+26,z]);
+  if (TRACK.reversed) {
+    for (let k = 0; k < T.n; k++) if (!T.TUN[k]) {
+      flies.push(at(k, (k%2 ? 1 : -1) * (10 + R()*12), 1 + R()*6));
+    }
+    glowPoints(flies, 0xe1ff73, 0.75);
+  }
+}
 // Avalanche sheds (Mountain Hard, Joshua's sketch 12-13): a concrete gallery over the road on the long
 // bridge. A solid wall on the mountain side (the side the rest of the track lies on), square columns on
 // the open side every ~6 m, a roof sloping down to the open side with snow piled on top, and small
@@ -4741,7 +5562,7 @@ function peakBlocked(x, z) {
 // the ice the peaks are made of: the tunnels' ice texture and glow (tunnels.js), tinted per vertex
 let peakIce = null;
 function peakIceMat() {
-  if (!peakIce || peakIce.userData.track !== TRACK) { peakIce = lambert(0xffffff, { map: iceTexture(), vertexColors: true, flatShading: true, emissive: 0x1a3a52, side: THREE.DoubleSide }); peakIce.userData.track = TRACK; }
+  if (!peakIce || peakIce.userData.track !== TRACK) { peakIce = lambert(0xffffff, { map: iceTexture(), vertexColors: true, emissive: 0x1a3a52, side: THREE.DoubleSide }); peakIce.userData.track = TRACK; }
   return peakIce;
 }
 // which peak a tunnel runs through (-1 for none)
@@ -5758,10 +6579,10 @@ function palmTrees(palms, instanced, up) {
   if (!palms.length) return;
   const trunk = new THREE.CylinderGeometry(0.28, 0.45, 9, 6).translate(0, 4.5, 0);
   instanced(trunk, lambert(0x7a5a3e), palms,
-    (p, s, v, q) => { s.setScalar(0.8 + p.r * 0.5); v.set(p.x, p.y, p.z); q.setFromAxisAngle(new THREE.Vector3(Math.cos(p.r * 6), 0, Math.sin(p.r * 6)), 0.12); });
+    (p, s, v, q) => { s.setScalar(0.8 + p.r * 0.5); v.set(p.x, p.y, p.z); q.setFromAxisAngle(new THREE.Vector3(Math.cos(p.r * 6), 0, Math.sin(p.r * 6)), 0.12); }, 'palm');
   const frond = new THREE.BoxGeometry(0.9, 0.12, 4.2).translate(0, 0, 2.1).rotateX(0.35);
-  const crown = mergeGeos([0, 1, 2, 3, 4, 5, 6].map(k => [frond.clone().rotateY(k / 7 * Math.PI * 2), 0, 9, 0]));
-  instanced(crown, phongFlat(0x2f8f4e, { side: THREE.DoubleSide }), palms,
+  const crown = gfx.trees ? palmCrown() : mergeGeos([0, 1, 2, 3, 4, 5, 6].map(k => [frond.clone().rotateY(k / 7 * Math.PI * 2), 0, 9, 0]));
+  instanced(crown, phongFlat(gfx.trees ? 0xffffff : 0x2f8f4e, { side: THREE.DoubleSide, vertexColors: gfx.trees }), palms,
     (p, s, v, q) => {
       // the crown sits exactly on the leaning trunk's top: tilting about the axis (cos a, 0, sin a)
       // moves the top towards (-sin a, cos a), and drops it a touch
@@ -9094,8 +9915,9 @@ const FOLDERS = [
   ['desert', 'Desert', 'data:image/png;base64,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'],
   ['city', 'City', 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJAAAABWCAQAAACK/teaAAAD4ElEQVR42u1b3XmjMBDc+KOBaYEWaIGU4CvBLsFXgl2CXUJcglPCuYSjhNsScg9xPpBkZAn0C9JTMESgYTW7MxJvX+S9HehAPKsHEBET6J3uFLhVAe4BAsFBL+SgF+u2odKiA4QCUImgWY0LQAtuVfA7shJRteYsYjNYmDQ/bCe6CMcN3QZH79QpNdTqI0g8lxhjhSXpDOk6LEmjAJSsZMgrzXMBaBwY1kw5MaljDQCJEwovIknMYUnEWRV8Mm2FwlAsE6E4R+0aKml5yLpB72bfbUuN8bV3usYGCMEnysECoIs7gGo6PqFUHoXlSqdIPMJxphhoa9VvF400HOe+jac3k7UHNI2D4Og9dtQ9Vil+Jm8t0GYPL4ils6tQ85cHO/VZbWh3/JIm53F9doeO3t1PTKaTUH7iSbJJKM3z45hnwWgLkNjn0VcEsYD8XVnjbAzqD1gOzsULglb9eYugi2ScjhVo7DsNpyxWMXnQK/GDfFupC7M7YAHruKnh2u6Y3Uf4NC+rbdHuOEtDaka1YTN4LTz4W+85cfoAtS/gM2sNfRjG9VnJaskB5ItL2KBnzHWYct68EITEN84GuRj9Hj6CVmJ3uGp3Sa9DoO1PKRJrCwN1MXbHRcpq7WCa7hW7ozGY0FfpeDvgJ925oABh4nUYVfHmav4kSedeODPtJbFqZx1HXll9Tu5sQPtQjmB8ZcIAISDwjrJryrs74OQ1IDeAzN8qe+09OEAc4/GXmOblKQaNmHRveExQ8+eXM5UdfY7y3Q6SfBTB+pDubLYqVmtYqBFAqe0B2gWPIFgM1ax9aO52m8tBeYrMYE+9Sf0Bl6PmsUyAquBwsBSB0+gfqQM0vZ3oIsjQ1tBd1rVOMUlgdG4CQCyZEUw7xxtQ2MNe1j19DkAH3QZq/l3YbgP6Oy+COvot/dIaAhSTtnX7r3nes220w4RjVoif+xzbHbkmc4e6MLwfhMDwYF5MbaKkT+QTbVWUsOZgd9Nf2UoL00/+uwrOOjtpdR5OIhKao/G7vd4VpwDUdw5LwEwH2jhZ6RLvdh71BFQ1b7kNsFIe/4/UTQ4aq3ZuoGg4yG3djNx1v+80n70t4kusDlfc3cVkr7Dq3AFqvXwrePQS49+r931y2sa1O1JrHe2V2Mc4QHdFzR8N03KubAPh2yMla6uF4ufSaHZeZR9Hi5U0XwBKW6F7BIhLzOhJGhZCYWiT5wss9PuJ9HYHG3J/znFXD/T+k689KuXy7SMefuwOjFTKIuYc++tkT14AvX39K6ldV2eXNF/qoAJQAagAVAAqAC1YanQLrING7a+Rmr9fA5RXA7v/AVPu+uKFOJgAAAAASUVORK5CYII=']
 ];
-const FOLDER_OF = { sunset: 'forest', lakeside: 'forest', hillzone: 'forest', rattlesnake: 'desert', quarry: 'desert', skyway: 'city', cityhard: 'city', serpent: 'jungle', cascade: 'jungle', canopy: 'jungle', frostpeak: 'mountain', skibowls: 'mountain', summit: 'mountain', cove2: 'island', lagoon2: 'island', volcano2: 'island',
-  canyon: 'desert', docks: 'city' };
+const FOLDER_OF = { sunset: 'forest', lakeside: 'forest', hillzone: 'forest', rattlesnake: 'desert', quarry: 'desert', skyway: 'city', cityhard: 'city', serpent: 'jungle', cascade: 'jungle', veil: 'jungle', ridge: 'forest', threepeaks: 'mountain', manta: 'island', meteor: 'desert', orchid: 'jungle', switchyard: 'city', frostpeak: 'mountain', skibowls: 'mountain', summit: 'mountain', cove2: 'island', lagoon2: 'island', volcano2: 'island',
+  canyon: 'desert', docks: 'city',
+  nightshift: 'city', mirage: 'desert', cloudbreak: 'mountain', rainbird: 'jungle', kiln: 'forest', breakwater: 'island' };
 const folderOf = def => FOLDER_OF[(def.base || def).id] || 'forest';
 let menuFolder = null;                 // the open folder on the track screen (null: the current track's)
 function setCarType(type, keepSaved) {
@@ -9123,6 +9945,8 @@ let fieldSize = 16, difficulty = 'Medium', mode = 'race';   // mode: race, trial
 const rolling = () => mode === 'test' || mode === 'trial';
 const TRIAL_PAY = { Easy: 750, Medium: 1000, Hard: 1250 };
 const RACE_LAPS = { Easy: 2, Medium: 3, Hard: 4 };   // Joshua 11-30: race length by difficulty
+function raceLaps(def) { return RACE_LAPS[difficulty] - (def.hybrid ? 1 : 0); }
+function lapText(def) { const n = raceLaps(def); return n + (n === 1 ? ' lap' : ' laps'); }
 // Time Trial: alone, any car, any difficulty, nitro on, standing start, 3 laps.
 // Track Test: the Pegasus (best top speed and launch, worst handling) at Hard speed, no nitro, rolling start, lap until you
 // quit. Your fastest clean lap becomes the rivals' line, and one AI car drives
@@ -9183,17 +10007,24 @@ function menuGrid() {
   const t = trackPoint(p.prog, 0);
   p.x = t.x; p.z = t.z; p.y = t.y; p.heading = t.heading; p.tilt = -Math.atan(t.grade);
   p.bankRoll = gridRoll(p.prog, p.heading);
-  p.idx = wrap(Math.round(p.prog)); p.air = false; p.vy = 0;
+  p.idx = wrap(Math.round(p.prog));
   placeModel(p);
+}
+
+// The line is halfway down the straight in both directions. Stagger the two columns
+// so even the back row fits, leaving room for the grid car and chase view.
+function gridGap() {
+  if (!TRACK.hybrid || cars.length < 2) return GRID_GAP;
+  return Math.min(GRID_GAP, (TRACK.hybrid.grid / 2 - 17) / (cars.length - 1));
 }
 
 function gridReset() {
   clearSkids();
   const solo = cars.length === 1 || mode === 'test';
   cars.forEach((car, slot) => {
-    // F1-style staggered grid: two columns, each car GRID_GAP behind the one before.
+    // F1-style staggered grid: two columns, each car one gap behind the one before.
     // The player is always last in the list, so always at the back.
-    car.prog = -(9 + slot * GRID_GAP) / SEG;
+    car.prog = -(9 + slot * gridGap()) / SEG;
     car.d = solo ? 0 : (slot % 2 ? -4.5 : 4.5);
     car.wallHits = 0; car.inWall = false;
     car.speed = 0;
@@ -9211,7 +10042,7 @@ function gridReset() {
     car.idx = wrap(Math.round(car.prog));
     car.yawRate = 0; car.steerAngle = 0; car.roll = 0; car.slip = 0; car.passTime = 0; car.passCool = 0; car.aimOff = undefined; car.dodgeT = 0; car.dodge = 0; car.wobble = 0; car.wob = 0;
   });
-  Object.assign(player, { vx: 0, vz: 0, steer: 0, nitro: 1, nitroLock: false, nitroBeep: 0, tyreGrip: 1, idx: wrap(Math.round(player.prog)),
+  Object.assign(player, { vx: 0, vz: 0, gear: 0, shiftLeft: 0, steer: 0, nitro: 1, nitroLock: false, nitroBeep: 0, tyreGrip: 1, idx: wrap(Math.round(player.prog)),
                           pitch: 0, grade: 0, drifting: false, nitroOn: false, tow: 0, inTow: false, driftHold: 0, counterT: 0, driftMult: 1, handWas: false, nitroFov: 0 });
   cars.forEach(placeModel);
 }
@@ -9430,7 +10261,7 @@ window.addEventListener('keydown', startAudio, { once: true });
 // ---------------------------------------------------------------- version
 // Bump the number and give each update a one-word name (Joshua 12-04).
 // 0.x until the game is finished; 1.0 when it ships with Joshua's own soundtrack.
-const SC2_VERSION = { num: '0.12', name: 'Volta', date: '2026-12-13' };
+const SC2_VERSION = { num: '0.17', name: 'Azure', date: '2026-12-15' };
 document.title = 'Sunset Circuit 2 (v' + SC2_VERSION.num + ')';
 
 // ---------------------------------------------------------------- online leaderboard
@@ -10032,29 +10863,43 @@ const touch = { on: false, steer: 0, gas: 0, brake: 0, hand: false, nitro: false
 }
 
 // ---------------------------------------------------------------- sound
-// Everything is synthesised with Web Audio, so there are no sound files.
-// Engines: a saw wave plus a sub-octave square through a low-pass filter.
-// A fake 5-speed gearbox sets the revs from road speed; each upshift cuts the
-// engine for a moment and plays a short "chunk", and revs drop into the next gear.
-const GEARS = [0, 17, 31, 45, 56, 999];       // upshift speeds in m/s (61, 112, 162, 202 km/h)
-function gearOf(speed) { let g = 0; while (speed >= GEARS[g + 1]) g++; return g; }
-function engineFreq(speed, gear) {
-  const lo = GEARS[gear], hi = gear === GEARS.length - 2 ? 80 : GEARS[gear + 1];
-  const revs = clamp((speed - lo) / (hi - lo), 0, 1.15);         // 0 just after a shift, 1 at the shift point
-  return 120 + gear * 12 + revs * 150;                           // idle about 120 Hz, peaks near 320 Hz
+// A low exhaust pulse and a softer upper note. Each ratio starts higher up
+// the rev range so the pitch drops less as the gears get closer together.
+const ENGINE_LEVEL = 0.024;
+// [gain relative to Tone, low Hz, high Hz, pitch curve exponent, electric]
+// Keys follow the car designs. Tempo Lambda uses the historical id "volta".
+const ENGINE_TONES = {
+  minos: [0.75, 86, 259, 1.12], kuruma: [0.85, 67, 212, 1.05],
+  drifter: [0.80, 98, 302, 0.87], raijin: [0.90, 82, 279, 1.19],
+  mallardo: [0.80, 73, 238, 1.08], zeno: [0.85, 64, 220, 0.94],
+  donza: [0.95, 83, 288, 1.23], volta: [0.90, 90, 273, 1.04],
+  oasis: [0.70, 114, 326, 0.82], dune: [0.80, 69, 228, 0.91],
+  rally: [0.85, 49, 145, 0.89], scorpion: [0.90, 65, 207, 0.84],
+  buck: [0.90, 47, 163, 1.16], gt: [0.85, 55, 192, 1.03],
+  eagle: [0.90, 71, 250, 1.15], rocket: [1.00, 51, 181, 0.92],
+  dyna: [0.12, 87, 204, 0.84, true], watta: [0.15, 106, 244, 0.95, true],
+  ampera: [0.25, 97, 288, 1.07, true], omega: [0.30, 80, 316, 1.18, true]
+};
+const REV_FLOOR = [0, 0.39, 0.54, 0.65, 0.73];
+function engineRevs(speed, gear) {
+  const lo = GEARS[gear], hi = gear === REV_FLOOR.length - 1 ? 74 : GEARS[gear + 1];
+  return lerp(REV_FLOOR[gear], 1, clamp((speed - lo) / (hi - lo), -0.14, 1.08));
 }
 
 let audio = null, muted = false;
 function makeEngine(ctx, out, level) {
   const osc = ctx.createOscillator(), sub = ctx.createOscillator();
   const filter = ctx.createBiquadFilter(), gain = ctx.createGain();
-  osc.type = 'sawtooth'; sub.type = 'square';
+  // Limit the upper harmonics to avoid the continuous buzz of a sawtooth.
+  const harmonics = new Float32Array([0, 1, 0.54, 0.32, 0.12, 0.17, 0.06, 0.04]);
+  osc.setPeriodicWave(ctx.createPeriodicWave(new Float32Array(harmonics.length), harmonics));
+  sub.type = 'triangle';
   filter.type = 'lowpass'; filter.frequency.value = 900; filter.Q.value = 0.7;
   const subGain = ctx.createGain(); subGain.gain.value = 0.45;
   gain.gain.value = 0;
   osc.connect(filter); sub.connect(subGain); subGain.connect(filter); filter.connect(gain); gain.connect(out);
   osc.start(); sub.start();
-  return { osc, sub, filter, gain, level, gear: 0, cut: 0 };
+  return { osc, sub, subGain, filter, gain, level, gear: 0, cut: 0, pull: 0, lastSpeed: 0 };
 }
 // Joshua's royalty-free tyre recordings (mp3, base64), 12-01
 const SCREECH_LOOP = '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';
@@ -10071,11 +10916,11 @@ function startAudio() {
     const sfx = ctx.createGain();
     sfx.gain.value = muted ? 0 : sfxVolume;
     sfx.connect(master);
-    const me = makeEngine(ctx, sfx, 0.045);
+    const me = makeEngine(ctx, sfx, ENGINE_LEVEL);
     // one soft voice for the whole pack of rivals, panned towards the nearest one
     const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
     pan.connect(sfx);
-    const pack = Object.assign(makeEngine(ctx, pan, 0.045 * 0.5), { pan });   // half as loud as your car
+    const pack = Object.assign(makeEngine(ctx, pan, ENGINE_LEVEL * 0.32), { pan });
     // a short burst of noise for the gear change clunk
     const noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.12), ctx.sampleRate);
     const data = noise.getChannelData(0);
@@ -10213,18 +11058,29 @@ function shiftClunk(level) {
   src.connect(band); band.connect(g); g.connect(audio.sfx);
   src.start();
 }
-// one engine voice: pitch from speed and gear, volume from throttle (not speed)
-function driveEngine(e, speed, throttle, volume, now) {
-  const gear = gearOf(speed);
+// Smooth the acceleration signal so small changes in speed do not chatter.
+function driveEngine(e, speed, throttle, volume, now, dt, design) {
+  const [gain, low, high, curve, electric] = ENGINE_TONES[design] || ENGINE_TONES.minos;
+  // Volta follows road speed without audible gear steps. Leave driving physics alone.
+  volume *= gain * (electric ? smooth01(speed / 6) : 1);
+  const gear = e === audio.me ? (player.gear || 0) : gearOf(speed);
   if (gear !== e.gear) {
-    if (gear > e.gear && speed > 3) { e.cut = 0.12; if (e === audio.me) shiftClunk(0.07); }
+    if (!electric && gear > e.gear && speed > 3) { e.cut = e === audio.me ? SHIFT_TIME : 0.12; if (e === audio.me && state === 'race') shiftClunk(0.038); }
     e.gear = gear;
   }
-  const freq = engineFreq(speed, gear) * (1 + throttle * 0.04);
-  e.osc.frequency.setTargetAtTime(freq, now, e.cut > 0 ? 0.06 : 0.03);
-  e.sub.frequency.setTargetAtTime(freq * 0.5, now, 0.03);
-  e.filter.frequency.setTargetAtTime(650 + throttle * 500 + gear * 60, now, 0.08);
-  const level = e.cut > 0 ? volume * 0.35 : volume * (0.7 + throttle * 0.3);
+  if (electric) e.cut = 0;
+  const revs = electric ? clamp(speed / 74, 0, 1.08) : engineRevs(speed, gear);
+  const accel = dt > 0 && volume > 0 ? clamp((speed - e.lastSpeed) / (dt * 9), 0, 1) : 0;
+  e.lastSpeed = speed;
+  e.pull = lerp(e.pull, accel, 1 - Math.exp(-dt * 9));
+  // Open up the upper note under load, then settle into a quiet low hum at cruise.
+  const load = throttle * (0.32 + 0.68 * e.pull);
+  const freq = lerp(low, high, Math.pow(Math.max(0, revs), curve)) + (electric ? 2 : 9) * load;
+  e.osc.frequency.setTargetAtTime(freq, now, e.cut > 0 ? 0.035 : 0.025);
+  e.sub.frequency.setTargetAtTime(freq * 0.5, now, 0.045);
+  e.subGain.gain.setTargetAtTime(0.65 - 0.3 * revs, now, 0.06);
+  e.filter.frequency.setTargetAtTime(245 + 210 * revs + load * (330 + 520 * revs), now, 0.055);
+  const level = volume * (e.cut > 0 ? 0.24 : 0.36 + 0.55 * load + 0.09 * revs);
   e.gain.gain.setTargetAtTime(level, now, e.cut > 0 ? 0.015 : 0.06);
 }
 // the kick when nitro fires: a sharp "pssht" sweeping down plus a low thump
@@ -10251,7 +11107,7 @@ function updateAudio() {
   const me = audio.me;
   me.cut = Math.max(0, me.cut - dt);
   const throttle = state === 'race' ? Math.max((keys.KeyW || keys.ArrowUp) ? 1 : 0, pad.gas, touch.gas) : 0;
-  driveEngine(me, Math.abs(player.speed || 0) / speedScale(), throttle, live ? me.level : 0, now);
+  driveEngine(me, Math.abs(player.speed || 0) / speedScale(), throttle, live ? me.level : 0, now, dt, carType.id);
 
   // nitro: burst when it kicks in, then a steady rush while it is held
   const nitroOn = live && !!player.nitroOn;
@@ -10265,7 +11121,7 @@ function updateAudio() {
   // pull at speed also fires the one-shot screech
   {
     const h = player.heading, side = Math.abs((player.vx || 0) * Math.cos(h) - (player.vz || 0) * Math.sin(h));
-    const onRoad = RALLY || onPlanks(player.idx || 0) || Math.abs(player.d || 0) <= RW[player.idx || 0] + KERB, spd = Math.abs(player.speed || 0);
+    const onRoad = dirtAt(player.idx || 0) || onPlanks(player.idx || 0) || Math.abs(player.d || 0) <= RW[player.idx || 0] + KERB, spd = Math.abs(player.speed || 0);
     const ok = live && state !== 'countdown' && onRoad && spd > 8;
     const sq = ok ? clamp((side - 3.5) / 9, 0, 1) : 0;
     const sc = audio.screech;
@@ -10302,7 +11158,7 @@ function updateAudio() {
   }
   if (!nearest || !live) { pack.gain.gain.setTargetAtTime(0, now, 0.15); audio.road.gain.gain.setTargetAtTime(0, now, 0.15); return; }
   const close = clamp(1 - nd / 35, 0, 1), near2 = close * close;
-  driveEngine(pack, Math.max(nearest.speed / speedScale(), 8), state === 'race' ? 1 : 0, pack.level * 2.6 * near2, now);
+  driveEngine(pack, Math.max(nearest.speed / speedScale(), 0), state === 'race' ? 1 : 0, pack.level * 2.6 * near2, now, dt, nearest.model.design);
   audio.road.gain.gain.setTargetAtTime(0.1 * near2 * clamp(Math.abs(nearest.speed || 0) / 40, 0.2, 1), now, 0.1);
   audio.road.low.frequency.setTargetAtTime(900 + 14 * Math.abs(nearest.speed || 0), now, 0.2);
   pack.osc.detune.value = 700; pack.sub.detune.value = 700;                   // a fifth higher than yours (Joshua 11-30), so rivals stand out
@@ -10814,6 +11670,7 @@ function miniMap(def, size) {
       g.stroke();
     }
   }
+  if (def.hybrid) drawHybridRoad(g, T, pt, 5);
   const [sx, sy] = pt(0);
   g.fillStyle = '#ffb23e'; g.beginPath(); g.arc(sx, sy, 7, 0, Math.PI * 2); g.fill();
   return c.toDataURL();
@@ -11026,7 +11883,7 @@ function showMenu(step, back) {
   state = 'menu'; paused = false; ghostClear();
   document.body.classList.add('inmenu');
   menuMusic();                             // menus play MENU_SONG (none yet), not the track's song
-  LAPS = TRACK.laps;
+  LAPS = TRACK.hybrid ? raceLaps(TRACK) : TRACK.laps;
   $('laps').textContent = ' / ' + LAPS;
   $('loading').classList.add('hidden');
   chooseField();
@@ -11058,7 +11915,7 @@ function showMenu(step, back) {
       return '<button type="button" class="mtab' + (on ? ' on' : '') + '" data-folder="' + id + '" aria-pressed="' + on + '">' +
         '<i style="--icon:url(' + icon + ')"></i>' + name.toUpperCase() + '<small>' + count + '</small></button>';
     }).join('');
-    const laps = test ? 'laps until Esc' : trial ? 'endless laps' : RACE_LAPS[difficulty] + ' laps';
+    const laps = def => test ? 'laps until Esc' : trial ? 'endless laps' : lapText(def);
     let k = 0;
     const cards = TRACKS.map((def, i) => {
       if (folderOf(def) !== openF) return '';
@@ -11068,7 +11925,7 @@ function showMenu(step, back) {
       return '<button type="button" class="mtc mpop' + (here ? ' on' : '') + '" style="--d:' + (k++ * 40) + 'ms" data-track="' + i + '" aria-pressed="' + here + '">' +
         '<span class="art" style="background:linear-gradient(160deg,' + (BIOME_ART[openF] || BIOME_ART.forest) + ')"><span class="mlv ' + lv + '">' + (TRACK_LEVEL_NAMES[lv] || lv).toUpperCase() + '</span>' +
         (best > 0 ? '<span class="mbest">' + mi('watch') + fmt(best) + '</span>' : '') + '<img src="' + MINI[i] + '" alt="">' + (mode === 'race' ? medalBoard(def) : '') + '</span>' +
-        '<span class="meta"><b>' + def.name + '</b><small>' + (def.data.len / 1000).toFixed(1) + ' km · ' + laps + (def.grip < 1 ? ' · low grip' : '') + '</small></span></button>';
+        '<span class="meta"><b>' + def.name + '</b><small>' + (def.data.len / 1000).toFixed(1) + ' km · ' + laps(def) + (def.grip < 1 ? ' · low grip' : '') + '</small></span></button>';
     }).join('');
     const line = savedLine(TRACK);
     const lineText = line
@@ -11217,9 +12074,9 @@ function showMenu(step, back) {
   if ($('pname')) $('pname').addEventListener('keydown', e => { if (e.code === 'Enter') $('psave').click(); });
   on('[data-uiscale]', b => { const v = b.dataset.uiscale; setUiScale(v === 'auto' ? 'auto' : +v); showMenu('settings'); focusSel('[data-uiscale="' + v + '"]'); });   // Menu size (Joshua 12-14)
   on('[data-gfx]', b => { setGfx(b.dataset.gfx, !gfx[b.dataset.gfx]); showMenu('settings'); focusSel('[data-gfx="' + b.dataset.gfx + '"]'); });
-  on('[data-preset]', b => { if (b.dataset.preset === 'Custom') return; const keys = presetKeys(b.dataset.preset); GFX_OPTS.forEach(([k]) => { if (gfx[k] !== keys.includes(k)) setGfx(k, keys.includes(k)); }); showMenu('settings'); focusSel('[data-preset="' + b.dataset.preset + '"]'); });
-  on('#allfx', () => { GFX_OPTS.forEach(([k]) => { if (!gfx[k]) setGfx(k, true); }); showMenu('settings'); focusSel('#allfx'); });
-  on('#nofx', () => { GFX_OPTS.forEach(([k]) => { if (gfx[k]) setGfx(k, false); }); showMenu('settings'); focusSel('#nofx'); });
+  on('[data-preset]', b => { if (b.dataset.preset === 'Custom') return; const keys = presetKeys(b.dataset.preset); setGfxGroup(keys); showMenu('settings'); focusSel('[data-preset="' + b.dataset.preset + '"]'); });
+  on('#allfx', () => { setGfxGroup(presetKeys('Max')); showMenu('settings'); focusSel('#allfx'); });
+  on('#nofx', () => { setGfxGroup([]); showMenu('settings'); focusSel('#nofx'); });
   if ($('lbsetup')) lbFill($('lbsetup'), lbBoard(), 'Leaderboard · ' + lbEsc(TRACK.name) + ' · ' + difficulty + ' · top ' + LB.top);
   on('#togarage', () => openGarage('car', 'perf'));
   on('#topaint', () => openGarage('car', 'look'));
@@ -11242,7 +12099,7 @@ function showLoading() {
   const el = $('loading');
   el.innerHTML =
     '<h2>' + TRACK.name + '</h2>' +
-    '<div class="sub">' + (mode === 'test' ? 'Track Test · laps until Esc · Hard' : mode === 'trial' ? 'Time Trial · endless laps · ' + difficulty : 'Race · ' + RACE_LAPS[difficulty] + ' laps · ' + fieldSize + ' drivers · ' + difficulty) +
+    '<div class="sub">' + (mode === 'test' ? 'Track Test · laps until Esc · Hard' : mode === 'trial' ? 'Time Trial · endless laps · ' + difficulty : 'Race · ' + lapText(TRACK) + ' · ' + fieldSize + ' drivers · ' + difficulty) +
     ' · ' + carType.makeName + ' ' + carType.name + '</div>' +
     (touch.on ? touchHelp() :
     '<div class="ctrl">' +
@@ -11790,7 +12647,7 @@ function importLines() {
 }
 
 function startRace() {
-  LAPS = rolling() ? Infinity : RACE_LAPS[difficulty];
+  LAPS = rolling() ? Infinity : raceLaps(TRACK);
   player.trialCr = 0; player.trialLaps = 0; player.bestGhost = null; ghostRec = null;
   $('laps').textContent = LAPS === Infinity ? '' : ' / ' + LAPS;
   shuffleField();
@@ -11817,7 +12674,8 @@ function backToTrack() {
   const i = player.idx;
   player.x = PX[i]; player.z = PZ[i]; player.y = H[i];
   player.heading = Math.atan2(TX[i], TZ[i]);
-  player.vx = player.vz = 0; player.air = false; player.gyPrev = null; player.vy = 0;
+  player.gear = 0; player.shiftLeft = 0;
+  player.vx = player.vz = 0;
   if (player.rec && player.rec.clean && mode !== 'race' && player.timing) { toast = 'Lap invalid: track reset used'; toastTime = 2.5; }
   if (player.rec) player.rec.clean = false;      // this lap won't count
 }
@@ -12071,6 +12929,26 @@ function cruiseInput(p) {
     gas: clamp((want - vf) * 0.25, 0, 1),
     brake: vf > want + 2 ? clamp((vf - want - 2) * 0.12, 0.15, 0.6) : 0 };
 }
+// Hold the higher gear until speed falls 2 m/s below its upshift point.
+function updateGear(p, speed, underPower) {
+  const next = gearOf(Math.max(0, speed) / speedScale());
+  if (next > p.gear) {
+    p.gear = next;
+    p.shiftLeft = underPower ? SHIFT_TIME : 0;
+  } else if (next < p.gear && speed < (GEARS[p.gear] - 2) * speedScale()) {
+    p.gear = gearOf(Math.max(0, speed) / speedScale() + 2);
+    p.shiftLeft = 0;
+  }
+}
+
+// Briefly unload the engine, then blend power back in. Never brake the car.
+function shiftPower(p, dt) {
+  if (!p.shiftLeft) return 1;
+  const power = smooth01(1 - (p.shiftLeft - dt / 2) / SHIFT_TIME);
+  p.shiftLeft = Math.max(0, p.shiftLeft - dt);
+  return power;
+}
+
 function updatePlayer(dt) {
   const p = player;
   const racing = state === 'race';
@@ -12101,8 +12979,8 @@ function updatePlayer(dt) {
   p.prog += loopDelta(bestI - p.idx);
   p.idx = bestI;
   p.d = (p.x - PX[bestI]) * NX[bestI] + (p.z - PZ[bestI]) * NZ[bestI];
-  const offRoad = !RALLY && !onPlanks(bestI) && Math.abs(p.d) > RW[bestI] + KERB;   // rally: no grass, the whole width is dirt; plank bridges: wood to the walls
-  const air = RALLY && !!p.air;                    // off a jump: no drive, brakes or tyre grip until you land
+  const loose = looseAt(bestI), onDirt = dirtAt(bestI), surfaceGrip = gripAt(bestI);
+  const offRoad = !onDirt && !onPlanks(bestI) && Math.abs(p.d) > RW[bestI] + KERB;   // rally: no grass, the whole width is dirt; plank bridges: wood to the walls
 
   // split velocity into forward and sideways parts
   let fx = Math.sin(p.heading), fz = Math.cos(p.heading);
@@ -12133,15 +13011,15 @@ function updatePlayer(dt) {
     const realSlide = p.drifting && (1 - (p.tyreGrip == null ? 1 : p.tyreGrip)) > 0.1;
     // rally (Joshua 12-04): every turn slides a bit, so the refill grows with how sideways you are:
     // a slight slide gives a trickle, a big drift up to 0.3/s (scales with the square of the slide speed)
-    const rallySlide = RALLY ? 0.3 * clamp(((p.slideV || 0) - 1.5) / 11, 0, 1) ** 2 : 0;
-    const rate = 0.05 + (RALLY ? rallySlide : realSlide ? 0.22 : p.drifting ? 0.055 : 0) + (p.inTow ? 0.055 : 0);
+    const rallySlide = loose ? 0.3 * clamp(((p.slideV || 0) - 1.5) / 11, 0, 1) ** 2 : 0;
+    const rate = 0.05 + lerp(realSlide ? 0.22 : p.drifting ? 0.055 : 0, rallySlide, loose) + (p.inTow ? 0.055 : 0);
     p.nitro = Math.min(1, p.nitro + rate * carType.nitroGain / carType.nitroTank * dt);
   }
 
   // hills: climbing slows you a little, going downhill helps
   const slope = (H[wrap(bestI + 1)] - H[wrap(bestI - 1)]) / (2 * SEG), facing = fx * TX[bestI] + fz * TZ[bestI];
   p.grade = slope * facing;
-  if (!air) vf -= GRAVITY * p.grade * dt;
+  vf -= GRAVITY * p.grade * dt;
   const held = state === 'countdown' && !rolling();     // brakes on until the green light (Time Trial rolls instead)
 
   // turning scrubs a little speed: full lock lowers the top speed by up to 5% (Joshua 11-30)
@@ -12161,13 +13039,14 @@ function updatePlayer(dt) {
   // acceleration while sliding is 20% weaker (Joshua 11-30), scaled by how deep the slide is
   const slideNow = clamp((1 - (p.tyreGrip == null ? 1 : p.tyreGrip)) / (1 - DRIFT_SET), 0, 1);
   const driftThrottle = 1 - 0.2 * slideNow;
-  if (gas && !air) vf += (p.nitroOn ? 30.75 : 21) * driftThrottle * gas * carType.accel * speedScale() * Math.max(0, 1 - vf / top) * dt;
+  const power = shiftPower(p, dt);
+  if (gas) vf += (p.nitroOn ? 30.75 : 21) * power * driftThrottle * gas * carType.accel * speedScale() * Math.max(0, 1 - vf / top) * dt;
   if (vf > top) vf -= (vf - top) * (offRoad ? 1.32 : 0.42) * dt;   // on road: another 30% gentler after nitro (Joshua 12-11, was 0.6; 11-30 halved it); off road 40% gentler (Joshua 12-04, was 2.2)
-  if (brake && !air) vf = vf > 0.5 ? vf - 38 * GRIP * carType.brakePower * brake * dt : Math.max(vf - 12 * brake * dt, state === 'finished' ? 0 : -14);
+  if (brake) vf = vf > 0.5 ? vf - 38 * surfaceGrip * carType.brakePower * brake * dt : Math.max(vf - 12 * brake * dt, state === 'finished' ? 0 : -14);
   if (!gas && !brake) vf -= vf * 0.1 * dt;      // coasting: a quarter of the original engine braking
   // handbrake slows a third as hard as the brake pedal (Joshua 11-30); with the throttle down it
   // becomes a powerslide instead, and the throttle cancels most of that braking
-  if (hand && vf > 0.5) vf = Math.max(0, vf - 38 * GRIP / 3 * (1 - 0.8 * gas) * dt);
+  if (hand && vf > 0.5) vf = Math.max(0, vf - 38 * surfaceGrip / 3 * (1 - 0.8 * gas) * dt);
 
   const sp = Math.abs(vf);
   // Tyre grip, 0 to 1. Pulling the handbrake drops it fast; letting go brings
@@ -12210,13 +13089,13 @@ function updatePlayer(dt) {
   // = full slide, OVERSTEER_FLOOR); it stays loose while you counter-steer, and only comes back gently
   // (RALLY_REGRIP per second) once you straighten up. Lifting off the throttle gives some grip back.
   // This replaces the tarmac drift model's hold and alignment snap, which felt like extra traction.
-  if (RALLY && !air) {
+  if (loose) {
     let target = 1 - (1 - OVERSTEER_FLOOR) * smooth01(steerAmt / 0.2) * clamp((Math.hypot(p.vx, p.vz) - 8) / 17, 0, 1);   // total speed: sideways counts too
     if (gas < 0.2) target = Math.min(1, target + 0.3);
     if (hand) target = Math.min(target, DRIFT_SET);
     const g0 = p.rallyGrip == null ? 1 : p.rallyGrip;
     p.rallyGrip = target < g0 ? target : Math.min(target, g0 + RALLY_REGRIP * rdt);
-    p.tyreGrip = p.rallyGrip;
+    p.tyreGrip = loose === 1 ? p.rallyGrip : lerp(p.tyreGrip, p.rallyGrip, loose);
   } else p.rallyGrip = p.tyreGrip;
   const slide = 1 - p.tyreGrip;
   // steering ignores the slipstream bonus speed, so a tow never makes the car turn wider (Joshua 11-30)
@@ -12227,14 +13106,14 @@ function updatePlayer(dt) {
   // Daytona banking (rally): turning toward the low side of a banked bend turns up to ~50% harder,
   // so you carry more speed round it. (Heading up is a turn toward +N; BANK < 0 means +N is low.)
   let bankAssist = 0;
-  if (RALLY) { const turnN = -p.steer * (vf < 0 ? -1 : 1), facingT = fx * TX[bestI] + fz * TZ[bestI];
+  if (loose) { const turnN = -p.steer * (vf < 0 ? -1 : 1), facingT = fx * TX[bestI] + fz * TZ[bestI];
     bankAssist = Math.max(0, -Math.sign(turnN) * BANK[bestI] * Math.sign(facingT));
-    bankAssist *= Math.min(1, slideDeg / 45); }       // only while sliding: none when gripping, full from 45 deg sideways (Joshua 12-04)
+    bankAssist *= loose * Math.min(1, slideDeg / 45); }       // only while sliding: none when gripping, full from 45 deg sideways (Joshua 12-04)
   else if (STEEP) { const turnN = -p.steer * (vf < 0 ? -1 : 1), facingT = fx * TX[bestI] + fz * TZ[bestI];
     bankAssist = STEEP_BANK_ASSIST * Math.max(0, -Math.sign(turnN) * BANK[bestI] * Math.sign(facingT)); }
   // rally kick (Joshua 12-04: the slide must show within ~0.2 s): a loose car swings its tail out faster
-  const rallyKick = RALLY ? 1 + RALLY_KICK * clamp(slide / (1 - OVERSTEER_FLOOR), 0, 1) : 1;
-  const yawNow = -p.steer * turnRate * rallyKick * (1 + BANK_GRIP * bankAssist) * (air ? 0.15 : 1) * (vf < 0 ? -1 : 1);
+  const rallyKick = loose ? 1 + loose * RALLY_KICK * clamp(slide / (1 - OVERSTEER_FLOOR), 0, 1) : 1;
+  const yawNow = -p.steer * turnRate * rallyKick * (1 + BANK_GRIP * bankAssist) * (vf < 0 ? -1 : 1);
   p.heading += yawNow * rdt;
   p.latA = lerp(p.latA || 0, yawNow * vf, Math.min(1, 6 * dt));    // sideways acceleration, + when turning toward +x
 
@@ -12250,8 +13129,8 @@ function updatePlayer(dt) {
   // forwards, so the car swings round to head where it faces sooner
   // without losing its momentum.
   const vrBefore = vr;
-  if (!air) vr *= Math.exp(-lerp(carType.slideFloor * DRIFT_GRIP, (offRoad ? 3.5 : 7.5) * GRIP * (1 + BANK_GRIP * bankAssist), p.tyreGrip * p.tyreGrip) * rdt);
-  if (vf > 0 && !offRoad && !air) {
+  vr *= Math.exp(-lerp(carType.slideFloor * DRIFT_GRIP, (offRoad ? 3.5 : 7.5) * surfaceGrip * (1 + BANK_GRIP * bankAssist), p.tyreGrip * p.tyreGrip) * rdt);
+  if (vf > 0 && !offRoad) {
     // never more than the scrubbed speed itself: the car can't gain overall speed by sliding
     // gripping (no handbrake slide): ordinary cornering keeps its speed, the tyres turn the car's
     // travel with the nose (Joshua 11-30). In a handbrake slide only the tier's share carries on.
@@ -12262,14 +13141,14 @@ function updatePlayer(dt) {
   // Powerslide (Joshua 11-30): on the throttle mid-slide, the rear tyres swing the car's
   // direction of travel round toward where the nose points without losing speed (a turn of
   // the velocity, not a speed gain). Stronger on higher tiers.
-  if (gas > 0 && vf > 5 && slide > 0.05 && !offRoad && !air) {
+  if (gas > 0 && vf > 5 && slide > 0.05 && !offRoad) {
     const ang = Math.atan2(vr, vf), spd = Math.hypot(vf, vr);
     const turn = Math.min(Math.abs(ang), POWERSLIDE[carType.tier] * gas * Math.min(1, slide / (1 - DRIFT_SET)) * rdt);
     const a2 = ang - Math.sign(ang) * turn;
     vf = spd * Math.cos(a2); vr = spd * Math.sin(a2);
   }
   p.drifting = Math.abs(vr) > 4.5 && sp > 12;
-  p.slideV = sp > 8 && !air ? Math.abs(vr) : 0;     // sideways speed, for the rally nitro refill
+  p.slideV = sp > 8 ? Math.abs(vr) : 0;     // sideways speed, for the rally nitro refill
   if (held) { vf = 0; vr = 0; }
 
   fx = Math.sin(p.heading); fz = Math.cos(p.heading);
@@ -12300,40 +13179,11 @@ function updatePlayer(dt) {
   // height on the hill: blend between the two nearest track points
   const along = clamp(((p.x - PX[bestI]) * TX[bestI] + (p.z - PZ[bestI]) * TZ[bestI]) / SEG, -1, 1);
   const pd = (p.x - PX[bestI]) * NX[bestI] + (p.z - PZ[bestI]) * NZ[bestI];
-  if (RALLY) {
-    // Rally: the bank blends between samples too (steep banks would step), and the car can
-    // leave the ground: when the road drops away faster than gravity can pull you down
-    // (a jump lip or a sharp crest) you fly until you meet the road again.
-    const nb = along >= 0 ? wrap(bestI + 1) : wrap(bestI - 1), a = Math.abs(along);
-    const gy = lerp(H[bestI], H[nb], a) + lerp(BANK[bestI], BANK[nb], a) * pd;
-    const ok = state === 'race' && sp > 12;
-    // the road height a moment ahead (0.15 s), to see if it falls away faster than gravity can follow
-    const groundAhead = tau => { const q = bestI + along + vf * tau / SEG, k0 = Math.floor(q), f = q - k0, i0 = wrap(k0), i1 = wrap(k0 + 1);
-      return lerp(H[i0], H[i1], f) + lerp(BANK[i0], BANK[i1], f) * pd; };
-    if (p.air) {
-      p.vy -= GRAVITY * dt; p.y += p.vy * dt;
-      p.tilt = lerp(p.tilt, -Math.atan2(p.vy, Math.max(8, sp)) * 0.6, Math.min(1, 4 * dt));
-      if (p.y <= gy) {
-        const hit = Math.max(0, -p.vy - Math.max(0, -(gy - p.gyPrev) / dt));
-        p.air = false; p.y = gy; p.land = Math.min(1, hit / 5);
-        shake = Math.max(shake, Math.min(0.8, hit / 8));
-        if (hit > 1.5) for (let k = 0; k < 4; k++) puff(p.x, p.y, p.z, DUST, 1.2);
-      }
-    } else {
-      const tau = 0.15, vyNow = (groundAhead(0.03) - gy) / 0.03;      // the road's climb rate under you
-      if (ok && vyNow > 0.5 && gy + vyNow * tau - 0.5 * GRAVITY * tau * tau - groundAhead(tau) > 0.12) {
-        p.air = true; p.vy = vyNow; p.y = gy;                            // launch: keep the climb you had
-      } else { p.vy = vyNow; p.y = gy; p.tilt = -Math.atan(p.grade); }
-    }
-    p.gyPrev = gy;
-    p.bankRoll = Math.atan(lerp(BANK[bestI], BANK[nb], a) * (Math.cos(p.heading) * NX[bestI] - Math.sin(p.heading) * NZ[bestI]));
-  } else {
-  // steep banks (Twin Bowls) blend the bank between samples too, or the ride would step
-  const nb = along >= 0 ? wrap(bestI + 1) : wrap(bestI - 1), bk = STEEP ? lerp(BANK[bestI], BANK[nb], Math.abs(along)) : BANK[bestI];
+  // Follow the road through crests and blend the steep banks between samples.
+  const nb = along >= 0 ? wrap(bestI + 1) : wrap(bestI - 1), bk = (STEEP || RALLY || TRACK.hybrid) ? lerp(BANK[bestI], BANK[nb], Math.abs(along)) : BANK[bestI];
   p.y = lerp(H[bestI], H[nb], Math.abs(along)) + bk * pd;
   p.tilt = -Math.atan(p.grade);
   p.bankRoll = Math.atan(bk * (Math.cos(p.heading) * NX[bestI] - Math.sin(p.heading) * NZ[bestI]));
-  }
   if (racing && p.rec) { p.rec.d[bestI] = p.d; p.rec.v[bestI] = Math.abs(vf); }
   // Track Test only: the lap is invalid the moment you run onto the grass. Time
   // Trial forgives the grass (Joshua 12-04: students are still learning); an R reset still voids the lap.
@@ -12342,6 +13192,7 @@ function updatePlayer(dt) {
   }
 
   p.speed = p.vx * fx + p.vz * fz;
+  updateGear(p, p.speed, racing && gas > 0);
   p.pitch = lerp(p.pitch, clamp((p.speed - before) / dt * 0.0022, -0.06, 0.05), Math.min(1, 6 * dt));
 
   // looks
@@ -12352,17 +13203,16 @@ function updatePlayer(dt) {
   // Only the body moves; the wheels stay planted.
   const base = m.chassis.userData.baseY ?? (m.chassis.userData.baseY = m.chassis.position.y);
   p.vibT = (p.vibT || 0) + dt;
-  const t = p.vibT, kmh = sp * 3.6, v = air ? 0 : clamp((kmh - 100) / 200, 0, 1);
+  const t = p.vibT, kmh = sp * 3.6, v = clamp((kmh - 100) / 200, 0, 1);
   const deck = onPlanks(p.idx), planks = deck && !onHw(p.idx);   // (highway: smooth tarmac wall to wall, no kerbs, no rattle)
-  const onKerb = !RALLY && !deck && Math.abs(p.d) > RW[p.idx] && !offRoad;
+  const onKerb = !onDirt && !deck && Math.abs(p.d) > RW[p.idx] && !offRoad;
   const surface = offRoad ? 3.2 : onKerb ? 2.2 : planks ? 1.5 : 1;   // plank bridges: a light board rattle     // rally: no extra rattle (Joshua 12-04: disorientating)
   const amp = 0.021 * v * surface;
   const buzz = Math.sin(t * 157) * 0.5 + Math.sin(t * 241 + 1.3) * 0.3 + (Math.random() - 0.5) * 0.6;
   const rumble = onKerb ? Math.sign(Math.sin(t * 2 * Math.PI * Math.max(4, sp / 1.6))) * 0.6 : 0;   // kerb stripes
   // rock nose-against-tail around the middle of the body (a see-saw on the
   // pitch axis); the ends move about as far as the old up-and-down shake
-  p.land = Math.max(0, (p.land || 0) - 3 * dt);   // landing squat after a jump
-  m.chassis.position.y = base - (RALLY ? 0.14 * Math.sin(Math.PI * Math.min(1, p.land)) : 0);
+  m.chassis.position.y = base;
   m.chassis.rotation.z = cornerRoll(p.latA);
   m.chassis.rotation.x = -p.pitch + amp * (buzz + rumble) / 2.1;
   m.steerers.forEach(s => { s.rotation.y = -p.steer * 0.42; });
@@ -12375,13 +13225,13 @@ function updatePlayer(dt) {
     if (p.nitroOn) { const k = 0.75 + Math.random() * 0.5; f.scale.set(k, k, 0.7 + Math.random() * 0.7); }
   }
   if (m.rainbow && p.nitroOn) m.flame.color.setHSL((clock * 0.8) % 1, 1, 0.55);
-  const dirt = offRoad || (RALLY && !air);
+  const dirt = offRoad || onDirt;
   if (smokeTimer <= 0 && (p.drifting || (dirt && sp > 10))) {
-    smokeTimer = offRoad && gfx.dust ? 0.025 : RALLY ? (p.drifting ? 0.03 : 0.06) : 0.04;
-    const tint = dirt ? (gfx.dust ? DUST : GRIP < 1 ? 0xffffff : 0xb89a6a) : 0xfff0e6;
-    for (const side of [-0.9, 0.9]) puff(p.x - fx * 1.6 + sx0 * side, p.y, p.z - fz * 1.6 + sz0 * side, tint, dirt && gfx.dust ? (RALLY && !p.drifting ? 0.7 : 1.3) : 1);
+    smokeTimer = offRoad && gfx.dust ? 0.025 : onDirt ? (p.drifting ? 0.03 : 0.06) : 0.04;
+    const tint = dirt ? (gfx.dust ? DUST : surfaceGrip < 1 ? 0xffffff : 0xb89a6a) : 0xfff0e6;
+    for (const side of [-0.9, 0.9]) puff(p.x - fx * 1.6 + sx0 * side, p.y, p.z - fz * 1.6 + sz0 * side, tint, dirt && gfx.dust ? (onDirt && !p.drifting ? 0.7 : 1.3) : 1);
   }
-  skidMarks(p, !offRoad && !air && (p.drifting || (brake > 0.5 && sp > 14) || (hand && sp > 10)));
+  skidMarks(p, !offRoad && (p.drifting || (brake > 0.5 && sp > 14) || (hand && sp > 10)));
   // Time Trial rolling start: during the countdown the car cruises along the
   // middle of the road towards the line, then you take over at GO
   if (state === 'countdown' && rolling()) {
@@ -12504,7 +13354,7 @@ function updateRival(car, dt) {
   const ax = PX[j] + NX[j] * aimD, az = PZ[j] + NZ[j] * aimD;
 
   if (car.speed < target) car.speed = Math.min(target, car.speed + ((15 * (1 - car.speed / (72 * speedScale())) + 2) * speedScale()) * dt);
-  else car.speed = Math.max(target, car.speed - 34 * Math.max(1, aiBoost() * GRIP) * dt);
+  else car.speed = Math.max(target, car.speed - 34 * Math.max(1, aiBoost() * gripAt(i)) * dt);
   car.lightMode = car.speed > target + 0.8 && car.speed > 3 ? 1 : 0;   // brake lights while slowing for a corner
 
   // steer: turn rate needed to arc onto the aim point, limited by grip
@@ -12539,26 +13389,11 @@ function updateRival(car, dt) {
 
   // height and slope
   const along = clamp(((car.x - PX[i]) * TX[i] + (car.z - PZ[i]) * TZ[i]) / SEG, -1, 1);
-  if (RALLY) {
-    // rally: rivals fly off jumps too (height only; their driving is unchanged)
-    const nb = along >= 0 ? wrap(i + 1) : wrap(i - 1), a = Math.abs(along);
-    const gy = lerp(H[i], H[nb], a) + lerp(BANK[i], BANK[nb], a) * ((car.x - PX[i]) * NX[i] + (car.z - PZ[i]) * NZ[i]);
-    if (car.air) { car.vy -= GRAVITY * dt; car.y += car.vy * dt; if (car.y <= gy) { car.air = false; car.y = gy; } }
-    else {
-      const dd2 = (car.x - PX[i]) * NX[i] + (car.z - PZ[i]) * NZ[i];
-      const ahead = tau => { const q = i + along + car.speed * tau / SEG, k0 = Math.floor(q), f = q - k0, i0 = wrap(k0), i1 = wrap(k0 + 1);
-        return lerp(H[i0], H[i1], f) + lerp(BANK[i0], BANK[i1], f) * dd2; };
-      const vyNow = (ahead(0.03) - gy) / 0.03;
-      if (car.speed > 12 && vyNow > 0.5 && gy + vyNow * 0.15 - 0.5 * GRAVITY * 0.0225 - ahead(0.15) > 0.12) { car.air = true; car.vy = vyNow; car.y = gy; }
-      else { car.vy = vyNow; car.y = gy; }
-    }
-    car.gyPrev = gy;
-  }
-  const nb = along >= 0 ? wrap(i + 1) : wrap(i - 1), bk = STEEP ? lerp(BANK[i], BANK[nb], Math.abs(along)) : BANK[i];   // steep banks blend (Twin Bowls)
-  if (!RALLY) car.y = lerp(H[i], H[nb], Math.abs(along)) + bk * ((car.x - PX[i]) * NX[i] + (car.z - PZ[i]) * NZ[i]);
+  const nb = along >= 0 ? wrap(i + 1) : wrap(i - 1), bk = (STEEP || RALLY || TRACK.hybrid) ? lerp(BANK[i], BANK[nb], Math.abs(along)) : BANK[i];   // steep banks blend (Twin Bowls)
+  car.y = lerp(H[i], H[nb], Math.abs(along)) + bk * ((car.x - PX[i]) * NX[i] + (car.z - PZ[i]) * NZ[i]);
   car.bankRoll = Math.atan(bk * (Math.cos(car.heading) * NX[i] - Math.sin(car.heading) * NZ[i]));
   const facing = Math.sin(car.heading) * TX[i] + Math.cos(car.heading) * TZ[i];
-  car.tilt = car.air ? lerp(car.tilt, -Math.atan2(car.vy, Math.max(8, car.speed)) * 0.6, Math.min(1, 4 * dt)) : -Math.atan((H[wrap(i + 1)] - H[wrap(i - 1)]) / (2 * SEG) * facing);
+  car.tilt = -Math.atan((H[wrap(i + 1)] - H[wrap(i - 1)]) / (2 * SEG) * facing);
 
   // looks: front wheels turn, body leans out of the corner, tail steps out a touch
   const m = car.model, lateral = car.yawRate * car.speed;          // sideways acceleration
@@ -12582,14 +13417,14 @@ function updateRival(car, dt) {
   car.slip = lerp(car.slip, clamp(lateral * 0.0035, -0.12, 0.12) + driftAng, Math.min(1, 5 * dt));
   // faint tyre smoke, only near you
   car.smokeT = (car.smokeT || 0) - dt;
-  if (RALLY && gfx.dust && !car.air && car.speed > 12 && car.smokeT <= 0 && (car.x - player.x) ** 2 + (car.z - player.z) ** 2 < 90 * 90) {
+  if (dirtAt(i) && gfx.dust && car.speed > 12 && car.smokeT <= 0 && (car.x - player.x) ** 2 + (car.z - player.z) ** 2 < 90 * 90) {
     car.smokeT = car.drift > 0.5 ? 0.06 : 0.1;          // rally: a dust trail behind every rival near you
     const fx = Math.sin(car.heading), fz = Math.cos(car.heading);
     puff(car.x - fx * 1.6, car.y || 0, car.z - fz * 1.6, DUST, car.drift > 0.5 ? 1 : 0.6);
   } else if (car.drift > 0.5 && car.smokeT <= 0 && (car.x - player.x) ** 2 + (car.z - player.z) ** 2 < 120 * 120) {
     car.smokeT = 0.12;
     const fx = Math.sin(car.heading), fz = Math.cos(car.heading);
-    puff(car.x - fx * 1.6, car.y || 0, car.z - fz * 1.6, GRIP < 1 ? 0xffffff : 0xfff0e6, 0.3);
+    puff(car.x - fx * 1.6, car.y || 0, car.z - fz * 1.6, gripAt(i) < 1 ? 0xffffff : 0xfff0e6, 0.3);
   }
   placeModel(car);
   skidMarks(car, car.drift > 0.55 && (car.x - player.x) ** 2 + (car.z - player.z) ** 2 < 150 * 150);
@@ -12791,7 +13626,7 @@ function updateCineBars() {
 // over the last half second.
 // the grid pan: high above the kerb, looking down on the cars, travelling from up the grid back to you
 function gridPose(u) {
-  const n = cars.length, front = -9 / SEG, back = -(9 + (n - 1) * GRID_GAP) / SEG;
+  const n = cars.length, front = -9 / SEG, back = -(9 + (n - 1) * gridGap()) / SEG;
   const pr = lerp(Math.min(front + 8 / SEG, back + 180 / SEG), back + 6 / SEG, u);
   return [trackPt(pr, ROAD_HALF + 3, 13), trackPt(pr - 12 / SEG, 0, 0.5)];
 }
@@ -13018,6 +13853,24 @@ function fitMap() {
 }
 const mapPt = (x, z) => [150 - (x - mapX) * mapScale, 150 - (z - mapZ) * mapScale];   // north-up, track's +z at top
 const hex = c => '#' + ('00000' + c.toString(16)).slice(-6);
+// Hybrid previews and the race HUD share the same segment colours. Draw upper decks last.
+function drawHybridRoad(g, T, point, width, visible) {
+  g.save();
+  g.lineCap = 'butt';
+  for (const upper of [false, true]) for (const dirt of [0, 1]) {
+    g.beginPath();
+    let pen = false;
+    for (let i = 0; i < T.n; i++) {
+      if (!!T.TOP[i] !== upper || T.dirt[i] !== dirt || (visible && !visible(i))) { pen = false; continue; }
+      if (!pen) g.moveTo(...point(i));
+      g.lineTo(...point((i + 1) % T.n));
+      pen = true;
+    }
+    if (upper) { g.lineWidth = width + 4; g.strokeStyle = '#1a0e2c'; g.stroke(); }
+    g.lineWidth = width; g.strokeStyle = dirt ? '#ffb455' : '#54e0e8'; g.stroke();
+  }
+  g.restore();
+}
 // The race map turns with you: you sit near the bottom middle pointing up, and
 // the track ahead fills the circle (about 230 m ahead, 90 m behind).
 const MAP_RANGE = 230, MAP_CX = 150, MAP_CY = 205;
@@ -13045,8 +13898,11 @@ function drawMap() {
     g.stroke();
   };
   road(Math.max(8, ROAD_HALF * 2 * s + 6), 'rgba(26,14,44,0.9)');
-  road(Math.max(5, ROAD_HALF * 2 * s), 'rgba(255,246,233,0.85)');
-  if (TRACK.data.cross || TRACK.data.TOP) {
+  if (TRACK.hybrid) {
+    drawHybridRoad(g, TRACK.data, k => pt(PX[k], PZ[k]), Math.max(5, ROAD_HALF * 2 * s),
+      k => (PX[k] - px) ** 2 + (PZ[k] - pz) ** 2 < reach);
+  } else road(Math.max(5, ROAD_HALF * 2 * s), 'rgba(255,246,233,0.85)');
+  if (!TRACK.hybrid && (TRACK.data.cross || TRACK.data.TOP)) {
     // the bridge goes over the road below: redraw the span on top, with its own dark edge
     const span = (width, colour) => {
       g.strokeStyle = colour; g.lineWidth = width; g.lineCap = 'butt'; g.beginPath();
@@ -13279,6 +14135,25 @@ FLARE_GHOSTS.push([0]);
 const flareDots = [...flareEl.children];
 const sunNdc = new THREE.Vector3();
 let glowSoft = null, glowSoftCtx = null;
+// Average small highlights before the steep bloom threshold. Reuse both
+// reductions, skipping stages that would enlarge a small screen.
+const bloomStages = [];
+function sampleBloom(source, dest) {
+  const { width, height } = dest.canvas;
+  for (const factor of [4, 2]) {
+    const w = width * factor, h = height * factor;
+    if (source.width <= w && source.height <= h) continue;
+    let ctx = bloomStages[factor];
+    if (!ctx) {
+      const buffer = document.createElement('canvas');
+      buffer.width = w; buffer.height = h;
+      ctx = bloomStages[factor] = buffer.getContext('2d');
+    }
+    ctx.drawImage(source, 0, 0, w, h);
+    source = ctx.canvas;
+  }
+  dest.drawImage(source, 0, 0, width, height);
+}
 function updateBloom(dt) {
   if (!paused) {
     // nitro bloom follows the FOV kick: a flash on ignition, settling while the boost holds
@@ -13289,12 +14164,13 @@ function updateBloom(dt) {
   const kmh = Math.abs(player.speed || 0) * 3.6;
   const wantBlur = gfx.blur && racing ? clamp((kmh - 130) / 120, 0, 1) * 0.85 + bloom * 0.15 : 0;
   blurAmt += (wantBlur - blurAmt) * Math.min(1, dt * 4);
-  const needCopy = bloom > 0.01 || gfx.bloom || blurAmt > 0.01 || gfx.flare;
+  const needCopy = (!gfx.bloom && bloom > 0.01) || blurAmt > 0.01 || gfx.flare;
   if (needCopy) fxCtx.drawImage(canvas, 0, 0, fxBlur.width, fxBlur.height);   // one small copy of the frame, right after it is drawn
   // bloom: the bright parts (the small copy multiplied by itself) screened over the frame
   if (bloom > 0.01 || gfx.bloom) {
     glowCtx.globalCompositeOperation = 'copy';
-    glowCtx.drawImage(fxBlur, 0, 0);
+    if (gfx.bloom) sampleBloom(canvas, glowCtx);
+    else glowCtx.drawImage(fxBlur, 0, 0);
     if (gfx.bloom) {
       // nitro (Joshua 12-05): keep a softer glow (x^2: mid-bright parts too) to add on top, so the
       // flash shows; the normal bloom alone is only near-white pixels and barely changed
@@ -13354,7 +14230,19 @@ function updateBloom(dt) {
   } else if (fxBlur.style.opacity !== '0') fxBlur.style.opacity = '0';
 }
 // Settings menu toggles
-function setGfx(key, on) {
+// Apply all preset changes before rebuilding the track once.
+const worldOptions = ['ao', 'surfaces', 'trees', 'sceneryLight'];
+function setGfxGroup(keys) {
+  let rebuild = false;
+  for (const [key] of GFX_OPTS) {
+    const on = keys.includes(key);
+    if (gfx[key] === on) continue;
+    setGfx(key, on, true);
+    if (worldOptions.includes(key)) rebuild = true;
+  }
+  if (rebuild) { buildWorld(); fitMap(); }
+}
+function setGfx(key, on, batch = false) {
   gfx[key] = on;
   store.set('gfx', JSON.stringify(gfx));
   document.body.classList.toggle('fx-' + key, on);
@@ -13366,7 +14254,7 @@ function setGfx(key, on) {
     renderer.shadowMap.enabled = on; sunLight.castShadow = on;
     scene.traverse(o => { if (o.material) [].concat(o.material).forEach(mt => { mt.needsUpdate = true; }); });
   }
-  if (key === 'ao') { buildWorld(); fitMap(); }
+  if (!batch && worldOptions.includes(key)) { buildWorld(); fitMap(); }
 }
 for (const [k] of GFX_OPTS) document.body.classList.toggle('fx-' + k, gfx[k]);
 

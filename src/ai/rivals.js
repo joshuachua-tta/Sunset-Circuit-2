@@ -107,7 +107,7 @@ function updateRival(car, dt) {
   const ax = PX[j] + NX[j] * aimD, az = PZ[j] + NZ[j] * aimD;
 
   if (car.speed < target) car.speed = Math.min(target, car.speed + ((15 * (1 - car.speed / (72 * speedScale())) + 2) * speedScale()) * dt);
-  else car.speed = Math.max(target, car.speed - 34 * Math.max(1, aiBoost() * GRIP) * dt);
+  else car.speed = Math.max(target, car.speed - 34 * Math.max(1, aiBoost() * gripAt(i)) * dt);
   car.lightMode = car.speed > target + 0.8 && car.speed > 3 ? 1 : 0;   // brake lights while slowing for a corner
 
   // steer: turn rate needed to arc onto the aim point, limited by grip
@@ -142,26 +142,11 @@ function updateRival(car, dt) {
 
   // height and slope
   const along = clamp(((car.x - PX[i]) * TX[i] + (car.z - PZ[i]) * TZ[i]) / SEG, -1, 1);
-  if (RALLY) {
-    // rally: rivals fly off jumps too (height only; their driving is unchanged)
-    const nb = along >= 0 ? wrap(i + 1) : wrap(i - 1), a = Math.abs(along);
-    const gy = lerp(H[i], H[nb], a) + lerp(BANK[i], BANK[nb], a) * ((car.x - PX[i]) * NX[i] + (car.z - PZ[i]) * NZ[i]);
-    if (car.air) { car.vy -= GRAVITY * dt; car.y += car.vy * dt; if (car.y <= gy) { car.air = false; car.y = gy; } }
-    else {
-      const dd2 = (car.x - PX[i]) * NX[i] + (car.z - PZ[i]) * NZ[i];
-      const ahead = tau => { const q = i + along + car.speed * tau / SEG, k0 = Math.floor(q), f = q - k0, i0 = wrap(k0), i1 = wrap(k0 + 1);
-        return lerp(H[i0], H[i1], f) + lerp(BANK[i0], BANK[i1], f) * dd2; };
-      const vyNow = (ahead(0.03) - gy) / 0.03;
-      if (car.speed > 12 && vyNow > 0.5 && gy + vyNow * 0.15 - 0.5 * GRAVITY * 0.0225 - ahead(0.15) > 0.12) { car.air = true; car.vy = vyNow; car.y = gy; }
-      else { car.vy = vyNow; car.y = gy; }
-    }
-    car.gyPrev = gy;
-  }
-  const nb = along >= 0 ? wrap(i + 1) : wrap(i - 1), bk = STEEP ? lerp(BANK[i], BANK[nb], Math.abs(along)) : BANK[i];   // steep banks blend (Twin Bowls)
-  if (!RALLY) car.y = lerp(H[i], H[nb], Math.abs(along)) + bk * ((car.x - PX[i]) * NX[i] + (car.z - PZ[i]) * NZ[i]);
+  const nb = along >= 0 ? wrap(i + 1) : wrap(i - 1), bk = (STEEP || RALLY || TRACK.hybrid) ? lerp(BANK[i], BANK[nb], Math.abs(along)) : BANK[i];   // steep banks blend (Twin Bowls)
+  car.y = lerp(H[i], H[nb], Math.abs(along)) + bk * ((car.x - PX[i]) * NX[i] + (car.z - PZ[i]) * NZ[i]);
   car.bankRoll = Math.atan(bk * (Math.cos(car.heading) * NX[i] - Math.sin(car.heading) * NZ[i]));
   const facing = Math.sin(car.heading) * TX[i] + Math.cos(car.heading) * TZ[i];
-  car.tilt = car.air ? lerp(car.tilt, -Math.atan2(car.vy, Math.max(8, car.speed)) * 0.6, Math.min(1, 4 * dt)) : -Math.atan((H[wrap(i + 1)] - H[wrap(i - 1)]) / (2 * SEG) * facing);
+  car.tilt = -Math.atan((H[wrap(i + 1)] - H[wrap(i - 1)]) / (2 * SEG) * facing);
 
   // looks: front wheels turn, body leans out of the corner, tail steps out a touch
   const m = car.model, lateral = car.yawRate * car.speed;          // sideways acceleration
@@ -185,14 +170,14 @@ function updateRival(car, dt) {
   car.slip = lerp(car.slip, clamp(lateral * 0.0035, -0.12, 0.12) + driftAng, Math.min(1, 5 * dt));
   // faint tyre smoke, only near you
   car.smokeT = (car.smokeT || 0) - dt;
-  if (RALLY && gfx.dust && !car.air && car.speed > 12 && car.smokeT <= 0 && (car.x - player.x) ** 2 + (car.z - player.z) ** 2 < 90 * 90) {
+  if (dirtAt(i) && gfx.dust && car.speed > 12 && car.smokeT <= 0 && (car.x - player.x) ** 2 + (car.z - player.z) ** 2 < 90 * 90) {
     car.smokeT = car.drift > 0.5 ? 0.06 : 0.1;          // rally: a dust trail behind every rival near you
     const fx = Math.sin(car.heading), fz = Math.cos(car.heading);
     puff(car.x - fx * 1.6, car.y || 0, car.z - fz * 1.6, DUST, car.drift > 0.5 ? 1 : 0.6);
   } else if (car.drift > 0.5 && car.smokeT <= 0 && (car.x - player.x) ** 2 + (car.z - player.z) ** 2 < 120 * 120) {
     car.smokeT = 0.12;
     const fx = Math.sin(car.heading), fz = Math.cos(car.heading);
-    puff(car.x - fx * 1.6, car.y || 0, car.z - fz * 1.6, GRIP < 1 ? 0xffffff : 0xfff0e6, 0.3);
+    puff(car.x - fx * 1.6, car.y || 0, car.z - fz * 1.6, gripAt(i) < 1 ? 0xffffff : 0xfff0e6, 0.3);
   }
   placeModel(car);
   skidMarks(car, car.drift > 0.55 && (car.x - player.x) ** 2 + (car.z - player.z) ** 2 < 150 * 150);

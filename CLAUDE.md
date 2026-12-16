@@ -98,7 +98,8 @@ Safety and students
   the menus.
 
 Working practice
-- Bump `SC2_VERSION` (+0.1 with a one-word name) for each released update.
+- Change `SC2_VERSION` only when Joshua explicitly asks for a version change.
+  Otherwise keep the version number, name and date unchanged, even for releases.
 - Show Joshua screenshots/mockups for visual changes before big rebuilds.
 - Don't commit or push unless Joshua asks; he reviews and publishes.
 - After any change: `node build.js`, then load `index.html` and check the

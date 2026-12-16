@@ -3,7 +3,7 @@ const wrap = i => ((i % SAMPLES) + SAMPLES) % SAMPLES;
 const loopDelta = d => { d = ((d % SAMPLES) + SAMPLES) % SAMPLES; return d > SAMPLES / 2 ? d - SAMPLES : d; };
 
 function useTrackData(def) {
-  TRACK = def; LAPS = def.laps; ROAD_HALF = def.road; WALL = def.road + 6.5; GRIP = def.grip;
+  TRACK = def; LAPS = def.hybrid ? raceLaps(def) : def.laps; ROAD_HALF = def.road; WALL = def.road + 6.5; GRIP = def.grip;
   const T = def.data;
   SAMPLES = T.n; TRACK_LEN = T.len; SEG = T.seg;
   PX = T.PX; PZ = T.PZ; TX = T.TX; TZ = T.TZ; NX = T.NX; NZ = T.NZ; H = T.H; BANK = T.BANK; BEND = T.K; BR = T.BR; TUN = T.TUN;
@@ -34,7 +34,10 @@ function useTrackData(def) {
       const a = i % n, b = (i + n - 1) % n, c = (n - 1 - (i % n)), d = (c + 1) % n;
       gap[a] = Math.min(gap[a], gap[b] + 1); gap[c] = Math.min(gap[c], gap[d] + 1);
     }
-    T.WALLS = Float32Array.from(gap, (g, i) => lerp(tight(i), WALL * RW[i] / def.road, smooth01(g / 10)));
+    T.WALLS = Float32Array.from(gap, (g, i) => {
+      const shoulder = lerp(tight(i), WALL * RW[i] / def.road, smooth01(g / 10));
+      return def.hybrid ? lerp(shoulder, RW[i] + 0.6, T.widthMix[i]) : shoulder;
+    });
   }
   WALLS = T.WALLS;
 }

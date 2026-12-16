@@ -16,6 +16,26 @@ function cruiseInput(p) {
     gas: clamp((want - vf) * 0.25, 0, 1),
     brake: vf > want + 2 ? clamp((vf - want - 2) * 0.12, 0.15, 0.6) : 0 };
 }
+// Hold the higher gear until speed falls 2 m/s below its upshift point.
+function updateGear(p, speed, underPower) {
+  const next = gearOf(Math.max(0, speed) / speedScale());
+  if (next > p.gear) {
+    p.gear = next;
+    p.shiftLeft = underPower ? SHIFT_TIME : 0;
+  } else if (next < p.gear && speed < (GEARS[p.gear] - 2) * speedScale()) {
+    p.gear = gearOf(Math.max(0, speed) / speedScale() + 2);
+    p.shiftLeft = 0;
+  }
+}
+
+// Briefly unload the engine, then blend power back in. Never brake the car.
+function shiftPower(p, dt) {
+  if (!p.shiftLeft) return 1;
+  const power = smooth01(1 - (p.shiftLeft - dt / 2) / SHIFT_TIME);
+  p.shiftLeft = Math.max(0, p.shiftLeft - dt);
+  return power;
+}
+
 function updatePlayer(dt) {
   const p = player;
   const racing = state === 'race';
@@ -46,8 +66,8 @@ function updatePlayer(dt) {
   p.prog += loopDelta(bestI - p.idx);
   p.idx = bestI;
   p.d = (p.x - PX[bestI]) * NX[bestI] + (p.z - PZ[bestI]) * NZ[bestI];
-  const offRoad = !RALLY && !onPlanks(bestI) && Math.abs(p.d) > RW[bestI] + KERB;   // rally: no grass, the whole width is dirt; plank bridges: wood to the walls
-  const air = RALLY && !!p.air;                    // off a jump: no drive, brakes or tyre grip until you land
+  const loose = looseAt(bestI), onDirt = dirtAt(bestI), surfaceGrip = gripAt(bestI);
+  const offRoad = !onDirt && !onPlanks(bestI) && Math.abs(p.d) > RW[bestI] + KERB;   // rally: no grass, the whole width is dirt; plank bridges: wood to the walls
 
   // split velocity into forward and sideways parts
   let fx = Math.sin(p.heading), fz = Math.cos(p.heading);
@@ -78,15 +98,15 @@ function updatePlayer(dt) {
     const realSlide = p.drifting && (1 - (p.tyreGrip == null ? 1 : p.tyreGrip)) > 0.1;
     // rally (Joshua 12-04): every turn slides a bit, so the refill grows with how sideways you are:
     // a slight slide gives a trickle, a big drift up to 0.3/s (scales with the square of the slide speed)
-    const rallySlide = RALLY ? 0.3 * clamp(((p.slideV || 0) - 1.5) / 11, 0, 1) ** 2 : 0;
-    const rate = 0.05 + (RALLY ? rallySlide : realSlide ? 0.22 : p.drifting ? 0.055 : 0) + (p.inTow ? 0.055 : 0);
+    const rallySlide = loose ? 0.3 * clamp(((p.slideV || 0) - 1.5) / 11, 0, 1) ** 2 : 0;
+    const rate = 0.05 + lerp(realSlide ? 0.22 : p.drifting ? 0.055 : 0, rallySlide, loose) + (p.inTow ? 0.055 : 0);
     p.nitro = Math.min(1, p.nitro + rate * carType.nitroGain / carType.nitroTank * dt);
   }
 
   // hills: climbing slows you a little, going downhill helps
   const slope = (H[wrap(bestI + 1)] - H[wrap(bestI - 1)]) / (2 * SEG), facing = fx * TX[bestI] + fz * TZ[bestI];
   p.grade = slope * facing;
-  if (!air) vf -= GRAVITY * p.grade * dt;
+  vf -= GRAVITY * p.grade * dt;
   const held = state === 'countdown' && !rolling();     // brakes on until the green light (Time Trial rolls instead)
 
   // turning scrubs a little speed: full lock lowers the top speed by up to 5% (Joshua 11-30)
@@ -106,13 +126,14 @@ function updatePlayer(dt) {
   // acceleration while sliding is 20% weaker (Joshua 11-30), scaled by how deep the slide is
   const slideNow = clamp((1 - (p.tyreGrip == null ? 1 : p.tyreGrip)) / (1 - DRIFT_SET), 0, 1);
   const driftThrottle = 1 - 0.2 * slideNow;
-  if (gas && !air) vf += (p.nitroOn ? 30.75 : 21) * driftThrottle * gas * carType.accel * speedScale() * Math.max(0, 1 - vf / top) * dt;
+  const power = shiftPower(p, dt);
+  if (gas) vf += (p.nitroOn ? 30.75 : 21) * power * driftThrottle * gas * carType.accel * speedScale() * Math.max(0, 1 - vf / top) * dt;
   if (vf > top) vf -= (vf - top) * (offRoad ? 1.32 : 0.42) * dt;   // on road: another 30% gentler after nitro (Joshua 12-11, was 0.6; 11-30 halved it); off road 40% gentler (Joshua 12-04, was 2.2)
-  if (brake && !air) vf = vf > 0.5 ? vf - 38 * GRIP * carType.brakePower * brake * dt : Math.max(vf - 12 * brake * dt, state === 'finished' ? 0 : -14);
+  if (brake) vf = vf > 0.5 ? vf - 38 * surfaceGrip * carType.brakePower * brake * dt : Math.max(vf - 12 * brake * dt, state === 'finished' ? 0 : -14);
   if (!gas && !brake) vf -= vf * 0.1 * dt;      // coasting: a quarter of the original engine braking
   // handbrake slows a third as hard as the brake pedal (Joshua 11-30); with the throttle down it
   // becomes a powerslide instead, and the throttle cancels most of that braking
-  if (hand && vf > 0.5) vf = Math.max(0, vf - 38 * GRIP / 3 * (1 - 0.8 * gas) * dt);
+  if (hand && vf > 0.5) vf = Math.max(0, vf - 38 * surfaceGrip / 3 * (1 - 0.8 * gas) * dt);
 
   const sp = Math.abs(vf);
   // Tyre grip, 0 to 1. Pulling the handbrake drops it fast; letting go brings
@@ -155,13 +176,13 @@ function updatePlayer(dt) {
   // = full slide, OVERSTEER_FLOOR); it stays loose while you counter-steer, and only comes back gently
   // (RALLY_REGRIP per second) once you straighten up. Lifting off the throttle gives some grip back.
   // This replaces the tarmac drift model's hold and alignment snap, which felt like extra traction.
-  if (RALLY && !air) {
+  if (loose) {
     let target = 1 - (1 - OVERSTEER_FLOOR) * smooth01(steerAmt / 0.2) * clamp((Math.hypot(p.vx, p.vz) - 8) / 17, 0, 1);   // total speed: sideways counts too
     if (gas < 0.2) target = Math.min(1, target + 0.3);
     if (hand) target = Math.min(target, DRIFT_SET);
     const g0 = p.rallyGrip == null ? 1 : p.rallyGrip;
     p.rallyGrip = target < g0 ? target : Math.min(target, g0 + RALLY_REGRIP * rdt);
-    p.tyreGrip = p.rallyGrip;
+    p.tyreGrip = loose === 1 ? p.rallyGrip : lerp(p.tyreGrip, p.rallyGrip, loose);
   } else p.rallyGrip = p.tyreGrip;
   const slide = 1 - p.tyreGrip;
   // steering ignores the slipstream bonus speed, so a tow never makes the car turn wider (Joshua 11-30)
@@ -172,14 +193,14 @@ function updatePlayer(dt) {
   // Daytona banking (rally): turning toward the low side of a banked bend turns up to ~50% harder,
   // so you carry more speed round it. (Heading up is a turn toward +N; BANK < 0 means +N is low.)
   let bankAssist = 0;
-  if (RALLY) { const turnN = -p.steer * (vf < 0 ? -1 : 1), facingT = fx * TX[bestI] + fz * TZ[bestI];
+  if (loose) { const turnN = -p.steer * (vf < 0 ? -1 : 1), facingT = fx * TX[bestI] + fz * TZ[bestI];
     bankAssist = Math.max(0, -Math.sign(turnN) * BANK[bestI] * Math.sign(facingT));
-    bankAssist *= Math.min(1, slideDeg / 45); }       // only while sliding: none when gripping, full from 45 deg sideways (Joshua 12-04)
+    bankAssist *= loose * Math.min(1, slideDeg / 45); }       // only while sliding: none when gripping, full from 45 deg sideways (Joshua 12-04)
   else if (STEEP) { const turnN = -p.steer * (vf < 0 ? -1 : 1), facingT = fx * TX[bestI] + fz * TZ[bestI];
     bankAssist = STEEP_BANK_ASSIST * Math.max(0, -Math.sign(turnN) * BANK[bestI] * Math.sign(facingT)); }
   // rally kick (Joshua 12-04: the slide must show within ~0.2 s): a loose car swings its tail out faster
-  const rallyKick = RALLY ? 1 + RALLY_KICK * clamp(slide / (1 - OVERSTEER_FLOOR), 0, 1) : 1;
-  const yawNow = -p.steer * turnRate * rallyKick * (1 + BANK_GRIP * bankAssist) * (air ? 0.15 : 1) * (vf < 0 ? -1 : 1);
+  const rallyKick = loose ? 1 + loose * RALLY_KICK * clamp(slide / (1 - OVERSTEER_FLOOR), 0, 1) : 1;
+  const yawNow = -p.steer * turnRate * rallyKick * (1 + BANK_GRIP * bankAssist) * (vf < 0 ? -1 : 1);
   p.heading += yawNow * rdt;
   p.latA = lerp(p.latA || 0, yawNow * vf, Math.min(1, 6 * dt));    // sideways acceleration, + when turning toward +x
 
@@ -195,8 +216,8 @@ function updatePlayer(dt) {
   // forwards, so the car swings round to head where it faces sooner
   // without losing its momentum.
   const vrBefore = vr;
-  if (!air) vr *= Math.exp(-lerp(carType.slideFloor * DRIFT_GRIP, (offRoad ? 3.5 : 7.5) * GRIP * (1 + BANK_GRIP * bankAssist), p.tyreGrip * p.tyreGrip) * rdt);
-  if (vf > 0 && !offRoad && !air) {
+  vr *= Math.exp(-lerp(carType.slideFloor * DRIFT_GRIP, (offRoad ? 3.5 : 7.5) * surfaceGrip * (1 + BANK_GRIP * bankAssist), p.tyreGrip * p.tyreGrip) * rdt);
+  if (vf > 0 && !offRoad) {
     // never more than the scrubbed speed itself: the car can't gain overall speed by sliding
     // gripping (no handbrake slide): ordinary cornering keeps its speed, the tyres turn the car's
     // travel with the nose (Joshua 11-30). In a handbrake slide only the tier's share carries on.
@@ -207,14 +228,14 @@ function updatePlayer(dt) {
   // Powerslide (Joshua 11-30): on the throttle mid-slide, the rear tyres swing the car's
   // direction of travel round toward where the nose points without losing speed (a turn of
   // the velocity, not a speed gain). Stronger on higher tiers.
-  if (gas > 0 && vf > 5 && slide > 0.05 && !offRoad && !air) {
+  if (gas > 0 && vf > 5 && slide > 0.05 && !offRoad) {
     const ang = Math.atan2(vr, vf), spd = Math.hypot(vf, vr);
     const turn = Math.min(Math.abs(ang), POWERSLIDE[carType.tier] * gas * Math.min(1, slide / (1 - DRIFT_SET)) * rdt);
     const a2 = ang - Math.sign(ang) * turn;
     vf = spd * Math.cos(a2); vr = spd * Math.sin(a2);
   }
   p.drifting = Math.abs(vr) > 4.5 && sp > 12;
-  p.slideV = sp > 8 && !air ? Math.abs(vr) : 0;     // sideways speed, for the rally nitro refill
+  p.slideV = sp > 8 ? Math.abs(vr) : 0;     // sideways speed, for the rally nitro refill
   if (held) { vf = 0; vr = 0; }
 
   fx = Math.sin(p.heading); fz = Math.cos(p.heading);
@@ -245,40 +266,11 @@ function updatePlayer(dt) {
   // height on the hill: blend between the two nearest track points
   const along = clamp(((p.x - PX[bestI]) * TX[bestI] + (p.z - PZ[bestI]) * TZ[bestI]) / SEG, -1, 1);
   const pd = (p.x - PX[bestI]) * NX[bestI] + (p.z - PZ[bestI]) * NZ[bestI];
-  if (RALLY) {
-    // Rally: the bank blends between samples too (steep banks would step), and the car can
-    // leave the ground: when the road drops away faster than gravity can pull you down
-    // (a jump lip or a sharp crest) you fly until you meet the road again.
-    const nb = along >= 0 ? wrap(bestI + 1) : wrap(bestI - 1), a = Math.abs(along);
-    const gy = lerp(H[bestI], H[nb], a) + lerp(BANK[bestI], BANK[nb], a) * pd;
-    const ok = state === 'race' && sp > 12;
-    // the road height a moment ahead (0.15 s), to see if it falls away faster than gravity can follow
-    const groundAhead = tau => { const q = bestI + along + vf * tau / SEG, k0 = Math.floor(q), f = q - k0, i0 = wrap(k0), i1 = wrap(k0 + 1);
-      return lerp(H[i0], H[i1], f) + lerp(BANK[i0], BANK[i1], f) * pd; };
-    if (p.air) {
-      p.vy -= GRAVITY * dt; p.y += p.vy * dt;
-      p.tilt = lerp(p.tilt, -Math.atan2(p.vy, Math.max(8, sp)) * 0.6, Math.min(1, 4 * dt));
-      if (p.y <= gy) {
-        const hit = Math.max(0, -p.vy - Math.max(0, -(gy - p.gyPrev) / dt));
-        p.air = false; p.y = gy; p.land = Math.min(1, hit / 5);
-        shake = Math.max(shake, Math.min(0.8, hit / 8));
-        if (hit > 1.5) for (let k = 0; k < 4; k++) puff(p.x, p.y, p.z, DUST, 1.2);
-      }
-    } else {
-      const tau = 0.15, vyNow = (groundAhead(0.03) - gy) / 0.03;      // the road's climb rate under you
-      if (ok && vyNow > 0.5 && gy + vyNow * tau - 0.5 * GRAVITY * tau * tau - groundAhead(tau) > 0.12) {
-        p.air = true; p.vy = vyNow; p.y = gy;                            // launch: keep the climb you had
-      } else { p.vy = vyNow; p.y = gy; p.tilt = -Math.atan(p.grade); }
-    }
-    p.gyPrev = gy;
-    p.bankRoll = Math.atan(lerp(BANK[bestI], BANK[nb], a) * (Math.cos(p.heading) * NX[bestI] - Math.sin(p.heading) * NZ[bestI]));
-  } else {
-  // steep banks (Twin Bowls) blend the bank between samples too, or the ride would step
-  const nb = along >= 0 ? wrap(bestI + 1) : wrap(bestI - 1), bk = STEEP ? lerp(BANK[bestI], BANK[nb], Math.abs(along)) : BANK[bestI];
+  // Follow the road through crests and blend the steep banks between samples.
+  const nb = along >= 0 ? wrap(bestI + 1) : wrap(bestI - 1), bk = (STEEP || RALLY || TRACK.hybrid) ? lerp(BANK[bestI], BANK[nb], Math.abs(along)) : BANK[bestI];
   p.y = lerp(H[bestI], H[nb], Math.abs(along)) + bk * pd;
   p.tilt = -Math.atan(p.grade);
   p.bankRoll = Math.atan(bk * (Math.cos(p.heading) * NX[bestI] - Math.sin(p.heading) * NZ[bestI]));
-  }
   if (racing && p.rec) { p.rec.d[bestI] = p.d; p.rec.v[bestI] = Math.abs(vf); }
   // Track Test only: the lap is invalid the moment you run onto the grass. Time
   // Trial forgives the grass (Joshua 12-04: students are still learning); an R reset still voids the lap.
@@ -287,6 +279,7 @@ function updatePlayer(dt) {
   }
 
   p.speed = p.vx * fx + p.vz * fz;
+  updateGear(p, p.speed, racing && gas > 0);
   p.pitch = lerp(p.pitch, clamp((p.speed - before) / dt * 0.0022, -0.06, 0.05), Math.min(1, 6 * dt));
 
   // looks
@@ -297,17 +290,16 @@ function updatePlayer(dt) {
   // Only the body moves; the wheels stay planted.
   const base = m.chassis.userData.baseY ?? (m.chassis.userData.baseY = m.chassis.position.y);
   p.vibT = (p.vibT || 0) + dt;
-  const t = p.vibT, kmh = sp * 3.6, v = air ? 0 : clamp((kmh - 100) / 200, 0, 1);
+  const t = p.vibT, kmh = sp * 3.6, v = clamp((kmh - 100) / 200, 0, 1);
   const deck = onPlanks(p.idx), planks = deck && !onHw(p.idx);   // (highway: smooth tarmac wall to wall, no kerbs, no rattle)
-  const onKerb = !RALLY && !deck && Math.abs(p.d) > RW[p.idx] && !offRoad;
+  const onKerb = !onDirt && !deck && Math.abs(p.d) > RW[p.idx] && !offRoad;
   const surface = offRoad ? 3.2 : onKerb ? 2.2 : planks ? 1.5 : 1;   // plank bridges: a light board rattle     // rally: no extra rattle (Joshua 12-04: disorientating)
   const amp = 0.021 * v * surface;
   const buzz = Math.sin(t * 157) * 0.5 + Math.sin(t * 241 + 1.3) * 0.3 + (Math.random() - 0.5) * 0.6;
   const rumble = onKerb ? Math.sign(Math.sin(t * 2 * Math.PI * Math.max(4, sp / 1.6))) * 0.6 : 0;   // kerb stripes
   // rock nose-against-tail around the middle of the body (a see-saw on the
   // pitch axis); the ends move about as far as the old up-and-down shake
-  p.land = Math.max(0, (p.land || 0) - 3 * dt);   // landing squat after a jump
-  m.chassis.position.y = base - (RALLY ? 0.14 * Math.sin(Math.PI * Math.min(1, p.land)) : 0);
+  m.chassis.position.y = base;
   m.chassis.rotation.z = cornerRoll(p.latA);
   m.chassis.rotation.x = -p.pitch + amp * (buzz + rumble) / 2.1;
   m.steerers.forEach(s => { s.rotation.y = -p.steer * 0.42; });
@@ -320,13 +312,13 @@ function updatePlayer(dt) {
     if (p.nitroOn) { const k = 0.75 + Math.random() * 0.5; f.scale.set(k, k, 0.7 + Math.random() * 0.7); }
   }
   if (m.rainbow && p.nitroOn) m.flame.color.setHSL((clock * 0.8) % 1, 1, 0.55);
-  const dirt = offRoad || (RALLY && !air);
+  const dirt = offRoad || onDirt;
   if (smokeTimer <= 0 && (p.drifting || (dirt && sp > 10))) {
-    smokeTimer = offRoad && gfx.dust ? 0.025 : RALLY ? (p.drifting ? 0.03 : 0.06) : 0.04;
-    const tint = dirt ? (gfx.dust ? DUST : GRIP < 1 ? 0xffffff : 0xb89a6a) : 0xfff0e6;
-    for (const side of [-0.9, 0.9]) puff(p.x - fx * 1.6 + sx0 * side, p.y, p.z - fz * 1.6 + sz0 * side, tint, dirt && gfx.dust ? (RALLY && !p.drifting ? 0.7 : 1.3) : 1);
+    smokeTimer = offRoad && gfx.dust ? 0.025 : onDirt ? (p.drifting ? 0.03 : 0.06) : 0.04;
+    const tint = dirt ? (gfx.dust ? DUST : surfaceGrip < 1 ? 0xffffff : 0xb89a6a) : 0xfff0e6;
+    for (const side of [-0.9, 0.9]) puff(p.x - fx * 1.6 + sx0 * side, p.y, p.z - fz * 1.6 + sz0 * side, tint, dirt && gfx.dust ? (onDirt && !p.drifting ? 0.7 : 1.3) : 1);
   }
-  skidMarks(p, !offRoad && !air && (p.drifting || (brake > 0.5 && sp > 14) || (hand && sp > 10)));
+  skidMarks(p, !offRoad && (p.drifting || (brake > 0.5 && sp > 14) || (hand && sp > 10)));
   // Time Trial rolling start: during the countdown the car cruises along the
   // middle of the road towards the line, then you take over at GO
   if (state === 'countdown' && rolling()) {

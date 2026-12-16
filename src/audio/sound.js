@@ -1,27 +1,41 @@
 // ---------------------------------------------------------------- sound
-// Everything is synthesised with Web Audio, so there are no sound files.
-// Engines: a saw wave plus a sub-octave square through a low-pass filter.
-// A fake 5-speed gearbox sets the revs from road speed; each upshift cuts the
-// engine for a moment and plays a short "chunk", and revs drop into the next gear.
-const GEARS = [0, 17, 31, 45, 56, 999];       // upshift speeds in m/s (61, 112, 162, 202 km/h)
-function gearOf(speed) { let g = 0; while (speed >= GEARS[g + 1]) g++; return g; }
-function engineFreq(speed, gear) {
-  const lo = GEARS[gear], hi = gear === GEARS.length - 2 ? 80 : GEARS[gear + 1];
-  const revs = clamp((speed - lo) / (hi - lo), 0, 1.15);         // 0 just after a shift, 1 at the shift point
-  return 120 + gear * 12 + revs * 150;                           // idle about 120 Hz, peaks near 320 Hz
+// A low exhaust pulse and a softer upper note. Each ratio starts higher up
+// the rev range so the pitch drops less as the gears get closer together.
+const ENGINE_LEVEL = 0.024;
+// [gain relative to Tone, low Hz, high Hz, pitch curve exponent, electric]
+// Keys follow the car designs. Tempo Lambda uses the historical id "volta".
+const ENGINE_TONES = {
+  minos: [0.75, 86, 259, 1.12], kuruma: [0.85, 67, 212, 1.05],
+  drifter: [0.80, 98, 302, 0.87], raijin: [0.90, 82, 279, 1.19],
+  mallardo: [0.80, 73, 238, 1.08], zeno: [0.85, 64, 220, 0.94],
+  donza: [0.95, 83, 288, 1.23], volta: [0.90, 90, 273, 1.04],
+  oasis: [0.70, 114, 326, 0.82], dune: [0.80, 69, 228, 0.91],
+  rally: [0.85, 49, 145, 0.89], scorpion: [0.90, 65, 207, 0.84],
+  buck: [0.90, 47, 163, 1.16], gt: [0.85, 55, 192, 1.03],
+  eagle: [0.90, 71, 250, 1.15], rocket: [1.00, 51, 181, 0.92],
+  dyna: [0.12, 87, 204, 0.84, true], watta: [0.15, 106, 244, 0.95, true],
+  ampera: [0.25, 97, 288, 1.07, true], omega: [0.30, 80, 316, 1.18, true]
+};
+const REV_FLOOR = [0, 0.39, 0.54, 0.65, 0.73];
+function engineRevs(speed, gear) {
+  const lo = GEARS[gear], hi = gear === REV_FLOOR.length - 1 ? 74 : GEARS[gear + 1];
+  return lerp(REV_FLOOR[gear], 1, clamp((speed - lo) / (hi - lo), -0.14, 1.08));
 }
 
 let audio = null, muted = false;
 function makeEngine(ctx, out, level) {
   const osc = ctx.createOscillator(), sub = ctx.createOscillator();
   const filter = ctx.createBiquadFilter(), gain = ctx.createGain();
-  osc.type = 'sawtooth'; sub.type = 'square';
+  // Limit the upper harmonics to avoid the continuous buzz of a sawtooth.
+  const harmonics = new Float32Array([0, 1, 0.54, 0.32, 0.12, 0.17, 0.06, 0.04]);
+  osc.setPeriodicWave(ctx.createPeriodicWave(new Float32Array(harmonics.length), harmonics));
+  sub.type = 'triangle';
   filter.type = 'lowpass'; filter.frequency.value = 900; filter.Q.value = 0.7;
   const subGain = ctx.createGain(); subGain.gain.value = 0.45;
   gain.gain.value = 0;
   osc.connect(filter); sub.connect(subGain); subGain.connect(filter); filter.connect(gain); gain.connect(out);
   osc.start(); sub.start();
-  return { osc, sub, filter, gain, level, gear: 0, cut: 0 };
+  return { osc, sub, subGain, filter, gain, level, gear: 0, cut: 0, pull: 0, lastSpeed: 0 };
 }
 // Joshua's royalty-free tyre recordings (mp3, base64), 12-01
 const SCREECH_LOOP = '@asset(sounds/screech-loop.mp3)';
@@ -38,11 +52,11 @@ function startAudio() {
     const sfx = ctx.createGain();
     sfx.gain.value = muted ? 0 : sfxVolume;
     sfx.connect(master);
-    const me = makeEngine(ctx, sfx, 0.045);
+    const me = makeEngine(ctx, sfx, ENGINE_LEVEL);
     // one soft voice for the whole pack of rivals, panned towards the nearest one
     const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
     pan.connect(sfx);
-    const pack = Object.assign(makeEngine(ctx, pan, 0.045 * 0.5), { pan });   // half as loud as your car
+    const pack = Object.assign(makeEngine(ctx, pan, ENGINE_LEVEL * 0.32), { pan });
     // a short burst of noise for the gear change clunk
     const noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.12), ctx.sampleRate);
     const data = noise.getChannelData(0);
@@ -180,18 +194,29 @@ function shiftClunk(level) {
   src.connect(band); band.connect(g); g.connect(audio.sfx);
   src.start();
 }
-// one engine voice: pitch from speed and gear, volume from throttle (not speed)
-function driveEngine(e, speed, throttle, volume, now) {
-  const gear = gearOf(speed);
+// Smooth the acceleration signal so small changes in speed do not chatter.
+function driveEngine(e, speed, throttle, volume, now, dt, design) {
+  const [gain, low, high, curve, electric] = ENGINE_TONES[design] || ENGINE_TONES.minos;
+  // Volta follows road speed without audible gear steps. Leave driving physics alone.
+  volume *= gain * (electric ? smooth01(speed / 6) : 1);
+  const gear = e === audio.me ? (player.gear || 0) : gearOf(speed);
   if (gear !== e.gear) {
-    if (gear > e.gear && speed > 3) { e.cut = 0.12; if (e === audio.me) shiftClunk(0.07); }
+    if (!electric && gear > e.gear && speed > 3) { e.cut = e === audio.me ? SHIFT_TIME : 0.12; if (e === audio.me && state === 'race') shiftClunk(0.038); }
     e.gear = gear;
   }
-  const freq = engineFreq(speed, gear) * (1 + throttle * 0.04);
-  e.osc.frequency.setTargetAtTime(freq, now, e.cut > 0 ? 0.06 : 0.03);
-  e.sub.frequency.setTargetAtTime(freq * 0.5, now, 0.03);
-  e.filter.frequency.setTargetAtTime(650 + throttle * 500 + gear * 60, now, 0.08);
-  const level = e.cut > 0 ? volume * 0.35 : volume * (0.7 + throttle * 0.3);
+  if (electric) e.cut = 0;
+  const revs = electric ? clamp(speed / 74, 0, 1.08) : engineRevs(speed, gear);
+  const accel = dt > 0 && volume > 0 ? clamp((speed - e.lastSpeed) / (dt * 9), 0, 1) : 0;
+  e.lastSpeed = speed;
+  e.pull = lerp(e.pull, accel, 1 - Math.exp(-dt * 9));
+  // Open up the upper note under load, then settle into a quiet low hum at cruise.
+  const load = throttle * (0.32 + 0.68 * e.pull);
+  const freq = lerp(low, high, Math.pow(Math.max(0, revs), curve)) + (electric ? 2 : 9) * load;
+  e.osc.frequency.setTargetAtTime(freq, now, e.cut > 0 ? 0.035 : 0.025);
+  e.sub.frequency.setTargetAtTime(freq * 0.5, now, 0.045);
+  e.subGain.gain.setTargetAtTime(0.65 - 0.3 * revs, now, 0.06);
+  e.filter.frequency.setTargetAtTime(245 + 210 * revs + load * (330 + 520 * revs), now, 0.055);
+  const level = volume * (e.cut > 0 ? 0.24 : 0.36 + 0.55 * load + 0.09 * revs);
   e.gain.gain.setTargetAtTime(level, now, e.cut > 0 ? 0.015 : 0.06);
 }
 // the kick when nitro fires: a sharp "pssht" sweeping down plus a low thump
@@ -218,7 +243,7 @@ function updateAudio() {
   const me = audio.me;
   me.cut = Math.max(0, me.cut - dt);
   const throttle = state === 'race' ? Math.max((keys.KeyW || keys.ArrowUp) ? 1 : 0, pad.gas, touch.gas) : 0;
-  driveEngine(me, Math.abs(player.speed || 0) / speedScale(), throttle, live ? me.level : 0, now);
+  driveEngine(me, Math.abs(player.speed || 0) / speedScale(), throttle, live ? me.level : 0, now, dt, carType.id);
 
   // nitro: burst when it kicks in, then a steady rush while it is held
   const nitroOn = live && !!player.nitroOn;
@@ -232,7 +257,7 @@ function updateAudio() {
   // pull at speed also fires the one-shot screech
   {
     const h = player.heading, side = Math.abs((player.vx || 0) * Math.cos(h) - (player.vz || 0) * Math.sin(h));
-    const onRoad = RALLY || onPlanks(player.idx || 0) || Math.abs(player.d || 0) <= RW[player.idx || 0] + KERB, spd = Math.abs(player.speed || 0);
+    const onRoad = dirtAt(player.idx || 0) || onPlanks(player.idx || 0) || Math.abs(player.d || 0) <= RW[player.idx || 0] + KERB, spd = Math.abs(player.speed || 0);
     const ok = live && state !== 'countdown' && onRoad && spd > 8;
     const sq = ok ? clamp((side - 3.5) / 9, 0, 1) : 0;
     const sc = audio.screech;
@@ -269,7 +294,7 @@ function updateAudio() {
   }
   if (!nearest || !live) { pack.gain.gain.setTargetAtTime(0, now, 0.15); audio.road.gain.gain.setTargetAtTime(0, now, 0.15); return; }
   const close = clamp(1 - nd / 35, 0, 1), near2 = close * close;
-  driveEngine(pack, Math.max(nearest.speed / speedScale(), 8), state === 'race' ? 1 : 0, pack.level * 2.6 * near2, now);
+  driveEngine(pack, Math.max(nearest.speed / speedScale(), 0), state === 'race' ? 1 : 0, pack.level * 2.6 * near2, now, dt, nearest.model.design);
   audio.road.gain.gain.setTargetAtTime(0.1 * near2 * clamp(Math.abs(nearest.speed || 0) / 40, 0.2, 1), now, 0.1);
   audio.road.low.frequency.setTargetAtTime(900 + 14 * Math.abs(nearest.speed || 0), now, 0.2);
   pack.osc.detune.value = 700; pack.sub.detune.value = 700;                   // a fifth higher than yours (Joshua 11-30), so rivals stand out

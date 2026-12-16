@@ -8,6 +8,25 @@ FLARE_GHOSTS.push([0]);
 const flareDots = [...flareEl.children];
 const sunNdc = new THREE.Vector3();
 let glowSoft = null, glowSoftCtx = null;
+// Average small highlights before the steep bloom threshold. Reuse both
+// reductions, skipping stages that would enlarge a small screen.
+const bloomStages = [];
+function sampleBloom(source, dest) {
+  const { width, height } = dest.canvas;
+  for (const factor of [4, 2]) {
+    const w = width * factor, h = height * factor;
+    if (source.width <= w && source.height <= h) continue;
+    let ctx = bloomStages[factor];
+    if (!ctx) {
+      const buffer = document.createElement('canvas');
+      buffer.width = w; buffer.height = h;
+      ctx = bloomStages[factor] = buffer.getContext('2d');
+    }
+    ctx.drawImage(source, 0, 0, w, h);
+    source = ctx.canvas;
+  }
+  dest.drawImage(source, 0, 0, width, height);
+}
 function updateBloom(dt) {
   if (!paused) {
     // nitro bloom follows the FOV kick: a flash on ignition, settling while the boost holds
@@ -18,12 +37,13 @@ function updateBloom(dt) {
   const kmh = Math.abs(player.speed || 0) * 3.6;
   const wantBlur = gfx.blur && racing ? clamp((kmh - 130) / 120, 0, 1) * 0.85 + bloom * 0.15 : 0;
   blurAmt += (wantBlur - blurAmt) * Math.min(1, dt * 4);
-  const needCopy = bloom > 0.01 || gfx.bloom || blurAmt > 0.01 || gfx.flare;
+  const needCopy = (!gfx.bloom && bloom > 0.01) || blurAmt > 0.01 || gfx.flare;
   if (needCopy) fxCtx.drawImage(canvas, 0, 0, fxBlur.width, fxBlur.height);   // one small copy of the frame, right after it is drawn
   // bloom: the bright parts (the small copy multiplied by itself) screened over the frame
   if (bloom > 0.01 || gfx.bloom) {
     glowCtx.globalCompositeOperation = 'copy';
-    glowCtx.drawImage(fxBlur, 0, 0);
+    if (gfx.bloom) sampleBloom(canvas, glowCtx);
+    else glowCtx.drawImage(fxBlur, 0, 0);
     if (gfx.bloom) {
       // nitro (Joshua 12-05): keep a softer glow (x^2: mid-bright parts too) to add on top, so the
       // flash shows; the normal bloom alone is only near-white pixels and barely changed
@@ -83,7 +103,19 @@ function updateBloom(dt) {
   } else if (fxBlur.style.opacity !== '0') fxBlur.style.opacity = '0';
 }
 // Settings menu toggles
-function setGfx(key, on) {
+// Apply all preset changes before rebuilding the track once.
+const worldOptions = ['ao', 'surfaces', 'trees', 'sceneryLight'];
+function setGfxGroup(keys) {
+  let rebuild = false;
+  for (const [key] of GFX_OPTS) {
+    const on = keys.includes(key);
+    if (gfx[key] === on) continue;
+    setGfx(key, on, true);
+    if (worldOptions.includes(key)) rebuild = true;
+  }
+  if (rebuild) { buildWorld(); fitMap(); }
+}
+function setGfx(key, on, batch = false) {
   gfx[key] = on;
   store.set('gfx', JSON.stringify(gfx));
   document.body.classList.toggle('fx-' + key, on);
@@ -95,7 +127,7 @@ function setGfx(key, on) {
     renderer.shadowMap.enabled = on; sunLight.castShadow = on;
     scene.traverse(o => { if (o.material) [].concat(o.material).forEach(mt => { mt.needsUpdate = true; }); });
   }
-  if (key === 'ao') { buildWorld(); fitMap(); }
+  if (!batch && worldOptions.includes(key)) { buildWorld(); fitMap(); }
 }
 for (const [k] of GFX_OPTS) document.body.classList.toggle('fx-' + k, gfx[k]);
 

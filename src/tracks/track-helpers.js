@@ -3,6 +3,9 @@
 function reverseData(T) {
   const n = T.n, at = k => (n - k) % n, flip = (arr, sg) => arr.map((_, k) => sg * arr[at(k)]);
   return Object.assign({}, T, { PX: flip(T.PX, 1), PZ: flip(T.PZ, 1), TX: flip(T.TX, -1), TZ: flip(T.TZ, -1), NX: flip(T.NX, -1), NZ: flip(T.NZ, -1),
+    // Vertex weights reverse around sample zero. Segment i runs from vertex i to i+1.
+    loose: T.loose && flip(T.loose, 1), widthMix: T.widthMix && flip(T.widthMix, 1),
+    dirt: T.dirt && T.dirt.map((_, k) => T.dirt[at(k + 1)]),
     H: flip(T.H, 1), RW: Float32Array.from(flip(Array.from(T.RW), 1)), BANK: flip(T.BANK, -1), K: flip(T.K, -1), BR: Uint8Array.from(flip(Array.from(T.BR), 1)), TUN: Uint8Array.from(flip(Array.from(T.TUN), 1)),
     cross: T.cross && { up: at(T.cross.up), lo: at(T.cross.lo), id: T.cross.id }, crosses: (T.crosses || []).map(c => ({ up: at(c.up), lo: at(c.lo), id: c.id })),
     lake: T.lake && Object.assign({}, T.lake, { t0: at((T.lake.t0 + T.lake.len) % n) }), tun: T.tun && Object.assign({}, T.tun, { t0: at((T.tun.t0 + T.tun.len) % n) }), tuns: T.tuns && T.tuns.map(t => Object.assign({}, t, { t0: at((t.t0 + t.len) % n) })),
@@ -25,6 +28,9 @@ let reverseOn = store.get('reverse') === '1';
 // the live track: everything below reads these
 let TRACK, LAPS, ROAD_HALF, WALL, GRIP, SAMPLES, TRACK_LEN, SEG, PX, PZ, TX, TZ, NX, NZ, H, BANK, BEND, BR, TUN, WALLS, RW, RALLY = false;
 // the barrier's distance from the centre line at sample k (closer in on bridges and in tunnels)
+const looseAt = k => RALLY ? 1 : TRACK.hybrid ? TRACK.data.loose[k] : 0;
+const dirtAt = k => RALLY || !!(TRACK.hybrid && TRACK.data.dirt[k]);
+const gripAt = k => TRACK.hybrid ? lerp(1, 0.7, looseAt(k)) : GRIP;
 const wallAt = k => WALLS[k];
 // Lakeside's bridges over the lake are wooden planks with low stone walls (Joshua 12-11)
 let PLANKS = false, VIADUCT = false, HIGHWAY = false, HWS = null;   // HWS: 1 on the highway deck (all of Skyway Loop, part of City Hard)

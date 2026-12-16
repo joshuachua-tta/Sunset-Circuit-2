@@ -64,7 +64,7 @@ function peakBlocked(x, z) {
 // the ice the peaks are made of: the tunnels' ice texture and glow (tunnels.js), tinted per vertex
 let peakIce = null;
 function peakIceMat() {
-  if (!peakIce || peakIce.userData.track !== TRACK) { peakIce = lambert(0xffffff, { map: iceTexture(), vertexColors: true, flatShading: true, emissive: 0x1a3a52, side: THREE.DoubleSide }); peakIce.userData.track = TRACK; }
+  if (!peakIce || peakIce.userData.track !== TRACK) { peakIce = lambert(0xffffff, { map: iceTexture(), vertexColors: true, emissive: 0x1a3a52, side: THREE.DoubleSide }); peakIce.userData.track = TRACK; }
   return peakIce;
 }
 // which peak a tunnel runs through (-1 for none)

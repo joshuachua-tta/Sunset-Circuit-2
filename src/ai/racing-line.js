@@ -24,7 +24,7 @@ function autoLine() {
 function speedPlan(line, taught) {
   const LX = [], LZ = [];
   for (let i = 0; i < SAMPLES; i++) { LX.push(PX[i] + NX[i] * line[i]); LZ.push(PZ[i] + NZ[i] * line[i]); }
-  const grip = AI_GRIP * GRIP * DIFFICULTY[difficulty] * aiBoost();
+  const grip = AI_GRIP * DIFFICULTY[difficulty] * aiBoost();
   const plan = [], curve = [];
   for (let i = 0; i < SAMPLES; i++) {
     const a = wrap(i - 3), b = wrap(i + 3);
@@ -32,7 +32,7 @@ function speedPlan(line, taught) {
     const turn = Math.abs(Math.atan2(ax * bz - az * bx, ax * bx + az * bz));
     const curvature = turn / Math.max(1, (Math.hypot(ax, az) + Math.hypot(bx, bz)) / 2);
     const bankK = 1 + BANK_GRIP / 2 * Math.abs(BANK[i]);      // banked bends hold more speed (rally)
-    let v = Math.sqrt(grip * bankK / Math.max(curvature, 1e-5));
+    let v = Math.sqrt(grip * gripAt(i) * bankK / Math.max(curvature, 1e-5));
     if (taught && taught[i] > v) v = lerp(v, taught[i], 0.85);
     // never faster than the rivals can actually steer (AI_STEER, with a margin),
     // even where your recorded lap was quicker
@@ -43,7 +43,7 @@ function speedPlan(line, taught) {
   for (let pass = 0; pass < 2; pass++) {
     for (let i = SAMPLES - 1; i >= 0; i--) {
       const j = wrap(i + 1), step = Math.hypot(LX[j] - LX[i], LZ[j] - LZ[i]);
-      plan[i] = Math.min(plan[i], Math.sqrt(plan[j] * plan[j] + 2 * 32 * GRIP * aiBoost() * step));
+      plan[i] = Math.min(plan[i], Math.sqrt(plan[j] * plan[j] + 2 * 32 * gripAt(i) * aiBoost() * step));
     }
   }
   CURVE = curve;
