@@ -59,8 +59,8 @@ function flightControl() {
   button.setAttribute('aria-label', flyPaused ? 'Play flyover' : 'Pause flyover');
   button.innerHTML = flyPaused ? mi('play', 'fill') : '<svg class="mi" viewBox="0 0 24 24"><path d="M8 4v16M16 4v16" stroke-width="4"/></svg>';
 }
-// Both cameras are ready on selection. Only the return crossfade renders both views.
-const panCam = flyCam.clone(), ORBIT_SECONDS = 10, PAN_SECONDS = 10, PAN_SPEED = 50, RETURN_FADE = .65;
+// Both cameras move on the same clock. Only the overlaps need two renders.
+const panCam = flyCam.clone(), ORBIT_SECONDS = 10, PAN_SECONDS = 10, PAN_SPEED = 50, SHOT_FADE = .65;
 let courseShots, flightStamp;
 function planCourseShots() {
   const x0 = Math.min(...PX), x1 = Math.max(...PX), z0 = Math.min(...PZ), z1 = Math.max(...PZ);
@@ -83,23 +83,20 @@ function planCourseShots() {
   panCam.position.copy(start);
   return { centre, radius, start, axis, period: ORBIT_SECONDS + PAN_SECONDS };
 }
-function frameCourseShot(seconds, out) {
+function positionCourseCameras(time, orbiting, out) {
   const { centre, radius, start, axis, period } = courseShots;
-  const time = seconds % period;
-  if (time < ORBIT_SECONDS) {
-    const angle = (30 + (reverseOn ? -10 : 10) * time) * Math.PI / 180;
-    // Account for the preview window cropping the 16:9 canvas.
-    const aspect = out.clientWidth / Math.max(1, out.clientHeight);
-    const crop = Math.max(1, aspect * 9 / 16);
-    // Let foreground corners pass under the frame for a closer view of the road.
-    const distance = (radius + ROAD_HALF) * Math.max(1.48, 1.27 + .21 * crop, 1.35 / aspect);
-    flyCam.setViewOffset(16, 9, 0, 1.4 / crop, 16, 9);
-    flyCam.position.set(Math.sin(angle) * .8, .6, Math.cos(angle) * .8).multiplyScalar(distance).add(centre);
-    flyCam.lookAt(centre);
-    return flyCam;
-  }
-  panCam.position.copy(start).addScaledVector(axis,(time-ORBIT_SECONDS)*PAN_SPEED);
-  return panCam;
+  // The next shot runs up to its starting pose during the dissolve.
+  const orbitTime = orbiting ? time : time - period;
+  const angle = (30 + (reverseOn ? -10 : 10) * orbitTime) * Math.PI / 180;
+  // Account for the preview window cropping the 16:9 canvas.
+  const aspect = out.clientWidth / Math.max(1, out.clientHeight);
+  const crop = Math.max(1, aspect * 9 / 16);
+  // Let foreground corners pass under the frame for a closer view of the road.
+  const distance = (radius + ROAD_HALF) * Math.max(1.48, 1.27 + .21 * crop, 1.35 / aspect);
+  flyCam.setViewOffset(16, 9, 0, 1.4 / crop, 16, 9);
+  flyCam.position.set(Math.sin(angle) * .8, .6, Math.cos(angle) * .8).multiplyScalar(distance).add(centre);
+  flyCam.lookAt(centre);
+  panCam.position.copy(start).addScaledVector(axis, (time - ORBIT_SECONDS) * PAN_SPEED);
 }
 
 // Horizontal drags only in the regular showroom. Garage View owns its own gestures.
@@ -131,7 +128,9 @@ function flyover() {
   if (out.dataset.ready && (flyPaused || clock - flyFrame < 1 / 22)) return;
   out.dataset.ready = '1'; flyFrame = clock;
   const time = flyTime % courseShots.period;
-  const remaining = courseShots.period - time;
+  const orbiting = time < ORBIT_SECONDS;
+  const remaining = (orbiting ? ORBIT_SECONDS : courseShots.period) - time;
+  positionCourseCameras(time, orbiting, out);
   const ratio = renderer.getPixelRatio();
   const w = Math.min(640 / ratio, canvas.clientWidth, canvas.clientHeight * 16 / 9), h = w * 9 / 16;
   const ctx = out.getContext('2d');
@@ -146,10 +145,9 @@ function flyover() {
     ctx.drawImage(canvas, 0, canvas.height - h * ratio, w * ratio, h * ratio, 0, 0, out.width, out.height);
   }
   try {
-    drawShot(frameCourseShot(time, out), 1);
-    // Start the incoming orbit just before its first angle so it keeps moving
-    // through the loop point. The cut at 10 seconds stays instantaneous.
-    if (remaining < RETURN_FADE) drawShot(frameCourseShot(-remaining, out), 1 - remaining / RETURN_FADE);
+    // Keep a full-strength base under the incoming image. Never fade the canvas.
+    drawShot(orbiting ? flyCam : panCam, 1);
+    if (remaining < SHOT_FADE) drawShot(orbiting ? panCam : flyCam, 1 - remaining / SHOT_FADE);
   } finally {
     ctx.globalAlpha = 1;
     scene.fog = fog;
