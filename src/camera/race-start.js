@@ -254,7 +254,7 @@ function updateCamera(dt) {
     camera.fov = camFovBase + cam.fovFx * (NITRO_KICK * (p.nKick || 0) + NITRO_RAMP * (p.nRamp || 0));
   }
   if (cineOn && state === 'countdown') cineCamera();
-  updateTunnel(dt);
+  if (state !== 'menu') updateTunnel(dt);
   // a very small shake while the nitro burns, plus a fine engine buzz for the first half second
   if (gfx.shake && !quietMenus.matches && p.nitroOn && state === 'race' && !paused) {
     camera.position.x += (Math.random() - 0.5) * 0.04;

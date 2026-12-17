@@ -80,7 +80,10 @@ function buildTerrain(minX, maxX, minZ, maxZ, material, waterX) {
   // End the city grid exactly at the quay. Near-coplanar ground under
   // the harbour used to break through the water in distant aerial views.
   const east = waterX ?? (maxX + pad);
-  const nx = Math.ceil((east - minX + pad) / step) + 1, nz = Math.ceil((maxZ - minZ + pad * 2) / step) + 1;
+  // Cascade Gorge runs past the normal grid. Carry its riverbed beyond the outlet.
+  const gorge = TRACK.data.gorge;
+  const south = gorge ? Math.max(maxZ + pad, gorge.river[0][1] + 2 * gorge.w) : maxZ + pad;
+  const nx = Math.ceil((east - minX + pad) / step) + 1, nz = Math.ceil((south - minZ + pad) / step) + 1;
   const x0 = waterX == null ? minX - pad : east - (nx - 1) * step, z0 = minZ - pad;
   const hs = new Float32Array(nx * nz), pos = [], uv = [], idx = [];
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
@@ -158,6 +161,7 @@ function worldReceivesShadows() {
 
 function buildWorld() {
   buildWorldInner();
+  world.userData.trackId = TRACK.id;
   buildCheckpoints();
   worldReceivesShadows();
 }
@@ -196,8 +200,10 @@ function buildWorldInner() {
   const waterX = th.scenery === 'city' ? maxX + 120 : null;
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(7000, 7000), lambert(0xffffff, { map: farTex }));
   ground.rotation.x = -Math.PI / 2;
-  // The far plain must also clear the low side of a banked road.
-  ground.position.set(waterX == null ? cx : waterX - 3500, th.island || TRACK.hybrid ? -9 : -0.15, cz);
+  // Keep the far plain below the lowest riverbed as well as banked shoulders.
+  const plainY = TRACK.data.gorge ? Math.min(...TRACK.data.gorge.river.map(p => p[2])) - 5 :
+    th.island || TRACK.hybrid ? -9 : -0.15;
+  ground.position.set(waterX == null ? cx : waterX - 3500, plainY, cz);
   if (!quarryInfo()) world.add(ground);           // (the quarry: the plain is at rim height, see buildQuarryPlain)
   const brightSnow = TRACK.base.id === 'cloudbreak' && !th.night;
   const snowTint = brightSnow ? 0xc0d1e1 : 0xffffff;

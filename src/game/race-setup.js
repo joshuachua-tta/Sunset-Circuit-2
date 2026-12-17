@@ -107,20 +107,35 @@ function menuGrid() {
   placeModel(p);
 }
 
-// The line is halfway down the straight in both directions. Stagger the two columns
-// so even the back row fits, leaving room for the grid car and chase view.
-function gridGap() {
-  if (!TRACK.hybrid || cars.length < 2) return GRID_GAP;
-  return Math.min(GRID_GAP, (TRACK.hybrid.grid / 2 - 17) / (cars.length - 1));
+// Measure each end of the grid in its driving direction. Some older lines sit
+// on a gentle kink, so check for tight turns beyond the central 40 metres
+// on either side, leaving room for the end cars and the chase camera.
+function gridGap(middle) {
+  let gap = GRID_GAP;
+  for (const sign of [-1, 1]) {
+    const slots = sign > 0 ? middle : cars.length - 1 - middle;
+    if (!slots) continue;
+    const heading = metres => trackPoint(sign * metres / SEG, 0).heading;
+    const margin = sign < 0 ? 10 : 5;
+    for (let m = 40; m <= slots * gap + margin; m += 2) {
+      if (Math.cos(heading(m + 4) - heading(m - 4)) < Math.cos(Math.PI / 60)) {
+        gap = Math.min(gap, (m - margin) / slots);
+        break;
+      }
+    }
+  }
+  return Math.max(10, gap);  // keep 10 m along the road even when the grid extends into a bend
 }
 
 function gridReset() {
   clearSkids();
   const solo = cars.length === 1 || mode === 'test';
+  // Even fields put the second middle driver on the stripe, with the player last.
+  const middle = Math.floor(cars.length / 2), gap = solo ? GRID_GAP : gridGap(middle);
   cars.forEach((car, slot) => {
     // F1-style staggered grid: two columns, each car one gap behind the one before.
     // The player is always last in the list, so always at the back.
-    car.prog = -(9 + slot * gridGap()) / SEG;
+    car.prog = (solo ? -9 - slot * gap : (middle - slot) * gap) / SEG;
     car.d = solo ? 0 : (slot % 2 ? -4.5 : 4.5);
     car.wallHits = 0; car.inWall = false;
     car.speed = 0;

@@ -51,7 +51,8 @@ body.inmenu #flare, body.inmenu #glow, body.inmenu #fxblur { display:none; }
 .s-setup .withlb { flex-direction:column; gap:0; }
 .s-setup .mside { flex:0 0 36%; margin:0; }
 .flight { position:absolute; top:150px; right:2%; width:39%; height:35%; overflow:hidden; background:#16192f; border-radius:18px; border:1px solid #ffffff32; }
-.flight canvas { width:100%; height:100%; object-fit:cover; display:block; }
+.flight img { width:100%; height:80%; object-fit:contain; }
+.flight video { width:100%; height:100%; object-fit:cover; display:block; }
 .flight div { position:absolute; inset:auto 0 0; padding:32px 17px 13px; background:linear-gradient(transparent,#0a0b20ee); display:flex; gap:10px; align-items:center; font:900 16px var(--display); }
 .flight svg.mi { color:var(--accent); }
 .s-setup .mbar { background:#12142bd9; padding:12px 16px; border-radius:18px; }

@@ -20,7 +20,7 @@ const OVERSTEER_FLOOR = 0.15, RALLY_BREAKAWAY = 5.6, RALLY_REGRIP = 0.95, RALLY_
 const BANK_GRIP = 0.5;
 const STEEP_BANK_ASSIST = 0.7;   // Twin Bowls (12-13): turning into a 30 deg bank turns and grips up to 20% harder, sliding or not   // 12-04 v3 (Joshua: very aggressive, like a drift button; handbrake drift is 0.12)
 const FIELD_BY_DIFF = { Easy: 8, Medium: 16, Hard: 24 };   // total drivers (you included), set by difficulty
-const GRID_GAP = 18;                      // metres from each grid slot to the next (about 4 car lengths)
+const GRID_GAP = 15;                      // maximum stagger in metres, 30 m in the same column
 // Difficulty only changes how hard rivals push through corners. Their top
 // speed on the straights stays below yours on every setting.
 const DIFFICULTY = { Easy: 0.97, Medium: 1.15, Hard: 1.67 };    // rivals' cornering grip (+15% traction boost)

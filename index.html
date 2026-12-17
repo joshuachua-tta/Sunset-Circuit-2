@@ -1001,7 +1001,8 @@ body.inmenu #flare, body.inmenu #glow, body.inmenu #fxblur { display:none; }
 .s-setup .withlb { flex-direction:column; gap:0; }
 .s-setup .mside { flex:0 0 36%; margin:0; }
 .flight { position:absolute; top:150px; right:2%; width:39%; height:35%; overflow:hidden; background:#16192f; border-radius:18px; border:1px solid #ffffff32; }
-.flight canvas { width:100%; height:100%; object-fit:cover; display:block; }
+.flight img { width:100%; height:80%; object-fit:contain; }
+.flight video { width:100%; height:100%; object-fit:cover; display:block; }
 .flight div { position:absolute; inset:auto 0 0; padding:32px 17px 13px; background:linear-gradient(transparent,#0a0b20ee); display:flex; gap:10px; align-items:center; font:900 16px var(--display); }
 .flight svg.mi { color:var(--accent); }
 .s-setup .mbar { background:#12142bd9; padding:12px 16px; border-radius:18px; }
@@ -1408,7 +1409,7 @@ const OVERSTEER_FLOOR = 0.15, RALLY_BREAKAWAY = 5.6, RALLY_REGRIP = 0.95, RALLY_
 const BANK_GRIP = 0.5;
 const STEEP_BANK_ASSIST = 0.7;   // Twin Bowls (12-13): turning into a 30 deg bank turns and grips up to 20% harder, sliding or not   // 12-04 v3 (Joshua: very aggressive, like a drift button; handbrake drift is 0.12)
 const FIELD_BY_DIFF = { Easy: 8, Medium: 16, Hard: 24 };   // total drivers (you included), set by difficulty
-const GRID_GAP = 18;                      // metres from each grid slot to the next (about 4 car lengths)
+const GRID_GAP = 15;                      // maximum stagger in metres, 30 m in the same column
 // Difficulty only changes how hard rivals push through corners. Their top
 // speed on the straights stays below yours on every setting.
 const DIFFICULTY = { Easy: 0.97, Medium: 1.15, Hard: 1.67 };    // rivals' cornering grip (+15% traction boost)
@@ -3150,7 +3151,10 @@ function buildTerrain(minX, maxX, minZ, maxZ, material, waterX) {
   // End the city grid exactly at the quay. Near-coplanar ground under
   // the harbour used to break through the water in distant aerial views.
   const east = waterX ?? (maxX + pad);
-  const nx = Math.ceil((east - minX + pad) / step) + 1, nz = Math.ceil((maxZ - minZ + pad * 2) / step) + 1;
+  // Cascade Gorge runs past the normal grid. Carry its riverbed beyond the outlet.
+  const gorge = TRACK.data.gorge;
+  const south = gorge ? Math.max(maxZ + pad, gorge.river[0][1] + 2 * gorge.w) : maxZ + pad;
+  const nx = Math.ceil((east - minX + pad) / step) + 1, nz = Math.ceil((south - minZ + pad) / step) + 1;
   const x0 = waterX == null ? minX - pad : east - (nx - 1) * step, z0 = minZ - pad;
   const hs = new Float32Array(nx * nz), pos = [], uv = [], idx = [];
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
@@ -3228,6 +3232,7 @@ function worldReceivesShadows() {
 
 function buildWorld() {
   buildWorldInner();
+  world.userData.trackId = TRACK.id;
   buildCheckpoints();
   worldReceivesShadows();
 }
@@ -3266,8 +3271,10 @@ function buildWorldInner() {
   const waterX = th.scenery === 'city' ? maxX + 120 : null;
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(7000, 7000), lambert(0xffffff, { map: farTex }));
   ground.rotation.x = -Math.PI / 2;
-  // The far plain must also clear the low side of a banked road.
-  ground.position.set(waterX == null ? cx : waterX - 3500, th.island || TRACK.hybrid ? -9 : -0.15, cz);
+  // Keep the far plain below the lowest riverbed as well as banked shoulders.
+  const plainY = TRACK.data.gorge ? Math.min(...TRACK.data.gorge.river.map(p => p[2])) - 5 :
+    th.island || TRACK.hybrid ? -9 : -0.15;
+  ground.position.set(waterX == null ? cx : waterX - 3500, plainY, cz);
   if (!quarryInfo()) world.add(ground);           // (the quarry: the plain is at rim height, see buildQuarryPlain)
   const brightSnow = TRACK.base.id === 'cloudbreak' && !th.night;
   const snowTint = brightSnow ? 0xc0d1e1 : 0xffffff;
@@ -5618,6 +5625,27 @@ function buildGorge(stone, th) {
     rp.push(x - uz * hw, y, z + ux * hw, x + uz * hw, y, z - ux * hw); ru.push(0, s / 24, 1, s / 24);
     if (n) { const a = rp.length / 3 - 4; ri.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
   }
+  // A shallow cave hides the downstream cutoff. Local +Z faces upriver.
+  const [ox, oz, oy, ux0, uz0] = gorgeAt(G, 0), width = gorgeW(G, 0);
+  const cave = new THREE.Group();
+  cave.position.set(ox, oy, oz);
+  cave.rotation.y = Math.atan2(ux0, uz0);
+  cave.scale.setScalar(width);
+  const cliff = lambert(0x847e69, { map: rock, flatShading: true });
+  function outcrop(seed, x, y, z, rx, ry, rz, mat = cliff) {
+    const mesh = new THREE.Mesh(rockLump(seed, rx, ry, rz), mat);
+    mesh.position.set(x, y, z);
+    cave.add(mesh);
+  }
+  // Recess the dark back wall just inside the last stretch of flowing water.
+  outcrop(710, 0, 0, -.16, .94, .69, .32, lambert(0x080c0c, { flatShading: true }));
+  for (const sign of [-1, 1]) {
+    outcrop(720 + sign, sign * .84, 0, .06, .56, .76, .7);
+    outcrop(730 + sign, sign * .62, .26, .23, .32, .43, .32);
+  }
+  outcrop(740, 0, .49, .03, 1.06, .52, .61);
+  outcrop(741, -.21, .59, -.23, .82, .65, .67);
+  world.add(cave);
   const waterMat = new THREE.MeshPhongMaterial({ map: flow, color: 0xc8dcd8, shininess: 70, specular: 0x6fb8c0, side: THREE.DoubleSide });
   const rgeo = new THREE.BufferGeometry();
   rgeo.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rgeo.setAttribute('uv', new THREE.Float32BufferAttribute(ru, 2));
@@ -10584,20 +10612,35 @@ function menuGrid() {
   placeModel(p);
 }
 
-// The line is halfway down the straight in both directions. Stagger the two columns
-// so even the back row fits, leaving room for the grid car and chase view.
-function gridGap() {
-  if (!TRACK.hybrid || cars.length < 2) return GRID_GAP;
-  return Math.min(GRID_GAP, (TRACK.hybrid.grid / 2 - 17) / (cars.length - 1));
+// Measure each end of the grid in its driving direction. Some older lines sit
+// on a gentle kink, so check for tight turns beyond the central 40 metres
+// on either side, leaving room for the end cars and the chase camera.
+function gridGap(middle) {
+  let gap = GRID_GAP;
+  for (const sign of [-1, 1]) {
+    const slots = sign > 0 ? middle : cars.length - 1 - middle;
+    if (!slots) continue;
+    const heading = metres => trackPoint(sign * metres / SEG, 0).heading;
+    const margin = sign < 0 ? 10 : 5;
+    for (let m = 40; m <= slots * gap + margin; m += 2) {
+      if (Math.cos(heading(m + 4) - heading(m - 4)) < Math.cos(Math.PI / 60)) {
+        gap = Math.min(gap, (m - margin) / slots);
+        break;
+      }
+    }
+  }
+  return Math.max(10, gap);  // keep 10 m along the road even when the grid extends into a bend
 }
 
 function gridReset() {
   clearSkids();
   const solo = cars.length === 1 || mode === 'test';
+  // Even fields put the second middle driver on the stripe, with the player last.
+  const middle = Math.floor(cars.length / 2), gap = solo ? GRID_GAP : gridGap(middle);
   cars.forEach((car, slot) => {
     // F1-style staggered grid: two columns, each car one gap behind the one before.
     // The player is always last in the list, so always at the back.
-    car.prog = -(9 + slot * gridGap()) / SEG;
+    car.prog = (solo ? -9 - slot * gap : (middle - slot) * gap) / SEG;
     car.d = solo ? 0 : (slot % 2 ? -4.5 : 4.5);
     car.wallHits = 0; car.inWall = false;
     car.speed = 0;
@@ -12362,7 +12405,7 @@ function loadTrack(def) {
   if (reverseOn) def = def.rev;
   useTrackData(def);
   setCheckpoints();
-  buildWorld();
+  // Scenery is built on the loading screen, never for a track preview.
   fitMap();
   const saved = parseFloat(store.get(bestKey(def)));
   bestLap = saved > 0 ? saved : null;
@@ -12701,7 +12744,7 @@ function showMenu(step, back) {
       '<div class="mtabs">' + tabs + '</div>' +
       '<div class="mbody' + (trial ? ' withlb' : '') + '"><div class="coursePicker">' + cards + '</div>' +
         (trial ? '<div id="lbsetup" class="lbsetup mside"></div>' : '') + '</div>' +
-      '<aside class="flight"><canvas width="640" height="360" id="trackFlight" aria-label="Flyover of ' + base.name + '"></canvas>' +
+      '<aside class="flight"><span id="flightSlot"></span>' +
         '<div>' + mi('road') + base.name + (reverseOn ? ' · Reverse' : '') + '</div><button type="button" id="flightToggle"></button></aside>' + courseBrief(base, best) +
       (test ? '<p class="mnote">Track Test: the Testca (Speed 10, Accel 10, Handling 3, Braking 4) at Hard speed, no nitro, no handbrake, rolling start, lap until you press Esc. Your fastest clean lap becomes the rivals\' line.</p>' : '') +
       (devTools ? '<p class="mnote">' + lineText + (line ? ' <button type="button" class="link" id="forget">Forget it</button>' : '') + '</p>' : '') +
@@ -12799,6 +12842,8 @@ function showMenu(step, back) {
   const keepScroll = moved ? [] : [...$('panel').querySelectorAll('*')].filter(e => e.scrollTop || e.scrollLeft)
     .map(e => [e.id, e.className, e.scrollTop, e.scrollLeft]);
   $('panel').className = cls;
+  const flight = step === 'setup' && $('trackFlight')?.dataset.track === TRACK.id ? $('trackFlight') : null;
+  if (!flight) releaseFlight();
   $('panel').innerHTML = '<div class="step' + (moved ? '' : ' still') + (back ? ' back' : '') + '">' + html + '</div><div id="carSpace" aria-hidden="true"></div>';
   bindStudioTurn($('carSpace'));
   if (!moved) $('panel').firstChild.style.animation = 'none';
@@ -12808,8 +12853,8 @@ function showMenu(step, back) {
   }
   const on = (sel, fn) => $('panel').querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
   if (step === 'setup') {
-    flightControl();
-    on('#flightToggle', () => { flyPaused = !flyPaused; flightControl(); });
+    mountFlight(flight);
+    on('#flightToggle', () => { flyPaused = !flyPaused; syncFlight(); });
   }
   on('[data-mode]', b => { startAudio(); setMode(b.dataset.mode); showMenu('setup'); focusSel('#go'); });
   function selectCourse(def, selector) {
@@ -12883,6 +12928,8 @@ function showMenu(step, back) {
 // the race starts when the player presses Space.
 $('testbtn').addEventListener('click', () => { startAudio(); setMode('test'); showMenu('setup'); focusSel('#go'); });
 function showLoading() {
+  releaseFlight();
+  if (world?.userData.trackId !== TRACK.id) buildWorld();
   state = 'loading';
   $('panel').classList.add('hidden');
   const key = (k, cls) => '<span class="key' + (cls ? ' ' + cls : '') + '">' + k + '</span>';
@@ -14659,7 +14706,7 @@ function updateCamera(dt) {
     camera.fov = camFovBase + cam.fovFx * (NITRO_KICK * (p.nKick || 0) + NITRO_RAMP * (p.nRamp || 0));
   }
   if (cineOn && state === 'countdown') cineCamera();
-  updateTunnel(dt);
+  if (state !== 'menu') updateTunnel(dt);
   // a very small shake while the nitro burns, plus a fine engine buzz for the first half second
   if (gfx.shake && !quietMenus.matches && p.nitroOn && state === 'race' && !paused) {
     camera.position.x += (Math.random() - 0.5) * 0.04;
@@ -15280,56 +15327,54 @@ function studioSky(style) {
   });
 }
 
-// Draw the selected world into a small corner of the shared WebGL buffer before
-// the studio pass. Cache that frame in the side panel between flyover updates.
-// The preview stays high above the road. A more distant near plane gives
-// water, shores and thin road markings enough depth precision at that range.
-const flyCam = new THREE.PerspectiveCamera(52, 1, 5, 6000);
-let flyTrack = null, flyTime = 0, flyFrame = -1, flyPaused = quietMenus.matches;
-function flightControl() {
-  const button = $('flightToggle');
+// Load just the selected clip. Keep playback position across same-track menu redraws.
+let flyPaused = quietMenus.matches;
+function releaseFlight() {
+  const video = $('trackFlight');
+  if (!video) return;
+  video.onerror = null;
+  video.pause();
+  video.removeAttribute('src');
+  video.load();
+  video.remove();
+}
+function syncFlight() {
+  const video = $('trackFlight'), button = $('flightToggle');
+  if (!video || !button) return;
   button.setAttribute('aria-label', flyPaused ? 'Play flyover' : 'Pause flyover');
   button.innerHTML = flyPaused ? mi('play', 'fill') : '<svg class="mi" viewBox="0 0 24 24"><path d="M8 4v16M16 4v16" stroke-width="4"/></svg>';
+  if (flyPaused || document.hidden || !$('lbview').classList.contains('hidden')) video.pause();
+  else video.play().catch(err => {
+    if (err.name === 'NotAllowedError' && video === $('trackFlight')) {
+      flyPaused = true;
+      syncFlight();
+    }
+  });
 }
-// Both cameras move on the same clock. Only the overlaps need two renders.
-const panCam = flyCam.clone(), ORBIT_SECONDS = 10, PAN_SECONDS = 10, PAN_SPEED = 50, SHOT_FADE = .65;
-let courseShots, flightStamp;
-function planCourseShots() {
-  const x0 = Math.min(...PX), x1 = Math.max(...PX), z0 = Math.min(...PZ), z1 = Math.max(...PZ);
-  const top = Math.max(...H), centre = new THREE.Vector3((x0+x1)/2,(Math.min(...H)+top)/2,(z0+z1)/2);
-  let radius = 0;
-  for (let i = 0; i < SAMPLES; i++) {
-    radius = Math.max(radius, Math.hypot(PX[i]-centre.x,H[i]-centre.y,PZ[i]-centre.z));
+function mountFlight(existing) {
+  const slot = $('flightSlot');
+  const video = existing || document.createElement('video');
+  slot.replaceWith(video);
+  if (!existing) {
+    video.id = 'trackFlight';
+    video.dataset.track = TRACK.id;
+    video.setAttribute('aria-label', 'Flyover of ' + TRACK.name);
+    video.muted = video.loop = video.playsInline = true;
+    video.preload = 'auto';
+    video.onerror = () => {
+      // Standalone copies without the video folder still have the embedded map.
+      const map = new Image();
+      map.alt = TRACK.name;
+      map.src = MINI[TRACKS.indexOf(TRACK.base)];
+      video.replaceWith(map);
+      $('flightToggle').remove();
+    };
+    video.src = 'assets/previews/' + TRACK.id + '.mp4';
   }
-  // Travel parallel to the longer axis, keeping the lens pointed across it.
-  // Reverse sees the other side of the course and travels the opposite way.
-  const alongX = x1-x0 >= z1-z0, sign = reverseOn ? -1 : 1;
-  const length = PAN_SECONDS * PAN_SPEED;
-  const depth = alongX ? z1-z0 : x1-x0;
-  const axis = new THREE.Vector3(alongX ? sign : 0, 0, alongX ? 0 : sign);
-  const eye = centre.clone().addScaledVector(new THREE.Vector3(axis.z,0,-axis.x),depth*.78);
-  eye.y = top + Math.max(depth*.39, TRACK.theme.scenery === 'city' ? 135 : 90);
-  panCam.position.copy(eye);
-  panCam.lookAt(centre);
-  const start = eye.addScaledVector(axis,-length/2);
-  panCam.position.copy(start);
-  return { centre, radius, start, axis, period: ORBIT_SECONDS + PAN_SECONDS };
+  syncFlight();
 }
-function positionCourseCameras(time, orbiting, out) {
-  const { centre, radius, start, axis, period } = courseShots;
-  // The next shot runs up to its starting pose during the dissolve.
-  const orbitTime = orbiting ? time : time - period;
-  const angle = (30 + (reverseOn ? -10 : 10) * orbitTime) * Math.PI / 180;
-  // Account for the preview window cropping the 16:9 canvas.
-  const aspect = out.clientWidth / Math.max(1, out.clientHeight);
-  const crop = Math.max(1, aspect * 9 / 16);
-  // Let foreground corners pass under the frame for a closer view of the road.
-  const distance = (radius + ROAD_HALF) * Math.max(1.48, 1.27 + .21 * crop, 1.35 / aspect);
-  flyCam.setViewOffset(16, 9, 0, 1.4 / crop, 16, 9);
-  flyCam.position.set(Math.sin(angle) * .8, .6, Math.cos(angle) * .8).multiplyScalar(distance).add(centre);
-  flyCam.lookAt(centre);
-  panCam.position.copy(start).addScaledVector(axis, (time - ORBIT_SECONDS) * PAN_SPEED);
-}
+document.addEventListener('visibilitychange', syncFlight);
+new MutationObserver(syncFlight).observe($('lbview'), { attributes: true, attributeFilter: ['class'] });
 
 // Horizontal drags only in the regular showroom. Garage View owns its own gestures.
 let studioDrag = null, studioAngle = null;
@@ -15365,44 +15410,6 @@ function bindStudioTurn(slot) {
   slot.onlostpointercapture = () => { studioDrag = null; studioTouched(); };
 }
 
-function flyover() {
-  const out = $('trackFlight');
-  if (!out || !$('lbview').classList.contains('hidden')) { flightStamp = null; return; }
-  if (flyTrack !== TRACK) { flyTrack = TRACK; flyTime = 0; flightStamp = null; courseShots = planCourseShots(); }
-  const now = performance.now() / 1000;
-  if (!flyPaused && flightStamp != null) flyTime += now - flightStamp;
-  flightStamp = now;
-  if (out.dataset.ready && (flyPaused || clock - flyFrame < 1 / 22)) return;
-  out.dataset.ready = '1'; flyFrame = clock;
-  const time = flyTime % courseShots.period;
-  const orbiting = time < ORBIT_SECONDS;
-  const remaining = (orbiting ? ORBIT_SECONDS : courseShots.period) - time;
-  positionCourseCameras(time, orbiting, out);
-  const ratio = renderer.getPixelRatio();
-  const w = Math.min(640 / ratio, canvas.clientWidth, canvas.clientHeight * 16 / 9), h = w * 9 / 16;
-  const ctx = out.getContext('2d');
-  renderer.setScissorTest(true);
-  renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h);
-  const fog = scene.fog;
-  scene.fog = null;
-  function drawShot(shot, opacity) {
-    shot.aspect = w / h; shot.updateProjectionMatrix();
-    renderer.render(scene, shot);
-    ctx.globalAlpha = opacity;
-    ctx.drawImage(canvas, 0, canvas.height - h * ratio, w * ratio, h * ratio, 0, 0, out.width, out.height);
-  }
-  try {
-    // Keep a full-strength base under the incoming image. Never fade the canvas.
-    drawShot(orbiting ? flyCam : panCam, 1);
-    if (remaining < SHOT_FADE) drawShot(orbiting ? panCam : flyCam, 1 - remaining / SHOT_FADE);
-  } finally {
-    ctx.globalAlpha = 1;
-    scene.fog = fog;
-    renderer.setScissorTest(false);
-    renderer.setViewport(0, 0, canvas.clientWidth, canvas.clientHeight);
-  }
-}
-
 function drawShowroom(dt) {
   const w = canvas.clientWidth, h = canvas.clientHeight;
   const garage = menuStep === 'garage', view = garage && garageView;
@@ -15429,8 +15436,6 @@ function drawShowroom(dt) {
   studioPos.copy(car.position); studioRot.copy(car.quaternion);
   showroom.add(car); car.position.set(0, 0, 0); car.quaternion.identity();
   try {
-    if (setup) flyover();
-    else flightStamp = null;
     renderer.render(showroom, showroomCam);
   } finally {
     scene.add(car); car.position.copy(studioPos); car.quaternion.copy(studioRot);

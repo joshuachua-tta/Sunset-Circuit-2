@@ -235,6 +235,27 @@ function buildGorge(stone, th) {
     rp.push(x - uz * hw, y, z + ux * hw, x + uz * hw, y, z - ux * hw); ru.push(0, s / 24, 1, s / 24);
     if (n) { const a = rp.length / 3 - 4; ri.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
   }
+  // A shallow cave hides the downstream cutoff. Local +Z faces upriver.
+  const [ox, oz, oy, ux0, uz0] = gorgeAt(G, 0), width = gorgeW(G, 0);
+  const cave = new THREE.Group();
+  cave.position.set(ox, oy, oz);
+  cave.rotation.y = Math.atan2(ux0, uz0);
+  cave.scale.setScalar(width);
+  const cliff = lambert(0x847e69, { map: rock, flatShading: true });
+  function outcrop(seed, x, y, z, rx, ry, rz, mat = cliff) {
+    const mesh = new THREE.Mesh(rockLump(seed, rx, ry, rz), mat);
+    mesh.position.set(x, y, z);
+    cave.add(mesh);
+  }
+  // Recess the dark back wall just inside the last stretch of flowing water.
+  outcrop(710, 0, 0, -.16, .94, .69, .32, lambert(0x080c0c, { flatShading: true }));
+  for (const sign of [-1, 1]) {
+    outcrop(720 + sign, sign * .84, 0, .06, .56, .76, .7);
+    outcrop(730 + sign, sign * .62, .26, .23, .32, .43, .32);
+  }
+  outcrop(740, 0, .49, .03, 1.06, .52, .61);
+  outcrop(741, -.21, .59, -.23, .82, .65, .67);
+  world.add(cave);
   const waterMat = new THREE.MeshPhongMaterial({ map: flow, color: 0xc8dcd8, shininess: 70, specular: 0x6fb8c0, side: THREE.DoubleSide });
   const rgeo = new THREE.BufferGeometry();
   rgeo.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rgeo.setAttribute('uv', new THREE.Float32BufferAttribute(ru, 2));

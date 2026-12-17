@@ -31,7 +31,7 @@ function loadTrack(def) {
   if (reverseOn) def = def.rev;
   useTrackData(def);
   setCheckpoints();
-  buildWorld();
+  // Scenery is built on the loading screen, never for a track preview.
   fitMap();
   const saved = parseFloat(store.get(bestKey(def)));
   bestLap = saved > 0 ? saved : null;

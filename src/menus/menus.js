@@ -326,7 +326,7 @@ function showMenu(step, back) {
       '<div class="mtabs">' + tabs + '</div>' +
       '<div class="mbody' + (trial ? ' withlb' : '') + '"><div class="coursePicker">' + cards + '</div>' +
         (trial ? '<div id="lbsetup" class="lbsetup mside"></div>' : '') + '</div>' +
-      '<aside class="flight"><canvas width="640" height="360" id="trackFlight" aria-label="Flyover of ' + base.name + '"></canvas>' +
+      '<aside class="flight"><span id="flightSlot"></span>' +
         '<div>' + mi('road') + base.name + (reverseOn ? ' · Reverse' : '') + '</div><button type="button" id="flightToggle"></button></aside>' + courseBrief(base, best) +
       (test ? '<p class="mnote">Track Test: the Testca (Speed 10, Accel 10, Handling 3, Braking 4) at Hard speed, no nitro, no handbrake, rolling start, lap until you press Esc. Your fastest clean lap becomes the rivals\' line.</p>' : '') +
       (devTools ? '<p class="mnote">' + lineText + (line ? ' <button type="button" class="link" id="forget">Forget it</button>' : '') + '</p>' : '') +
@@ -424,6 +424,8 @@ function showMenu(step, back) {
   const keepScroll = moved ? [] : [...$('panel').querySelectorAll('*')].filter(e => e.scrollTop || e.scrollLeft)
     .map(e => [e.id, e.className, e.scrollTop, e.scrollLeft]);
   $('panel').className = cls;
+  const flight = step === 'setup' && $('trackFlight')?.dataset.track === TRACK.id ? $('trackFlight') : null;
+  if (!flight) releaseFlight();
   $('panel').innerHTML = '<div class="step' + (moved ? '' : ' still') + (back ? ' back' : '') + '">' + html + '</div><div id="carSpace" aria-hidden="true"></div>';
   bindStudioTurn($('carSpace'));
   if (!moved) $('panel').firstChild.style.animation = 'none';
@@ -433,8 +435,8 @@ function showMenu(step, back) {
   }
   const on = (sel, fn) => $('panel').querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
   if (step === 'setup') {
-    flightControl();
-    on('#flightToggle', () => { flyPaused = !flyPaused; flightControl(); });
+    mountFlight(flight);
+    on('#flightToggle', () => { flyPaused = !flyPaused; syncFlight(); });
   }
   on('[data-mode]', b => { startAudio(); setMode(b.dataset.mode); showMenu('setup'); focusSel('#go'); });
   function selectCourse(def, selector) {
@@ -508,6 +510,8 @@ function showMenu(step, back) {
 // the race starts when the player presses Space.
 $('testbtn').addEventListener('click', () => { startAudio(); setMode('test'); showMenu('setup'); focusSel('#go'); });
 function showLoading() {
+  releaseFlight();
+  if (world?.userData.trackId !== TRACK.id) buildWorld();
   state = 'loading';
   $('panel').classList.add('hidden');
   const key = (k, cls) => '<span class="key' + (cls ? ' ' + cls : '') + '">' + k + '</span>';
