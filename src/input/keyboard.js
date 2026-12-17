@@ -1,6 +1,7 @@
 // ---------------------------------------------------------------- input
 const keys = {};
-const NITRO_MIN = 0.1;      // the tank must hold at least 10% to fire the nitro
+const NITRO_MIN = 0.2;      // minimum charge to start a boost
+$('nitromin').style.left = (100 * NITRO_MIN) + '%';
 const DRIVE_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'];
 // Developer tools (12-05): Track Test, the rivals' line info and Save/Load lines stay hidden until
 // you type "test" on the keyboard in the menus. Only for this visit: a reload hides them again.

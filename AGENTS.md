@@ -41,10 +41,7 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
-- 2026-12-16 ChatGPT: recorded and checked 60 uncommitted 360p MP4s in assets/previews. Track select plays them on demand with a map fallback. Uncommitted.
-- 2026-12-16 ChatGPT: centred race grids with a 10–15 m stagger, including bends. Uncommitted.
-- 2026-12-16 ChatGPT: restored Cascade Gorge downstream water and added a rocky outlet cave. Uncommitted.
+- 2026-12-17 ChatGPT: added track carousel, 20% nitro threshold and empty-tank blowout. Raised Far Chase 10 cm and pitched it down 2 degrees. Uncommitted.
 - 2026-12-16 Claude: high-refresh stutter fix (Joshua: choppy at 120/165 Hz, smooth at 60). Settings > Graphics > Frame rate (fpsDiv in main/loop.js: draw every 1st-4th refresh, labelled with the fps it gives; store fpsDiv, default MAX). post-fx.js reads the WebGL canvas once per frame (blur/flare copy reuses the bloom reduction) and the lens-flare pixel readback runs ~7x/s by time (flareWait) instead of every 10th frame. Uncommitted.
-- 2026-12-16 ChatGPT: track previews crossfade directly between moving cameras both ways. Uncommitted.
 - 2026-12-16 Claude: menu/Garage showroom car resumes a slow spin 3 s after the last drag (SPIN_WAIT/SPIN_EASE/SPIN_SPEED, studioAutoSpin in src/menus/showroom.js), smoothstep ease-in from where it was left; off with reduced motion and in Garage View. Uncommitted.
 - 2026-12-16 Claude: Garage car/make/preview taps called showMenu(garage, false), which counts as a screen change and replayed the whole slide-in animation (looked like a refresh); now showMenu(garage). Same-screen re-renders also keep list scroll positions (keepScroll in showMenu) and skip the .gsec-b animation. Uncommitted.

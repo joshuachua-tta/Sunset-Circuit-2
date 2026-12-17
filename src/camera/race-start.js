@@ -245,7 +245,7 @@ function updateCamera(dt) {
     camera.position.set(p.x + camOffNow.x - Math.sin(camHeading) * lag, p.y + camOffNow.y, p.z + camOffNow.z - Math.cos(camHeading) * lag);
     camLook.set(p.x + Math.sin(aimHeading) * cam.ahead, p.y + cam.aim + camOffNow.y - cam.up - rise, p.z + Math.cos(aimHeading) * cam.ahead);
     camera.lookAt(camLook);
-    camera.rotateX(cam.tilt * Math.PI / 180);       // look a little up the road, less down at the car (Joshua 12-05: close 2, far 3 deg)
+    camera.rotateX(cam.tilt * Math.PI / 180);       // positive tilt raises the view above the aim point
     bankCam(p, dt);
     camera.rotateZ(chaseMotion.roll);
     // nitro: the kick (nitroPulse) sits on top of the smoothed speed FOV, so it lands at once

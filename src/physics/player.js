@@ -78,21 +78,23 @@ function updatePlayer(dt) {
   let vf = p.vx * fx + p.vz * fz;
   const before = vf;
 
-  // Nitro: needs at least 10% in the tank to fire. Once fired it burns until
-  // you let go or the tank is empty. Emptying it (or pressing with under 10%)
+  // Nitro: needs at least 20% in the tank to fire. Once fired it burns until
+  // you let go or the tank is empty. Emptying it (or pressing with under 20%)
   // locks the nitro until you release the button; the tank keeps refilling.
   const nitroHeld = racing && (keys.ShiftLeft || keys.ShiftRight || pad.nitro || touch.nitro);
   if (!nitroHeld) p.nitroLock = false;
   const canFire = p.nitroOn ? p.nitro > 0 : p.nitro >= NITRO_MIN;
-  if (nitroHeld && !p.nitroOn && !canFire) p.nitroLock = true;   // pressed with under 10%: let go and press again
-  p.nitroOn = nitroHeld && !p.nitroLock && gas > 0.2 && canFire && mode !== 'test';   // no nitro in Time Trial
+  if (nitroHeld && !p.nitroOn && !canFire) p.nitroLock = true;   // pressed with under 20%: let go and press again
+  p.nitroOn = nitroHeld && !p.nitroLock && gas > 0.2 && canFire && mode !== 'test';   // no nitro in Track Test
   // p.nitro is how full YOUR tank is (0..1); a smaller tank burns through and
   // refills its fraction faster, as the same nitro flows in and out
   if (p.nitroOn) {
     p.nitro = Math.max(0, p.nitro - 0.3 / carType.nitroTank * dt);
-    if (p.nitro <= 0) { p.nitroOn = false; p.nitroLock = true; }
-    // running low: beeps from 10% that speed up as the tank empties
-    if (p.nitro < NITRO_MIN) {
+    if (p.nitro <= 0) {
+      p.nitroOn = false; p.nitroLock = true; p.nitroBeep = 0;
+      nitroBlowout();
+    } else if (p.nitro < NITRO_MIN) {
+      // Warning beeps speed up as the tank empties.
       p.nitroBeep = (p.nitroBeep || 0) - dt;
       if (p.nitroBeep <= 0) { beep(1320, 0.06); p.nitroBeep = 0.08 + 0.22 * p.nitro / NITRO_MIN; }
     } else p.nitroBeep = 0;

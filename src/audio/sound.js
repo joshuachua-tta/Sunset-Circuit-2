@@ -243,6 +243,34 @@ function nitroBurst() {
   og.gain.setValueAtTime(0.15, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
   osc.connect(og); og.connect(audio.sfx); osc.start(t); osc.stop(t + 0.32);
 }
+// Empty tank: a low exhaust crack, two weaker misfires and escaping pressure.
+function nitroBlowout() {
+  if (!audio || muted) return;
+  const ctx = audio.ctx, t = ctx.currentTime;
+  for (const [delay, pitch, level] of [[0, 185, .22], [.082, 142, .11], [.196, 108, .06]]) {
+    const at = t + delay, pop = ctx.createOscillator(), gain = ctx.createGain();
+    pop.type = 'triangle';
+    pop.frequency.setValueAtTime(pitch, at);
+    pop.frequency.exponentialRampToValueAtTime(42, at + .12);
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(level, at + .003);
+    gain.gain.exponentialRampToValueAtTime(.0001, at + .18);
+    pop.connect(gain); gain.connect(audio.sfx);
+    pop.start(at); pop.stop(at + .19);
+  }
+  const air = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), tail = ctx.createGain();
+  air.buffer = audio.nitro.hiss;
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(5200, t);
+  filter.frequency.exponentialRampToValueAtTime(850, t + .07);
+  filter.frequency.exponentialRampToValueAtTime(210, t + .55);
+  tail.gain.setValueAtTime(0, t);
+  tail.gain.linearRampToValueAtTime(.36, t + .002);
+  tail.gain.exponentialRampToValueAtTime(.12, t + .08);
+  tail.gain.exponentialRampToValueAtTime(.0001, t + .58);
+  air.connect(filter); filter.connect(tail); tail.connect(audio.sfx);
+  air.start(t); air.stop(t + .6);
+}
 let audioLast = 0;
 // Wind, tyre texture and brief passes share the existing SFX bus and mute.
 function speedSound(ctx, bus, hiss) {

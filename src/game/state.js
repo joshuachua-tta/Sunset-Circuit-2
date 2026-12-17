@@ -2,7 +2,7 @@
 let state = 'menu';            // menu, countdown, race, finished
 let paused = false;
 // C cycles the cameras. Chase cams: how far back and how high, and how far ahead they look.
-const CAMS = [{ name: 'Far chase', tilt: 3, fovFx: 0.5, back: 6.0, up: 2.9, ahead: 13, aim: 1.6, fov: 73 },
+const CAMS = [{ name: 'Far chase', tilt: 1, fovFx: 0.5, back: 6.0, up: 3.0, ahead: 13, aim: 1.7, fov: 73 },
               { name: 'Close chase', tilt: 2, fovFx: 1, back: 4.6, up: 2.2, ahead: 10, aim: 0.8, fov: 72 },
               { name: 'Hood' }];
 let camMode = clamp(+store.get('camera') || 0, 0, CAMS.length - 1);

@@ -306,15 +306,25 @@ function showMenu(step, back) {
     const i = TRACKS.indexOf(base), lv = base.level, best = parseFloat(store.get(bestKey(TRACK)));
     const dots = courses.map((def, k) => '<button type="button" data-course="' + k + '" aria-label="' + def.level + ' · ' + def.name +
       '" aria-pressed="' + (base === def) + '"></button>').join('');
+    const adjacent = dir => {
+      const def = courses[(courses.indexOf(base) + dir + courses.length) % courses.length];
+      const arrow = mi(dir < 0 ? 'back' : 'next');
+      return '<button class="courseSide" type="button" data-cycle="' + dir + '" aria-label="' +
+        (dir < 0 ? 'Previous' : 'Next') + ' track · ' + def.level + ' · ' + def.name + '">' +
+        '<span class="art" style="background:linear-gradient(160deg,' + BIOME_ART[openF] + ')">' +
+        '<span class="mlv ' + def.level + '">' + def.level.toUpperCase() + '</span>' +
+        '<img src="' + MINI[TRACKS.indexOf(def)] + '" alt=""></span>' +
+        '<span class="sideName">' + (dir < 0 ? arrow : '') + '<b>' + def.name + '</b>' + (dir > 0 ? arrow : '') + '</span></button>';
+    };
     const cards = '<div class="courseDots">' + dots + '</div>' +
-      '<button class="mround" type="button" data-cycle="-1" aria-label="Previous track">' + mi('back') + '</button>' +
+      adjacent(-1) +
       '<div class="mtc on" aria-live="polite"><span class="art" style="background:linear-gradient(160deg,' + BIOME_ART[openF] + ')">' +
         '<span class="mlv ' + lv + '">' + lv.toUpperCase() + '</span>' +
         (best > 0 ? '<span class="mbest">' + mi('watch') + fmt(best) + '</span>' : '') +
         '<img src="' + MINI[i] + '" alt="">' + (mode === 'race' ? medalBoard(base) : '') + '</span>' +
         '<span class="meta"><b>' + base.name + '</b><small>' + (base.data.len / 1000).toFixed(1) + ' km · ' + laps(base) +
         (base.grip < 1 ? ' · low grip' : '') + '</small></span></div>' +
-      '<button class="mround" type="button" data-cycle="1" aria-label="Next track">' + mi('next') + '</button>';
+      adjacent(1);
     const line = savedLine(TRACK);
     const lineText = line
       ? 'Rivals follow <b>your</b> line from a ' + fmt(line.t) + ' lap here.'
@@ -450,7 +460,21 @@ function showMenu(step, back) {
   on('[data-course]', b => selectCourse(coursesIn(folderOf(TRACK))[+b.dataset.course], '[data-course="' + b.dataset.course + '"]'));
   on('[data-cycle]', b => {
     const list = coursesIn(folderOf(TRACK)), next = (list.indexOf(TRACK.base) + +b.dataset.cycle + list.length) % list.length;
+    const from = b.getBoundingClientRect();
     selectCourse(list[next], '[data-cycle="' + b.dataset.cycle + '"]');
+    if (quietMenus.matches) return;
+    const current = $('panel').querySelector('.coursePicker .on');
+    const to = current.getBoundingClientRect();
+    const dx = from.left + from.width / 2 - to.left - to.width / 2;
+    const ratio = from.width / to.width;
+    const motion = { duration:240, easing:'cubic-bezier(.2,.7,.25,1)' };
+    current.animate([{ transform:'translateX(' + dx + 'px) scale(' + ratio + ')', opacity:.5 },
+      { transform:'none', opacity:1 }], motion);
+    for (const side of $('panel').querySelectorAll('.courseSide')) {
+      const entering = side.dataset.cycle === b.dataset.cycle;
+      side.animate([{ transform:'translateX(' + (entering ? dx * .3 : dx) + 'px) scale(' + (entering ? .85 : 1 / ratio) + ')',
+        opacity:entering ? 0 : 1 }, { transform:'none', opacity:.5 }], motion);
+    }
   });
   on('[data-dir]', b => { reverseOn = b.dataset.dir === 'rev'; store.set('reverse', reverseOn ? 1 : 0); loadTrack(TRACK); showMenu('setup'); focusSel('[data-dir="' + b.dataset.dir + '"]'); });
   on('[data-crowd]', b => { crowdOn = b.dataset.crowd === 'on'; store.set('crowd', crowdOn ? 1 : 0); buildWorld(); fitMap(); showMenu(menuStep); focusSel('[data-crowd]'); });

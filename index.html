@@ -88,7 +88,7 @@ body.test #nitrobar, body.test .nitrotile { display: none; }
            letter-spacing: 0.14em; text-transform: uppercase; color: var(--cool); text-shadow: 0 2px 6px rgba(20, 8, 30, 0.8);
            opacity: 0; transition: opacity 0.25s; white-space: nowrap; }
 body.test #slipTag { display: none; }
-#nitromin { position: absolute; left: 10%; top: -2px; bottom: -2px; width: 2px; background: rgba(255,255,255,0.75); }
+#nitromin { position: absolute; top: -2px; bottom: -2px; width: 2px; background: rgba(255,255,255,0.75); }
 #nitrobar.low #nitrofill { opacity: 0.4; }
 #keys { left: 18px; bottom: 16px; font-family: var(--body); font-size: 13px; color: var(--dim); line-height: 1.5; }
 #keys b { color: var(--ink); font-weight: 600; }
@@ -1082,9 +1082,30 @@ body.inmenu #notice:not(:empty) {
   background:#11162cf5; color:#ffdc92; font:700 15px var(--body); pointer-events:none;
 }
 
-/* A single course, with the trial board below it. */
-.coursePicker { flex:1; min-height:0; min-width:0; display:grid; grid-template-columns:auto minmax(0, 380px) auto;
+/* A wrapping course carousel, with the trial board below it. */
+.coursePicker { flex:1; min-height:0; min-width:0; display:grid; grid-template-columns:1fr 2fr 1fr; max-width:804px; width:100%; margin-inline:auto;
   grid-template-rows:34px minmax(0, 315px); align-content:center; justify-content:center; align-items:center; gap:5px 18px; padding:4px; }
+.coursePicker .courseSide { display:grid; grid-template-rows:minmax(0,1fr) auto; height:71%; min-height:44px; width:100%; min-width:0;
+  padding:0; overflow:hidden; border-radius:14px; border:1px solid #ffffff60; background:#14142b; color:var(--ink); opacity:.5; cursor:pointer; }
+.courseSide .art { display:flex; flex-direction:column; align-items:center; gap:5px; min-height:0; padding:8px; }
+.s-setup .courseSide .mlv { position:static; font-size:clamp(8px,.76vw,11px); padding:4px 7px; }
+.courseSide img { flex:1; min-height:0; width:90%; object-fit:contain; }
+.sideName { display:flex; align-items:center; gap:4px; padding:9px 5px; font:800 clamp(10px,.91vw,14px)/1.25 var(--display); }
+.sideName b { flex:1; overflow-wrap:anywhere; }
+.sideName .mi { flex:none; color:var(--accent); font-size:18px; }
+.coursePicker .courseSide:hover { border-color:var(--accent); }
+.coursePicker .mtc.on { z-index:1; min-height:0; }
+@media(max-width:900px),(max-height:640px) {
+  .courseSide .art { padding:5px 2px; gap:2px; }
+  .sideName { padding:5px 2px; gap:0; }
+  .sideName .mi { font-size:13px; }
+}
+@media(max-width:650px),(max-height:500px) {
+  .sideName b { display:none; }
+  .sideName { justify-content:center; padding:3px; }
+  .s-setup .courseSide .mlv { padding:2px 4px; letter-spacing:0; }
+  .coursePicker .courseSide { height:78%; border-radius:10px; }
+}
 .courseDots { grid-column:1/-1; display:flex; justify-content:center; }
 .courseDots button { display:grid; place-items:center; width:35px; height:32px; background:none; border:0; cursor:pointer; padding:0; }
 .courseDots button::before { content:''; width:9px; height:9px; background:#ffffff55; border-radius:12px; }
@@ -1131,7 +1152,7 @@ body.inmenu #notice:not(:empty) {
 #loading .rivalCard b { margin:8px 0; }
 #loading .rivalCard small { font-size:14px; }
 @media(max-height:640px),(max-width:900px) {
-  .coursePicker { gap:1px 9px; grid-template-columns:auto minmax(0,280px) auto; grid-template-rows:26px minmax(0,255px); }
+  .coursePicker { gap:1px 9px; grid-template-columns:1fr 2fr 1fr; max-width:586px; grid-template-rows:26px minmax(0,255px); }
   .s-setup .coursePicker .meta b { font-size:14px; }
   .courseDots button { height:24px; width:30px; }
   .s-setup .withlb { gap:5px; }
@@ -1149,11 +1170,13 @@ body.inmenu #notice:not(:empty) {
 }
 @media(max-height:500px) {
   .s-setup .withlb { bottom:80px; overflow:auto; }
-  .s-setup .withlb .coursePicker { min-height:91px; grid-template-rows:20px minmax(0, 122px); }
+  .s-setup .withlb .coursePicker { min-height:114px; grid-template-rows:20px minmax(0, 122px); }
   .quickTimes table.lbt td { line-height:15px; height:17px; padding:0; }
   .s-setup .withlb .mside { flex:none; max-height:none; min-height:0; overflow:visible; }
   .s-setup .withlb .mtc { flex-direction:row; align-items:stretch; }
-  .s-setup .withlb .mtc .meta { width:53%; align-content:center; }
+  .s-setup .withlb .mtc .meta { width:55%; align-content:center; padding:4px; }
+  .s-setup .withlb .mtc .meta b { font-size:12px; }
+  .s-setup .withlb .mtc .meta small { font-size:10px; }
   .s-setup .withlb .mtc .art img { height:calc(100% - 22px); top:20px; }
   .s-setup .withlb .mlv { top:3px; left:5px; font-size:8px; }
   .s-setup .withlb .mbest { display:none; }
@@ -10704,7 +10727,8 @@ function cornerRoll(lat) {
 
 // ---------------------------------------------------------------- input
 const keys = {};
-const NITRO_MIN = 0.1;      // the tank must hold at least 10% to fire the nitro
+const NITRO_MIN = 0.2;      // minimum charge to start a boost
+$('nitromin').style.left = (100 * NITRO_MIN) + '%';
 const DRIVE_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'];
 // Developer tools (12-05): Track Test, the rivals' line info and Save/Load lines stay hidden until
 // you type "test" on the keyboard in the menus. Only for this visit: a reload hides them again.
@@ -11791,6 +11815,34 @@ function nitroBurst() {
   og.gain.setValueAtTime(0.15, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
   osc.connect(og); og.connect(audio.sfx); osc.start(t); osc.stop(t + 0.32);
 }
+// Empty tank: a low exhaust crack, two weaker misfires and escaping pressure.
+function nitroBlowout() {
+  if (!audio || muted) return;
+  const ctx = audio.ctx, t = ctx.currentTime;
+  for (const [delay, pitch, level] of [[0, 185, .22], [.082, 142, .11], [.196, 108, .06]]) {
+    const at = t + delay, pop = ctx.createOscillator(), gain = ctx.createGain();
+    pop.type = 'triangle';
+    pop.frequency.setValueAtTime(pitch, at);
+    pop.frequency.exponentialRampToValueAtTime(42, at + .12);
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(level, at + .003);
+    gain.gain.exponentialRampToValueAtTime(.0001, at + .18);
+    pop.connect(gain); gain.connect(audio.sfx);
+    pop.start(at); pop.stop(at + .19);
+  }
+  const air = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), tail = ctx.createGain();
+  air.buffer = audio.nitro.hiss;
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(5200, t);
+  filter.frequency.exponentialRampToValueAtTime(850, t + .07);
+  filter.frequency.exponentialRampToValueAtTime(210, t + .55);
+  tail.gain.setValueAtTime(0, t);
+  tail.gain.linearRampToValueAtTime(.36, t + .002);
+  tail.gain.exponentialRampToValueAtTime(.12, t + .08);
+  tail.gain.exponentialRampToValueAtTime(.0001, t + .58);
+  air.connect(filter); filter.connect(tail); tail.connect(audio.sfx);
+  air.start(t); air.stop(t + .6);
+}
 let audioLast = 0;
 // Wind, tyre texture and brief passes share the existing SFX bus and mute.
 function speedSound(ctx, bus, hiss) {
@@ -12376,7 +12428,7 @@ function updateSparks(dt) {
 let state = 'menu';            // menu, countdown, race, finished
 let paused = false;
 // C cycles the cameras. Chase cams: how far back and how high, and how far ahead they look.
-const CAMS = [{ name: 'Far chase', tilt: 3, fovFx: 0.5, back: 6.0, up: 2.9, ahead: 13, aim: 1.6, fov: 73 },
+const CAMS = [{ name: 'Far chase', tilt: 1, fovFx: 0.5, back: 6.0, up: 3.0, ahead: 13, aim: 1.7, fov: 73 },
               { name: 'Close chase', tilt: 2, fovFx: 1, back: 4.6, up: 2.2, ahead: 10, aim: 0.8, fov: 72 },
               { name: 'Hood' }];
 let camMode = clamp(+store.get('camera') || 0, 0, CAMS.length - 1);
@@ -12724,15 +12776,25 @@ function showMenu(step, back) {
     const i = TRACKS.indexOf(base), lv = base.level, best = parseFloat(store.get(bestKey(TRACK)));
     const dots = courses.map((def, k) => '<button type="button" data-course="' + k + '" aria-label="' + def.level + ' · ' + def.name +
       '" aria-pressed="' + (base === def) + '"></button>').join('');
+    const adjacent = dir => {
+      const def = courses[(courses.indexOf(base) + dir + courses.length) % courses.length];
+      const arrow = mi(dir < 0 ? 'back' : 'next');
+      return '<button class="courseSide" type="button" data-cycle="' + dir + '" aria-label="' +
+        (dir < 0 ? 'Previous' : 'Next') + ' track · ' + def.level + ' · ' + def.name + '">' +
+        '<span class="art" style="background:linear-gradient(160deg,' + BIOME_ART[openF] + ')">' +
+        '<span class="mlv ' + def.level + '">' + def.level.toUpperCase() + '</span>' +
+        '<img src="' + MINI[TRACKS.indexOf(def)] + '" alt=""></span>' +
+        '<span class="sideName">' + (dir < 0 ? arrow : '') + '<b>' + def.name + '</b>' + (dir > 0 ? arrow : '') + '</span></button>';
+    };
     const cards = '<div class="courseDots">' + dots + '</div>' +
-      '<button class="mround" type="button" data-cycle="-1" aria-label="Previous track">' + mi('back') + '</button>' +
+      adjacent(-1) +
       '<div class="mtc on" aria-live="polite"><span class="art" style="background:linear-gradient(160deg,' + BIOME_ART[openF] + ')">' +
         '<span class="mlv ' + lv + '">' + lv.toUpperCase() + '</span>' +
         (best > 0 ? '<span class="mbest">' + mi('watch') + fmt(best) + '</span>' : '') +
         '<img src="' + MINI[i] + '" alt="">' + (mode === 'race' ? medalBoard(base) : '') + '</span>' +
         '<span class="meta"><b>' + base.name + '</b><small>' + (base.data.len / 1000).toFixed(1) + ' km · ' + laps(base) +
         (base.grip < 1 ? ' · low grip' : '') + '</small></span></div>' +
-      '<button class="mround" type="button" data-cycle="1" aria-label="Next track">' + mi('next') + '</button>';
+      adjacent(1);
     const line = savedLine(TRACK);
     const lineText = line
       ? 'Rivals follow <b>your</b> line from a ' + fmt(line.t) + ' lap here.'
@@ -12868,7 +12930,21 @@ function showMenu(step, back) {
   on('[data-course]', b => selectCourse(coursesIn(folderOf(TRACK))[+b.dataset.course], '[data-course="' + b.dataset.course + '"]'));
   on('[data-cycle]', b => {
     const list = coursesIn(folderOf(TRACK)), next = (list.indexOf(TRACK.base) + +b.dataset.cycle + list.length) % list.length;
+    const from = b.getBoundingClientRect();
     selectCourse(list[next], '[data-cycle="' + b.dataset.cycle + '"]');
+    if (quietMenus.matches) return;
+    const current = $('panel').querySelector('.coursePicker .on');
+    const to = current.getBoundingClientRect();
+    const dx = from.left + from.width / 2 - to.left - to.width / 2;
+    const ratio = from.width / to.width;
+    const motion = { duration:240, easing:'cubic-bezier(.2,.7,.25,1)' };
+    current.animate([{ transform:'translateX(' + dx + 'px) scale(' + ratio + ')', opacity:.5 },
+      { transform:'none', opacity:1 }], motion);
+    for (const side of $('panel').querySelectorAll('.courseSide')) {
+      const entering = side.dataset.cycle === b.dataset.cycle;
+      side.animate([{ transform:'translateX(' + (entering ? dx * .3 : dx) + 'px) scale(' + (entering ? .85 : 1 / ratio) + ')',
+        opacity:entering ? 0 : 1 }, { transform:'none', opacity:.5 }], motion);
+    }
   });
   on('[data-dir]', b => { reverseOn = b.dataset.dir === 'rev'; store.set('reverse', reverseOn ? 1 : 0); loadTrack(TRACK); showMenu('setup'); focusSel('[data-dir="' + b.dataset.dir + '"]'); });
   on('[data-crowd]', b => { crowdOn = b.dataset.crowd === 'on'; store.set('crowd', crowdOn ? 1 : 0); buildWorld(); fitMap(); showMenu(menuStep); focusSel('[data-crowd]'); });
@@ -13831,21 +13907,23 @@ function updatePlayer(dt) {
   let vf = p.vx * fx + p.vz * fz;
   const before = vf;
 
-  // Nitro: needs at least 10% in the tank to fire. Once fired it burns until
-  // you let go or the tank is empty. Emptying it (or pressing with under 10%)
+  // Nitro: needs at least 20% in the tank to fire. Once fired it burns until
+  // you let go or the tank is empty. Emptying it (or pressing with under 20%)
   // locks the nitro until you release the button; the tank keeps refilling.
   const nitroHeld = racing && (keys.ShiftLeft || keys.ShiftRight || pad.nitro || touch.nitro);
   if (!nitroHeld) p.nitroLock = false;
   const canFire = p.nitroOn ? p.nitro > 0 : p.nitro >= NITRO_MIN;
-  if (nitroHeld && !p.nitroOn && !canFire) p.nitroLock = true;   // pressed with under 10%: let go and press again
-  p.nitroOn = nitroHeld && !p.nitroLock && gas > 0.2 && canFire && mode !== 'test';   // no nitro in Time Trial
+  if (nitroHeld && !p.nitroOn && !canFire) p.nitroLock = true;   // pressed with under 20%: let go and press again
+  p.nitroOn = nitroHeld && !p.nitroLock && gas > 0.2 && canFire && mode !== 'test';   // no nitro in Track Test
   // p.nitro is how full YOUR tank is (0..1); a smaller tank burns through and
   // refills its fraction faster, as the same nitro flows in and out
   if (p.nitroOn) {
     p.nitro = Math.max(0, p.nitro - 0.3 / carType.nitroTank * dt);
-    if (p.nitro <= 0) { p.nitroOn = false; p.nitroLock = true; }
-    // running low: beeps from 10% that speed up as the tank empties
-    if (p.nitro < NITRO_MIN) {
+    if (p.nitro <= 0) {
+      p.nitroOn = false; p.nitroLock = true; p.nitroBeep = 0;
+      nitroBlowout();
+    } else if (p.nitro < NITRO_MIN) {
+      // Warning beeps speed up as the tank empties.
       p.nitroBeep = (p.nitroBeep || 0) - dt;
       if (p.nitroBeep <= 0) { beep(1320, 0.06); p.nitroBeep = 0.08 + 0.22 * p.nitro / NITRO_MIN; }
     } else p.nitroBeep = 0;
@@ -14697,7 +14775,7 @@ function updateCamera(dt) {
     camera.position.set(p.x + camOffNow.x - Math.sin(camHeading) * lag, p.y + camOffNow.y, p.z + camOffNow.z - Math.cos(camHeading) * lag);
     camLook.set(p.x + Math.sin(aimHeading) * cam.ahead, p.y + cam.aim + camOffNow.y - cam.up - rise, p.z + Math.cos(aimHeading) * cam.ahead);
     camera.lookAt(camLook);
-    camera.rotateX(cam.tilt * Math.PI / 180);       // look a little up the road, less down at the car (Joshua 12-05: close 2, far 3 deg)
+    camera.rotateX(cam.tilt * Math.PI / 180);       // positive tilt raises the view above the aim point
     bankCam(p, dt);
     camera.rotateZ(chaseMotion.roll);
     // nitro: the kick (nitroPulse) sits on top of the smoothed speed FOV, so it lands at once
