@@ -375,12 +375,14 @@ function showMenu(step, back) {
         (trial ? '<div id="lbsetup" class="lbsetup mside"></div>' : '') + '</div>' +
       '<aside class="flight"><span id="flightSlot"></span>' +
         '<div>' + mi('road') + base.name + (reverseOn ? ' · Reverse' : '') + '</div><button type="button" id="flightToggle"></button></aside>' + courseBrief(base, best) +
-      (test ? '<p class="mnote">Track Test: the Testca (Speed 10, Accel 10, Handling 3, Braking 4) at Hard speed, no nitro, no handbrake, rolling start, Esc to pause. Off track or R invalidates the lap. Rivals follow your best clean lap.</p>' : '') +
+      (test ? '<p class="mnote">Testca · Hard · No nitro. Handbrake use puts the lap in Drift. Off track or R invalidates either lap.</p>' : '') +
       (devTools ? '<p class="mnote">' + lineText + (line ? ' <button type="button" class="link" id="forget">Forget saved lines</button>' : '') + '</p>' : '') +
       '<div class="mbar">' +
-        (test ? '<div><div class="mlab">Top 3 clean laps</div>' +
-          [0, 1, 2].map(i => '<b>' + (i + 1) + '</b> ' + (topLaps[i] ? fmt(topLaps[i].t) : '—')).join(' &nbsp; ') +
-          '</div>' : '<div><div class="mlab">Difficulty</div>' + seg(diffs, difficulty, 'diff') + '</div>') +
+        (test ? '<div class="testRanks">' + [false, true].map(drift => {
+          const pair = topLaps.filter(l => !!l.drift === drift);
+          return '<div><b>' + (drift ? 'Drift' : 'No Drift') + '</b>' +
+            [0, 1].map(i => '<span>' + (pair[i] ? fmt(pair[i].t) : '—') + '</span>').join('') + '</div>';
+        }).join('') + '</div>' : '<div><div class="mlab">Difficulty</div>' + seg(diffs, difficulty, 'diff') + '</div>') +
         '<div><div class="mlab">Time of day</div>' + seg([['fwd', mi(nightOf(base, false) ? 'moon' : 'sun') + 'NORMAL'], ['rev', mi(nightOf(base, true) ? 'moon' : 'sun') + 'REVERSE']], reverseOn ? 'rev' : 'fwd', 'dir') + '</div>' +
         '<button id="go" type="button" class="mbtn">' + (test ? 'START' : 'NEXT') + mi('next') + '</button>' +
       '</div>';
@@ -555,7 +557,7 @@ function showLoading() {
   const el = $('loading');
   el.innerHTML =
     '<h2>' + TRACK.name + '</h2>' +
-    '<div class="sub">' + (sunsetDuel ? 'Duel vs Apex · Hard · 4 laps · 50% starting nitro' : mode === 'test' ? 'Track Test · laps until Esc · Hard' : mode === 'trial' ? 'Time Trial · endless laps · ' + difficulty : 'Race · ' + lapText(TRACK) + ' · ' + fieldSize + ' drivers · ' + difficulty) +
+    '<div class="sub">' + (sunsetDuel ? 'Duel vs Apex · Hard · 4 laps · 50% starting nitro' : mode === 'test' ? 'Track Test · Hard · No nitro' : mode === 'trial' ? 'Time Trial · endless laps · ' + difficulty : 'Race · ' + lapText(TRACK) + ' · ' + fieldSize + ' drivers · ' + difficulty) +
     ' · ' + carType.makeName + ' ' + carType.name + '</div>' +
     (touch.on ? touchHelp() :
     '<div class="ctrl">' +
@@ -564,7 +566,8 @@ function showLoading() {
         '<span style="grid-area:s">' + key('S') + '</span><span style="grid-area:d">' + key('D') + '</span></div>' +
         '<p><b>W</b> accelerate, <b>S</b> brake and reverse, <b>A</b> / <b>D</b> steer. Arrow keys work too.</p></div>' +
       '<div class="tile"><h3>Drift</h3><div class="keys">' + key('Space', 'wide hot') + '</div>' +
-        '<p>Hold the handbrake into a corner to slide. Drifting refills your nitro.</p></div>' +
+        (mode === 'test' ? '<p>Tap the handbrake for Drift or leave it untouched for No Drift. Two clean times per category.</p>' :
+          '<p>Hold the handbrake into a corner to slide. Drifting refills your nitro.</p>') + '</div>' +
       '<div class="tile nitrotile"><h3>Nitro</h3><div class="keys">' + key('Shift', 'mid cool') + '</div>' +
         '<p>Hold with the throttle for a burst of speed. Watch the blue bar.</p></div>' +
       '<div class="tile"><h3>More</h3><div class="minis">' +
@@ -587,7 +590,7 @@ function touchHelp() {
     t('Steer', '<span>&#9664;</span><span>&#9654;</span>', 'Hold the left or right button on the left side of the screen.') +
     t('Accel', '<span>ACCEL</span>', 'Hold to drive. Brake also reverses when you are stopped.') +
     (mode === 'test' ? '' : t('Nitro', '<span class="cool">&#9650; slide up</span>', 'Keep holding Accel and slide your finger up. Slide down to stop.')) +
-    (mode === 'test' ? '' : t('Drift', '<span class="hot">BRAKE + steer</span>', 'Steer while holding Brake and it becomes the handbrake. Drifting refills nitro.')) +
+    t('Drift', '<span class="hot">BRAKE + steer</span>', mode === 'test' ? 'Use this for Drift. Brake with steering released for No Drift.' : 'Steer while holding Brake and it becomes the handbrake. Drifting refills nitro.') +
     '</div>';
 }
 function beginRace() {

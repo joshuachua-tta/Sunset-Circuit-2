@@ -92,20 +92,66 @@ function testLaps(line) {
   const { runners = [], ...first } = line;
   return [first, ...runners];
 }
+// Older Track Test recordings predate handbrake support, so they count as grip laps.
+function rankedTestLaps(laps) {
+  const sorted = laps.slice().sort((a, b) => a.t - b.t || Number(!!a.drift) - Number(!!b.drift));
+  const counts = [0, 0];
+  return sorted.filter(l => ++counts[+!!l.drift] <= 2);
+}
 function saveTestLaps(def, laps) {
-  const [first, ...runners] = laps.sort((a, b) => a.t - b.t).slice(0, 3);
+  const [first, ...runners] = rankedTestLaps(laps);
   const key = 'line-' + def.id, data = JSON.stringify({ ...first, runners });
   store.set(key, data);
   return store.get(key) === data;
 }
 
-function startRecording() { player.rec = { d: new Array(SAMPLES).fill(null), v: new Array(SAMPLES).fill(null), clean: true }; }
+function startRecording() {
+  player.rec = { d: new Array(SAMPLES).fill(null), v: new Array(SAMPLES).fill(null), clean: true };
+  if (mode === 'test') Object.assign(player.rec, { drift: false, controls: new Array(SAMPLES), events: [] });
+}
+
+// Two printable code units per sample keep four full traces per layout within browser storage.
+// Steering is signed. All three inputs are percentages. Transitions retain sub-sample taps.
+function testInputCode(steer, gas, brake) {
+  return String.fromCharCode(256 + (100 + Math.round(steer * 100)) * 101 + Math.round(gas * 100),
+    256 + Math.round(brake * 100));
+}
+function sampleTestInput(rec, i, steer, gas, brake, hand, slide) {
+  rec.controls[i] = testInputCode(steer, gas, brake);
+  if (hand) rec.drift = true;
+  const prev = rec.events[rec.events.length - 1];
+  if (!prev || prev.hand !== !!hand || prev.slide !== !!slide) {
+    rec.events.push({ ms: Math.round((raceTime - player.lapStart) * 1000), sample: i, hand: !!hand, slide: !!slide });
+  }
+}
+function exportTestInputs(lap) {
+  if (!lap.controls) return null;
+  const steering = [], throttle = [], brake = [];
+  for (let i = 0; i < lap.controls.length; i += 2) {
+    const x = lap.controls.charCodeAt(i) - 256;
+    steering.push(Math.floor(x / 101) - 100);
+    throttle.push(x % 101);
+    brake.push(lap.controls.charCodeAt(i + 1) - 256);
+  }
+  return { steering, throttle, brake, events: lap.events };
+}
+function importTestInputs(inputs, n) {
+  if (!inputs) return {};
+  const valid = (a, min) => Array.isArray(a) && a.length === n &&
+    a.every(x => Number.isInteger(x) && x >= min && x <= 100);
+  if (!valid(inputs.steering, -100) || !valid(inputs.throttle, 0) || !valid(inputs.brake, 0) ||
+      !Array.isArray(inputs.events) || !inputs.events.every(e => e && Number.isInteger(e.ms) && e.ms >= 0 &&
+        Number.isInteger(e.sample) && e.sample >= 0 && e.sample < n && typeof e.hand === 'boolean' && typeof e.slide === 'boolean')) return {};
+  return { controls: inputs.steering.map((x, i) => testInputCode(x / 100, inputs.throttle[i] / 100, inputs.brake[i] / 100)).join(''),
+    events: inputs.events };
+}
 function recordLap(lapTime) {
   const rec = player.rec;
   startRecording();
   if (!rec.clean) return false;
   const laps = testLaps(learned);
-  if (laps.length === 3 && lapTime >= laps[2].t) return false;
+  const category = laps.filter(l => !!l.drift === rec.drift);
+  if (category.length >= 2 && lapTime >= category[1].t) return false;
   const seen = [];
   rec.d.forEach((d, i) => { if (d != null) seen.push(i); });
   if (seen.length < SAMPLES * 0.85) return false;
@@ -114,23 +160,26 @@ function recordLap(lapTime) {
     const i0 = seen[k], i1 = seen[(k + 1) % seen.length], gap = wrap(i1 - i0);
     for (let g = 1; g < gap; g++) {
       const i = wrap(i0 + g);
+      rec.controls[i] = rec.controls[i0];
       rec.d[i] = lerp(rec.d[i0], rec.d[i1], g / gap);
       rec.v[i] = lerp(rec.v[i0], rec.v[i1], g / gap);
     }
   }
   const k = speedScale();      // store speeds at 1x so the line works on every difficulty
-  const saved = { t: lapTime, m: 'test', s: 1, d: rec.d.map(x => Math.round(x * 10) / 10), v: rec.v.map(x => Math.round(x / k * 10) / 10) };
+  const saved = { t: lapTime, m: 'test', s: 1, drift: rec.drift, events: rec.events,
+    controls: rec.controls.join(''), d: rec.d.map(x => Math.round(x * 10) / 10), v: rec.v.map(x => Math.round(x / k * 10) / 10) };
   laps.push(saved);
   if (!saveTestLaps(TRACK, laps)) {
     toast = 'Could not save Track Test lap. Check browser storage.'; toastTime = 4;
     return false;
   }
-  if (laps[0] !== saved) {
+  if (rankedTestLaps(laps)[0] !== saved) {
     learned = JSON.parse(store.get('line-' + TRACK.id));
-    toast = 'Track Test #' + (laps.indexOf(saved) + 1) + ' saved · ' + fmt(lapTime); toastTime = 3;
+    toast = (saved.drift ? 'Drift #' : 'No Drift #') + (category.length && category[0].t <= lapTime ? 2 : 1) + ' saved · ' + fmt(lapTime); toastTime = 3;
     return false;
   }
-  buildRacingLine();            // the test car switches to it straight away
+  buildRacingLine();
+  for (const car of cars) if (!car.isPlayer && car.spec) car.plan = rivalPlan(car.spec);
   return true;
 }
 

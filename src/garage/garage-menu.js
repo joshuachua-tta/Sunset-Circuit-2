@@ -404,12 +404,13 @@ function focusSel(sel) { const el = $('panel').querySelector(sel); if (el) el.fo
 
 // Download every recorded line as one JSON file, ready to be built into a later version.
 function exportLines() {
-  const out = { game: 'Sunset Circuit 2', format: 1, exported: new Date().toISOString(),
-                note: 'offset = metres from the centre line (+ is left), speed = m/s, one value per track sample', tracks: {} };
+  const out = { game: 'Sunset Circuit 2', format: 2, exported: new Date().toISOString(),
+                note: 'offset = metres from the centre line (+ is left), speed = m/s, one value per track sample. Inputs in percent, negative steering left. Events mark handbrake and slide changes in ms from lap start. Fastest lap first, up to two per category', tracks: {} };
   for (const def of ALL_TRACKS) {
     const l = savedLine(def);
     if (l && l.m === 'test') {
-      const laps = testLaps(l).map(r => ({ lapTime: +r.t.toFixed(3), offset: r.d, speed: r.v, normalized: !!r.s }));
+      const laps = rankedTestLaps(testLaps(l)).map(r => ({ lapTime: r.t, offset: r.d, speed: r.v,
+        normalized: !!r.s, drift: !!r.drift, inputs: exportTestInputs(r) }));
       out.tracks[def.id] = { name: def.name, samples: def.data.n, metresPerSample: +def.data.seg.toFixed(4), ...laps[0], runners: laps.slice(1) };
       continue;
     }
@@ -439,8 +440,8 @@ function importLines() {
           [r.offset, r.speed].every(a => Array.isArray(a) && a.length === def.data.n && a.every(Number.isFinite));
         if (!valid(t)) continue;
         if (Array.isArray(t.runners)) {
-          const laps = [t, ...t.runners.slice(0, 2)].filter(valid).map(r =>
-            ({ t: r.lapTime, d: r.offset, v: r.speed, m: 'test', s: +!!r.normalized }));
+          const laps = [t, ...t.runners.slice(0, 3)].filter(valid).map(r =>
+            ({ t: r.lapTime, d: r.offset, v: r.speed, m: 'test', s: +!!r.normalized, drift: r.drift === true, ...importTestInputs(r.inputs, def.data.n) }));
           if (saveTestLaps(def, laps)) loaded++;
         } else {
           store.set('line-' + def.id, JSON.stringify({ t: t.lapTime, d: t.offset, v: t.speed }));

@@ -51,7 +51,8 @@ function updatePlayer(dt) {
   const gas = auto ? auto.gas : racing ? Math.max((keys.KeyW || keys.ArrowUp) ? 1 : 0, pad.gas, touch.gas) : 0;
   const brake = auto ? auto.brake : racing ? Math.max((keys.KeyS || keys.ArrowDown) ? 1 : 0, pad.brake, touch.brake) : 0;
   const turn = auto ? auto.turn : racing ? clamp(((keys.KeyD || keys.ArrowRight) ? 1 : 0) - ((keys.KeyA || keys.ArrowLeft) ? 1 : 0) + pad.steer + touch.steer, -1, 1) : 0;
-  const hand = racing && mode !== 'test' && (keys.Space || pad.hand || touch.hand);   // Track Test records grip laps
+  const hand = racing && (keys.Space || pad.hand || touch.hand || (mode === 'test' && p.rec.tap));
+  if (mode === 'test' && p.rec) p.rec.tap = false;
   const nitroHeld = racing && (keys.ShiftLeft || keys.ShiftRight || pad.nitro || touch.nitro);
   locateVehicle(p);
   driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld);
@@ -301,6 +302,9 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
   p.tilt = -Math.atan(p.grade);
   p.bankRoll = Math.atan(bk * (Math.cos(p.heading) * NX[bestI] - Math.sin(p.heading) * NZ[bestI]));
   if (racing && p.rec) { p.rec.d[bestI] = p.d; p.rec.v[bestI] = Math.abs(vf); }
+  if (racing && mode === 'test' && p.isPlayer && p.timing && p.rec.clean) {
+    sampleTestInput(p.rec, bestI, p.steer, gas, brake, hand, p.drifting);
+  }
   // Track Test checks the course boundary even on loose surfaces and bridges. Time
   // Trial forgives the grass (Joshua 12-04: students are still learning); an R reset still voids the lap.
   if (racing && p.rec && p.rec.clean && mode === 'test' && p.timing && Math.abs(p.d) > RW[bestI] + KERB) {

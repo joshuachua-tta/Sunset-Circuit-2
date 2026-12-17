@@ -110,7 +110,11 @@ function updateHud(dt) {
   $('lap').textContent = clamp(player.lapsDone + 1, 1, LAPS);
   $('t_race').textContent = fmt(player.finish != null ? player.finish : raceTime);
   $('t_lap').textContent = fmt(player.finish != null || (rolling() && !player.timing) ? null : raceTime - player.lapStart);
-  $('t_best').textContent = fmt(bestLap);
+  if (mode === 'test' && player.rec) {
+    const rec = player.rec, best = testLaps(learned).find(l => !!l.drift === rec.drift);
+    $('laps').textContent = !rec.clean ? ' · Invalid' : rec.drift ? ' · Drift' : ' · No Drift';
+    $('t_best').textContent = fmt(best ? best.t : null);
+  } else $('t_best').textContent = fmt(bestLap);
   let notice = toastTime > 0 ? toast : '';
   if (paused) notice = '';
   else if (state === 'race') {

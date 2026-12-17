@@ -49,6 +49,8 @@ window.addEventListener('keydown', e => {
     $('panel').querySelector('[data-cycle="' + (e.code === 'ArrowLeft' ? -1 : 1) + '"]').click();
     return;
   }
+  // Preserve even a brief handbrake tap between physics updates.
+  if (e.code === 'Space' && state === 'race' && mode === 'test' && player.timing) player.rec.tap = true;
   keys[e.code] = true;
   if (e.code === 'Enter' && !onButton && state === 'finished') finishedEnter();
   if (e.code === 'Space' && state === 'loading') { e.preventDefault(); beginRace(); }

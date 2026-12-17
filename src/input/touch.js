@@ -28,9 +28,9 @@ const touch = { on: false, steer: 0, gas: 0, brake: 0, hand: false, nitro: false
     touch.steer = steerP ? (steerP.x < mid('tbL', 'tbR') ? -1 : 1) : 0;
     touch.gas = accel ? 1 : 0;
     touch.nitro = !!accel && accel.y0 - accel.y > NITRO_SLIDE;
-    // brake + steering = handbrake (not in Track Test, and not when nearly stopped so you can reverse and turn)
+    // brake + steering = handbrake (except when nearly stopped so you can reverse and turn)
     const moving = Math.abs(player.speed || 0) > 4;
-    touch.hand = brakeOn && touch.steer !== 0 && mode !== 'test' && moving;
+    touch.hand = brakeOn && touch.steer !== 0 && moving;
     touch.brake = brakeOn && !touch.hand ? 1 : 0;
     $('tbL').classList.toggle('on', touch.steer < 0);
     $('tbR').classList.toggle('on', touch.steer > 0);

@@ -118,6 +118,7 @@ function countLaps(car) {
   // rolling start: the clock for lap 1 starts when you cross the line
   if (car.isPlayer && rolling() && !car.timing && state === 'race' && car.prog >= 0) {
     car.timing = true; car.lapStart = raceTime; flash('Timing', 0.8);
+    if (mode === 'test') startRecording();   // exclude the rolling approach
     if (mode === 'trial') car.nitro = 1;           // full nitro every time you cross the line
     ghostRecStart(car);                            // record this lap for the leaderboard ghost
   }
@@ -139,7 +140,7 @@ function countLaps(car) {
   if (car.isPlayer && mode === 'trial') ghostRecStart(car);
   if ((!car.isPlayer || mode !== 'test' || player.rec.clean) && (car.best == null || lapTime < car.best)) car.best = lapTime;
   if (car.isPlayer) {
-    const clean = player.rec.clean;
+    const clean = player.rec.clean, drift = mode === 'test' && player.rec.drift;
     if ((clean || mode === 'race') && (bestLap == null || lapTime < bestLap)) {   // invalid laps never set a best
       bestLap = lapTime;
       if (!sunsetDuel) store.set(bestKey(TRACK), bestLap);
@@ -148,7 +149,7 @@ function countLaps(car) {
     player.cpNext = 0; player.splits = [];
     let taught = false;
     if (mode === 'test') taught = recordLap(lapTime); else startRecording();   // only Track Test teaches the rivals
-    player.laps.push({ t: lapTime, clean, taught });
+    player.laps.push({ t: lapTime, clean, taught, drift });
     if (!sunsetDuel && mode !== 'test') { profile.stats.laps++; saveProfile(); }
     if (mode === 'trial') {
       player.nitro = 1;                              // full nitro at the line
@@ -169,7 +170,7 @@ function countLaps(car) {
     if (done < LAPS) {
       const next = done === LAPS - 1 ? 'Final lap' : 'Lap ' + (done + 1);
       flash(rolling() ? fmt(lapTime) + (clean ? '' : ' (invalid)') : next, 1.6);
-      if (taught) { toast = 'New best: the rivals now use this line'; toastTime = 3; }
+      if (taught) { toast = (drift ? 'Drift' : 'No Drift') + ' #1 · New AI reference'; toastTime = 3; }
     }
   }
   if (done >= LAPS && car.finish == null) {

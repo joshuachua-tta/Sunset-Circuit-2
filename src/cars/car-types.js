@@ -105,7 +105,7 @@ for (const c of CAR_TYPES) {
   deriveCar(c, k);
 }
 // Track Test drives the Testca (Joshua 12-13), a test-only car: Speed 10, Accel 10, Handling 3, Braking 4
-// (drift and nitro left as before; Track Test has no handbrake or nitro). Was the old Pegasus (Handling 1, Braking 6).
+// (drift and nitro left as before; Track Test has no nitro). Was the old Pegasus (Handling 1, Braking 6).
 // Old note: Track Test always drove the old Pegasus (Speed 10, Accel 10, Handling 1, Drift 10, Nitro 5,
 // stock brakes), so recorded lines and the Hard AI target stay comparable with earlier laps.
 const TEST_STATS = { top: 10, accel: 10, handle: 3, drift: 10, nitro: 5, brake: 4 };
