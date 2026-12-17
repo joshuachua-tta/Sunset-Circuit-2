@@ -408,6 +408,11 @@ function exportLines() {
                 note: 'offset = metres from the centre line (+ is left), speed = m/s, one value per track sample', tracks: {} };
   for (const def of ALL_TRACKS) {
     const l = savedLine(def);
+    if (l && l.m === 'test') {
+      const laps = testLaps(l).map(r => ({ lapTime: +r.t.toFixed(3), offset: r.d, speed: r.v, normalized: !!r.s }));
+      out.tracks[def.id] = { name: def.name, samples: def.data.n, metresPerSample: +def.data.seg.toFixed(4), ...laps[0], runners: laps.slice(1) };
+      continue;
+    }
     if (l) out.tracks[def.id] = { name: def.name, samples: def.data.n, metresPerSample: +def.data.seg.toFixed(4), lapTime: +l.t.toFixed(3), offset: l.d, speed: l.v };
   }
   const blob = new Blob([JSON.stringify(out)], { type: 'application/json' });
@@ -430,7 +435,14 @@ function importLines() {
       const data = JSON.parse(text);
       for (const def of ALL_TRACKS) {
         const t = data.tracks && data.tracks[def.id];
-        if (t && t.offset && t.offset.length === def.data.n) {
+        const valid = r => r && Number.isFinite(r.lapTime) && r.lapTime > 0 &&
+          [r.offset, r.speed].every(a => Array.isArray(a) && a.length === def.data.n && a.every(Number.isFinite));
+        if (!valid(t)) continue;
+        if (Array.isArray(t.runners)) {
+          const laps = [t, ...t.runners.slice(0, 2)].filter(valid).map(r =>
+            ({ t: r.lapTime, d: r.offset, v: r.speed, m: 'test', s: +!!r.normalized }));
+          if (saveTestLaps(def, laps)) loaded++;
+        } else {
           store.set('line-' + def.id, JSON.stringify({ t: t.lapTime, d: t.offset, v: t.speed }));
           loaded++;
         }
@@ -489,7 +501,11 @@ function finishRace() {
     (devTools ? ' <button id="export" class="ghost" type="button">Save my lines (.json)</button>' : '');
   const learnt = player.newLine ? '<p class="lineinfo">The rivals learned a new racing line from you.</p>' : '';
   $('panel').className = '';
-  if (mode === 'trial') {
+  if (sunsetDuel) {
+    const rival = cars[0];
+    $('panel').innerHTML = '<h1>' + (standings()[0] === player ? 'You win!' : 'Apex wins') + '</h1>' +
+      '<p class="lineinfo">Sunset Duel · Best laps</p><p>You ' + fmt(player.best) + ' &nbsp; · &nbsp; Apex ' + fmt(rival.best) + '</p>' + again;
+  } else if (mode === 'trial') {
     const okLaps = player.laps.filter(l => l.clean), best = okLaps.length ? Math.min(...okLaps.map(l => l.t)) : null;
     const rows = player.laps.map((l, i) => '<tr' + (l.t === best ? ' class="me"' : '') + '><td>Lap ' + (i + 1) + '</td><td>' +
       (l.clean ? '' : 'reset used')  + '</td><td>' + fmt(l.t) + '</td></tr>').join('');

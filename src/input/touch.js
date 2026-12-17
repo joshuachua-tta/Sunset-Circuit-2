@@ -62,13 +62,7 @@ const touch = { on: false, steer: 0, gas: 0, brake: 0, hand: false, nitro: false
   window.addEventListener('pointerup', e => { if (e.pointerType === 'touch' && !wentFull) { wentFull = true; touch.goFull(); } }, true);
   touch.release = () => { for (const id in tp) delete tp[id]; refresh(); };
   window.addEventListener('blur', touch.release);
-  // pause button and the pause card
-  const tap = (id, fn) => $(id).addEventListener('click', e => { e.preventDefault(); fn(); });
-  tap('tpause', () => { if (state === 'race' || state === 'countdown') { touch.release(); paused = true; $('tmQuit').textContent = mode === 'trial' ? 'Finish' : 'Quit to menu'; } });
-  tap('tmResume', () => { paused = false; });
-  tap('tmCam', () => tapKey('KeyC'));
-  tap('tmReset', () => { if (state === 'race') { paused = false; backToTrack(); } });
-  tap('tmQuit', () => quitRace());
+  $('tpause').addEventListener('click', openPause);
   // Garage on phones: hold Preview to hide the menu and see the car, let go to bring it back
   const pv = $('tpreview'), peek = on => document.body.classList.toggle('peek', on);
   pv.addEventListener('pointerdown', e => { e.preventDefault(); try { pv.setPointerCapture(e.pointerId); } catch (err) {} peek(true); });

@@ -6,9 +6,8 @@ function gearOf(speed) { let g = 0; while (speed >= GEARS[g + 1]) g++; return g;
 const VMAX = 60;              // top speed, m/s (216 km/h)
 const VMAX_NITRO = 72;    // nitro 25% weaker (Joshua 11-30): +12 m/s over VMAX instead of +16
 const AI_VMAX = VMAX * 1.01 * 0.955;   // rivals' base top speed = a Speed-7 car on the 12-11 scale (Joshua 12-11; was 0.97 = old top-speed 7), whatever you drive
-// Rivals' steering limit (sideways m/s^2): Pony-level grip, more than the
-// cars really have, so they can carry speed through tight corners.
-const AI_STEER = 68;            // rivals' corner traction (was 60): they carry more speed and brake only where they must
+// Curvature estimate for braking advice. Vehicle steering comes from driveVehicle.
+const AI_STEER = 68;
 const AI_GRIP = 32;
 // some tracks give the rivals extra corner grip on Hard (set per track with aiBoost)
 const aiBoost = () => difficulty === 'Hard' && TRACK && TRACK.aiBoost ? TRACK.aiBoost : 1;           // sideways acceleration the rivals can hold, m/s^2
@@ -24,8 +23,8 @@ const GRID_GAP = 15;                      // maximum stagger in metres, 30 m in 
 // Difficulty only changes how hard rivals push through corners. Their top
 // speed on the straights stays below yours on every setting.
 const DIFFICULTY = { Easy: 0.97, Medium: 1.15, Hard: 1.67 };    // rivals' cornering grip (+15% traction boost)
-// rivals' extra handicap: Easy 10% slower, Medium 5%, Hard none
-const AI_SPEED = { Easy: 0.9, Medium: 0.95, Hard: 1.0 };
+// rivals' extra handicap: Easy 15% slower, Medium 5%, Hard none
+const AI_SPEED = { Easy: 0.85, Medium: 0.95, Hard: 1.0 };
 // Car speed by difficulty: top speed and acceleration of every car (you and
 // the rivals) are 20% lower on Easy and 20% higher on Hard. Grip and steering
 // are the same on all three; the clock always runs in real time.

@@ -47,6 +47,26 @@ function lapText(def) { const n = raceLaps(def); return n + (n === 1 ? ' lap' : 
 // Track Test: the Pegasus (best top speed and launch, worst handling) at Hard speed, no nitro, rolling start, lap until you
 // quit. Your fastest clean lap becomes the rivals' line, and one AI car drives
 // that line beside you (it can't hit you) so you can see it copes.
+// A private challenge uses race controls and a separate two-car field.
+let sunsetDuel = null;
+function startSunsetDuel() {
+  setMode('race');
+  sunsetDuel = { track: TRACK.base, reverseOn, difficulty };
+  difficulty = 'Hard';
+  reverseOn = false;
+  loadTrack(TRACKS.find(t => t.id === 'sunset'));
+  carFrom = 'title';
+  menuMake = carType.make;
+  showMenu('car');
+  focusSel('#go');
+}
+function leaveSunsetDuel() {
+  const previous = sunsetDuel;
+  sunsetDuel = null;
+  difficulty = previous.difficulty;
+  reverseOn = previous.reverseOn;
+  loadTrack(previous.track);
+}
 let savedCar = null, raceDifficulty = null;
 // Time Trial has no Easy (Joshua 12-11: fewer leaderboards as tracks are added); Easy stays in Race
 const TRIAL_DIFFS = ['Medium', 'Hard'];
@@ -65,13 +85,14 @@ function refreshBest() { const v = parseFloat(store.get(bestKey(TRACK))); bestLa
 
 function chooseField() {
   const racing = mode === 'race';
-  fieldSize = racing ? FIELD_BY_DIFF[difficulty] || 16 : mode === 'test' ? 2 : 1;
+  fieldSize = sunsetDuel ? 2 : racing ? FIELD_BY_DIFF[difficulty] || 16 : mode === 'test' ? 2 : 1;
+  if (sunsetDuel) {
+    const match = allRivals.findIndex(c => c.model.design === carType.design);
+    if (match > 0) [allRivals[0], allRivals[match]] = [allRivals[match], allRivals[0]];
+  }
   allRivals.forEach((car, i) => { car.model.group.visible = i < fieldSize - 1; });
   const rivals = allRivals.slice(0, fieldSize - 1);
-  // Pace follows the grid: the front car is 5% quicker than baseline, the back
-  // car 7% slower, so you carve through a field that gets faster as you climb,
-  // and the gaps between rivals keep growing instead of bunching up.
-  // Even the front car's top speed (57 x 1.05 = 59.9 m/s) stays just under yours.
+  // Vary driver targets across the grid without changing the underlying car.
   rivals.forEach((car, i) => {
     const t = rivals.length > 1 ? i / (rivals.length - 1) : 0;
     car.pace = 1.05 - 0.12 * t;
@@ -82,7 +103,7 @@ function chooseField() {
     const r = k => { const x = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
     car.wander = { a: 0.8 + 0.7 * r(1), w1: 2 * Math.PI / (280 + 260 * r(2)), w2: 2 * Math.PI / (130 + 90 * r(3)), p1: r(4) * 6.28, p2: r(5) * 6.28, p3: r(6) * 6.28 };
     car.bias = 0.975 + 0.05 * r(7);
-    if (mode === 'test') { car.pace = 1; car.spread = 0; car.wander.a = 0; car.bias = 1; }   // the test car drives the pure line
+    if (sunsetDuel || mode === 'test') { car.pace = 1; car.spread = 0; car.wander.a = 0; car.bias = 1; }   // the test car drives the pure line
   });
   cars = rivals.concat([player]);
   if (TRACK) buildRacingLine();
@@ -127,6 +148,11 @@ function gridGap(middle) {
   return Math.max(10, gap);  // keep 10 m along the road even when the grid extends into a bend
 }
 
+function resetDrive(car) {
+  Object.assign(car, { vx: 0, vz: 0, gear: 0, shiftLeft: 0, steer: 0, nitro: mode === 'race' ? 0.5 : 1, nitroLock: false, nitroBeep: 0, tyreGrip: 1, rallyGrip: 1, rallyBank: 0, slideV: 0, liftTurn: 0, latA: 0, slideOpened: false,
+                          pitch: 0, grade: 0, drifting: false, nitroOn: false, tow: 0, inTow: false, driftHold: 0, counterT: 0, driftMult: 1, handWas: false, nitroFov: 0 });
+}
+
 function gridReset() {
   clearSkids();
   const solo = cars.length === 1 || mode === 'test';
@@ -137,24 +163,37 @@ function gridReset() {
     // The player is always last in the list, so always at the back.
     car.prog = (solo ? -9 - slot * gap : (middle - slot) * gap) / SEG;
     car.d = solo ? 0 : (slot % 2 ? -4.5 : 4.5);
+    if (!car.isPlayer) {
+      const type = sunsetDuel || mode === 'test' ? carType : BUILT_CARS.find(c => c.design === car.model.design);
+      car.tap = 0;
+      car.spec = rivalSpec(type, !sunsetDuel && mode !== 'test');
+      car.plan = rivalPlan(car.spec);
+      for (const f of car.model.flames) f.visible = false;
+      if (sunsetDuel) car.name = 'Apex';
+    }
     car.wallHits = 0; car.inWall = false;
     car.speed = 0;
     car.finish = null;
     car.best = null;
     car.lapStart = 0;
     car.timing = false;
-    // Time Trial: roll in from far enough back to reach the line just after GO
-    if (car.isPlayer && rolling()) { car.prog = -(ROLL_SPEED() * 3.2 + 60) / SEG; car.d = 0; car.rollS = car.prog * SEG; }
+    // Leave a longer run-up after GO for Time Trial. Keep Track Test at 60 m.
+    if (car.isPlayer && rolling()) { car.prog = -(ROLL_SPEED() * 3.2 + (mode === 'trial' ? 100 : 60)) / SEG; car.d = 0; car.rollS = car.prog * SEG; }
     if (!car.isPlayer && mode === 'test') { car.prog = SAMPLES * 0.5; car.d = LINE ? LINE[wrap(Math.round(car.prog))] : 0; }   // the test car starts half a lap ahead
     car.lapsDone = 0; car.cpNext = 0; car.splits = [];
     const p = trackPoint(car.prog, car.d);
     car.x = p.x; car.z = p.z; car.y = p.y; car.heading = p.heading; car.tilt = -Math.atan(p.grade);
     car.bankRoll = gridRoll(car.prog, car.heading);   // sit tipped with the road's bank (was left flat on banked grids)
     car.idx = wrap(Math.round(car.prog));
+    resetDrive(car);
     car.yawRate = 0; car.steerAngle = 0; car.roll = 0; car.slip = 0; car.passTime = 0; car.passCool = 0; car.aimOff = undefined; car.dodgeT = 0; car.dodge = 0; car.wobble = 0; car.wob = 0;
   });
-  Object.assign(player, { vx: 0, vz: 0, gear: 0, shiftLeft: 0, steer: 0, nitro: 1, nitroLock: false, nitroBeep: 0, tyreGrip: 1, rallyGrip: 1, rallyBank: 0, slideV: 0, liftTurn: 0, idx: wrap(Math.round(player.prog)),
-                          pitch: 0, grade: 0, drifting: false, nitroOn: false, tow: 0, inTow: false, driftHold: 0, counterT: 0, driftMult: 1, handWas: false, nitroFov: 0 });
+  if (mode === 'trial') {
+    player.speed = ROLL_SPEED();
+    player.vx = Math.sin(player.heading) * player.speed;
+    player.vz = Math.cos(player.heading) * player.speed;
+    player.gear = gearOf(player.speed / speedScale());
+  }
   cars.forEach(placeModel);
 }
 

@@ -34,8 +34,7 @@ function speedPlan(line, taught) {
     const bankK = 1 + BANK_GRIP / 2 * Math.abs(BANK[i]);      // banked bends hold more speed (rally)
     let v = Math.sqrt(grip * gripAt(i) * bankK / Math.max(curvature, 1e-5));
     if (taught && taught[i] > v) v = lerp(v, taught[i], 0.85);
-    // never faster than the rivals can actually steer (AI_STEER, with a margin),
-    // even where your recorded lap was quicker
+    // Planning ceiling only. The driver still has to steer with its own tyres.
     v = Math.min(v, Math.sqrt(AI_STEER * aiBoost() * 0.88 * bankK / Math.max(curvature, 1e-5)));
     curve.push(curvature);
     plan.push(Math.min(AI_VMAX * speedScale(), v));
@@ -59,6 +58,17 @@ function smoothLoop(arr, passes) {
 // Use your best clean lap if you have recorded one on this track, otherwise the built-in line.
 function buildRacingLine() {
   learned = null;
+  if (sunsetDuel) {
+    // Keep a passing lane at the inside of Sunset's sweepers. The steering
+    // lookahead and tyre slip cut further in than the target path.
+    if (!sunsetDuel.line) {
+      sunsetDuel.line = smoothLoop(autoLine(), 32).map((d, i) => clamp(d * 1.06, 5.8 - RW[i], RW[i] - 5.8));
+    }
+    LINE = sunsetDuel.line;
+    LIMIT = speedPlan(LINE, null);
+    LIMIT.fill(AI_VMAX * speedScale());
+    return;
+  }
   try { learned = JSON.parse(store.get('line-' + TRACK.id)); } catch (err) {}
   if (!learned || !learned.d || learned.d.length !== SAMPLES) learned = null;
   const baked = BAKED_LINES[TRACK.id];
@@ -76,14 +86,26 @@ function buildRacingLine() {
   }
 }
 
-// Record where you drive. A lap with no "back to track" resets that beats the
-// stored lap time becomes the rivals' new racing line.
+// Keep the fastest lap in the original line slot so existing AI readers still work.
+function testLaps(line) {
+  if (!line || line.m !== 'test') return [];
+  const { runners = [], ...first } = line;
+  return [first, ...runners];
+}
+function saveTestLaps(def, laps) {
+  const [first, ...runners] = laps.sort((a, b) => a.t - b.t).slice(0, 3);
+  const key = 'line-' + def.id, data = JSON.stringify({ ...first, runners });
+  store.set(key, data);
+  return store.get(key) === data;
+}
+
 function startRecording() { player.rec = { d: new Array(SAMPLES).fill(null), v: new Array(SAMPLES).fill(null), clean: true }; }
 function recordLap(lapTime) {
   const rec = player.rec;
   startRecording();
-  // only a Track Test lap counts as something to beat; the built-in or older lines are replaced by any clean lap
-  if (!rec.clean || (learned && learned.m === 'test' && lapTime >= learned.t)) return false;
+  if (!rec.clean) return false;
+  const laps = testLaps(learned);
+  if (laps.length === 3 && lapTime >= laps[2].t) return false;
   const seen = [];
   rec.d.forEach((d, i) => { if (d != null) seen.push(i); });
   if (seen.length < SAMPLES * 0.85) return false;
@@ -98,8 +120,16 @@ function recordLap(lapTime) {
   }
   const k = speedScale();      // store speeds at 1x so the line works on every difficulty
   const saved = { t: lapTime, m: 'test', s: 1, d: rec.d.map(x => Math.round(x * 10) / 10), v: rec.v.map(x => Math.round(x / k * 10) / 10) };
-  store.set('line-' + TRACK.id, JSON.stringify(saved));
-  learned = saved;              // later laps must beat this one
+  laps.push(saved);
+  if (!saveTestLaps(TRACK, laps)) {
+    toast = 'Could not save Track Test lap. Check browser storage.'; toastTime = 4;
+    return false;
+  }
+  if (laps[0] !== saved) {
+    learned = JSON.parse(store.get('line-' + TRACK.id));
+    toast = 'Track Test #' + (laps.indexOf(saved) + 1) + ' saved · ' + fmt(lapTime); toastTime = 3;
+    return false;
+  }
   buildRacingLine();            // the test car switches to it straight away
   return true;
 }

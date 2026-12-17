@@ -22,6 +22,24 @@ window.addEventListener('keydown', e => {
   }
 });
 window.addEventListener('keydown', e => {
+  if (state === 'race' || state === 'countdown') {
+    if (e.code === 'Escape' || e.code === 'KeyP') {
+      e.preventDefault();
+      if (!e.repeat) {
+        if (!paused) openPause();
+        else if (e.code === 'Escape') pauseBack();
+        else resumeRace();
+      }
+      return;
+    }
+    if (paused) {
+      if (e.code.startsWith('Arrow')) {
+        e.preventDefault();
+        padMove(e.code.slice(5).toLowerCase());
+      }
+      return;
+    }
+  }
   const onButton = e.target && e.target.tagName === 'BUTTON';
   if (DRIVE_KEYS.includes(e.code) && !onButton) e.preventDefault();
   if (e.repeat) return;
@@ -39,14 +57,10 @@ window.addEventListener('keydown', e => {
   else if (e.code === 'Escape' && state === 'menu' && menuStep !== 'title') menuBack();
   if (e.code === 'KeyC') { camMode = (camMode + 1) % CAMS.length; store.set('camera', camMode); toast = CAMS[camMode].name + ' camera'; toastTime = 1.2; }
   if (e.code === 'KeyV') { mirrorOn = !mirrorOn; store.set('mirror', mirrorOn ? 1 : 0); toast = 'Mirror ' + (mirrorOn ? 'on' : 'off'); toastTime = 1.2; }
-  if (e.code === 'KeyP' && (state === 'race' || state === 'countdown')) paused = !paused;
-  if (e.code === 'Escape' && (state === 'race' || state === 'countdown') ) {
-    if (paused) quitRace(); else paused = true;
-  }
   if (e.code === 'KeyM') { muted = !muted; setMusicVolume(music.volume); setSfxVolume(sfxVolume); }
   if (e.code === 'KeyR' && state === 'race') backToTrack();
 });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
-window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (state === 'race') paused = true; });
+window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (state === 'race' || state === 'countdown') openPause(); });
 canvas.tabIndex = 0;
 

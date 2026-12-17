@@ -11,6 +11,7 @@ function tapKey(code) {
   window.dispatchEvent(new KeyboardEvent('keyup', { code }));
 }
 function padContainer() {
+  if (paused) return $('tmenu');
   if (buyAsk) return $('buyask');
   if (state === 'loading') return $('loading');
   if (!$('lbview').classList.contains('hidden')) return $('lbview');
@@ -75,11 +76,7 @@ function pollPad() {
     else if (state === 'finished') finishedEnter();
     else { const go = $('panel').querySelector('#go, [data-mode]'); if (go) go.click(); }
   }
-  if (hit(1)) {                                       // B: back / pause / quit
-    if (driving && !paused) paused = true;
-    else tapKey('Escape');
-  }
-  if (driving && paused && hit(0)) paused = false;    // A resumes from pause
+  if (hit(1)) tapKey('Escape');
 
   // menus
   const box = padContainer();

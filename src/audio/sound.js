@@ -40,6 +40,13 @@ function makeEngine(ctx, out, level) {
 // Joshua's royalty-free tyre recordings (mp3, base64), 12-01
 const SCREECH_LOOP = '@asset(sounds/screech-loop.mp3)';
 const SCREECH_CHIRP = '@asset(sounds/screech-chirp.mp3)';
+// Crossfade the whole mix without touching the saved music and effects levels.
+function pauseMix(muffled) {
+  if (!audio) return;
+  const { ctx, clearOut, softOut } = audio;
+  clearOut.gain.setTargetAtTime(muffled ? 0 : 1, ctx.currentTime, 0.025);
+  softOut.gain.setTargetAtTime(muffled ? 0.5 : 0, ctx.currentTime, 0.025);
+}
 function startAudio() {
   if (audio) return;
   try {
@@ -47,7 +54,14 @@ function startAudio() {
     const ctx = new Ctx();
     const master = ctx.createGain();
     master.gain.value = 0.9;
-    master.connect(ctx.destination);
+    const clearOut = ctx.createGain(), softOut = ctx.createGain();
+    const low = ctx.createBiquadFilter();
+    low.type = 'lowpass';
+    low.frequency.value = 950;
+    low.Q.value = -3;
+    softOut.gain.value = 0;
+    master.connect(clearOut); clearOut.connect(ctx.destination);
+    master.connect(low); low.connect(softOut); softOut.connect(ctx.destination);
     // car sounds go through their own volume control, separate from the music
     const sfx = ctx.createGain();
     sfx.gain.value = muted ? 0 : sfxVolume;
@@ -119,7 +133,8 @@ function startAudio() {
     const echo = ctx.createGain(), eDelay = ctx.createDelay(1), eFb = ctx.createGain(), eLow = ctx.createBiquadFilter();
     echo.gain.value = 0; eDelay.delayTime.value = 0.11; eFb.gain.value = 0.38; eLow.type = 'lowpass'; eLow.frequency.value = 2400;
     sfx.connect(echo); echo.connect(eDelay); eDelay.connect(eLow); eLow.connect(eFb); eFb.connect(eDelay); eLow.connect(master);
-    audio = { ctx, master, sfx, me, pack, noise, nitro, screech, road, echo, speedSound: speedSound(ctx,sfx,hiss) };
+    audio = { ctx, master, clearOut, softOut, sfx, me, pack, noise, nitro, screech, road, echo, speedSound: speedSound(ctx,sfx,hiss) };
+    if (paused) pauseMix($('tmenu').dataset.page !== 'settings');
     startMusicBus();
     if (TRACK) { music.song = null; playSongFor(TRACK); }
     setInterval(musicTick, 25);

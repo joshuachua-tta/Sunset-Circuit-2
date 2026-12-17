@@ -21,17 +21,8 @@ function boxOverlap(A, B) {
   }
   return best;
 }
-function velocityOf(c) {
-  return c.isPlayer ? [c.vx, c.vz] : [Math.sin(c.heading) * c.speed, Math.cos(c.heading) * c.speed];
-}
-function setVelocity(c, vx, vz) {
-  if (c.isPlayer) { c.vx = vx; c.vz = vz; }
-  else c.speed = Math.max(0, vx * Math.sin(c.heading) + vz * Math.cos(c.heading));
-}
-// Rivals bumping each other lose at most 10% of their speed: we remember the
-// speed at first contact for a second, and never let them drop below 90% of it.
-function holdBump(c) { if (!(c.bumpUntil > clock)) { c.bumpRef = c.speed; } c.bumpUntil = clock + 1; }
-function capBump(c) { c.speed = Math.max(c.speed, c.bumpRef * 0.9); }
+function velocityOf(c) { return [c.vx, c.vz]; }
+function setVelocity(c, vx, vz) { c.vx = vx; c.vz = vz; }
 // A rival you knock from the side swerves away from you for a moment: a
 // sideways dodge it steers into, plus a twitch of the body. If there's no room
 // (the edge of the road or another car is there) it only shuffles a little.
@@ -74,11 +65,9 @@ function collideCars() {
         if (closing < 0) {
           const j = -closing * 0.6;                   // a soft, slightly bouncy knock
           const aiOnly = !A.isPlayer && !B.isPlayer;
-          if (aiOnly) { holdBump(A); holdBump(B); }
           if (aiOnly) {
             setVelocity(A, avx + nx * j, avz + nz * j);
             setVelocity(B, bvx - nx * j, bvz - nz * j);
-            capBump(A); capBump(B);
           } else {
             // you and a rival: a nose-to-tail hit trades speed as before; a hit
             // from the side leaves both speeds alone and the rival swerves away
@@ -105,7 +94,7 @@ function collideCars() {
               let kx = tx * j * (0.35 + 0.65 * w), kz = tz * j * (0.35 + 0.65 * w);
               const fr = kx * frx + kz * frz;
               kx -= frx * fr; kz -= frz * fr;
-              R.kx = (R.kx || 0) + kx; R.kz = (R.kz || 0) + kz;
+              R.vx += kx; R.vz += kz;
               const away = Math.sign(R.d - P.d) || Math.sign(-(nx * NX[wrap(R.idx)] + nz * NZ[wrap(R.idx)]) * sgn) || 1;
               bumpReact(R, away, -closing);
             }

@@ -7,49 +7,81 @@
 // every rival slows 1% for each 20 m past that, down to 50% at most, until you catch up.
 let backmarker = 1;
 function backmarkerFactor() {
-  if (mode !== 'race' || state !== 'race' || player.finish != null) return 1;
+  if (sunsetDuel || mode !== 'race' || state !== 'race' || player.finish != null) return 1;
   let last = Infinity;
   for (const c of cars) if (!c.isPlayer && c.finish == null) last = Math.min(last, c.prog);
   if (last === Infinity) return 1;
   const gap = (last - player.prog) * SEG;
   return gap > 50 ? Math.max(0.5, 1 - 0.01 * (gap - 50) / 20) : 1;
 }
+// Use factory specs for the field. Apex mirrors the selected build, including upgrades.
+// Fuel is stored as a fraction, so the same flow fills and drains a smaller tank faster.
+function rivalSpec(type, factory) {
+  const spec = { ...type };
+  if (factory) deriveCar(spec, type.base);
+  spec.nitroTank *= .5;
+  return spec;
+}
+
+// Corner entry speeds are driving advice only. Solve the player's steering
+// equation for the speed at which this car can still follow the bend.
+const planCache = new WeakMap();
+function rivalPlan(spec) {
+  // The wider duel line was tested flat out. Traffic can still demand braking.
+  if (sunsetDuel) return LIMIT;
+  if (!planCache.has(LIMIT)) planCache.set(LIMIT, new Map());
+  const plans = planCache.get(LIMIT);
+  const key = spec.hiTurn + '/' + spec.brakePower;
+  if (plans.has(key)) return plans.get(key);
+  const v = LIMIT.map((limit, i) => {
+    const k = Math.max(CURVE[i], .00001), h = 24 * spec.hiTurn;
+    const steer = looseAt(i) ? 1.65 : 2.52;
+    return Math.min(limit, .5 * h * (Math.sqrt(1 + 4 * steer / (h * k)) - 1));
+  });
+  for (let n = 2 * SAMPLES - 1; n >= 0; n--) {
+    const i = n % SAMPLES, j = wrap(i + 1);
+    const step = Math.hypot(PX[i] + NX[i]*LINE[i] - PX[j] - NX[j]*LINE[j],
+      PZ[i] + NZ[i]*LINE[i] - PZ[j] - NZ[j]*LINE[j]);
+    v[i] = Math.min(v[i], Math.sqrt(v[j] ** 2 + 2 * 29 * spec.brakePower * gripAt(i) * step));
+  }
+  plans.set(key, v);
+  return v;
+}
+
+// Line is the fraction of the ideal lateral offset. Gap and cooldown are seconds.
+const RIVAL_STYLE = {
+  Easy:   { line: .25, gap: .40, cooldown: 5,   straight: .75, closing: 3,   boostTurn: .25 },
+  Medium: { line: .75, gap: .32, cooldown: 3.5, straight: .45, closing: 1.5, boostTurn: .45 },
+  Hard:   { line: 1,   gap: .25, cooldown: 2.5, straight: 0,   closing: .5,  boostTurn: .65 }
+};
+
 function updateRival(car, dt) {
-  const moving = state === 'race' || state === 'finished';
-  if (!moving) { car.speed = 0; return; }                       // parked on the grid until green
-
-  // where am I on the track?
-  let best = 1e9, bestI = car.idx;
-  for (let k = -12; k <= 12; k++) {
-    const i = wrap(car.idx + k), d2 = (car.x - PX[i]) ** 2 + (car.z - PZ[i]) ** 2;
-    if (d2 < best) { best = d2; bestI = i; }
-  }
-  car.prog += loopDelta(bestI - car.idx);
-  car.idx = bestI;
-  car.d = (car.x - PX[bestI]) * NX[bestI] + (car.z - PZ[bestI]) * NZ[bestI];
-  const i = bestI;
-
-  // how fast: the speed plan for the corner ahead, scaled by this car's pace
-  let target;
-  if (car.finish != null || state === 'finished') target = Math.min(CRUISE_SPEED, LIMIT[wrap(i + 3)]);   // cool-down laps at 80 km/h, slower only where a corner needs it (Joshua 12-14, was 50)
-  else {
-    const gapToPlayer = (player.prog - car.prog) * SEG;          // + means the player is ahead
-    const push = car.pace + clamp(gapToPlayer / 500, -0.04, 0.04);
-    const cap = AI_VMAX * car.pace * speedScale();   // no longer tied to your car's top speed
-    const bias = (car.bias || 1) + (car.wander && car.wander.a ? 0.012 * Math.sin(raceTime * 0.11 + car.wander.p3) : 0);   // braver some laps, careful others
-    target = Math.min(cap, LIMIT[wrap(i + 3)] * push * bias) * AI_SPEED[difficulty] * backmarker;
-  }
+  if (state !== 'race' && state !== 'finished') return;
+  locateVehicle(car);
+  const i = car.idx, spec = car.spec, plan = car.plan;
+  const speed = Math.max(0, car.speed);
+  const cooling = car.finish != null || state === 'finished';
+  const style = RIVAL_STYLE[mode === 'race' && !sunsetDuel ? difficulty : 'Hard'];
+  const push = sunsetDuel || mode === 'test' ? 1 :
+    Math.min(1, (car.pace + clamp((player.prog - car.prog) * SEG / 500, -.04, .04)) * car.bias * backmarker) * AI_SPEED[difficulty];
+  const at = wrap(i + Math.round((2 + speed * .1) / SEG));
+  let target = cooling ? Math.min(CRUISE_SPEED, plan[at]) : plan[at] * push;
 
   // where to aim: the racing line ahead. Cars spread across the road on the
   // straights but all squeeze onto the line through the corners.
-  const look = 7 + Math.abs(car.speed) * 0.32;                   // metres ahead
+  const look = sunsetDuel ? 7 + speed * .37 : 8 + speed * (.36 + .06 * looseAt(i));                   // metres ahead
   const j = wrap(i + Math.round(look / SEG));
-  const cornerness = clamp(1 - LIMIT[j] / (AI_VMAX * speedScale()), 0, 1);
+  const cornerness = clamp(1 - plan[j] / (AI_VMAX * speedScale()), 0, 1);
   const straight = 1 - Math.min(1, cornerness * 3);
   const s = car.prog * SEG, w = car.wander || { a: 0 };
   const wander = w.a ? w.a * (0.6 * Math.sin(s * w.w1 + w.p1) + 0.4 * Math.sin(s * w.w2 + w.p2)) : 0;
-  let aimD = LINE[j] + car.spread * straight + wander * (0.4 + 0.6 * straight);   // drifts across the road, less so mid-corner
-  const edge = RW[i] - 1.7;            // passing moves stay 1.7 m inside the edge too
+  // Leave room for slide recovery on dirt and for the outside wall on narrow decks.
+  const line = LINE[j] * style.line * (1 - .36 * looseAt(j)) * (wallAt(j) < RW[j] + 1 ? .9 : 1);
+  let aimD = line + car.spread * straight + wander * (0.4 + 0.6 * straight);   // drifts across the road, less so mid-corner
+  const dirt = looseAt(i);
+  const edge = Math.min(RW[i], RW[j]) - 1.7 - 2 * dirt;
+  const inside = sunsetDuel && Math.abs(BEND[j]) > .003 ? Math.sign(BEND[j]) : 0;
+  let alongside = null;
   // Traffic. Rivals look at every car near them (you included):
   //  - a car close ahead in my lane: pick a side to pass, but only a side that
   //    is clear; if neither is, sit behind and match its speed
@@ -60,13 +92,14 @@ function updateRival(car, dt) {
   // Side-by-side they only keep a car's width (2.4 m), not a lane apart.
   const wasPassing = (car.passTime || 0) > 0;
   car.passTime = Math.max(0, (car.passTime || 0) - dt);
-  if (wasPassing && car.passTime <= 0) car.passCool = 2.5;
+  if (wasPassing && car.passTime <= 0) car.passCool = style.cooldown;
   car.passCool = Math.max(0, (car.passCool || 0) - dt);
-  const gapNeeded = 6 + car.speed * 0.25;                       // metres: about a quarter-second gap
+  const gapNeeded = 6 + car.speed * style.gap;
   let ahead1 = null, ahead1Gap = 1e9;
   for (const o of cars) {
     if (o === car || mode === 'test') continue;   // the test car ignores you
     const along = loopDelta(o.prog - car.prog) * SEG, side = o.d - car.d;
+    if (sunsetDuel && Math.abs(along) < 6 && Math.abs(side) < 5) alongside = o;
     if (along > -4.5 && along < 4.5 && Math.abs(side) < 2.4) {
       // alongside: never steer into it
       if (side > 0) aimD = Math.min(aimD, o.d - 2.4); else aimD = Math.max(aimD, o.d + 2.4);
@@ -74,7 +107,7 @@ function updateRival(car, dt) {
     if (along > 0 && along < 30 && Math.abs(side) < 2.2 && along < ahead1Gap) { ahead1 = o; ahead1Gap = along; }
   }
   const sideClear = d => {
-    if (Math.abs(d) > edge) return false;
+    if (Math.abs(d) > edge || inside * d > RW[j] - 5.8) return false;
     for (const o of cars) {
       if (o === car) continue;
       const along = loopDelta(o.prog - car.prog) * SEG;
@@ -82,7 +115,9 @@ function updateRival(car, dt) {
     }
     return true;
   };
-  if (ahead1 && ahead1Gap < 14 && ahead1.speed < car.speed - 0.5 && car.passTime <= 0 && car.passCool <= 0) {
+  // Do not start a lane change into a dirt hairpin.
+  const passRoom = !dirt || (plan[j] > 38 && Math.abs(car.slideV) < 4);
+  if (passRoom && straight >= style.straight && ahead1 && ahead1Gap < 14 && ahead1.speed < car.speed - style.closing && car.passTime <= 0 && car.passCool <= 0) {
     const pref = car.d >= ahead1.d ? 1 : -1;
     const left = ahead1.d + pref * 2.8, right = ahead1.d - pref * 2.8;
     if (sideClear(left)) { car.passD = left; car.passTime = 3; }
@@ -95,95 +130,62 @@ function updateRival(car, dt) {
     target = Math.min(target, Math.max(3, ahead1.speed - close));
   }
   // the offset from the racing line slides at most 3.5 m/s, so no twitchy lane hops
-  const off = aimD - LINE[j];
+  const off = aimD - line;
   if (car.aimOff === undefined) car.aimOff = off;
   car.aimOff += clamp(off - car.aimOff, -3.5 * dt, 3.5 * dt);
-  aimD = LINE[j] + car.aimOff;
+  aimD = line + car.aimOff;
   if (car.dodgeT > 0) {                       // swerving away after a knock from you
     car.dodgeT -= dt;
     aimD += car.dodge * smooth01(car.dodgeT / 0.8);
   }
+  if (alongside) {
+    aimD = alongside.d > car.d ? Math.min(aimD, alongside.d - 3) : Math.max(aimD, alongside.d + 3);
+  }
+  if (inside && inside * aimD > RW[j] - 5.8) aimD = inside * (RW[j] - 5.8);
   aimD = clamp(aimD, -edge, edge);
+  if (dirt && (Math.abs(car.aimOff) > 1 || Math.abs(car.d) > edge)) {
+    target *= 1 - .14 * dirt;
+  }
   const ax = PX[j] + NX[j] * aimD, az = PZ[j] + NZ[j] * aimD;
 
-  if (car.speed < target) car.speed = Math.min(target, car.speed + ((15 * (1 - car.speed / (72 * speedScale())) + 2) * speedScale()) * dt);
-  else car.speed = Math.max(target, car.speed - 34 * Math.max(1, aiBoost() * gripAt(i)) * dt);
-  car.lightMode = car.speed > target + 0.8 && car.speed > 3 ? 1 : 0;   // brake lights while slowing for a corner
-
-  // steer: turn rate needed to arc onto the aim point, limited by grip
-  let err = Math.atan2(ax - car.x, az - car.z) - car.heading;
-  while (err > Math.PI) err -= Math.PI * 2;
-  while (err < -Math.PI) err += Math.PI * 2;
+  // Convert a target point into steering input. Account for lateral slip
+  // and the time it takes the front wheels to move, especially on dirt.
+  const err = Math.atan2(ax - car.x, az - car.z) - car.heading;
   const dist = Math.max(4, Math.hypot(ax - car.x, az - car.z));
-  const v = Math.max(car.speed, 3);
-  const maxYaw = AI_STEER * aiBoost() / v;                                  // Pony-level cornering for every rival
-  const wantYaw = clamp(2 * Math.sin(err) / dist * v, -maxYaw, maxYaw);
-  car.yawRate += (wantYaw - car.yawRate) * Math.min(1, 10 * dt);     // hands on the wheel take a moment
-  car.heading += car.yawRate * dt;
-  car.x += Math.sin(car.heading) * car.speed * dt;
-  car.z += Math.cos(car.heading) * car.speed * dt;
-  if (car.kx || car.kz) {                       // a sideways shove from you, fading out
-    car.x += car.kx * dt; car.z += car.kz * dt;
-    const fade = Math.exp(-3 * dt);
-    car.kx *= fade; car.kz *= fade;
-    if (Math.abs(car.kx) + Math.abs(car.kz) < 0.05) car.kx = car.kz = 0;
+  const rate = 2.7 / (1 + speed / (24 * spec.hiTurn));
+  const demand = 2 * Math.sin(err) * Math.max(speed, 10) / dist;
+  const turn = clamp(-demand / rate / (1 + looseAt(i) * (1 - car.tyreGrip) * 2.4), -1, 1);
+  const closing = ahead1 ? Math.max(0, speed - ahead1.speed) : 0;
+  if (ahead1 && ahead1Gap < 5 + closing * .25 + closing * closing / (2 * 30 * spec.brakePower)) {
+    target = Math.min(target, Math.max(3, ahead1.speed - .5));
   }
-
-  // the barriers stop them too
-  const dd = (car.x - PX[i]) * NX[i] + (car.z - PZ[i]) * NZ[i], limit = wallAt(i) - 1.3;
-  const hitWall = Math.abs(dd) > limit;
-  if (hitWall && !car.inWall) car.wallHits = (car.wallHits || 0) + 1;
-  car.inWall = hitWall;
-  if (hitWall) {
-    const sgn = Math.sign(dd), over = Math.abs(dd) - limit;
-    car.x -= NX[i] * sgn * over; car.z -= NZ[i] * sgn * over;
-    car.speed *= 1 - Math.min(0.3, over * 0.1);
+  const clearRoad = target >= plan[at] * push && plan[at] >= AI_VMAX * speedScale() - .01 && !ahead1 && !cooling;
+  // Use a brief pull on tight turn-in, then let the common tyre model
+  // recover. Avoid initiating a slide or firing boost while side by side.
+  const attacking = sunsetDuel && clearRoad && !alongside && !car.inWall;
+  if (attacking && speed > 55 && Math.abs(turn) > .96 && !car.handWas && car.tyreGrip > .95) car.tap = .05;
+  const hand = attacking && car.tap > 0;
+  car.tap = hand ? Math.max(0, car.tap - dt) : 0;
+  const boost = mode !== 'test' && clearRoad && Math.abs(turn) < (sunsetDuel ? .6 : style.boostTurn) && !car.inWall && !car.nitroLock && (car.nitroOn || car.nitro >= NITRO_MIN) &&
+    (sunsetDuel ? attacking && (car.nitroOn || car.nitro >= (speed < 25 ? NITRO_MIN : .46)) : speed > 20 && (car.nitroOn || car.nitro >= .68));
+  // Let overspeed decay naturally after a burst instead of applying the
+  // brakes on a clear straight. Never boost through an earlier braking point.
+  if (clearRoad) {
+    if (boost) target = VMAX_NITRO * spec.topSpeed * speedScale() * push;
+    else if (speed > VMAX * spec.topSpeed * speedScale()) target = speed + 2;
   }
-
-  // height and slope
-  const along = clamp(((car.x - PX[i]) * TX[i] + (car.z - PZ[i]) * TZ[i]) / SEG, -1, 1);
-  const nb = along >= 0 ? wrap(i + 1) : wrap(i - 1), bk = (STEEP || RALLY || TRACK.hybrid) ? lerp(BANK[i], BANK[nb], Math.abs(along)) : BANK[i];   // steep banks blend (Twin Bowls)
-  car.y = lerp(H[i], H[nb], Math.abs(along)) + bk * ((car.x - PX[i]) * NX[i] + (car.z - PZ[i]) * NZ[i]);
-  car.bankRoll = Math.atan(bk * (Math.cos(car.heading) * NX[i] - Math.sin(car.heading) * NZ[i]));
-  const facing = Math.sin(car.heading) * TX[i] + Math.cos(car.heading) * TZ[i];
-  car.tilt = -Math.atan((H[wrap(i + 1)] - H[wrap(i - 1)]) / (2 * SEG) * facing);
-
-  // looks: front wheels turn, body leans out of the corner, tail steps out a touch
-  const m = car.model, lateral = car.yawRate * car.speed;          // sideways acceleration
-  car.steerAngle = lerp(car.steerAngle, clamp(Math.atan(car.yawRate / v * 2.7) * 1.6, -0.5, 0.5), Math.min(1, 12 * dt));
-  car.roll = lerp(car.roll, cornerRoll(lateral), Math.min(1, 6 * dt));
-  // Drifting for show: in tight, fast corners the tail swings out further and
-  // the front wheels counter-steer. Lap pace is unchanged; it's only the look.
-  if (car.driftStyle == null) car.driftStyle = 0.7 + ((car.phase || 0) * 7.3 % 1) * 0.6;
-  // only in tight corners (radius under about 45 m), never on fast sweepers
-  let tight = 0;
-  for (let k = 0; k <= 8; k += 2) tight = Math.max(tight, CURVE[wrap(i + k)]);
-  const wantDrift = tight > 1 / 45 && Math.abs(lateral) > 18 / car.driftStyle && car.speed > 14 ? 1 : 0;
-  car.drift = clamp((car.drift || 0) + (wantDrift ? 3 : -1.6) * dt, 0, 1);
-  const driftAng = Math.sign(lateral) * car.drift * car.drift * 0.3 * car.driftStyle;
-  car.wob = 0;
-  if (car.wobble > 0.002) {                    // a short twitch of the body after a knock
-    car.wobT = (car.wobT || 0) + dt;
-    car.wob = car.wobble * Math.sin(car.wobT * 17);
-    car.wobble *= Math.exp(-3.2 * dt);
+  const gas = attacking ? 1 : clamp((target - speed + .5) / 2, 0, 1);
+  const brake = attacking ? 0 : clamp((speed - target - .75) / 3, 0, 1);
+  driveVehicle(car, spec, dt, gas, brake, turn, hand, boost);
+  if (car.model) {
+    const m = car.model;
+    for (const f of m.flames) f.visible = car.nitroOn;
+    m.steerers.forEach(s => { s.rotation.y = -car.steer * .42; });
+    m.wheels.forEach(w => { w.rotation.x += car.speed * dt / .4; });
+    m.chassis.rotation.z = cornerRoll(car.latA);
+    m.chassis.rotation.x = -car.pitch;
+    placeModel(car);
+    skidMarks(car, car.drifting);
   }
-  car.slip = lerp(car.slip, clamp(lateral * 0.0035, -0.12, 0.12) + driftAng, Math.min(1, 5 * dt));
-  // faint tyre smoke, only near you
-  car.smokeT = (car.smokeT || 0) - dt;
-  if (dirtAt(i) && gfx.dust && car.speed > 12 && car.smokeT <= 0 && (car.x - player.x) ** 2 + (car.z - player.z) ** 2 < 90 * 90) {
-    car.smokeT = car.drift > 0.5 ? 0.06 : 0.1;          // rally: a dust trail behind every rival near you
-    const fx = Math.sin(car.heading), fz = Math.cos(car.heading);
-    puff(car.x - fx * 1.6, car.y || 0, car.z - fz * 1.6, DUST, car.drift > 0.5 ? 1 : 0.6);
-  } else if (car.drift > 0.5 && car.smokeT <= 0 && (car.x - player.x) ** 2 + (car.z - player.z) ** 2 < 120 * 120) {
-    car.smokeT = 0.12;
-    const fx = Math.sin(car.heading), fz = Math.cos(car.heading);
-    puff(car.x - fx * 1.6, car.y || 0, car.z - fz * 1.6, gripAt(i) < 1 ? 0xffffff : 0xfff0e6, 0.3);
-  }
-  placeModel(car);
-  skidMarks(car, car.drift > 0.55 && (car.x - player.x) ** 2 + (car.z - player.z) ** 2 < 150 * 150);
-  m.chassis.rotation.z = car.roll;
-  m.steerers.forEach(s => { s.rotation.y = clamp(car.steerAngle - car.slip * 1.4, -0.6, 0.6); });
-  m.wheels.forEach(w => { w.rotation.x += car.speed * dt / 0.4; });
   countLaps(car);
 }
-

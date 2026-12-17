@@ -137,19 +137,19 @@ function countLaps(car) {
   const lapTime = raceTime - car.lapStart;
   car.lapStart = raceTime;
   if (car.isPlayer && mode === 'trial') ghostRecStart(car);
-  if (car.best == null || lapTime < car.best) car.best = lapTime;
+  if ((!car.isPlayer || mode !== 'test' || player.rec.clean) && (car.best == null || lapTime < car.best)) car.best = lapTime;
   if (car.isPlayer) {
     const clean = player.rec.clean;
     if ((clean || mode === 'race') && (bestLap == null || lapTime < bestLap)) {   // invalid laps never set a best
       bestLap = lapTime;
-      store.set(bestKey(TRACK), bestLap);
+      if (!sunsetDuel) store.set(bestKey(TRACK), bestLap);
       if (mode !== 'race' && player.splits && player.splits.length === CP_AT.length) store.set(cpKey(), JSON.stringify(player.splits));   // this lap's checkpoint times are the new targets
     }
     player.cpNext = 0; player.splits = [];
     let taught = false;
     if (mode === 'test') taught = recordLap(lapTime); else startRecording();   // only Track Test teaches the rivals
     player.laps.push({ t: lapTime, clean, taught });
-    if (mode !== 'test') { profile.stats.laps++; saveProfile(); }
+    if (!sunsetDuel && mode !== 'test') { profile.stats.laps++; saveProfile(); }
     if (mode === 'trial') {
       player.nitro = 1;                              // full nitro at the line
       const cr = TRIAL_PAY[difficulty] || 1000, up = earn(cr);

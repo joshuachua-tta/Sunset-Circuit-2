@@ -258,8 +258,44 @@ function courseBrief(base, best) {
     stats.map(([label, value]) => '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>').join('') + '</dl></section>';
 }
 
+function settingsSheet(moved) {
+  const cur = currentPreset();
+  return '<div class="msheet' + (moved ? ' rise' : '') + '"><div class="mgrab"></div>' +
+    '<div class="mlab">Sound</div>' +
+    '<div class="mrow">' + mi('music') + '<div class="mgrow"><b>Music</b><small>Race music</small></div><input type="range" class="vol" id="musicvol" min="0" max="100" step="5" value="' + Math.round(music.volume * 100) + '" aria-label="Music volume"></div>' +
+    '<div class="mrow">' + mi('car') + '<div class="mgrow"><b>Car sounds</b><small>Engine, tyres and nitro</small></div><input type="range" class="vol" id="sfxvol" min="0" max="100" step="5" value="' + Math.round(sfxVolume * 100) + '" aria-label="Car sounds volume"></div>' +
+    '<div class="mlab">Race</div>' +
+    '<div class="mrow">' + mi('people') + '<div class="mgrow"><b>Crowd</b><small>Grandstands by the track</small></div>' + sw(crowdOn, 'crowd', crowdOn ? 'off' : 'on', 'Crowd') + '</div>' +
+    (uiRoom() > 1 ? '<div class="mlab">Screen</div>' +
+    '<div class="mrow">' + mi('eye') + '<div class="mgrow"><b>Menu size</b><small>Bigger menus and HUD for TVs and big screens. Now ' + Math.round(uiS * 100) + '%.</small></div>' +
+      seg(UI_SCALES.map(v => [v, v === 'auto' ? 'AUTO' : v + '%']), uiPick, 'uiscale') + '</div>' : '') +
+    '<div class="mlab">Graphics</div>' +
+    // Frame rate (Joshua 12-16): every refresh, or every 2nd/3rd/4th one, shown as the fps it gives on this screen
+    (() => { const hz = refreshHz(), opts = [1, 2, 3, 4].filter(n => n <= Math.max(2, fpsDiv) || hz / n >= 28);
+      return '<div class="mrow">' + mi('clock') + '<div class="mgrow"><b>Frame rate</b><small>Lower it if the race looks choppy on a fast (120 Hz+) screen. Screen: ' + hz + ' Hz.</small></div>' +
+        seg(opts.map(n => [n, n === 1 ? 'MAX' : Math.round(hz / n) + '']), fpsDiv, 'fpsdiv') + '</div>'; })() +
+    '<div class="mrow">' + mi('eye') + '<div class="mgrow"><b>Quality</b><small>Low suits school laptops. Max adds real-time shadows.</small></div>' +
+      seg(Object.keys(GFX_PRESETS).map(n => [n, n.toUpperCase()]).concat(cur === 'Custom' ? [['Custom', 'CUSTOM']] : []), cur, 'preset') + '</div>' +
+    GFX_OPTS.map(([key, name, about]) => '<div class="mrow">' + mi('sparkle') + '<div class="mgrow"><b>' + name + '</b><small>' + about + '</small></div>' + sw(gfx[key], 'gfx', key, name) + '</div>').join('') +
+    '<div class="mnav"><button id="allfx" class="ghost small" type="button">All effects on</button><button id="nofx" class="ghost small" type="button">All effects off</button></div>' +
+    '</div>';
+}
+
+function bindSettings(on, refresh) {
+  on('[data-crowd]', b => { crowdOn = b.dataset.crowd === 'on'; store.set('crowd', crowdOn ? 1 : 0); buildWorld(); fitMap(); refresh('[data-crowd]'); });
+  if ($('musicvol')) $('musicvol').addEventListener('input', e => { startAudio(); setMusicVolume(e.target.value / 100); });
+  if ($('sfxvol')) $('sfxvol').addEventListener('input', e => { startAudio(); setSfxVolume(e.target.value / 100); });
+  on('[data-fpsdiv]', b => { setFpsDiv(+b.dataset.fpsdiv); refresh('[data-fpsdiv="' + b.dataset.fpsdiv + '"]'); });   // Frame rate (Joshua 12-16)
+  on('[data-uiscale]', b => { const v = b.dataset.uiscale; setUiScale(v === 'auto' ? 'auto' : +v); refresh('[data-uiscale="' + v + '"]'); });   // Menu size (Joshua 12-14)
+  on('[data-gfx]', b => { setGfx(b.dataset.gfx, !gfx[b.dataset.gfx]); refresh('[data-gfx="' + b.dataset.gfx + '"]'); });
+  on('[data-preset]', b => { if (b.dataset.preset === 'Custom') return; const keys = presetKeys(b.dataset.preset); setGfxGroup(keys); refresh('[data-preset="' + b.dataset.preset + '"]'); });
+  on('#allfx', () => { setGfxGroup(presetKeys('Max')); refresh('#allfx'); });
+  on('#nofx', () => { setGfxGroup([]); refresh('#nofx'); });
+}
+
 function showMenu(step, back) {
   step = step || 'title';
+  if (sunsetDuel && step === 'title') leaveSunsetDuel();
   const moved = step !== menuStep || state !== 'menu' || back !== undefined;
   if (step !== 'car' && !(step === 'garage' && garageTab === 'cars')) peekCar(null);
   if (step !== 'garage') endPeek();
@@ -293,7 +329,7 @@ function showMenu(step, back) {
         '<button type="button" class="mtile" data-mode="trial">' + mi('watch') + 'Time Trial' + mi('next') + '</button>' +
         '<button type="button" class="mtile" id="garage">' + mi('wrench') + 'Garage' + mi('next') + '</button></div>' +
       '<span class="mver">v' + SC2_VERSION.num + ' ' + SC2_VERSION.name + '</span>' +
-      (devTools ? '<div class="mfiles">' + (anyLine ? '<button id="export" class="ghost small" type="button">Save my lines (.json)</button>' : '') +
+      (devTools ? '<div class="mfiles"><button id="sunsetDuel" type="button" class="ghost small">Sunset Duel</button>' + (anyLine ? '<button id="export" class="ghost small" type="button">Save my lines (.json)</button>' : '') +
         '<button id="import" class="ghost small" type="button">Load lines (.json)</button></div>' : '');
   } else if (step === 'setup') {
     const openF = folderOf(TRACK), courses = coursesIn(openF), base = TRACK.base || TRACK;
@@ -302,7 +338,7 @@ function showMenu(step, back) {
       return '<button type="button" class="mtab' + (on ? ' on' : '') + '" data-folder="' + id + '" aria-pressed="' + on + '">' +
         '<i style="--icon:url(' + icon + ')"></i>' + name.toUpperCase() + '<small>' + count + '</small></button>';
     }).join('');
-    const laps = def => test ? 'laps until Esc' : trial ? 'endless laps' : lapText(def);
+    const laps = def => test ? 'endless laps' : trial ? 'endless laps' : lapText(def);
     const i = TRACKS.indexOf(base), lv = base.level, best = parseFloat(store.get(bestKey(TRACK)));
     const dots = courses.map((def, k) => '<button type="button" data-course="' + k + '" aria-label="' + def.level + ' · ' + def.name +
       '" aria-pressed="' + (base === def) + '"></button>').join('');
@@ -326,6 +362,7 @@ function showMenu(step, back) {
         (base.grip < 1 ? ' · low grip' : '') + '</small></span></div>' +
       adjacent(1);
     const line = savedLine(TRACK);
+    const topLaps = test ? testLaps(line) : [];
     const lineText = line
       ? 'Rivals follow <b>your</b> line from a ' + fmt(line.t) + ' lap here.'
       : BAKED_LINES[TRACK.id]
@@ -338,10 +375,12 @@ function showMenu(step, back) {
         (trial ? '<div id="lbsetup" class="lbsetup mside"></div>' : '') + '</div>' +
       '<aside class="flight"><span id="flightSlot"></span>' +
         '<div>' + mi('road') + base.name + (reverseOn ? ' · Reverse' : '') + '</div><button type="button" id="flightToggle"></button></aside>' + courseBrief(base, best) +
-      (test ? '<p class="mnote">Track Test: the Testca (Speed 10, Accel 10, Handling 3, Braking 4) at Hard speed, no nitro, no handbrake, rolling start, lap until you press Esc. Your fastest clean lap becomes the rivals\' line.</p>' : '') +
-      (devTools ? '<p class="mnote">' + lineText + (line ? ' <button type="button" class="link" id="forget">Forget it</button>' : '') + '</p>' : '') +
+      (test ? '<p class="mnote">Track Test: the Testca (Speed 10, Accel 10, Handling 3, Braking 4) at Hard speed, no nitro, no handbrake, rolling start, Esc to pause. Off track or R invalidates the lap. Rivals follow your best clean lap.</p>' : '') +
+      (devTools ? '<p class="mnote">' + lineText + (line ? ' <button type="button" class="link" id="forget">Forget saved lines</button>' : '') + '</p>' : '') +
       '<div class="mbar">' +
-        (test ? '' : '<div><div class="mlab">Difficulty</div>' + seg(diffs, difficulty, 'diff') + '</div>') +
+        (test ? '<div><div class="mlab">Top 3 clean laps</div>' +
+          [0, 1, 2].map(i => '<b>' + (i + 1) + '</b> ' + (topLaps[i] ? fmt(topLaps[i].t) : '—')).join(' &nbsp; ') +
+          '</div>' : '<div><div class="mlab">Difficulty</div>' + seg(diffs, difficulty, 'diff') + '</div>') +
         '<div><div class="mlab">Time of day</div>' + seg([['fwd', mi(nightOf(base, false) ? 'moon' : 'sun') + 'NORMAL'], ['rev', mi(nightOf(base, true) ? 'moon' : 'sun') + 'REVERSE']], reverseOn ? 'rev' : 'fwd', 'dir') + '</div>' +
         '<button id="go" type="button" class="mbtn">' + (test ? 'START' : 'NEXT') + mi('next') + '</button>' +
       '</div>';
@@ -355,7 +394,7 @@ function showMenu(step, back) {
       buy = '<div class="mbuy"><span class="mprice">' + coin + priceHTML(show) + '</span>' +
         (b.ok ? '<button type="button" class="mbtn small" data-buy="' + show.id + '">BUY</button>' : '<span class="mwhy">' + mi('lock') + b.why + '</span>') + '</div>';
     }
-    html = topBar('car', 'YOUR CAR', carFrom === 'title' ? '' : crumbs('car')) +
+    html = topBar('car', sunsetDuel ? 'SUNSET DUEL' : 'YOUR CAR', carFrom === 'title' ? '' : crumbs('car')) +
       '<div class="mmakes">' + MAKES.map(m => '<button type="button" class="mmake' + (m.id === menuMake ? ' on' : '') + '" data-make="' + m.id + '" aria-pressed="' + (m.id === menuMake) + '" aria-label="' + m.name + '">' +
         '<svg viewBox="0 0 260 150" aria-hidden="true"><use href="#logo-' + m.id + '"/></svg></button>').join('') + '</div>' +
       '<div class="mstats mpop"><h2>' + show.name + '<span class="mtier">TIER ' + show.tier + '</span><span class="mtier mpi">PI ' + piOf(show.stats) + '</span>' + (show === carPeek ? '<span class="mtier mprev">PREVIEW</span>' : '') + '</h2>' +
@@ -371,33 +410,13 @@ function showMenu(step, back) {
       }).join('') + '</div>' +
       '<div class="mgo"><button id="togarage" class="mround big" type="button" aria-label="Performance upgrades">' + mi('wrench') + '<span class="mtip">UPGRADE</span></button>' +
         '<button id="topaint" class="mround big" type="button" aria-label="Cosmetics">' + mi('brush') + '<span class="mtip">PAINT</span></button>' +
-        (carFrom === 'title' ? '<button id="done" type="button" class="mbtn">' + mi('check') + 'DONE</button>'
+        (!sunsetDuel && carFrom === 'title' ? '<button id="done" type="button" class="mbtn">' + mi('check') + 'DONE</button>'
           : '<button id="go" type="button" class="mbtn hot mrace">' + mi('flag', 'fill') + (trial ? 'START' : 'RACE!') + '</button>') + '</div>';
   } else if (step === 'garage') {
     cls = 'scr s-garage' + (garageView ? ' gviewing' : '');
     html = garageHTML();
   } else if (step === 'settings') {
-    const cur = currentPreset();
-    html = topBar('settings', 'SETTINGS') +
-      '<div class="msheet' + (moved ? ' rise' : '') + '"><div class="mgrab"></div>' +
-      '<div class="mlab">Sound</div>' +
-      '<div class="mrow">' + mi('music') + '<div class="mgrow"><b>Music</b><small>Race music</small></div><input type="range" class="vol" id="musicvol" min="0" max="100" step="5" value="' + Math.round(music.volume * 100) + '" aria-label="Music volume"></div>' +
-      '<div class="mrow">' + mi('car') + '<div class="mgrow"><b>Car sounds</b><small>Engine, tyres and nitro</small></div><input type="range" class="vol" id="sfxvol" min="0" max="100" step="5" value="' + Math.round(sfxVolume * 100) + '" aria-label="Car sounds volume"></div>' +
-      '<div class="mlab">Race</div>' +
-      '<div class="mrow">' + mi('people') + '<div class="mgrow"><b>Crowd</b><small>Grandstands by the track</small></div>' + sw(crowdOn, 'crowd', crowdOn ? 'off' : 'on', 'Crowd') + '</div>' +
-      (uiRoom() > 1 ? '<div class="mlab">Screen</div>' +
-      '<div class="mrow">' + mi('eye') + '<div class="mgrow"><b>Menu size</b><small>Bigger menus and HUD for TVs and big screens. Now ' + Math.round(uiS * 100) + '%.</small></div>' +
-        seg(UI_SCALES.map(v => [v, v === 'auto' ? 'AUTO' : v + '%']), uiPick, 'uiscale') + '</div>' : '') +
-      '<div class="mlab">Graphics</div>' +
-      // Frame rate (Joshua 12-16): every refresh, or every 2nd/3rd/4th one, shown as the fps it gives on this screen
-      (() => { const hz = refreshHz(), opts = [1, 2, 3, 4].filter(n => n <= Math.max(2, fpsDiv) || hz / n >= 28);
-        return '<div class="mrow">' + mi('clock') + '<div class="mgrow"><b>Frame rate</b><small>Lower it if the race looks choppy on a fast (120 Hz+) screen. Screen: ' + hz + ' Hz.</small></div>' +
-          seg(opts.map(n => [n, n === 1 ? 'MAX' : Math.round(hz / n) + '']), fpsDiv, 'fpsdiv') + '</div>'; })() +
-      '<div class="mrow">' + mi('eye') + '<div class="mgrow"><b>Quality</b><small>Low suits school laptops. Max adds real-time shadows.</small></div>' +
-        seg(Object.keys(GFX_PRESETS).map(n => [n, n.toUpperCase()]).concat(cur === 'Custom' ? [['Custom', 'CUSTOM']] : []), cur, 'preset') + '</div>' +
-      GFX_OPTS.map(([key, name, about]) => '<div class="mrow">' + mi('sparkle') + '<div class="mgrow"><b>' + name + '</b><small>' + about + '</small></div>' + sw(gfx[key], 'gfx', key, name) + '</div>').join('') +
-      '<div class="mnav"><button id="allfx" class="ghost small" type="button">All effects on</button><button id="nofx" class="ghost small" type="button">All effects off</button></div>' +
-      '</div>';
+    html = topBar('settings', 'SETTINGS') + settingsSheet(moved);
   } else if (step === 'profile') {
     const st = profile.stats, need = xpToNext(profile.level), pct = Math.round(100 * profile.xp / need);
     const nu = prestiged() ? null : UNLOCKS.find(u => u[0] > profile.level), top = profile.level >= LEVEL_MAX;
@@ -448,6 +467,7 @@ function showMenu(step, back) {
     mountFlight(flight);
     on('#flightToggle', () => { flyPaused = !flyPaused; syncFlight(); });
   }
+  on('#sunsetDuel', () => { startAudio(); startSunsetDuel(); });
   on('[data-mode]', b => { startAudio(); setMode(b.dataset.mode); showMenu('setup'); focusSel('#go'); });
   function selectCourse(def, selector) {
     if (def !== TRACK.base) { loadTrack(def); showMenu('setup'); }
@@ -477,7 +497,6 @@ function showMenu(step, back) {
     }
   });
   on('[data-dir]', b => { reverseOn = b.dataset.dir === 'rev'; store.set('reverse', reverseOn ? 1 : 0); loadTrack(TRACK); showMenu('setup'); focusSel('[data-dir="' + b.dataset.dir + '"]'); });
-  on('[data-crowd]', b => { crowdOn = b.dataset.crowd === 'on'; store.set('crowd', crowdOn ? 1 : 0); buildWorld(); fitMap(); showMenu(menuStep); focusSel('[data-crowd]'); });
   on('[data-diff]', b => { difficulty = b.dataset.diff; diffBeforeTrial = null; store.set('difficulty', difficulty); refreshBest(); showMenu('setup'); focusSel('[data-diff="' + difficulty + '"]'); });
   on('[data-car]', b => { peekCar(null); setCarType(CAR_TYPES.find(c => c.id === b.dataset.car)); rememberTier(carType); refreshBest(); showMenu('car'); focusSel('[data-car="' + carType.id + '"]'); });
   on('[data-peek]', b => {
@@ -490,11 +509,10 @@ function showMenu(step, back) {
   on('#export', exportLines);
   on('#import', importLines);
   on('#back', menuBack);
-  if ($('musicvol')) $('musicvol').addEventListener('input', e => { startAudio(); setMusicVolume(e.target.value / 100); });
-  if ($('sfxvol')) $('sfxvol').addEventListener('input', e => { startAudio(); setSfxVolume(e.target.value / 100); });
   if (step === 'garage') setupGarage();
   on('#garage', () => openGarage('title'));
   on('#fullbtn', toggleFull);
+  if (step === 'settings') bindSettings(on, sel => { showMenu('settings'); focusSel(sel); });
   on('#settings', () => { startAudio(); showMenu('settings'); focusSel('#musicvol'); });
   on('#profilebtn', () => { showMenu('profile'); focusSel('#back'); });
   on('#lbbtn', () => { ranks = null; ranksOpen(); });
@@ -514,12 +532,6 @@ function showMenu(step, back) {
     setDriverName(v); profileRename = false; showMenu('profile'); focusSel('#prename');
   });
   if ($('pname')) $('pname').addEventListener('keydown', e => { if (e.code === 'Enter') $('psave').click(); });
-  on('[data-fpsdiv]', b => { setFpsDiv(+b.dataset.fpsdiv); showMenu('settings'); focusSel('[data-fpsdiv="' + b.dataset.fpsdiv + '"]'); });   // Frame rate (Joshua 12-16)
-  on('[data-uiscale]', b => { const v = b.dataset.uiscale; setUiScale(v === 'auto' ? 'auto' : +v); showMenu('settings'); focusSel('[data-uiscale="' + v + '"]'); });   // Menu size (Joshua 12-14)
-  on('[data-gfx]', b => { setGfx(b.dataset.gfx, !gfx[b.dataset.gfx]); showMenu('settings'); focusSel('[data-gfx="' + b.dataset.gfx + '"]'); });
-  on('[data-preset]', b => { if (b.dataset.preset === 'Custom') return; const keys = presetKeys(b.dataset.preset); setGfxGroup(keys); showMenu('settings'); focusSel('[data-preset="' + b.dataset.preset + '"]'); });
-  on('#allfx', () => { setGfxGroup(presetKeys('Max')); showMenu('settings'); focusSel('#allfx'); });
-  on('#nofx', () => { setGfxGroup([]); showMenu('settings'); focusSel('#nofx'); });
   if ($('lbsetup')) trialSummary($('lbsetup'), lbBoard());
   on('#togarage', () => openGarage('car', 'perf'));
   on('#topaint', () => openGarage('car', 'look'));
@@ -543,7 +555,7 @@ function showLoading() {
   const el = $('loading');
   el.innerHTML =
     '<h2>' + TRACK.name + '</h2>' +
-    '<div class="sub">' + (mode === 'test' ? 'Track Test · laps until Esc · Hard' : mode === 'trial' ? 'Time Trial · endless laps · ' + difficulty : 'Race · ' + lapText(TRACK) + ' · ' + fieldSize + ' drivers · ' + difficulty) +
+    '<div class="sub">' + (sunsetDuel ? 'Duel vs Apex · Hard · 4 laps · 50% starting nitro' : mode === 'test' ? 'Track Test · laps until Esc · Hard' : mode === 'trial' ? 'Time Trial · endless laps · ' + difficulty : 'Race · ' + lapText(TRACK) + ' · ' + fieldSize + ' drivers · ' + difficulty) +
     ' · ' + carType.makeName + ' ' + carType.name + '</div>' +
     (touch.on ? touchHelp() :
     '<div class="ctrl">' +
@@ -557,7 +569,7 @@ function showLoading() {
         '<p>Hold with the throttle for a burst of speed. Watch the blue bar.</p></div>' +
       '<div class="tile"><h3>More</h3><div class="minis">' +
         mini('C', 'Change camera') + mini('V', 'Rear-view mirror') + mini('R', 'Back to the track') +
-        mini('P', 'Pause') + mini('Esc', 'Menu') + mini('M', 'Mute') + '</div></div>' +
+        mini('P', 'Pause') + mini('Esc', 'Pause menu') + mini('M', 'Mute') + '</div></div>' +
     '</div>') +
     (pad.on ? '<p class="padhelp"><b>Gamepad:</b> left stick steer · RT throttle · LT brake · A drift · X or RB nitro · Y camera · LB back to track · View mirror · Start pause</p>' : '') +
     (touch.on ? '<button type="button" class="ready" id="ready">Tap here to start racing</button>' :
@@ -594,3 +606,65 @@ function restartMusic() {
   if (audio) music.next = audio.ctx.currentTime + 0.1;
 }
 
+
+// The regular menu resets the grid. Keep this dialog inside the current race.
+function openPause() {
+  if (paused || (state !== 'race' && state !== 'countdown')) return;
+  paused = true;
+  touch.release();
+  for (const k in keys) keys[k] = false;
+  pausePage('main');
+}
+function resumeRace() {
+  pauseMix(false);
+  $('tmenu').close();
+  $('tmenu').replaceChildren();
+  paused = false;
+  canvas.focus();
+}
+function pauseBack() {
+  const page = $('tmenu').dataset.page;
+  if (page === 'main') resumeRace();
+  else pausePage('main', page === 'settings' ? '#tmSettings' : '#tmQuit');
+}
+$('tmenu').addEventListener('cancel', e => { e.preventDefault(); pauseBack(); });
+function pausePage(page, focus, scroll = 0) {
+  pauseMix(page !== 'settings');
+  const box = $('tmenu');
+  box.dataset.page = page;
+  const ending = mode === 'trial' && player.laps.length > 0 && state === 'race';
+  const label = mode === 'test' ? 'Track Test' : mode === 'trial' ? 'Time Trial' : sunsetDuel ? 'Sunset Duel' : difficulty + ' race';
+  const lap = 'Lap ' + (player.lapsDone + 1) + (rolling() ? '' : ' / ' + LAPS);
+  const action = (id, icon, text) => '<button type="button" id="' + id + '">' + mi(icon) + text + '</button>';
+  const header = title => '<small>' + label + ' &nbsp; / &nbsp; ' + lap + '</small><h2 id="pauseTitle">' + title + '</h2>';
+  const on = (sel, fn) => box.querySelectorAll(sel).forEach(b => b.onclick = () => fn(b));
+  if (page === 'settings') {
+    box.innerHTML = '<header>' + action('tmBack', 'back', 'Back') + '<h2 id="pauseTitle">Settings</h2></header>' + settingsSheet(false);
+    on('#tmBack', pauseBack);
+    bindSettings(on, sel => pausePage('settings', sel, box.querySelector('.msheet').scrollTop));
+    box.querySelector('.msheet').scrollTop = scroll;
+  } else if (page === 'exit') {
+    box.innerHTML = header(ending ? 'Finish session?' : 'Return to menu?') +
+      '<p>' + (rolling() ? 'Completed laps are saved. Your current lap will end.' : 'You’ll lose progress in this race.') + '</p>' +
+      action('tmBack', 'back', 'Stay here') + action('tmLeave', 'next', ending ? 'View results' : 'Return to menu');
+    on('#tmBack', pauseBack);
+    on('#tmLeave', () => { resumeRace(); quitRace(); });
+  } else {
+    box.innerHTML = header('Paused') + '<p>' + lbEsc((TRACK.base || TRACK).name) + (reverseOn ? ' · Reverse' : '') + '</p>' +
+      action('tmResume', 'play', 'Continue') + action('tmSettings', 'gear', 'Settings') +
+      action('tmQuit', 'back', ending ? 'Finish time trial' : 'Return to menu') +
+      '<footer>' + action('tmCam', 'eye', CAMS[camMode].name) +
+      (state === 'race' ? action('tmReset', 'car', 'Back to track') : '') + '</footer>';
+    on('#tmResume', resumeRace);
+    on('#tmSettings', () => pausePage('settings'));
+    on('#tmQuit', () => pausePage('exit'));
+    on('#tmCam', () => {
+      camMode = (camMode + 1) % CAMS.length;
+      store.set('camera', camMode);
+      pausePage('main', '#tmCam');
+    });
+    on('#tmReset', () => { backToTrack(); resumeRace(); });
+  }
+  if (!box.open) box.showModal();
+  box.querySelector(focus || (page === 'main' ? '#tmResume' : '#tmBack')).focus();
+}

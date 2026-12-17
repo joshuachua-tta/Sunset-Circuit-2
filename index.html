@@ -387,14 +387,34 @@ body.cine .tbtn { opacity: 0; }
 #tpause svg { width: 16px; height: 16px; fill: currentColor; }
 body.touch.racing #tpause { display: block; }
 body.touch.cine #tpause { opacity: 0; }
-#tmenu { position: fixed; inset: 0; z-index: 22; align-items: center; justify-content: center; flex-direction: column; gap: 10px;
-  background: rgba(26, 14, 44, 0.55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-body.touch.racing.paused #tmenu { display: flex; }
-#tmenu h2 { font-family: var(--display); color: var(--accent); margin: 0 0 6px; font-size: 28px; }
-#tmenu .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-#tmenu button { font-family: var(--display); font-weight: 700; font-size: 15px; min-width: 150px; padding: 12px 18px; border-radius: 10px;
-  border: 2px solid rgba(255, 246, 233, 0.35); background: rgba(26, 14, 44, 0.7); color: var(--ink); touch-action: manipulation; }
-#tmenu button.main { background: var(--accent); color: #1a0e2c; border-color: var(--accent); }
+#tmenu[open] { display:block; position:fixed; inset:0; margin:auto; padding:clamp(16px,3vh,30px);
+  width:min(410px,94%); max-height:94%; overflow:auto; color:var(--ink); font:600 16px var(--body);
+  border:1px solid #ffffff26; border-radius:24px; background:linear-gradient(145deg,#282847,#111126 75%);
+  box-shadow:0 24px 90px #05041aba; text-align:left; }
+#tmenu::backdrop { background:#07072099; backdrop-filter:blur(6px); }
+#tmenu small:first-child { color:var(--accent); font-size:12px; text-transform:uppercase; letter-spacing:.14em; }
+#tmenu h2 { margin:6px 0; font:900 clamp(22px,4vh,34px) var(--display); text-transform:uppercase; }
+#tmenu p { margin:0 0 18px; color:var(--dim); }
+#tmenu > button, #tmenu header button, #tmenu footer button { display:flex; align-items:center; gap:14px;
+  width:100%; margin:8px 0 0; padding:14px 18px; font:700 16px var(--display); border-radius:13px;
+  color:var(--ink); background:#ffffff0e; border:1px solid #ffffff20; text-align:left; }
+#tmenu .mi { width:21px; height:21px; flex:none; }
+#tmenu #tmResume, #tmenu #tmBack { background:var(--accent); color:#19142c; }
+#tmenu button:hover { filter:brightness(1.18); border-color:var(--accent); }
+#tmenu :focus-visible, body.pad #tmenu :focus { outline:2px solid var(--cool); outline-offset:2px; }
+#tmenu footer, #tmenu header { display:flex; align-items:center; gap:10px; }
+#tmenu footer button { justify-content:center; padding:10px 4px; font:700 13px var(--body); gap:6px; }
+#tmenu[open][data-page="settings"] { width:min(780px,96%); display:flex; flex-direction:column; }
+#tmenu header button { width:auto; margin:0; padding:10px; }
+#tmenu .msheet { position:static; width:100%; transform:none; margin-top:10px; padding:4px 8px 14px;
+  border-radius:0; background:none; box-shadow:none; overflow:auto; touch-action:pan-y; }
+#tmenu .mgrab { display:none; }
+@media(max-height:480px) {
+  #tmenu[open] { padding:12px 16px; }
+  #tmenu > button { padding:8px 14px; margin-top:6px; }
+  #tmenu p { margin-bottom:6px; }
+  #tmenu h2 { margin:2px 0; }
+}
 body.touch.racing.paused #tpause { display: none; }
 body.touch #speedo { right: auto; left: 50%; transform: translateX(-50%); bottom: 10px; text-align: center; }
 body.touch #nitrobar { margin: 6px auto 0; width: 300px; }
@@ -1315,10 +1335,7 @@ body.inmenu #rush { display:none; }
   <div class="tbtn" id="tbA"><div class="up"><svg viewBox="0 0 22 14"><path d="M3 11 L11 3 L19 11"/></svg>NITRO</div>ACCEL</div>
 </div>
 <button id="tpause" type="button" aria-label="Pause"><svg viewBox="0 0 16 16"><rect x="2" y="1" width="4" height="14" rx="1"/><rect x="10" y="1" width="4" height="14" rx="1"/></svg></button>
-<div id="tmenu"><h2>Paused</h2>
-  <div class="row"><button type="button" class="main" id="tmResume">Resume</button><button type="button" id="tmCam">Camera</button></div>
-  <div class="row"><button type="button" id="tmReset">Back to track</button><button type="button" id="tmQuit">Quit to menu</button></div>
-</div>
+<dialog id="tmenu" aria-labelledby="pauseTitle"></dialog>
 <button id="tpreview" type="button" aria-label="Hold to preview the car"><svg viewBox="0 0 24 24"><path d="M2 12 C5 6.5 8.5 4.5 12 4.5 S19 6.5 22 12 C19 17.5 15.5 19.5 12 19.5 S5 17.5 2 12Z"/><circle cx="12" cy="12" r="3.2"/></svg><span>Hold to<br>preview</span></button>
 <div id="lbview" class="hidden"></div>
 <div id="rotate"><svg viewBox="0 0 64 64"><rect x="20" y="6" width="24" height="52" rx="5"/><path d="M29 50 h6"/></svg><b>Turn your phone sideways</b><span>Sunset Circuit 2 plays in landscape.</span></div>
@@ -1418,9 +1435,8 @@ function gearOf(speed) { let g = 0; while (speed >= GEARS[g + 1]) g++; return g;
 const VMAX = 60;              // top speed, m/s (216 km/h)
 const VMAX_NITRO = 72;    // nitro 25% weaker (Joshua 11-30): +12 m/s over VMAX instead of +16
 const AI_VMAX = VMAX * 1.01 * 0.955;   // rivals' base top speed = a Speed-7 car on the 12-11 scale (Joshua 12-11; was 0.97 = old top-speed 7), whatever you drive
-// Rivals' steering limit (sideways m/s^2): Pony-level grip, more than the
-// cars really have, so they can carry speed through tight corners.
-const AI_STEER = 68;            // rivals' corner traction (was 60): they carry more speed and brake only where they must
+// Curvature estimate for braking advice. Vehicle steering comes from driveVehicle.
+const AI_STEER = 68;
 const AI_GRIP = 32;
 // some tracks give the rivals extra corner grip on Hard (set per track with aiBoost)
 const aiBoost = () => difficulty === 'Hard' && TRACK && TRACK.aiBoost ? TRACK.aiBoost : 1;           // sideways acceleration the rivals can hold, m/s^2
@@ -1436,8 +1452,8 @@ const GRID_GAP = 15;                      // maximum stagger in metres, 30 m in 
 // Difficulty only changes how hard rivals push through corners. Their top
 // speed on the straights stays below yours on every setting.
 const DIFFICULTY = { Easy: 0.97, Medium: 1.15, Hard: 1.67 };    // rivals' cornering grip (+15% traction boost)
-// rivals' extra handicap: Easy 10% slower, Medium 5%, Hard none
-const AI_SPEED = { Easy: 0.9, Medium: 0.95, Hard: 1.0 };
+// rivals' extra handicap: Easy 15% slower, Medium 5%, Hard none
+const AI_SPEED = { Easy: 0.85, Medium: 0.95, Hard: 1.0 };
 // Car speed by difficulty: top speed and acceleration of every car (you and
 // the rivals) are 20% lower on Easy and 20% higher on Hard. Grip and steering
 // are the same on all three; the clock always runs in real time.
@@ -2496,8 +2512,7 @@ function speedPlan(line, taught) {
     const bankK = 1 + BANK_GRIP / 2 * Math.abs(BANK[i]);      // banked bends hold more speed (rally)
     let v = Math.sqrt(grip * gripAt(i) * bankK / Math.max(curvature, 1e-5));
     if (taught && taught[i] > v) v = lerp(v, taught[i], 0.85);
-    // never faster than the rivals can actually steer (AI_STEER, with a margin),
-    // even where your recorded lap was quicker
+    // Planning ceiling only. The driver still has to steer with its own tyres.
     v = Math.min(v, Math.sqrt(AI_STEER * aiBoost() * 0.88 * bankK / Math.max(curvature, 1e-5)));
     curve.push(curvature);
     plan.push(Math.min(AI_VMAX * speedScale(), v));
@@ -2521,6 +2536,17 @@ function smoothLoop(arr, passes) {
 // Use your best clean lap if you have recorded one on this track, otherwise the built-in line.
 function buildRacingLine() {
   learned = null;
+  if (sunsetDuel) {
+    // Keep a passing lane at the inside of Sunset's sweepers. The steering
+    // lookahead and tyre slip cut further in than the target path.
+    if (!sunsetDuel.line) {
+      sunsetDuel.line = smoothLoop(autoLine(), 32).map((d, i) => clamp(d * 1.06, 5.8 - RW[i], RW[i] - 5.8));
+    }
+    LINE = sunsetDuel.line;
+    LIMIT = speedPlan(LINE, null);
+    LIMIT.fill(AI_VMAX * speedScale());
+    return;
+  }
   try { learned = JSON.parse(store.get('line-' + TRACK.id)); } catch (err) {}
   if (!learned || !learned.d || learned.d.length !== SAMPLES) learned = null;
   const baked = BAKED_LINES[TRACK.id];
@@ -2538,14 +2564,26 @@ function buildRacingLine() {
   }
 }
 
-// Record where you drive. A lap with no "back to track" resets that beats the
-// stored lap time becomes the rivals' new racing line.
+// Keep the fastest lap in the original line slot so existing AI readers still work.
+function testLaps(line) {
+  if (!line || line.m !== 'test') return [];
+  const { runners = [], ...first } = line;
+  return [first, ...runners];
+}
+function saveTestLaps(def, laps) {
+  const [first, ...runners] = laps.sort((a, b) => a.t - b.t).slice(0, 3);
+  const key = 'line-' + def.id, data = JSON.stringify({ ...first, runners });
+  store.set(key, data);
+  return store.get(key) === data;
+}
+
 function startRecording() { player.rec = { d: new Array(SAMPLES).fill(null), v: new Array(SAMPLES).fill(null), clean: true }; }
 function recordLap(lapTime) {
   const rec = player.rec;
   startRecording();
-  // only a Track Test lap counts as something to beat; the built-in or older lines are replaced by any clean lap
-  if (!rec.clean || (learned && learned.m === 'test' && lapTime >= learned.t)) return false;
+  if (!rec.clean) return false;
+  const laps = testLaps(learned);
+  if (laps.length === 3 && lapTime >= laps[2].t) return false;
   const seen = [];
   rec.d.forEach((d, i) => { if (d != null) seen.push(i); });
   if (seen.length < SAMPLES * 0.85) return false;
@@ -2560,8 +2598,16 @@ function recordLap(lapTime) {
   }
   const k = speedScale();      // store speeds at 1x so the line works on every difficulty
   const saved = { t: lapTime, m: 'test', s: 1, d: rec.d.map(x => Math.round(x * 10) / 10), v: rec.v.map(x => Math.round(x / k * 10) / 10) };
-  store.set('line-' + TRACK.id, JSON.stringify(saved));
-  learned = saved;              // later laps must beat this one
+  laps.push(saved);
+  if (!saveTestLaps(TRACK, laps)) {
+    toast = 'Could not save Track Test lap. Check browser storage.'; toastTime = 4;
+    return false;
+  }
+  if (laps[0] !== saved) {
+    learned = JSON.parse(store.get('line-' + TRACK.id));
+    toast = 'Track Test #' + (laps.indexOf(saved) + 1) + ' saved · ' + fmt(lapTime); toastTime = 3;
+    return false;
+  }
   buildRacingLine();            // the test car switches to it straight away
   return true;
 }
@@ -10575,6 +10621,26 @@ function lapText(def) { const n = raceLaps(def); return n + (n === 1 ? ' lap' : 
 // Track Test: the Pegasus (best top speed and launch, worst handling) at Hard speed, no nitro, rolling start, lap until you
 // quit. Your fastest clean lap becomes the rivals' line, and one AI car drives
 // that line beside you (it can't hit you) so you can see it copes.
+// A private challenge uses race controls and a separate two-car field.
+let sunsetDuel = null;
+function startSunsetDuel() {
+  setMode('race');
+  sunsetDuel = { track: TRACK.base, reverseOn, difficulty };
+  difficulty = 'Hard';
+  reverseOn = false;
+  loadTrack(TRACKS.find(t => t.id === 'sunset'));
+  carFrom = 'title';
+  menuMake = carType.make;
+  showMenu('car');
+  focusSel('#go');
+}
+function leaveSunsetDuel() {
+  const previous = sunsetDuel;
+  sunsetDuel = null;
+  difficulty = previous.difficulty;
+  reverseOn = previous.reverseOn;
+  loadTrack(previous.track);
+}
 let savedCar = null, raceDifficulty = null;
 // Time Trial has no Easy (Joshua 12-11: fewer leaderboards as tracks are added); Easy stays in Race
 const TRIAL_DIFFS = ['Medium', 'Hard'];
@@ -10593,13 +10659,14 @@ function refreshBest() { const v = parseFloat(store.get(bestKey(TRACK))); bestLa
 
 function chooseField() {
   const racing = mode === 'race';
-  fieldSize = racing ? FIELD_BY_DIFF[difficulty] || 16 : mode === 'test' ? 2 : 1;
+  fieldSize = sunsetDuel ? 2 : racing ? FIELD_BY_DIFF[difficulty] || 16 : mode === 'test' ? 2 : 1;
+  if (sunsetDuel) {
+    const match = allRivals.findIndex(c => c.model.design === carType.design);
+    if (match > 0) [allRivals[0], allRivals[match]] = [allRivals[match], allRivals[0]];
+  }
   allRivals.forEach((car, i) => { car.model.group.visible = i < fieldSize - 1; });
   const rivals = allRivals.slice(0, fieldSize - 1);
-  // Pace follows the grid: the front car is 5% quicker than baseline, the back
-  // car 7% slower, so you carve through a field that gets faster as you climb,
-  // and the gaps between rivals keep growing instead of bunching up.
-  // Even the front car's top speed (57 x 1.05 = 59.9 m/s) stays just under yours.
+  // Vary driver targets across the grid without changing the underlying car.
   rivals.forEach((car, i) => {
     const t = rivals.length > 1 ? i / (rivals.length - 1) : 0;
     car.pace = 1.05 - 0.12 * t;
@@ -10610,7 +10677,7 @@ function chooseField() {
     const r = k => { const x = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
     car.wander = { a: 0.8 + 0.7 * r(1), w1: 2 * Math.PI / (280 + 260 * r(2)), w2: 2 * Math.PI / (130 + 90 * r(3)), p1: r(4) * 6.28, p2: r(5) * 6.28, p3: r(6) * 6.28 };
     car.bias = 0.975 + 0.05 * r(7);
-    if (mode === 'test') { car.pace = 1; car.spread = 0; car.wander.a = 0; car.bias = 1; }   // the test car drives the pure line
+    if (sunsetDuel || mode === 'test') { car.pace = 1; car.spread = 0; car.wander.a = 0; car.bias = 1; }   // the test car drives the pure line
   });
   cars = rivals.concat([player]);
   if (TRACK) buildRacingLine();
@@ -10655,6 +10722,11 @@ function gridGap(middle) {
   return Math.max(10, gap);  // keep 10 m along the road even when the grid extends into a bend
 }
 
+function resetDrive(car) {
+  Object.assign(car, { vx: 0, vz: 0, gear: 0, shiftLeft: 0, steer: 0, nitro: mode === 'race' ? 0.5 : 1, nitroLock: false, nitroBeep: 0, tyreGrip: 1, rallyGrip: 1, rallyBank: 0, slideV: 0, liftTurn: 0, latA: 0, slideOpened: false,
+                          pitch: 0, grade: 0, drifting: false, nitroOn: false, tow: 0, inTow: false, driftHold: 0, counterT: 0, driftMult: 1, handWas: false, nitroFov: 0 });
+}
+
 function gridReset() {
   clearSkids();
   const solo = cars.length === 1 || mode === 'test';
@@ -10665,24 +10737,37 @@ function gridReset() {
     // The player is always last in the list, so always at the back.
     car.prog = (solo ? -9 - slot * gap : (middle - slot) * gap) / SEG;
     car.d = solo ? 0 : (slot % 2 ? -4.5 : 4.5);
+    if (!car.isPlayer) {
+      const type = sunsetDuel || mode === 'test' ? carType : BUILT_CARS.find(c => c.design === car.model.design);
+      car.tap = 0;
+      car.spec = rivalSpec(type, !sunsetDuel && mode !== 'test');
+      car.plan = rivalPlan(car.spec);
+      for (const f of car.model.flames) f.visible = false;
+      if (sunsetDuel) car.name = 'Apex';
+    }
     car.wallHits = 0; car.inWall = false;
     car.speed = 0;
     car.finish = null;
     car.best = null;
     car.lapStart = 0;
     car.timing = false;
-    // Time Trial: roll in from far enough back to reach the line just after GO
-    if (car.isPlayer && rolling()) { car.prog = -(ROLL_SPEED() * 3.2 + 60) / SEG; car.d = 0; car.rollS = car.prog * SEG; }
+    // Leave a longer run-up after GO for Time Trial. Keep Track Test at 60 m.
+    if (car.isPlayer && rolling()) { car.prog = -(ROLL_SPEED() * 3.2 + (mode === 'trial' ? 100 : 60)) / SEG; car.d = 0; car.rollS = car.prog * SEG; }
     if (!car.isPlayer && mode === 'test') { car.prog = SAMPLES * 0.5; car.d = LINE ? LINE[wrap(Math.round(car.prog))] : 0; }   // the test car starts half a lap ahead
     car.lapsDone = 0; car.cpNext = 0; car.splits = [];
     const p = trackPoint(car.prog, car.d);
     car.x = p.x; car.z = p.z; car.y = p.y; car.heading = p.heading; car.tilt = -Math.atan(p.grade);
     car.bankRoll = gridRoll(car.prog, car.heading);   // sit tipped with the road's bank (was left flat on banked grids)
     car.idx = wrap(Math.round(car.prog));
+    resetDrive(car);
     car.yawRate = 0; car.steerAngle = 0; car.roll = 0; car.slip = 0; car.passTime = 0; car.passCool = 0; car.aimOff = undefined; car.dodgeT = 0; car.dodge = 0; car.wobble = 0; car.wob = 0;
   });
-  Object.assign(player, { vx: 0, vz: 0, gear: 0, shiftLeft: 0, steer: 0, nitro: 1, nitroLock: false, nitroBeep: 0, tyreGrip: 1, rallyGrip: 1, rallyBank: 0, slideV: 0, liftTurn: 0, idx: wrap(Math.round(player.prog)),
-                          pitch: 0, grade: 0, drifting: false, nitroOn: false, tow: 0, inTow: false, driftHold: 0, counterT: 0, driftMult: 1, handWas: false, nitroFov: 0 });
+  if (mode === 'trial') {
+    player.speed = ROLL_SPEED();
+    player.vx = Math.sin(player.heading) * player.speed;
+    player.vz = Math.cos(player.heading) * player.speed;
+    player.gear = gearOf(player.speed / speedScale());
+  }
   cars.forEach(placeModel);
 }
 
@@ -10749,6 +10834,24 @@ window.addEventListener('keydown', e => {
   }
 });
 window.addEventListener('keydown', e => {
+  if (state === 'race' || state === 'countdown') {
+    if (e.code === 'Escape' || e.code === 'KeyP') {
+      e.preventDefault();
+      if (!e.repeat) {
+        if (!paused) openPause();
+        else if (e.code === 'Escape') pauseBack();
+        else resumeRace();
+      }
+      return;
+    }
+    if (paused) {
+      if (e.code.startsWith('Arrow')) {
+        e.preventDefault();
+        padMove(e.code.slice(5).toLowerCase());
+      }
+      return;
+    }
+  }
   const onButton = e.target && e.target.tagName === 'BUTTON';
   if (DRIVE_KEYS.includes(e.code) && !onButton) e.preventDefault();
   if (e.repeat) return;
@@ -10766,15 +10869,11 @@ window.addEventListener('keydown', e => {
   else if (e.code === 'Escape' && state === 'menu' && menuStep !== 'title') menuBack();
   if (e.code === 'KeyC') { camMode = (camMode + 1) % CAMS.length; store.set('camera', camMode); toast = CAMS[camMode].name + ' camera'; toastTime = 1.2; }
   if (e.code === 'KeyV') { mirrorOn = !mirrorOn; store.set('mirror', mirrorOn ? 1 : 0); toast = 'Mirror ' + (mirrorOn ? 'on' : 'off'); toastTime = 1.2; }
-  if (e.code === 'KeyP' && (state === 'race' || state === 'countdown')) paused = !paused;
-  if (e.code === 'Escape' && (state === 'race' || state === 'countdown') ) {
-    if (paused) quitRace(); else paused = true;
-  }
   if (e.code === 'KeyM') { muted = !muted; setMusicVolume(music.volume); setSfxVolume(sfxVolume); }
   if (e.code === 'KeyR' && state === 'race') backToTrack();
 });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
-window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (state === 'race') paused = true; });
+window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (state === 'race' || state === 'countdown') openPause(); });
 canvas.tabIndex = 0;
 
 // ---------------------------------------------------------------- gamepad
@@ -10790,6 +10889,7 @@ function tapKey(code) {
   window.dispatchEvent(new KeyboardEvent('keyup', { code }));
 }
 function padContainer() {
+  if (paused) return $('tmenu');
   if (buyAsk) return $('buyask');
   if (state === 'loading') return $('loading');
   if (!$('lbview').classList.contains('hidden')) return $('lbview');
@@ -10854,11 +10954,7 @@ function pollPad() {
     else if (state === 'finished') finishedEnter();
     else { const go = $('panel').querySelector('#go, [data-mode]'); if (go) go.click(); }
   }
-  if (hit(1)) {                                       // B: back / pause / quit
-    if (driving && !paused) paused = true;
-    else tapKey('Escape');
-  }
-  if (driving && paused && hit(0)) paused = false;    // A resumes from pause
+  if (hit(1)) tapKey('Escape');
 
   // menus
   const box = padContainer();
@@ -11529,13 +11625,7 @@ const touch = { on: false, steer: 0, gas: 0, brake: 0, hand: false, nitro: false
   window.addEventListener('pointerup', e => { if (e.pointerType === 'touch' && !wentFull) { wentFull = true; touch.goFull(); } }, true);
   touch.release = () => { for (const id in tp) delete tp[id]; refresh(); };
   window.addEventListener('blur', touch.release);
-  // pause button and the pause card
-  const tap = (id, fn) => $(id).addEventListener('click', e => { e.preventDefault(); fn(); });
-  tap('tpause', () => { if (state === 'race' || state === 'countdown') { touch.release(); paused = true; $('tmQuit').textContent = mode === 'trial' ? 'Finish' : 'Quit to menu'; } });
-  tap('tmResume', () => { paused = false; });
-  tap('tmCam', () => tapKey('KeyC'));
-  tap('tmReset', () => { if (state === 'race') { paused = false; backToTrack(); } });
-  tap('tmQuit', () => quitRace());
+  $('tpause').addEventListener('click', openPause);
   // Garage on phones: hold Preview to hide the menu and see the car, let go to bring it back
   const pv = $('tpreview'), peek = on => document.body.classList.toggle('peek', on);
   pv.addEventListener('pointerdown', e => { e.preventDefault(); try { pv.setPointerCapture(e.pointerId); } catch (err) {} peek(true); });
@@ -11612,6 +11702,13 @@ function makeEngine(ctx, out, level) {
 // Joshua's royalty-free tyre recordings (mp3, base64), 12-01
 const SCREECH_LOOP = 'SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//twwAAAAAAAAAAAAAAAAAAAAAAASW5mbwAAAA8AAABEAABUfQAHCw4OEhYWGR0dISUlKCwsMDMzNzs7P0JGRkpNTVFVVVlcXGBkZGdra29zc3Z6en6BhYWJjIyQlJSYm5ufo6OmqqqusrK1ubm9wMTEyMzMz9PT19ra3uLi5unp7fHx9Pj4/P8AAAAATGF2YzYwLjMxAAAAAAAAAAAAAAAAJAJJAAAAAAAAVH2UKWqUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/7cMQAAA1YdU409gAKp6csdzOAAwDfv37+PuAnDQE3E3E3E3HrLmh7PucWLKNmYlg3AgDQSDBYsWLFi9evX3ve96UpSlKUcXr37h4eGAAAAAAeHh4eGAAA7//+pAAAAAAPDw8PSAAB+g8f/6//8PDw8PSAAAAGJw8f+v//f//qJpEoAAEpFpNuRyWSsBXZjuS1TLSsQ6MaCjogmxqSaZkKNiOYlTMWolz6pVw6/bD0OzaRmoJblUWR6YNcduB4hNvDBu5mxOSnOGn6hcMTkUvS6nuYQx2V56m6si7apYxbtx27O3L2VXtPKezkt3dt7lF6Ztap7NN23e1L6DWONr/5TWO2bmtWuZX6s3blOW7GWeX8x73L8d8x5r+///nhnjr7++M+V7YJi0LAAAAAAAAJ7Mga7KHXp1f/+3LEB4GQ1J9RvbwAAj6vanWjDxKNKXLBA6AtCBIwbPImUiKLCXSkkJat7voetQBgQ8yZZaGBkbm4PVM32VO4umHnBf2G5mnp5nUqm4Nlc9Vt/X3rVrLOkx3drU+6K5V+xjzne8vYAwtIxStwREKQCgsTJ2wKWyCotY5qTRoMijaXZyUCO8s5iB6P3UwEEAqRijJ6Zpj/rrea6zKtD5hlYTMOPHBz9X04yFusdaSHCFcFZA0JMWoA4GRBEjYo9bksrUwaMyprTMr1HKIjP0sfRAJMeFCRDmutd2x/MjCoAyd7iDfNKbPeXvVR2Ljlmu6FIdy/P+PeGdTJwRfSzI8jxQdBbkZKWsewwR5OCQj1TmzGmNTLMwjp/F3qcqqEAAAAAAAKTOwwtfdDMtIkroV0jC7JjiIBZ8Aoxv/7cMQOg5IVBVGt5G2CNBOqDbyxoW48i2THpjpMrSViJsi5xyTAxcyDgcCChjLCRyb9lblOEwRHxW5YWLzsqdB+4nCrFNPxWah6xVy0gMOHF0gWIBuwgCDPAkj0yPcma5naZtqYi7UoU08z//kKfFZBiTi8EGOSOX13yEbNhxASAD4Ata+uhjzoSvgFaanbuRVVNspeJ4FLguMHfSRujeYI7CQJGWSJnKwIPcNJoEngeNAw1Iy/aElgz6ww9i525rUaxXINh/KhNcXLFwPE0fhID9EcNNH0R862hL1ewpYlvRtRRWo3FDVCe//3xcCSDhmivm08+zzvZL2/WvvqCCKRin/eP+nTNm5dJ7LpVwFe7ibJJBrtwAAAAABS6EROcceHFoUyrnRZiBDg1sZP9FjITsRBLEEy3kX/+3LEEYGSaKdTTemNSmgval3DD0lpTCKALUiQUQQTdnTKER52JFGsQtf0HxtxnDadTNSaZGZJNy91JUaohkXEoNlB8vYsewrDujxu1dqI4vOnJ58Sty7kd5j1twz0ryRhGB3hqnpb7KYbo2ajJeNfaqH4V//jaX/07F78hxybS335q///bAne4kSyaE+a82cMBclW8IDxMtzoiUMaD4IEDvwMkipunWhkWxBIABocMBBVi4kMi3osBEVX0Za5DhSOGnNYyuerDTcInIoXBESgF8Yhp4GuZR8SqziRMhAIkiscROjh0EAXDWJ8QgadzMfT29XFFC9XDmZTLuWRfL6/OV1PzbzY+Z2lkpF5/l5rhX1iEIhwLXcgl1qOwr1kXtVqgAAAAU5G3eFsD/xduDF3caaoA6IcKDugZP/7cMQNAZAIhV1N4eyaPxTp2bylskCpWwu45ErZ1EHdcdaCJpoyE0jmxJ6UyuUqqiIaomVTN0GBEZoDdOw1fE2ZX2ZK73G1JmM/rX9HDse6qobhHffydXQwCptv/ffwf/I0yHZ86rBXmJnVOvmM6p2xqleHXxvdf/daeSAFlB2Lyhg0ZTDZ0ncucuQWoChEbP0GVTYsVmUUwgVFgmCFMwwJGdyBCkEhHjMSgFq1OHNX2gibC0pIUsoAgE9lhmAwO90MSqOOtKY5bsKGvG+brtEYoOprjcCcoKzUgtSsBVgmsVKiiGKMBMNA2SEAjDJgZWoOgXtKCzyodEA991pO+ptn64yTaExToIF164UyAAAAAAVMRAdINsTytnVgcZS5YF+lemNwUa3Oh0sJmCRGW/cV3GYphJtsFWP/+3LEFwGSUKdTrmUtSi2UqmnMsahceU0mwkEDEMfstGnY6977SiGnagFMWtEYtYlRKCwLrCU2CQaBsgyaFiY40TMLz2EbmoN0zaSArXWjbashagTixgjut/r/fczvTVOWt3Xv+b+43931dgf0ucJWeNnXvrY8Oqd8dqAByp1yJgFLit5pEBrCrkWEMdicxkfhMAhQJBIyFUWWEV48hf4WLZS0YvQaJQHNTQRQYszl2oKpHdi0efibkK/IIrRIjlskHp2biGYAwGTigtIC99c1PRcvuu6rlYPpz8D64e4yDylhGeLJf31lFHTYgGFBywaRJAjYBEkUnyDorjl5FNoE7wwXatzsgAAAAnL13YyVxbDOJK1iMQSnqyMw00PxFDMg4utA66IurZLH+Wu11OmCgCKIDGLSR+n7fP/7cMQagZD5W1lNvFTKChPq6bYakci25hRSdax0P1DPNF1ttYEkqms0WNwY5bbmpW1cwwOHlFIzsUjNOCOW06qSR2V2IXctT7Un1KlG6kZNTMvXstkJW/+1fooOM6anwJ3C9/oBZP53cAJ3Nfdx2aOuwZsdluTdpst0ZUynruIEIVuqfe2CmiNZTWVFMplsCEAIpup+FVyeF8JPEFaXgbhEUB2LCGlKkTC1IcrIbcBolgalmo2xlJ2SOaNU1ampCp9a6qNbIEYRQzZPv8f7Y4CuOfrX/9EzZj8nSfQ/+YPO81/cYGW/m5bv/qrWQAAAAUnE1m3eOOWnJeJkccXI/i/zKpzwZgKGS8eqAH9kVaFt7LV5wagKLfOu+fCcNg2TCMEhUIXDiFNRHFtdyNEirWVOKqECIRVo9Kn/+3LEJwGPvOFbTSR0kfUTavW3mpCVnadzQnuRkjeRkdmTn38Z2NSbQLNFTaDFqIsJCYRkqYu0cJ1lBFnFiwwsbKV1H9DpYATtcufeZXbXGRyJztLAM+FQ8ENZ2KuYGSCMFbgydwFDM3eXPHFeKYjgMqspi0qG4Gm84TtVhJToQZYTtUFYClNxcLlvYmd/AnBEQo3DT6TJzrW1/NSUwSWkFjA0Fb2FD40HTbk0qUeUdPjxBsWw4wCECY07q1ogA9GbjFWFMxAAAAAABe3Wc3d2lrZNoqRuUedKUobmFonMIGBKrIeNk2MSam7EnnotPFAZkrOaeA8RlZS/QngdlS7bYjuSONG4pEo0poJqsORCExiQAFsOH1tAchCrz4y2jCgOAQsoMCQKzgqk+QGNfZxCi1CzDLBCQLvUN//7cMQ7gY74fV3tMNRB5JTrtbSOkKP4YFLuPDUWawvaLOG/Mw2kAvoKC6hgLXDABxoDSIjMvDbgJxIg5cECwYgJhFZ30KA0N3YhAABBGqkmiWmgVNvcdJnICiwmNtxo4+fuabtjCjpYSAFCEKWE2lKSsaLqaROnhpEY9qDYwRKAxCGtfj3mywcS9Abqpw9czbQAAAAJTcoCDV42KCpW2d1F1RNu9M7QkgdJJCOU6jU796umrTc9R43jLUd1PV7P9Uftc8C3t/jymyIIIHjA1ZulJN75WmlMI5eqEzF9Q1KykQNVLuxqb6bfk01yZ0/L7+UPsZofn/yc8p7RMiYGhQ+Ae7ZkTw/VX5dZAAAAFyzbN3/gV7GqNAdWYYdSiiBrsGD2cbJlnRYvU3jW3gghdjsLGdMMBdJzZJD/+3LEVQEPNWdlrLxtWf+UarWWGpBAjJEIqj0sD9TYYPWeMo7l5GuM0NYcnhIA0DnFEHI60BCQ04vPNzPZAXsNkkjhw1wu+5hU6PlIRSsuAzjhYxKsEYFVOta7ZqvMn3KupmJimoZDEAAAAAAJy+CRwBG2ZfRHprCscLeuCG7KrDrJoQMUjLGqd/WYQ2ZGTRgqGxGTCATLl8E66s+jhqqNlEC7HIUFOjhdjMo3jNpeu0tgiguNFRCxayxsKvU4PEYSW5BW5DzQ+oqWAqEC+Kqf7yRq4wg2KN2Nv1QaCAEvaQrKYAkE9LQoy37tvAy6Xl7jI2AtfMqJXupqw5PCNvvyYsxiWBECliufHOXQkJaSXqum7rmHDSxhE5kThFZcWPSxhhA6qlYdxPxEyt8yOhEJdPkDoXYlb7FTL//7cMRqgY60p1vspHDB3heq/aYOICdttxcsACF9JlJELUkTAq5iUl1Ki05SxVX5pgAAAghS7wGolJlvVmwNpKHBm33fxVMe+KkcdklmXxJnMppEophxslShiypPFOiknS6kZvV9/dReBdsx0vn/GX2fuidBrZoAbrKFFCZHpOU64O2KHbpu2R+N11rb//9/8ZV++30vvfX/rNpAAAFzd63So2mUaw7e00OMti5mln/GbL4COW7AMLD8lChpaSxsTGmC4y7CWnoSQTzOzkeZzARMPATXc3xEb7ATnSKdFqCb80fKfEM9+HnTKwibyn6p+T88rzL/me06MkWEgfLzy94Tmxi2RU2ulzO16uyQAAAAAAXKpcshnM/IWUt5JH/XGDBGo5gk8daAgAYEihT1wqAJfMvu1FhiWqb/+3LEhYENUHtfrBhwyceka3WWDeDiOrPoAe6KywCDQmgAJMfDQnUEmvUmEYm5zMo4qKpIHwFe9S8jTUE24IHAuIHBsVYxARERgTuMQ8skSa+eMRVWq9DiAIH3nGSjfrCREqLv3ub9ESRAScedoLP4bdRDmosvJwGtPMYw8eY6Y0YDjpaxUbLGUNYiDvtUeBSmHgrEguJDtetKlcfTHr82iqvygAAZyOrtCoRTnIGu5WBA1BkcnRm0R6d1zHdtVkaKVjleTXzy2Qy2d9+j1e5/R3Jqfps7A3i2DxFHLeVcU33l/yrRFgAAAAAp3wY47iM+om4vq/LhQ2FSEsBh14sYiRhgW5lO3uD+M0gZpyiaaL8DoEh8Mkw2ZWWBEDQgPUmZQoUbeaWYVhrNaRLo1nSUZz1qqDgzGQxWZP/7cMSpgZAMl1WsbSsB8KzrdaYKU6hfkie0tJbg65VAskIBaoCG9hS8lkCxiv51TRQ0RBACIhAXcT3+n0sgF3K/fNiSjt197DSIcgkYCTBE8huzJzYwINZQ3KPwfNKMriYg6j8NNa2mPLMJh9S+mEAZCFkm8LKEsDuEUc2GFmAGSwPXBWyWvRkOQG8Gx15LmQijMyqVgRpoGVOhFoDW5B4guBMMOk9BVIuoY5MWJFOjCFWqJgAAAAAFvRtfrR6OXMhT7elnyJkGiRswc0XFg4gNCnAg+Cok/yyFcMKTZQ4Lldh+ZZ5BDtcoPqnKt1eIhVJHnuHOK0CRlQVAozTDCS85tEymhKSG9LT/CdjvTq58EaOxm39V54VhGJ2rFpm4almH/KOO/T////287Lz0H8+T/dpJv9ewCAH/+3LEvQGPkM1ZraRzAdaTqzW2DojL3Ldd1IW6bLWMqpNIbGlOPDpg8sbIAmXDzDoeUteSGoFeyPMoelriYD/M2oZSM1xPTlipcPhQeiOtWNXTna5l26+7illnujihpkvhsnyrApxV6bmSxDPy+EfAvYgXI1Lh3OGpJ7d/cU9hmoDkBQrFy6bN6SRZRg5SxOVcXKtES9KAAAAAAE7umu7zrs1ch+m5PvYUrQkhYoOIUjCTYLA6fL8Nff2HmJteeoKACoVfEIAYEApqwxAWb8RSrWh+NvdjXo5qmqLItoshRyP8y05CUx6qmo/t91s/Z3rGF6dH7Rny0499+ncs9KcgtKgMWCyWIceDryMNjInV7ILSYsG7bz2rj3AGiuu1pcOTYqDFdJEqXmBAiDRiaIK56t6G7BgBhQLPo//7cMTWAJB0o1etMNRKDaGrKbYOmLNLGmU9iqKFwBhc/aE/TPjTtVXvw6yRrjX2soZphGKIIQVEVfrIBIr+MpZk67cJdBb9Mrae90QjbQUCreIWiInHVWFSB5pRCcXnESKCRtvoKktvyOZLd+z94tGtazpW5BMWCpFQyUPsoDqViqka1/uFTBQrcBRu5gGVcaIBAIAKTcrpOssG6dKv53IAbq22BCLMhJNsVTWS/h6BLM3/H6glwWUracfs3MNZ6fqTT6so64etNOp9hNZa03rPRmDzdVfJsXtv8NTPM+HefKXrqQwyvS6CGmkLLQKGgcdWk0wW0jnOwhvWLOceWwDGUElqkWDRW5AAAAMuJ0C1qZScYwD0EqbSwKF44CTCBfNXZ0+hvDSgWDgkDQeXsU2EAAHkECAI2Ib/+3LE5IGQlPVbrZh4wmab6UnMpbBAZgUGhwOMdlY0eLgMHAcBygDAYI4BXACoyxgylD2G05IESA8iPzPXMJgTLoo8SFaLBVNIGZZIXjgF3WjtbaPIXLkMdQQMiKKZPIC9paQFN0h2n9NeElr1ydUfnTSR+9ulxlRWy5Q/970itb6T+3rPfHVsHMsRPX7f6gD1VZ/+2/w9GfJJyv+Ycv5mlZoQAAAAAAlMzFrsGsAf1vYTE2UOE3iYxkjx2ghkoAUBtMvu21Rzktaq1IulalCNA4q9zSx+PhKGgrEQdAshPjE/U0fpcv2PGVB/mpk6G/7rqyzJyOMSJAwaYmsiLlTiMWWUegqwUEcDv6HTPJrmfG31XdkWeRzztKQnPW9LLPymdyg1UpcHR3Bs2elN1XRZvFwAAXWZm5LLI//7cMTngA8o5WOtGHUS8CAomcwymY+igT6qzqUpdCIrNJiTBEcyMlAjSxgcyTErkTOZfmjowIwxQ8IrhTtddSxpUMqVsgay50Pr3f1Nx/Lj9yMsBSTx7CsuhEUBFHooGBdEJXi2xIG7qtafJ6EmC607jeHM86FzLa1ZM5jGZf9ej/H4QVJhQPbHur3ERawSqBWPEh8tU9rzJtSCj1NDLyOKBD0VKoYAAAAAIcYu+C8HDhDZU+XFXY0EqgJjpyZA4nuUxjKmAicwwNZWhq/r7MFQQosGRg5iYeYMnCgcWYFQSMM+XPJU+2AoRIJGcM6YcPBKpn8mTkvAFAAG4+icTB/QFTDaxMrwvEKhvUIirJkJByQEEiJjFZslo47XG7phLWOOm9M87c8wJWCJft1bDQ9Dspf3miDxQaz/+3DE3oGSFVtTrTB0yl4Z6WW8sag/1OscnxwgpzMpTNae2j9TiRrYIu8NKSnRwscxmbAkhIpiydwS9lVBMwFAbID5cQWoTiRhvTqPRRJFUqw3ZFClWz1OFCPQ1ydY1UmPaBzS+y7E8u5ayw60ExohmhgBSsNrecONDKagEnGBthkXQPVDg9jHJRs3oGlG4ubD8owg6p92BAAAAAAFKxxnbMU91Hn0e/3sf5TtE8ViHn0GWjmFPImu04y4GBKDw2u+hS9SwUORieiOEEgFag4n4CSzILySjhbQ+HUmq15bWvvuJqezasTHUgBHUGcjMEZH2Ke7oDemu6spF0Qi5W76Hu73U2qF/+qyr/70/3WjMgo7WgIJPezXmQwEpoeam5axH9bDLGernoHsRDN2NOyfMGmrSxi7tr4i//tyxNwBkxDjT02w2EHxkqs1p6WoyOa7lqJFr8hhWJiLi4pQBB9Gt8QA8NC6AQ3NKnY9sLk6VUkXL1h33un8GO977g6kA0FEZrv8LPavt/0y9gS9EzIWbzma1oq1TMxmPk4XCLmE2B7s+TV7pP8RU04vEBdcuvfrV+X3+5AAAAABmXsvuNWl6IKQA8C2mp/jIQMFmkz7uwjxGl0yONxCMSeJgaDpiQYBDmoKjIFwBCZOvXCAKFTdkxFmrlcpKt7mkM9WDW+TBWhJLSBwYdchaD5NIXO9rrZrkeige6DaV3n4t0EmvdgQQRq4E6WIxTllIQo22q2XahBlbDbkNX4W5aa6UrXhKfSv9A1j05JdWwFKtjW0AoVtPCL/xB//rFjtBY3nO+75v/tEAAJcV8vyZeqXNjsMQe9qcOH/+3DE5AGQPWdVrTBUwiClanWmDpmCjJ2zcZksizwfSDWlizMTV23Eu6hEFcEIxsaNr5P29rsw7E33vNKyfdwb0igSWRgKo0MhYfKPnI8ods42S/JNznjoa1LuVS+3v8+sZWgi8eLCpp7VhFqapxdIf9qxxRT6i+m6KgKNOyNXWsAAAAACnSYfBTbrgU6LuwzBKAJEIwACjc4TOlks2YTQmtDwrOEqEACEJbBYjfK1CIo2+BaloiBzI2XI6TzRIAbu6KQrsu7ehm0/8chhfFaUQ7nXlsNQ5BUNZ4wVGrsC1qOwcJmEiJEk5rmStZW1SAtPEc9Kxmp9rG3bSd9QaP73d7UuWPNhse2xaErvLJIkw/jZpQDeyrut08CAXSr1fVkLJI03JidtWGCzFkSzBSR9rGXQDswEeoOE//tyxPEBlX0BRy5pLcnzFep1vCWoCNjhFSPwIvNXpVDpEVVsydK1esqe3J92GsBi0MQLEJUJ7RIfWnZ0NxJcdXno5XM2cWMtJZBlKSaj1sdu1mSniyJPotr7D67++a2z2/LEoVJDVHysIigiKlnqqB7nHBjsqV8tTYP11aBAAAABobWKk2yZWRn7CS00RU3QRCoeMJxtpWbFgG0h/cimiGq1lpjOkWxpL4tuhzC0zmVMdoc4prBU0l+7kjZ3G2HuyrFQP7B9O/Mw3GOv61uGIuFgFGmhAyMkiNgotapt5DZydYoJKTbV6UEEkHXtO2IEy3nPtfIMVVZvUgzTxOUNQQLB4CFoijpAwlgsPel1epJFrkLp+tNWoAAUdmTtqu1z4KaAvxrbBFO0VTCBoMe4k1cGgHYydvlUlEb/+3DE7wGTHPtLLmTNwhkcKaWWGwgMHRA40aTSyMOkIdRsI03/VVrLBUluiY4+r7rvd9aCx5h3BxQ051VcQh7Ny6Q1ZLMQlm66qnFJ/Asu1DhccvAe/7dK25ewft7tZnUNq1crTYJ+eemGaRbXDk9OQxvN9N+fN1236d6/ne39I/d2Jlhfpufz8B2KtiYAAAAABU11IZv06ISqstJzGQxZuijZO+b/pnul+HJs00YnUwnaaUz1Igs0rAzd+IQgQodIig4FyxshlFZQiRD03S5ZfZc1zbqdG1BI0g3hkWJcybyKxe2tWLz/4uUL9M7EMJFZ27f9M/+b5IS6+fSOn/8qeiOI57pj5e/pP7vK6kxAAeMswfVHdXr0Ow3zgNOaEDSc0QaO5dzdzYxgEYvGQUGFtJahKFhR1k/1//tyxPEBk1TtSS3hLYJkHSlpzLGpVASGgQJbeH3MiS533Xm2BuDatCTRVfOWePFIpNE4MoZHkyB5Kc2BjAfIyNEgDY4FMXaaJYkBplgwaLJL4kz2Fu8SadMxbg3hqwXBx+BCplQwONQj4s5VDi1BLl3yrlwv22un9z+HXL/zCIOFhhVsdS7JVxeIFgAAAAAAKQA0lpsvoHYlThxt5X9ITMyt5PdXDAAMMFXeXSj+WZfwaAm4JykwMAQgHBAsTJ9wa7UlZ3c7JIw97bX5e7tPSV0jdLjYHIQ4JTJB/oyTUoTjJQnIO1ZlVF3okSrF4snLVi5Lks18IU0RCuxGLFJ5zC0WCCIRaFRmZk/X3bdo/ea95u6bbKWpTsrg3SuzFqyI+ZgAuN2jMPLDOq8DTYkns/q1gUMhVxO5Qgr/+3DE6YGQUWFVrKR0yn4r6SW0j1AVp2PGp2PAkvSCdUBDxAEiMDBJQaQRoEFSwh04w6EAVY9AUqTZR+cmPxV9pYIxqwgJigAhsBVm2UKheCMNwUe5pQl1JllW7nCcplR7WUhiKlsXokcf4/ofJUBCJiFyCFjfmkNvKu61O/Ns5nTvJFXPvKJk736KpQAAAAABR8HLsPA7ryt3a+/y9WYw8YwkJq0hmjwgTTCwsVU7TCU+0VOxr7Sw8kTmOIdl1qKx2fedT7iQS7kPv2uhskNRObAYCiQETioDAuaRA6PhY8ySyNs0KTgp3BGcOQaWfSi+zjuqJUuzBvwhlTxliVstgUDCyzW6QK4G9b377+mVi0K/+v+/P/fh/dRIzsG3WN7Sb+McBALcvvQuBV0BJEzzbxF43BCgwa5w//tyxOqBkvF1Ta2kWMI8H2mptI8RmKlABEw2jOQ1FFzQxJEJJgNsdokwdobRKCSOLWn25G6YSHsClXamZnJhZMJdzhxj8urJJ3jXhijubK8vTBhAYZUw4ELvT6SyqRXy4S9kedpViwcDYLi5QNxpNAfNiF5Mios+5FGddcRPJeQCvDczTrqFIAAAAAABSpfytPOQPezBrzjxx7lhAcDAAWNxgQNdlnmgsPgVi67nKTZbqFgIIKTCQ4FJ7RmIt87bqQw/8ES5/Uy3yikSwhubAuSyMUDQCEz02mdp77RTtCVK2hq2J25q62dpC8mxVbgsz+aZ04f5Ef5caEwEiuY0UrTjRUyxtEwbHoYLiI2OIMMsag2LX6AQRW5CTJtssWJJnSWwXVQueVaLI0nDmXjOtgrGMIXVVdDzR1b/+3DE6YGS/MtNTmUtShqc6jW3jbgkvI6pAGkHEmBokNwVSKUted6C5xk7+V14y+Lw/Nu1UmZqgyic3KpX+GhDMjuTX2adIYs0KsRkihyQ8uH8T0su5lncznsH0TR5z3/94cyPzPXy+T8tfvoYQNhA7nlA8oXJsxuSEAAAAAABKuOsJXXCzNyXCYjAagiS5gR0d82mmmRyB2LgbaNrtegLAGllkyjqkz+4eOHFVw1VXk/HG5tOX5Ajsp3vWvecpJDDt+UU2UMPDldnN/zXLtJdlX0Vf4UFAgEQLCkJEloS0EYdVjzXOJCPfLM/9zdTveZvsevzL398z/pbMT7Tjf9/NWBI5MgepRfCkHK6O/y6qkoAADDrV13sDchpCklYIfiAUAx04OjGzJ2ASGRqAt8qhER0JcPNuX4Y//tyxOwBkjUHUa2keIIVKyr1rA2wcPBQ4aIaggCCAEDiipGJAgBHEtSYQpeDgSyFdvPDzRYFeWlcpOSeWHbk/9uD7yFAwNsgKAiKlCQhFYMAaQm1TYmAttHr8e5VHhU2j6spIVG51vP+MVj04seeVVXP7CNvQYBQEQ+VKnXrQo1e+1DXaqbBMef2I/fqcwAAAAAAzB62TvMzpjSpEyGot3SPMED0zLVTOw8BAfAAGLvqkMEgRjSAsSDoiAQVBSCcweSzJQNSEehEBOeAW6vSvJhaIM0pRdgaE0L4OgMxeDc0PDdaQjQlpn054IhJQIi2+ihuUnX7CTHAttS7+9aYcZjia/e93rwXVGWOO10RjLdbC9n0v9tvXVdP+/b1OJRDBSycZRNh4B7/JEPt3OGABvQViyxyHdVXh1n/+3DE8wGTEWlRreBtyoIe6S29JbCLIHSelVQ/RUyA8ONs2aQ8jbsprSd12SFzURTNiUUWT08+ZCSagMKoNBMAmNI3HMltDrC0604xLK1gdnRHFCApGEMIOLKOvsbPzWEfKxIZH9z7odL7zMuAwoGix4fHkhbgg3X1UMWAz4XFjSwCaLr5BC0MSsmAAAAB/fBvWtvAzppS5nTZerYYEXHHlZzxOY2IKSXPAa9Uk0/EVGfAkIenEVyTBaoxUhJtYydLxQ0pk7yq6XghDTJmL7kMha7VjzyS91JLOQZHJIswFyIg6IHJcqRMKdZWbWo4xu20lj3WhUO2+QCJFDABDQLHSawEKi4K0oF41yvcZ9yFWv2jxoJBYo/sFZl7qLKVc7Q4pQOF1uTPZlrRiVRnnp8uyWgMFqPqWoGy//tyxOiBk/FhTU4wWMoEnir1pg6Q9KhIIiCA4gnSYIyaKqJDW5uUweGWUWmLlA1QJl6VTcobljrbvDmEIKuD6XdYhYgXvFROdNi4gRVbKS/b5F5yvf5r6B7B0CmM5hu8I9MjzWkYfIOfeaB9plQdbQ3N177YvaRY8BNJpcfNH9kdWpOQAAAAAKhVlX1EbKlb/KqqohwYLAwbUOUIPMfGSDyvezseDLCL8UrVleBRQu0X+VQX8ydbMGx5cqvVDVhgTHQByeAsBGhEoIfLUCxQ+cvOIS/Izw4thil4eT8T0xlZ+MmvSaJXAJAmSc8xkLJtaNC1+u5aWtby15rqYxajDi665tMuAgSXW8tWtDd1FuPL4uZyFdSabaECAHbq1BoFCuRW5rE+6kLU3L1Hrn5hKUkUx1p7sKsaUo//+3DE6oHSYLtPLeUtgiub6ZWmDxAzNLUZAX3KoIGIPM506kW5GpA80yzLJDl2wMMF88JjggCBKSlxI9MPoRoKq6kFQec2ycHrRqaJyU8kqpBVmmsbm8y9tdglxL3S+5l9Tt5cWkC720yNDH+7SDYwIlJIsxJkxN+q2ytVZeXB29SkLU1agAAAAAHe9tG5uQ8amb8oPu8PAsaAJjsvnaEOZnIZAEy6RdxxZGs2RhUBF9jA4OCCqUBsAeC/TEqjH+XVMkgIAhwSgCo/SUE+IcQy1Ixtp6GIp29Rq5YYk41OLIslW/fNcMr6nPt6zw21gc3uoz98rY5dgaNxgvE0oghfrLpZBJjXl7aJ9WkKYTruQ5X0Csyfwo3orRp65QNx//v7SlpytpPSVz6OccbRCKoAlL3ARtXU7Dks//tyxO2BkqEBSy0w1sJGn2nxt6ZQGZy20Mu9TihU4d4AEwMPb96JRGJqIwzBrDnFLasHa1ZpurOF0B83liZvbTZiBRe44OmbAnBlCaoqv3CETsy+m5aH8YIXshQ4//lCQudO0VgiGJpBIcU6zgHHquuO2a3WMebE6K3ggXaF0cQAAAAAAUftkbPHnUdTqXMxuHFMQKHGFC5TyGCvBpJZKVa2gvi3goBAwJAgIX+UIMaEzPUsRhCtqscEwXDq/owo9BDTC28LXy6j60kDOhSvFNsAoJt9qFuqAWkDJ1xZo6eehSIVLkORSwsMrR1JJY69KSCmrjUkeKoEzzau1IrXFzhEVFuhcy9iIoULT9C4GSZ8yOlnL/l4dlc2M+gi4f7wZk7N7v32JrAFSyJ62uLgghxWhOMwZYFrK+j/+3DE7IGU/PtLLj0zSdgeq72kjoiJmOTQjIhU3FCcSZUg+BMkLJ6ZrCV4WkGIkjoLiYilKB7CTJYy2FG0qKI7anBGOcWRknta3resFzh3fW9hAUbv3lrm8WhIV5lmznTLrGdyPN/9M0yXb0tQi8uecQjNSPN3a9Lvzp/WYv9kgZW2KNI8jl73omi4QAAAAAC5CW2hb3v0sRscwu9YZlMOiEVOC1x5gUCdp0FtQbEU/QsKKAoCFmZDnGXGLSAIYtBlTevNGpctNiLR0VHZZcyx8IKh1WMQUSnROfPXh7YSmK1bSuF2lmmPWKOXa1rsLdfpZxlbru115NqVkZYcp6bQsoe1CQgiYXafEoa0Zl0uJxMx58geioxYuGjDr29tUAgAFSyxH5pb80rdGGNcla2bZcw02QyOpK6///tyxO+BlNlvT02keoohLir1t425D7kQ9HIg3drCkwuSLgjScukwVxbzY+LxkVw4EQZEdUclnzY4H/XDkqtl05u1Atq4400/SO7CRLLXjmUGRMNOUOYtBRDxS+whDQxdzGPTuQsc0OMvDKZWXe8UJpnVXCalgAAAD2GEs7eGUMQWwz6LMBUVFWByfRrHACstGWBXQ3rHEVmyFww5KIxxuCZuy4AErpZiXhUCSJaIAWYlwvZTkRSiRpVB+kxGmcyPLuhZ0KsOVRJhihKvS2xltfqJgWGuIhCqeohnVBgYgLuWAVsGmyFET4PTkPJSqjkHl21XPmPiGuVKId2D6nHGetuAPLGTscfXe/9vD5+rR8cOVyNKL/+CkMhoACAAW93cL2qthtsTdH9aGw6HX9esaTnaZptx6Pwif1H/+3DE6oCSdLlTremNQfCUazWmDpjYeWhLF1OsKAlHozSZnSRQkAUkKgNKkDKi8vbZPiAw956lkrry8F5EHms7xBkmU7nRphqsZVokac2RFXaj6loqr13y87U27TINKIgi+37yWrZ4yhdY6y7HndQfYb2qkgAAAAAAuQQWoS5nU6ZS/CcS9F6xEEB4O9TtUoysQHgFOUiAXAQcfdzBgHKpCIgUMMzGSQGBaPq2mdyyKLZfeJvUxGVw6wWMy2mqNel7+xV83gcdyH2gMCGkE0LSxKJCaASChCibO6sjRNJEpvMSpVCojxu2E/fvs4i5l3UkkpOyXZXYSQl99UVaNpCUqmqFN27nXM27BFAZwHcSIA72VvgTIggG0cUjki8OsVa0y1/IQ7YcCGx+5wRoakCoUqxOIrpjkHNs//twxPSAlEzvTM081Qn+pqu9pJaZZAKAgAEnGQGEA6eDWsz7BI2oE8bAGnUK6Vzy+ijTkwGyIwMgwmdC4ywJhWOnWSiflGBxdlG0VWQFCZdAfpZRzmK12yP1WdXc8J+vVZ52nOsyOUl+sHFtU1RusCOyw8+p11VSg+lYu5q1sMp9CwyqqcIAAAAAATkOrLfuTyFdrM3eb9f6sJc8zaPObNVAUSxkUrjCzlB0ilNkOJNQ/DIQv6sG/cciq75JTvs1l1Yz1+Ox+s/kz7JtwVLpigoZEZhoWI1mlzsbklzD1hHm14rRlOOPfUpxnuLPYBW95owgYAmngMXBc1KY242MAMNx51zp82TU15yPWoYVQgrsUEOkhx0GIyJCxD5y24w0KAIKjkyK6DmiSMyCAv4Ahw0ecFz0BA6KMP/7csT1gZRZZ1GtpFqCSZ5qMbylqMBMiuCD5jS6cxlYRYBJlMnbVThu7Rm7I2o8JZkwh4UbH2Z2zimh9d9RtJHHGu0ky4ZLA6GxASLDBGOE7Onj1DCwvHNKtIjKHF2pvjJaot9ODNw/2brhcJ21Vxgsha3BcqlHrUTScAKydE/e5Y0bimg91ySlKRWAoAAAAAAAqMQUoVI8U+1xrdDTtwUXCwWYMang1JmwSkTAbL3fSOa0JBxgIBKGPmLD5hZKk0YEBsoUxgZ2llsNnH+1KqkooY9Cn0ivYHfGHJLNTEUaM2NDnH7FRVZNZYiREJLqrbeMpswgcQsEYtzMPIGNalBMW9JKw7/puzwvLv5Tv/+X73/jfTkhZchfQ/j924h7Tewr7f2vsKSKBTlcAhAXc2ZwV0t3isZXypmt//twxO0BkbS/Va3hLUJzHWlVzSWwAEgnk8oFBClSpqeExKVMrkZdFkRkCuDMrTgQSopoTRkKokU7jH0nO4TFMzrRO8oHHT7SOUtXP+rlfK5s1heIJp/mtzP+n51hcET5FqiNVRwTj7kx7ckwRJeZezSlKsQAAAAAmxO8zOAMmlsOX60SOjAOmBpGGE0PmLplsKOM4CgsACBYO1gwQ9qUhKCBa4vGvlOUGiEzF/pXBwFe68JMrWpimPKIcf92HcfV2lFmnwBI51l7WaWdLZRLA3GyClNi+3CjQFsb/MnqFVSoZhcRwbRiVxUX2aZd2lpag3m7z+zXm7frS7N2bbWZa4c+2tTGnTJI8R6ZYtNFix0IjErFmENpkmtKfqrCQBtjylVRdcdWhxxFLFeKaAUEMlSDJ6k8t+BHYf/7csTpgZNNWU+tpHpJyB7rPZSOkByEFlwqR4mgERSY0FA5BGdL0FFLpWEVNAsEUt162X6aa3rE3aeS6JxoESIPBsuwGk2oFViRp6AKTgmVWVPoZobjKDWTpPPC2WkpZufpwuLGixwyxRmKqU04jHvyo6KIZ3MyrpZaAsMao/vYtyCN4JAAAAAABSiKSqaxnFYYtN13qkj1rLAoPFjcbNjxg0olgzrqpiQFY1eLOYSdSpgAAQMSI8o/LBI5o5v47DfcoZHAzSH3hluDxw1GZQ7kclTwQJSzz65VaaNWu25qV46tASFOgsPLo8zZJpWK7VZ3elWNVGWlVFjoDdHRfark2tPnrs7vf/leTyI4lHoAnUJX5mt7X8O/kDAVylebYX7a0+zasOkyy0zUbTplA80HM3OAkIUPEJpE//twxPWBlRD/SS7pjYIsmGnxvKWoo/SBN1E/WYoPAgpDNLUwRUgktIyuF2W6xFtW5qav+884/kXvyR3lPvrJp6Wy6+/1SayiWMsr4Unc7mHBpmaUKPKD6kWVhFDgio+9HyNED/W4f5MZxUY4WYhsnj6EWee3n+U+7fDLUru4RCZxxiPgPeo3MGaVyCIAAAAABTlVlKrV3OgwBh8QbduTvAQoaOAafUAZoQOEAFeifJQAR5SpYi2qTqQgMAA5SYwaTVk6R8SjLAAAJJQU2ZYKCiJkqLJkBCRlDL9WKpTgwZWzWUdQE67GLFG6W0jMzf1jHZymshFZhgarrepA1kiBat5EVUS0DWpVHjGWOywyeU+1Th+LZABUaygMdRAC1OXt+6beS1aQVEjIVM55YM8RF8IbjwIzto+DFv/7csTtgZLNX1GuYE3KVKtp5byNuFBocfQZKgANmKAwCFl7Kbq2SqnwmJGLB1VgYNTZYdAZceGwxfhOiKWkj46ur0sZitZS6hTFDCjgcyEjECLdkVDI6ur0dJiahaFIjp771MRmSulP89Tynf9/0vqhHIPb45e7um1Qn1DfrVAADdhLDWJJZubAqfWTBkOBgIAYG4GM3IKdDFMBYZZRsCdQkwtOMiww4a9BhVhhYY8qm0xx2fIoxVTBrNPBjSVNYAkLRXkeFwWoOcrl72KNOp7REXGxcEMflyCyXYVw0nxz1TxIXLmK/KOI2192qwOO1jPln1jrBHeKlKxLth9FKKDrov/OtPMYOrSLUiYuzqOKTM3qMggHE5AUiOSZ2DoACmU5G7LBKdo9rfaC4b8rBy4SiDmhPcKCF1yy//twxOoBkRzfU60kdMI7rKn1tgrRSYrir0eKCI9EkPlSgHMWrb1PJe8CLVgKSU0COtLHEdVn7nO2ejgWlgG0p4FBoSHXxIZZXR3OSyeXw6+HKLuxFC1jKilrfkGA9Z7ia3UVuptZ2Ysg+C00Nxb1m72Iqfj9f5uK4+oSe6092+bn/xALulukUdsPNDvlXdfLvMOKzcxAAAALUtzANzi6uJcCHGiWEbETdEEnMRHWgOSx2V0ctt2LzZLTTyZ8br3wgcTAbnEFBDYsqDMKVzUwcIizOXHBYJgI6GSz8rY9AlD4wwkFQkkuPD65ZpZgsk9TKi37nVE7Dz73M0OMp9BuAAACeJWxYNbDUWOpqW04komeEhGKhAP2zRXAOAgMINuloFQRENCerICiuGhESGcjxm5YYcBKFiwcJP/7csTwAZP4/Uit5Y2CZq2pWZYjERjJXweVmzn0yM7KEqU6HYb97p6G2PK0ROINwdHVJh4ZkPi7CiMy8VC48qhVo8GgxJhBQ9bu+fbV+rN1ctN0Y6zzAq+KEKDLEhDuFoaIJEFS0/BFW81bP4hn9+IXnd3/4XDnE/rmrKCF2PDQuaSuVcKiDy31vAAAAEpJ3PA+FpVRXjVZG1yXNOg1SsVNEXIZFCJTKr8PSqkzbnD9ZSykdesetZpHcRDCpPSaywI0uknpO4k94bEdhW06LoQRi2vMiEYLRcKUp+teKx0p9c7dOEepmUBw6XmeF3DxCBnioDkkLYWdVaOasm0ANaYZFYAABbkzUMAbzwC2dW5vXIcgUDphNonL6wc4NYGSACvXY0EaZHiEvG+Dg2JmXKXSEvktAVFDzVWm//twxOWBDXiLX6fgaUK0rijZtg9QWGsODFG1javXUSQTyQhSsgt6IOYlaeNfU3InXmCSKcwMCtEIi4K4jHEb0SZACJPrksbpjtyJ5qsoycae5pc1uk9xaXRVZPh4UOJHRdkr3Wq8bfDrGhKZUwQVBkZKjhRzA3aFy4BWw44UcPv8QYp0qsJAAAAF6zxLDJEM/cBt2fww7IhAzDkUxyBN6OzEA9g7boSGqsTd22rGnmCgEskgPMKBVgp55CWoaPY10+TskJcEy4ngnm5wyUUSNI4RUQuWCOopUclIrHGjzOMFxG22ETCwgIyt+MZd3Z56dXh//38/bz8ny4CqSBhpNyWtP1OFpxcimHU2yFYECQZALEOFxjE5GKpSUAN/GNojNXUegVirOWdQGBBsyAzPoZDj00xEGWrGi//7csTrAQ9BBVusGHTCnKCo4cylsGTW6V33ZU2SEMPIDCBAFAqA5wFWLQlCt7JEiJbI0132ZAzhbruTEifKVQw7rUKz7xyj9iSZoQZA0jzHu0Ko60jjz4dv99XQwz1k3p58xMPSNHwrTs72vdtnOtmXkIjU8iX9G6dtOi98IFO70Uc7Q3OrQ5XUv/u66oCAAAAB4AbHEU52rwLHWWwzGI8IAU2M6P7JiYba3NUDX26Pw3ZCUYGJCoeAjkycBYYyhYqnicsbHYDofgdFhSPhDCYm2LhSWlYnk0uuYyVTtRRdp7aOXIV0bi5y71Wtz/slVEzXKfGcxJQ9gRU7UReHXNCHKGhyT2v3yI//2ztL+ln0ulf4tVi3NRRhk0UY1WMrUlIgAsnhgVijNmUwOpnVZKmIm2coIeWILLWr//twxOyBkojhTy281MJcLmmlswtZoPO0wdJR0WMyhUCeCc4FJGJAsifWGGct1j8QDg7TWIt3tMLh5+Vru02H1dJIuWqTk7iqemDBJTlY8ePecULWTiL1lmIbzw5SPUgFtQZwYfc4YShdZuChh1csLSJg6k1dtASSfL0rSzzv/n93//59SYh9mOBdHwq2Ll+sWo7V9RhAAAABALsQZjAiVbgugsND1pukVUwNNmNMXTBaW7EUirJJeyNmcCQBLUzWzwQ2rNjp5UsBdBIikvxJlC55VY3x91njNZsTFIEXRu05sEpdMWpE0S7t8+0/TKIpdMNKi/5cIy7lxflnfznfyy4UCkZpp1yuRe8y50KmwaH9UBgAAAE1h5FcsxaOsZKxUkGopJLCIOmcosYhD5goCIKKnRDYIn2zwf/7csTogZJpb1EtsHUCW6+ppaYPEcOqJnggIZAGwKjylSP7VlrLqg5njdmKU8xJJtlsYYzBRFsfjgrEAsJVEFFig8CsM2YDxalVOKiYXEJWhv0hty6vW2eyH1jDp/MbsUnbNvyO7sGQszKyZp05TdttHbE3gNgqpT2oGUv5oCk9JMo0Ys4A4qaShJ/AilCAAAABpJADeMAaKu1czo1YiWiMWnU1DCgxRmHxaBQIvMMA6btE2V7penamOkql+/0AKTbm6D+SMtU1nggMGAsQTdIV0JgVB8Vx4SlwtrSkST46VnQ8MmRFXxBRYkkdwYkTWPUfGoqjVowWkbhpE+iLhEk5xynDFY55fLdhcUUHwoHCDHj1xEWDT3gk9aXkTFposMLnwceojMju/n/Q62wAXHAT2XC5HwtY6znY//twxOWBD80xVa0wdMJ8H+lxzDGoa2wALE5sfEZUUgI+SsSDeRtHwdpP0UBTBAESBCypf1aEpfeMwf7HNPxBYByyViYTV0RmsWrywczJUVn93vt1Kt7Fmq+/Xf6m9vzqWq6BsO5tqKicwQjodUzE179bEZ0/o+R2u1Csv3LamqCQdgsg6SviwL/ECn1JAAAAAuVLBKCNJS+mHGZc/NlMpCSaEIDp0dmnmBFRgAOJDai8dLSNNMMBy/Bi5AQJ5iReWpT3VQL+RdNpw17qGqpsrf5zmw2oBYrUMDhe8DhadcqSjx++J3/7cPHLsrLr22FqlxlNV7xbuzQuhVCuEC8UJSBKHNmhmRsR/ofWK5nwr535/nlzx7dj8qkkOksEijXUIc0tXLsQtQOLRr6Yy0mDskeCGGts+fYxUv/7csTogZO86UsuMNaCFysqdbYK2Gg0eGRw1wnBaVAAgqMng+CeHkcQOoHAtgTJISlFtOEy0e/T5bTdVxbpkWr5W58o3sFa04vzQ/CoxSk3NUax8oZHUghVvV5+9bLefFvF7jvtPmObpSRakQCIddefVvCagXLBorMTLy0UpwOSFGIlUMRQpQCYAAAAADSlnzbXEbGtJLIT0HWWF7CoMTP7DONzMzmIjCwLSEmGZKJL6YaPAMLhowADRgTgABMYQdbRmzquC2RY7dHTYwoi6z3yiNsQjrIVErbhQJgCiNERoRGfQoiUkbQ0yhUQnliFHStYQFo3OcIXSEkQGiXbhC4LduSJ8XChHebvyoeazOmd480nSz7Ms35aWX58+kXZ6f+V4ukDyj53Ncx/MUvAA9hnyeScFRkkqddw//twxOkB02VbTS2weIINm+oVx5mwmWpOEJqZtOGfIBs5qt9K2IqwoRtYayXmZjHVMlKEY1eQHPCuPihNVXNreaJPVbHTaJiinBUCIILLDKUFA+8KhqirsPREC2+28kfjutO2tt50JYmV9RWY5AHj5wsXWUFCseKoY9zvhNSdHW46+FD5E8QNs3YsqTQAAAAAAKrcxGBIS3fbaD3HbtBLEVzEgMDiQ/UONOQFupY0jQpp0kGBAABcNdAtk0BKN31cYPzCH8lEgh9WB24y8jxw9GrIWpAaYkfRMNk7ydpBSy3QJwUZTx8FfakU8mVzn7xxxoRtAWO6Q9dzIyM5ldPnBulLXhduWfVp0vL//kM87y3HV4k1MKQwNoHqM5aTAASAD0L4LObunalyu/B8HafcZMHRFmQwHyaGd//7cMTrgZStdU2OJHkKChnqJbeaiLc0ZmhqOJ+L5ERC55c47PEazrgAlVispNvi0d9m7r+a8zhkssibVpFf5bi96HYg9VBcukMyYwsSxFiuI5tkRHA9FIimut7+Y+ofI1EjQOnV5acPL7lPWwEUnY3V8qObf2rWd6Tvd/+7q7//cNrU4ZzjHKBon/deWkXiQAAAAACpBbpuPUbGz9LJe+DVaz5iLCd5+fIiAhTIWFOo7a3IpAYABJiCy8GiSQKRAGDMvAyTxELacuigKS6GhLQoz6BU9FyEqWQuFJ8yihs3i/63t+qc37Xbr2yr6klVd2yhZnZlMWmqoTNXoZQpynN0Z6clXRT+T37+11Jq91WdlYWe6K9NGEWnqFgUMbSbv33ZVO8MAu8qgVBEwEXNSuzQl9DolbIXcgD/+3LE6YGShXFRraR4gkmbKeWsJbEeCZWiKYWMGHDpkQuZmSlqQKGpiqQQ+YNI4Fbk74EBV4NvHmnvi/9MWya6vTkEcR2JI4RC8G4/4tE9eZaoWBVGtKi0mXKV3F3L91Df9iqFrtrHEbOVdgdp8Tqy+3Q2NvlWaZu4JyAlQSHENNK6qZ9lYpLX19ezXr36zLdWEsbWPXjXehGq2EAAAABTdWqpjssVype0iA39ZJDDimMbHDBIhs/XKo9T14ZygCHyqDY0YMaLR2NwJG4nFZh+XLlaw8B1pvO1T2YgaYY7RxIitpArGihs6m6MgGMHEOAgasEJG4Fz9q6CwEp6336yEqolfL/mWlQYRSKHGd4BSRepIRGvaqmEcXOG2T6oSAHkr1L+WjSo2uNOsqonHSONQvOR/Louiy11bf/7cMTogZGhkVOtMFUCi65pFbYLIDDmpNPXkEB03DBBBI0ZMa2y/X8dG5EBoOYYA6I5KHhBeWkQciY8JFCnCWVhwEp4vhcw+iZSRwa6cKveegq+m1tsh0InRWDB3KkbBZ2Rww6zwxx6QwGGl4FFqjPedJqXfevuICUuATS4LrFVkHs6FcCCAAAAKisBs2ZxkyGWMNYZDdGjoHKRxZ6YYVE7KKi6nJcBCNER0nsBAQsWYa4LCAARcFtJG4rOUyGbOUzNqTaPzRs83x+4lHpY/2dbHKfCBDhE8DkENM1NSDESApFAKHoEWeXdzG1AjmLd42d9oWyi0324xB06JiIDCpsgiOIh8+6MtbZJ9psUet7hQVQeL6b0cEQAU6jK0zoXB7RWDw23amp3GANE3eQyg9AaHQg59JRyWkr/+3LE4oGQkQFRjSR4QiscKeWmDqCzroBzRxAmWYrCW3X9BSfTOIpEH0fJg4CihoBgpVgiPrLFBHBG6kE1g8zFk3BVKNFM1o10kTykHXkPkrqtVmoxUCrx6xQIwcKKW58SLbVvnvbn8edf/9P/F5vFAlfObQ95/6/nf/DMIAAAAQnHLYUwdcTd2POPYb3J5cgYTjpAwBRwBQDjxhUJrgUeQbZESAd91bgcACYQA0ErRf1OJ63mbDOOJEphjkhZHQPtRzS4d8XoFB5AuVVhjkoZ8Y+dnr+RMHaai6i7k9+i6FRIsKPVKBz+uZU25y1YJKsVdmtoVJsSHZnahlkZnDi6qb39PjMzqZK/oysLi/x4Rn8XkCuMJwE5NABuKNI1KUtvDDc4HeiP4PgYSYBxse0PGtSzgiACe2ZBEP/7cMTtAZJE601t5M2CI5ap8aylofHXeignmZjgIwzlCYOuhgMA6i63/ZetahaTL4rHXIfTCN4zsuqyyKPTB8+kJzSh8zjRtytMG2kTLaXYzykRmJR+uz5Dt7UPPK3VaxJpKp1twgp++4neEwLAeKqWM0EtR9WH2njCzyBe0tUVfQol5AAAAAD/tkY+vpxmyRyFOpLokzNwjTxNrdW1rqc7O7cG32+UWNMMssiwTKLTcpvV4SDubxJSyNlJmgnnLH8o5ZGyhe0LXCEubCmCWGJCAqarQ+JUplTUMZzyYj3I0+kx11P/zeEdcywSEfxPL/MnMqBYcYcnA3HDMyKCe84xO7Qmg2DEkBelZEi1g0UFYlcMre2OwUvwuQFBh4j40AZqnrA9JHExXJgEBGwg8IABdkiDJVMoxwf/+3LE8YGTmYdNTjB4gjqeKaW8JbBuKNwesQg0CYHhtZEVDZKSqAugMClcnQML0XV7UFdfVrlYzY9Ekm2Yxu9l6oy3sYp+eCAwugb4c1pgltIApEZshkbCoxHmXkWfXqvzSkoVNbw6RSLPbQJAxs/oZmGLsssFYvNRJmI/3dowloAAAAAgqaJAhEAwRsTYWcuSwVozaISgSufZwSGOkrdcFTloiwjfteUqdkRkizhhjIS0ALOCOKSKiQhwEYCY/nJOowgrZ05QykpQi2naMCk2Iz+4/t+ulZumcav6jl+cbmKQdQMcICUgAsBRmSii6ixNxzCnBClBk3IXH2VfeSfM53rFEY2ypvpzytK7MSkpgqBhD6TK2Vq2ON2DAsANpF5zU5ngRTe967Ukh9+mmGMgdsJAUTBoA3iiT//7cMTuAZBtM1OMsHSCcLFpsaSO4UXmPBxcPKXtaM4FazIXDfyCMJ2JwI3eIP5Hq1fOOkx4h0BWmEjU8KPJJMQFw2qCmzmp4ig6BJ++n0t5MVNLKa7trPP0gPy0i9O2+Z8RERkOm8t7+X/0s5Z98p690nkXXckwaDigoVNQbnCSNro0AAxxApNF62hMMcV1nNjrgs4XOcHojQCUiplnIBVgU3mnPKIBiMTvDnikbXIXE34ea3lO0cDMRf1Y0PUdLLBoMoiUhgeUN8gaJFCO1XKKrbROXREkpwiDTaa6OMs0ogUkgCZcjFahKjioPuIYmbcf37qKTC7HahaFDe2zT887Oah1mVP0P95x7p1VthjYJj6FKfrY/mH3wd/6AACBghgRflQZ83fbozGRvjLpERITJ2RgGo49Tf3/+3LE8AGTpXVNrLB1Ci6r6aWTDyAlvOCnUHQAGPA0ETFwg4jW6CuhUJhcBALFA2THyoHBsHAmYENQPDLMlioWHisQqMqabgvFGymsskPo7ol1FUIXaVrFFFkyNRRzeImt8k41BNIs+WtIv9jRztKZjpffvaSraJrqyJQ1Eectx2Eww5EsIijXb/XagAAAAtujG1q1Ywr9frc4dafInoApCIRE1KGNrXmokzJu9iVIYqLM7CCk02oxmDpVKIJrZVJ9/sLGpFyQarKIBGIYCnm6PTs+4N0mzOY8Tiz/Xb591tKNnH5zJB9/6VMvybamdsmeYldUI3X9W+nRXfprWiMq1LK7WapQzqNGJaEiL1E9YGgY8IwFlqxYbaWrprTgRe6sM1wwwSOqOQosWAuqUQ+0qSxhfELfVrbETP/7cMTuAdNBA0itYS1KR6speaSKsVMaY3F75+WPbSwQtd/8Icao/LUH2MytRcVmEEJRfxpAuKa04LZZObtNPnjcRAjg13zuPjXWIeXxPUss+JudXtf3O6rq5AfoTy1jjLqUXr21+aNQa0J0lx0ruhz/P+7vM0/zEeffpMii3/e+eu+1r/4qV4AAAAGqDAVMV2F1OM0ys3BussWuDERnmhHZBSha8QgZqTc2/ddaCDRlAQOIoTHTS5kwFnx3KZJMhFHgCBJXCerIh+vpJ+60U21qGZpTxRFeB/GT3n1q/siWNtO3Wx6g0+sODCE1McL1kbXYIerhFR3NmzIUucuCeOfxN7E7f0r68SzrUfEGIoCP6v2b///2XqbSEAugIAam6/W7P257SIBZ/EWUDpASHnQZgZ2407bi9PL/+3LE6gGQrXdPLBhZAmseaOG8Man6RnRdUwhVCaiYCRLgSs0OPLGrCDCyJ9hpbTFpAQP8zF8P6TFjSVCjgMF927Y+3ai+Pas2ll7OZtSmSzSCyzD1pizFY6zakKmDq9P4985ZmTsxQkM3N/biusWQvK3Ylf8ssIfBESAQsMnXagZOex07L/92YsFVQKxAAAAAJLmkqVXww6DhuCxRw3EfVWIsDjsUDLjS/1yGYClj+1550GfsqiSmqg0XoB/8/EteQAceOYIERydktbZlGYrcrt1GOusXrVq9QtdwB9MHCMJ9CVEVBiMRTsNT9aQyAwSSHxJTLieVprT/LW+mQrXl8vv/lCY/ImyCmMHwbECPbvPe01WN8IQ/FALRk8Ug3nh5j0Os7aW/tYgBmDwG3iGTABEomAMwbE+K7//7cMTsAZJJCUstMHUKWrPpZaYOsW4KAKFglyZZADjgcRQYKBbYn4TnnWVPQ6SlamzFaszOSyGr2JiQjGKpDfWjWdu3a4O3CO2vYZgT0fvRuGWTLpYifNF6tzyofwu8245MTOdudSHYn6UXz+12ggIYotCwIXszu1V6XajmJbd790WX/73oEVFikVpF6yRGwAAAAqVLIY9CXgghUzO3KZxbeEwI2ORMASNSJtGjU806EchwhCxQwMbCVQjIOAQlZ7ph8kCbg/L75eifSmSXViyWTnCWZwHWOSUSNAj3WSMUT1b9G6Rq9ijDdnU9ARCw++DaMaGrPcOrshNOCdjfKGe+TWP9gVHVe+7g/+GO0WdI6v/pkZwt/yJ/4TAAWkGGzOGwaTtYd5/3Jc9sCPxqFBhGB5ECvWIK9Xf/+3LE6YGRmW9PrTB0ymyuaSGmCyA+jiNirFlgCAgRsIoOLLJyAFPEE6hASC/lux++iieLkJeFaLkM+TD4tX6mRPV1GpO196G7zjzliYqz2Xe2D0UDIm75YzEPMCnIyajxKrXFLlMl9ZDu7Iutl79Vu5Ds29Ve/86y4xecixCcqE8M0nMEHZVMAAAN1PxcrDGjSFnTbzLWloOLYNl6PtJM4ZLYLCmDAv6v6ENNZKtY0Qcw5MypQWBByVvwpJAxwcA4BxBKxeHY2cICcuJiU5CIFyYalRvzLUX1/XaPNIlDy1xOnMR/585Rd9+5ba7yRe09HSRYYSky2Q6PZmEBH/FOLRJ9Jvzh3n279Tz+mdy+fP3Ld9pcs7juTSKpww8WVogAQBZ41FlMYCYA90sYM9j8PtFh0mcqGHmQcP/7cMToAZF0208tsNSKRC6ppaYWqfSoVrmpNLHjf5k0YS5S9bqj7TRJ8zUCIhtigeiKyjOAMNqDo6jXuKGV6ykcDmwKcd5zsKStYqP3XKNuoVqvxdmFGIlaERoWeD4YqO8GFHGhOea06ZMha9Bd6TaXJ2Z+sVGCUg5BY609uuWqIBiAAAABPHUC0uX3Z9efBl7hqovyquW4AyU/Q5GZWNy4hbf14bDDH2TpUFZOvOEx/8lQdQ2dQSEoBxGwmQmExSiDVCYhEBDG2pdLEppDBZctjUgSE80zGOf5bIGtTS6o2tr0Yz68487L/5o07ndi8IElhy2lhzP5c6r7r4ov4lV6AZ9rEjXkTKfouuM3+v/z+Pih+glXE2rUXXaG0pTp7WkmFlho+uZwLnG4cp64ComBP8sO4wGaeHH/+3LE64GTEY9KzTB1QhKcabGmDqCBZcBar+KryN8oalEbfyNSOKv46cEMghT+wPUl8DQa0h/36ixGLhSApHSEgamR0VB4Kmg2psQKREh5tsvP9FSpJK7g9NNnWi02sWU/J3oMXYnTcGJyraj7UD4bQEXClplYal40CSew2fYYYHmGg+8grSg3OLyeuo6h1ibP4ZYhFV/qF1JkcAQCOgGHCwmOkDbtbdBpcpX1XIgMQgpgAsTJBEAmAhS0mBGZoHxiHAkHRNHYdi4iAGVnKIsjVpCWEp5AH1VpZRlGkSZMuXYgNv6UphbQo2ZdtWCs7q+8Ox0/GL5FX8nepDLtp5VR20VkVVqZ3CsrK3er1en73v0VH7b75ROxxsde1SjTXG0eRgDXhMXWRNtMpnGcZ9JepmKEEzfATQoBSf/7cMTvAZIdA02NJNTKep/owbwlsIae40UichiUYTfCHBZ5dU4kAXm7+0dh8HTtiMRB8Yo/LitzsTCBCJVAoBCZOomXcbHkRHBC4mg04RIwudqnGBA4+gIEqdnnCtucW6a69b24N+SRBX2TC4atHidShUTUGDN2pbq1U27wVYda9RGZTsKqfspoAAAN1WaD2Ftxe5sjE4AgmNEgCAgw+bXEZQXvYkjW0uMLSXiIQNYcAAKMI0Ll3X1Lv139h2FRaLPi/URild33adPREiYHASNLIpFSQyf4+jLn7K8RUPnpvJ/OtF1IJIyRdftNwpaSjFZaUHM5sLViTXOuiVlDLQlomsNSfr7Fbfp9a2lp5IX53cv8zEtPn1x8eXFS2frNgaYMKkjh0zzrsf5wXdYlHQKLGX0RqAEOCjL/+3LE6QGSuWdGDbBVgiscqRXMJaiG5N3YzOxxu0mh9E+XpFLcTUky3CUnVrRpAQH6FxfOHkijkSSOEdp9E4nsrKzi1ccur4rM58Jyw1C5eNyH0gZjmAkz2PSFfHBqu53oI1V0cql7Ds/7aRzz05zIsp3I0IoRflnwvzIdYCt5sUpoCAAOSjzEHNepyKzMW6O9Ps6UbMfVA0cVAx2r1ZWztL9bcDM9YiFxCFAUAQEYNBIhB0gqCCDFc2hoWgWDk7EomBInAUTHDmhLZEEopzk9RlQlqLn7qWP6HQ8vKD9lZaic4l5A4RCU/jBoEQhgNQpjywxAI1Tx0ulPvKCHsfhm7Tz2vaeZaKsP8sl858MoxBYtsRECa+mu/Iorj3/19ADeat40EdpeTTl/SmD3vaxDgsJEAA8yEBVgUP/7cMTrAdLlW0bNpHkCG62pIbYOoAXnAamCEC6J2eTbBhUSZWMkLYQ1cldJBcelc+8k3cgFwZ+UZzVJl2Vx3CmpIzOTtvKxSdxoLtq1S2pzCat4VM7Wcsx5hh3895Vsc+59v8GYuM0Vmh+H97+njv66/zXctj1ZnzbZ31Y1SkTcMNrSqDLkfx5R/q0ECAAAAGUAcBKNkLBwIJAKTBROAEC2XIrDwLMFhY2vUzAQdOlGk2SDTfcMNKjQUHACwXYCHhwEwwTRuJcQhkWVP4JOkjeOotE+LMALKqGwOlUhyRBHk0IGYsybCuJTeSRhn0nWZYgKFMxV0x5iJcCCEroccVss+0RedLHl/w5DT/QFAMpppyWXK0DwzQUUpsvvD/Y/DNyNSSTxGETPMYhSzVbkYgWZpaO1N/k+r8X/+3DE7gGTfWVCrjB1GkcYaOa1gAH79q9Vp5dlWosO0+Vibx7elc7lVywopZzCkq2srut16+WH63rXPuZXdY/3//+Z59/DDL//+ay1y53XbiwcdnP/unP/QiekAAAAIbUpbTRNFDTRIKGpDUlyYxugXQBKAEgHISETUW4QoTYXIuSqlTpfSVCFBHgkQhxCjqUSui4fPn0b1rb/5gsKtVr4CgriUFQVBUJA1iUGgafeIgaf+VBUFag7xEDQd8FQWBp/xEe/LA0DNYa/g0DQNAqqTEFNRTMuMTAwqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//tyxOkAHmmPPNnMgAHTjebnnvAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqo=';
 const SCREECH_CHIRP = 'SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//twwAAAAAAAAAAAAAAAAAAAAAAASW5mbwAAAA8AAAA1AABCHwAJDg4SEhcXHBwhISUlKiovNDQ4OD09QkJHR0tLUFBVVVpeXmNjaGhtbXFxdnZ7e39/hImJjo6SkpeXnJyhoaWlqqqvtLS4uL29wsLHx8vL0NDV1dre3uPj6Ojt7fHx9vb7+/8AAAAATGF2YzYwLjMxAAAAAAAAAAAAAAAAJAO0AAAAAAAAQh+JQcA9AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/7cMQAAYzFGxJnjNHCYS3inZSqcwAAABRSy+IzwGBk/YEMdHOdajf3sr2ePd56PxCDgYt/0rxC+IXu6ABPE/d9HF7nphABC+BBBBxZ+/9+RbYfpiBAIqM/8Ptt/2g9PxEY3/h/BBAH4gOf/B8HwfB8HAQBAEAw8Tg+9BgAEFUFXtW9dxfRCCMs8Hi06DBpBUa5GRoD11vM4kUgd4FSMjZOyAWBBAgcHw+CG8WBPgnwQBPgm9AIHIem7h5yGxEhS6iaXRiUPOQdB0x4b6FAmIEaNVCiQdJB+mje9KI2KBSKYjCODd+JYjQbx+XKl4cJikoVNlR+VKyhcoDOUH0uV////+ppqkJKbiChQUFBQSCgoKChSgLEc7JOKuAwCBwJB6i5MlGJkJZdMZE4u+YmHglFP7YjRk0wEsP/+3LEEoAUvSspjb00wkqYpNWOYPAoCDBwEuOYaGmLg5nSYFQ0yqKOaFDMQcDFBnKiPLiD6J6aQ1FeGr5dw5CEN7ctUVhBNSkrDnkTL4eg0zTHrvS56EIrauVe2URppCNGjRJpJ9EiQIkb0XQvTekkhTS6SBNG/9CiTTQuQvSRpfpOf0+m9Gkn+h/d0SaSSN6PvQJOS6QAQAP6zWsSyJNQJFZjO0AnL9l9zEapNCO4904DYhoARQFQOCQ8XJS/FQyYRDIoEDExkDjKbPG4FKoOP4CThg4EGDgQn0FCAZCYAcgVKFWl+0A6VY872kSZd6SbOGdJIFyUjy5bO2dGc4Kezv3zLls5SSZ2kg+D5//s6fJ8y5D5Pizt8///Z2+fpGM5fP//////3xo4AAAIIgSjZ8WklBABus1FRf/7cMQIgZIw7zcN6e0KLaAnmcaPUZRoCGJ2aWZ/NhwEHIIgBo/QcqcQgTAAFSlcs5eUy7EDYjRBi5sGIEYNWlBjklzBoaWQNITQVo+zTalcmzTI4NQmjRNFN80jSQtMKx2rRLkxTatdNbUxTsR8nyySMqvTffO+1NXav2v9rV/au19qeS/zzTeeXvZppP5Ze8ZMsvxBogHEVmSqqFAAbhFFts/SvLUhUZmvqUYfOAIGz4M4vSb1G/LALCoLMtjIw8MwqCjAwHBQM982cvm+L4JGJtpHhAVUb9FT1Gv/0VkVwgLqNf/+ioL0LWA9i+A94uC5jCBcSJEgRhHwWsSPIpHkQjZG5EIhEGE8VFdUQMVQRsVdkJ0MEZjhMPH5vytu1c8cAAAECgMBQGVo+L2eBczAVFWrIQANrNv/+3LEDAGRmPlBDbxXCk2bJ8XMvbIkTBiIuigHflqrZWyLsf4yIGO0RlrgIMg0MRIMU8mO5LluUXMQYQgGACgDUJpMJhNmimgF00BjpojzSNA0k2aPNMYyYTI902aaYTX/TCbNPmmaf/6b8iHKSV95/PL/PLK8kGwDxoIbBAvBs6jMMSDl+dZ+i2hEoWpl3L3oImXvkjZU7waJjNRVOdi4sAgwQCSzjL4CWwrEniqqZWh6lmyWWCgFiAsfXe2VAm2ZdxlFCNlAmmQVhv4yaSv4yZ/F3iMoBKrtbKgQbO2ddzZfzaNgeoeoek2v+bTQ0tJaIahiHIahiGIe0tDSi3nf+SaZ7PPLPM+Tcza7tn6zeroNCY0FDSmvW138PAuqDAAAAAACADAsWADyqrrYYe3Yv4t0WGAQPzc9KP/7cMQOAZNEyUFOaevKQRinxc09stuefMFJh4EsGyJ/i+qV4iDGejGLFGLFFgWLDGcpHJtlyFOFGjFCgqeM8yMULCC/qcepwpwiuiuzlI1RBnDOWdvg+b4s7Pnn2GvycHwfR9n2fZ89D0PaCery+h7ShyGf/yv5FPL/5Z/NL55p6lows7q0fbuceN1vnB///zO1rQgUJSYFqQZq6DqvcWoHgOYaDZieumCl0Z2SRWJmzAEWATLZEzUy2rAoMbS6ARQlqL9F9xGLL8rsXZ6BBAkIxYCLmLMCMUX4XegSbM2VsvoE0CBftdi7/Xd7ZV2D1GyPQD0NoCrzY/49Btc2B6DbNk2zY5sm2bf/kRj9+iXyNm8s8v714kLGXl0Hyk4NUw2n/VUgAAAAFBfJeCHdAEqurxf6Fq2i/Rj/+3LECoGSYN9G7m3rwjQbaUW3pphCQnISqDqkGCKiSHdNqBfUTQCGTCJnsGDnlRMHEKG0kURkzI/bOu0skVhbZZM/j+SaSSZ/kNGRFgCkr+yd/n/knyYtCRtBIOSZDF9fQ9pXzTfo9EeZ69lmlfIx9Ki0Qi/JNNJP53s000mGWfOO8+67tIYFhkBvDZ+cM6F1ws0QgAZZOvbGWtoys5QZL1mHsp9LKBv0tMgWwZPpq8HKdlknJMgTw4jasVgCpvVIqdqhaCagKQADAVwFMjxjmimjSNHmkA/iaAKAmhZlqJt+WSYTQ9hiDDI/ps0TTTRpAcBx8Bg4dOigVHD58V84KhXzh86KznOHRWcFB0V63rovT6TjwsaARACHJ56gH+sMAAACg++x1W1YjE0G1GxCJggTN24jJ3YKkP/7cMQNAZJ480cNtTxCSR4pmcy9eKEaeacoYCURfRd5jAyIzQyZdOSNGzFYWWQL9Nk/y+pfsvyWTXYWQL6rtbOX4bIuxAgX4LJl+kCS7WzNnbIu9d7ZV3l9SyHruXe2Rsi7/Xf4LWC1QWoR0R8SHw3vDdI0iEciEUje8GEHQI/+9P97+/ucmb4xTiAD39A8gDElE5GN2nTYg/zMqAEhox2Bzj46M4BTJp6yGosp9TsMPKxz7oC3YWHTG9WODnJclTssLhYcrHTETHU6U+p5Mb/8MPGAlYoNciDXLg1yXKckdwrpxHyfTX2p0rzjN1XHAcStamt3+ridNZ8q5VSyvH75930qrmn/8sv71okkl880v8nkn88tgMDUFnjRc+32OYgMAAAAAggAWl5PLADMHIEggqsWRMews2P/+3LEDAGSsRFLLkk4gjOZaaHNPXGgjHQzUREACVjS1S1US9AODhCZqCAOEPqMNlbIu4vugQXe2QsgJBcvuu30CS7F3+u8v2WAUADYNkxdBeQgoMTF2ILCCwxMYoxeLsYg5w5w5pKY5+OaSobFgz0T0nJgCRORvTT6bzl4ePzK7u6VOFb9/7fl11t975Z/F2I8zpGAEAQuhGmq4TpO21QOArZRGGTO0NNWv8t0nQW/RZbtBq7V2l9iwLOcYOeKKxS7y+rZ/9s7Zy+wAFFYpdxfVdi72zNlXau9dgjMgBA9RtmwbP5sG2D3LRpJCh6Hlp2lDl9oJOWZJ19p///aF5oaJZEbNNIi0Q883877+zY4wG5+Dhgc16aHEN1qxKLf/6oCAgAAAAAAQBASW/ZY+zO43DKdKc94sTJ7kP/7cMQNAZFkxU2t5etCDBxp2bmmmkeaZpBFy1Dk1Yx/tlERQP5UTUTUYTLZIyB/pOowgFNFArRUYUYAtgWjZ/No2DaB7G1wLA9H49fHpQxDmloJO0L6HNPXl9NSJtESSTPEUiJ0em3jxNoyZ4jJumJ55f5+9CSXlIupg7cKgrCdd7MKGAlHEAQShi6n/Za4UDNfk8lMNDDCx826rAIoWRQDPIzpX75vmkiWBIKoxmZkVj6jSST4PmzpnAisI/EXC4YRYGL/EUG4HDG6N4bwoIb4oAUCN6GCo343hQQ3BvY3U0kX4ncjQu/e9z00+JOm8X/f3pfUpqR91kpZ6UAVBBonNuINjraJxopVRwAAAAAChz1NGvUrOG3XkxOlTHC66f3RKaJWsRXbJ16qdKdKfLAc5pcMGGWDKfj/+3LEF4HRcM9RTeivwh+c6aG2p4k+DYOg6D/cssIRoMqvByscHwYqs5TkweioNBVY4Pg5yvg74N+MgohQRqjjUboYzRUDoM4dKMfQxmNfQUFBG6ChAENAIKAIMC4UG/0UaYPsPBoWB8OItScb0t5dsWGAXqvGQtPijvLcLeiACQ1MmhTrSYTQS+zZmr+XKXY2dswiNTdgoAmntkbK2VdjZ/bOX3ABMAoMxgLQJtlbN5fVs3lkl2lk0CCBP13f/tm9Uw8Cv9JpNJ5JJH9kjIn/EgAr4jxIRIYjwWgRwkA2ZG8ikTkT0uDCSJGm/9z+khcg/3NCw1Jun+MKDoAAAAAAQDQtgKkIgom/zs0iq0BlgvOiezei7/h5s0MtVkjVWQmElxlwSVl5WEGwbfHrNr8CoAEg9R6+BUNnm//7cMQgAc+Eu1ONvPMJ9RzqFcy1oyPQbXB682h6PzbNnm3xNgYiHIYhiGNKHLzRw8B4hiH+HTaLPMNUTRnZfWygxBbqIBH6oSYQzb7Vdrf/3ZAOBi32swpubWm/hxy2CFgHmkYmBn6Wl+9AdO1Zq7VhACBcQNeBr0C4M+DHJcj/8zzjPP8RoNMdRnHQRuKoJyAhBOhUFeKnAmQaRGI6eI0M4zxnHSOnGcRoZojRJDAl4tOHTpKF0vj2PS4fOH8rKyuW/5UVf7JUoTJCv274VRGAAAAX6Jglh71Osv9usCtiYkYWgmnVhWaIEmyt4qvALV2qKlkwkYCInKwpskm9qj/slbIu312tlL8sjkr/NXkvv4/qpmQtW9/ZLJ38k/i7EFgbpABwGJ/cgBdEmn0XT70IAAbe5D39zuj/+3LENQGPdMNSjc06AcsYKzGnxlt6TkvAIkIQy4o8QVXhEHkslUhQgAwjbTuHmhNUedplOThoBTT1Qer9RilZZB8CU12DiwQBqcsEP/Nv8ej82B6Ae5aNCHIevL7Qhq+0lmh5ar36/y6XwhgdGOgvS+eL05xzJLktyU47C4XDx07PF7lw9/nozywz/2CIoJ95iyQXstD7bnNqDAAAAAIXkpUxCMs5UPTdcqAy+4CFjhE47sLEYz7wtwgp/5M1VMgAk5k5oYUMtnxiRdjFF2LoQWCIsQUCx0YoxRii7F2MWMUGyAseEFPxdi7Cx4CU4QWF1xi8iioG8RSLxhiLIow4qEQjZHyLI4w32rQWiWloVDgcKAE71OIO7NBE+BnrAZU8tC8bAo0+ohEigY+PA5sAEBy5bWnJjDlswv/7cMRQAdAY1VEt0bMB7h3qYaeK4DDkisEzxJnaST7/RQdG2dvn4KHiw8sBw7QknPrk4PjnwTo+gFs+z7J3z4/NMBdGMMdNGkaBo//r/X0OaF9p68vNHXmo02ruv3f/VjtWOu1QABHHBAgL+C4O4MWEqgrSAwAAAABhBT3QS91K2ylFG8NVpYiMJZM5mzyyYjcTu00TSOBfHyfJ/ZNJJNJffB8nySOfNp7T39f5/H9kz+i4CHF8Xf3ioAUz4Uzx+/mm7188L+/eyTy/zzdSSyTyzyz/yPZHz/+ZbAeAoBNbQ5bKHv+SvygAAA4QVDbfyuuzuLt5Bqy2qmIRodtFYC1R7saZ+IFopYIABqpgAiqUYppdNpgtPyzAfgFZMDGNM0UwmzRTfNI0hhGmaabNFNJtXcP1qVisVrr/+3LEY4COmMVZrDX4AfYbqum3lnB32t1z+VxpIQr1b/2t01n7IxTSz9lk/dsT2Z//huFgDgGGfzjjIbqqfmGGKi9AAAAABoJALiNjdBsjhs5X1NtMCwcy8wIhoqqr33yiKtkZjVAp2F1JWXTHdV83XfD1Pep2p0GDVO3avOB0rzgNx2K+rlcbrW6VjWr1aafBzmmJ8mP/+m2trOJWHErv1e1/tTpTKd487/tPkm68qfNxweCAAEDggEH4MeCXX9HoDhMAAggh+2BurIfTkdG4h0LAiYjMGrDZPh5/qGSQ+/siAVDUoSsu8kq8vr6G82DZAqA9DaLXoa0tDR14ki+WhIP19DV9fXuSIkTT2ntK+0Lz5NSJtNyPJO8fzzvfPP5/5JJ3z6aab/6xitt1bSGXBPHvFuj7aSaUAP/7cMR8gZAk7VdNPFcB05rq6bw9WAA5y8nOexVB4nXhpR9exgYaaVeiRKiDeU+o/JX/kqZQV2GdwgYKhL9o6J0qByIMVhLAQQMrGio5bk/BsHQdBgCNFzgwx+yFkJH4OmFzi5xcg/j9H4fpCjdG8RaWBkMi/LBYHefPTp+Xj46j8/P+eOksf53zpcL/Oouiut6YgSzV2tnh51WmMoZw6ANAjCVU+8uMnCi/DZ1YGVtkVMqdUzJgcnm1CKiYNEVTv8/kmf1d/ruL8NkXYgGUZ9RP1GfUYKwpdxZJdy7l3///EjAAREiI78ijCjDEcjSLIxHIsNyRSIRSKRvjC/i9GAEBAGvPjt8cfIhLgwt54XrL9yYgAAAAECc0BOcx1yJYgytFpSHMx4zP6MjDSMSD1GGfXCUAf5RhpLT/+3LEk4GP+PFUjeZLigAdKhW2m1KSwtmPhYQKqNqTk7SWytNXa0lDkX7L8SdsqjPySSeoclSLE6SCSD5M7fB8/fDz5AWg7efBOj5//4i7Qh68voahnXu0dfaXjx/P5Hk8z148mnn/YyOBtj/mqaWfb6kUOtROcXAZYzN0AAsCwDTkVuZarEzZYaekCAAUDHxDmrbM4Z2u1Rxy3xfB8k2jlMXOogVmUmpF/ZO/z5Pn5cpnL4i6Lwv4ui+LgASQtAWsLULnF0XwtoWwFrjCEcYbyKRAtvGG5HI0YUjFw75zLxfOT3d1JF085r/ycNfLvI1jhs0P7f/I0wsrgAAAAIqRZgqFsGfVnD7qeURFR4wpHODlgWJlY8kYz9k0RSQSTTbSSLCj+pFdFRRpFdFdFdFb/RXRUCvytSF6F//7cMSmAZGM+1DtvPqB+ppqtaw1oT/yWSNkaY0hFZTlThFUIv6jf+o2L4uhaBcAewtcX+Lgwgw0YWR5GGHI5FIwW+C1jCjDEXIhG/89PZf5f/80b6esYDgNifOCIfbZ65BArKiQcHBgTaOmCKwZcl/3/X3JJJJywMcGCZAkYdR/H8f2Tv8mW/qpEMmRFyJJJmQeyOSsmkjVS5apX8ZG/slf5/3/ekhSSBdAmgQOQIEk0+9ChQP6BJAKg9P3mXdFFpflhCKOy9aMpQAAiu2B94ek9V6LBYAxZEOABi6qmmxcHCIOATNlTRpyYMctaZgIGiAf0BgAllxNRNS04mvLMTYBV5aFmA/8tBNyzLITcsgRxaialqJsCP5alqJsJqWRZloWhZf9Npo000mU10zzQNL800L7V0Id907/+3DEsoHQXPNPbeGticcXKqGsJbL6uV7UrGv+Z7N+68s3nl838s7zUxNnVxCPPAwABZdXo99EpUx5rsNNURJT3T5OZSy06bDMo219mdG+qPYFMAMXmLC6bJpmimDS6aNIjzQAYwAoNWaZoDHGEaSaTRZlkAqlmJoWhalnyyNBNpo0TQNNNJlN/pjq1r7vu2r/92mUwhTv9r/d/q5Xf905HnDyNx0T71qoJBGpKD1Kr9CJAAAAAAKGvLxf2HZh1XrdqVuCIRAwAgPIfDERFUipXXg1MAo0wR5ZAAAABgKxHplMjFNAtBNRN/xNyzLLlmWYmnLLlqWQmhZlkWf/NDjDNHj2NBNppNdNqxr7pqdumtqVzWr2p1hUMAMMDIAwB4WAZ48qWEo16NLDLP+sPsWMXAcFeTnMQaQ5//tyxMoBkTzrTE5l7JIIHqpxt45w7lNWk6mgVKzf3Q7IrGAJy6GLxmDoN8YA3JCBsIVhoGVjs3nSuTCZNM0BSQcwnw2xtmmJ+aZpmmJ6aBpmkmE0aH6Z5pptMmiNlM9NptMJpqddXq5XHAr3XVqsdNckq9/PNNLN/LN198UE6kd7oBvXrwZx49H+gI1bAKCCWpbtpDT0bysCMnMFAowSezUR6K8OVi7xwJDVDFkCpWQJlLtEsREWA60A6jCAdRlRksm2RdoALL6gLEHRIB1E0AiiX+okHfwMgrRWcVgd4d4rQLIFcesermybY9Y9P5sj0D1D1j0cHpzZNv82ObbS0dpaGntC+vr3/Q1eQ+Z5JJ5Jp53jxHvJn/m/mlq3Nph+VLNaIgCwBJSHH38tWWpT6MdDozJwDP5lTZT/+3DE1oHP4MtTTbyvwf6eaiG3inDYoVTMxLnrRWmhGBRiZlPxjELAYXNVDgWrBwTVFTqlVOYEBgImCgIQGqNXDglStVVMWAPEKCpQ4LysH1TtVavB8GFkCyblrWcuDoMgxyIOxnjOOojYO0RsHRHUdBGB0HWM4jA6jpx0GYdPHoPTyzxgSsq49CoronkYiSbo4DUOIAAAAAECO8eb9s6lM6oc5yqxhQgjaHBgmnaAKcuxnDoQ5TwC3WAxELOAZESYBFC+i7l3tnXY2Zdq7S/ZfgvuVimzNlbI2VAh7ZguAHgBg8D4Wwe/B4LhcL4X/8PZEyJh5IpHw8ZEIggVhDNF1ll19cQ9ZRbTq1El/XnEwUCvx+hFyCIIpiN4wxVhggHBcABcLGOgOYVCp2/pmdjsZZAJhwOGBhSW//tyxOkD0rT1SA5l7UJXnmlBzLZhAOVhcwAADDgAMOBwrDphQjmdiMcNIxWFP86VLFCxT//zrU6VLAP8wAKwlfDCAwAgxA1BiBiEQGIRYRQMAMQNIRAYhFCIEQIsGIMfCIDCBrwYyEDpguEDpo/i5+Lkj/H8hchcXOQvH8XIQn/Pn88f85O/q1IKEAAAPqmQt0IAaKL6p0ssiqahYChkaGm2iOapI5hUKJiqIpxKxKcqrKrlgKGFCMVhXwsZTyYyYyY6nwxqnwxwXOmMp14Y1TxYMp7/49w1A9w1YagNSR5HhqiPHuGpHuPYj+Pfj2/5ommaJojY6ZNBNGmmk2mVYTpra1acTpWK90r//2t2+8r573nkkne97PL5PPLURVMjnCQCUqaw0153LpWROWNBiBZYsz/hcDmSBar/+3DE5YGQGPVRjSxYymOhaAXMQlA2BM1WuXTg9T6BRmJiWmKxYABloWpZFqWRaiblqApgKQCmJoJuJuJsJty1LUTYTQTYtC1E0LTloJpyyLLlpy05afpg0E2mU2mUwaZoJrmmmOKTpwVHeBRw/xWKzv/6NEhRoumn0k+kje9JPu/F995YRmtVAJFYmBFB18mmKbSRdqGYJAoGgiDRVMo4gMVQIMCQJDlQQGhuX5QItmLIed5B33mSSDovUTQCeoygEUSUYQDAxAHQGgj6jP+gG8DOK3h3isFbwMwrebHB7mybI9Rscekeg2h6ubfNk2jaNr82jZNr9faUMQ9fQ1D0OQ3oevNC92lD19eaP179o698DiV7xzBjrSNdQ0GgMODqIDlO0/iHjlsFEAPMLjEyXZzf5LMyBYwu//tyxOqB0ujxTI5h8oIwnanVt6ZpFzDB1oJiBwJUypTAgS0wHLnkYGwlBwAOAlYAOAlgCgX/lpE2AMtQKLSeWm9Njy0paZNhApAtAr0Ck2S0iBRYACEC1X2qNUVIqb1SqlasKgqCtFYVxXisK+CdCsGgZxnGcRkZx0GYdBnjp46D2HrLZWV8sKo6/86d8+ogAAAYXBUPR1iDJ8VNPViCCqWAAYcopwlYmOh0VgGNpuPi5IwEFTVYCxSFlyscN0DLVO/U+WBkx1PJjKdep2YDhW6VgeYIHlgErA/HsGqI8e/I8jiOHuR/5Hhqh78ew9vxsphM80UyaRo9NmmaXTSvVyv6uVzWrnSt7rtTWrFerv3Ss/7vtTv+FyZA4MbGIcjZHICgZoyYOAj8u5AIMAal6+1ADC4WMlOU5kP/+3DE6wPSiNtILuXtUligKMHNNbgAMlC0iYpdByGqiAErBMEFNgDwmvia66pTgBK0VTql9Nj02ECjXXTZQL9Nj02UC0CiwAqdU7VxCA1VU7VVTeCdCvipFf4qCsK4rxVFcVBVFUVcVxGR0EbiMjriN4zY6DrKyqV/K5aW+8LMIqDgyTc/GnZmIAAAcBysFNNaeztkay05BkGmAwYYHCxiljnMFEZuAwYDRCEPLoZ/4Yea4/n2Oa64YcY46YqYyYqn0xVP+mMWB0xTWWU8Fh1OysZT3piJjqeKxww9TyYvqfTHTHAmQa8NWGkNQEygTCGjw1hrDXDWGvGFIwwow8ixhpHkQYYjEcjkePQrLSwqlf5b1KjelIEAAmmAYDvWoYr4vknQ3ZUo8FjBAJMEu88OozFwv8cBpkJl//tyxOeB0lDfSM5l7UItG+khzLWwLvL9FkSsUYgSWF5+hB1BBkCPoBkAqjPqMIBfUTQDA5CWCKAdRlRlRhAIombBtgVB6h6DY5sD0m3x6jY49BtD1GybRtD1D1tKGIYhrShy90NQxe/Q1Dl5paV5DevoevdpXl5pX0PfzeeXyfzeSbzd/iAgcSPmfrsqEAAS3Ew00FtylWNUq5C1KAXzHSROfDsrHZYByoE+GqwYtUaHwe1cyKE0JAwE8LkUxVrJjrWQLQLTYQK8yxdqghAtXVIqVU6p1StUVIqT1TKmVIqVUzVuWRaCa8swH8TUTUtC0//Ht0ymk0mCPNBNprq1Mq5qViudqxr/du2vq/zJt7M8kned68feTvf//5pnr2aTzef+oHAAhaJs0EwQ4pfEoB18LfLPA4iMmxj/+3DE6wGRxONGrmWtgmic6O3NPajVPI1VqUTf4OVZEX0AJaBMv0gHUZBqANQAWfl+V3tlQDqJqJKJoBkA6jANmQDIBlE1E1ElGYNQNUGkAXfEcC1xHgtACtBaeI4N2RRhRhiMRhhyJI+RyIRCIRJEIhHkWRvssnj1LAWy2zct495uBNd+6gAAhKEKAEt0vlx4HR6aoAAG1QCDAxiSj2qzOZBYtOAhwCHrSDgHmQAqkTYQKA/0y5ZAoDLy0haUtP6bKBabKBQELFpS0gGXFpkCi0yBRadUocBVIqdUzVVS+1XxUBOgAjCqCdirFaKgrirFQV4reKkVYqlpWI0MGPYehaPYehaPcrj0lo9MenlpXK8t9B0UEyUqznRDYGBYIAIHFq2YNbQCl5SIDoNmIgMWkMLDE6a5DMgx//tyxOiBktEFSK5p7YIbGaktvLWpQLWmGFlyC6SDC0y6IEC3mZSUBjGaCAdGHACEAwQU2C03pslpgPEVoGAC1UQABwYcGqVq4gADgVThwTV2rKm8QANXBOgEIq4r4qisKor8VMVxWFYVhXFbiMDoI1GeI3GfHXyoevLJVlZZlfKiAMHwlWMq4qtdAADEa0aJp23Jaa8KjRgACYiQAYuMx5BpkNIlOi5wCHeqYQgBCA8ClvP9+NgXVIHAg4EqYQAUC/9NlAsClwMtTZTYQKQL9AtAoshNSzAfwFQtC0E2LMtEzyO6bNIYQxzTTKaTPTHTCaTBpmimjQNBMmimlc1q5Wqxra1Y1OlerHbW7anT+eZ6+lfeTzf/+WZ5NIsNFXlfVLmLkbVXaKj+4LgX6X6AM5zsAFk1bGTE4ZX/+3DE7AOSrONCTmmtkkkcqEnMtljejggyrDJEz0Nn/bOgSM7hkvwX3LJoEWyrtL8LtL6IEfAIKbKgTL9F9i+5ZFsi71SP4yaSSf5K/j/P/4AWFgAcLgABfC5EI+HoiEbInkTD2RRDNFVzUP6iiy2sODX/MoeZxe2a5jsobRDwRrB67yoAAMYAXmSWQltxXeqoEAICDAwwDDMLdpyEMNrRg4MGGgI8MOWoMjgIwucp0caB/ImzEWI1oLWWmtWD1rlkFOgAMp8ulBwCMQJrSLnLWg8jyOAY02AxmkmjS4agYQas0k0meaAKw0kyaXTKaNPpg002mk2mTTTCZNJXqw/VY6P5Xu+r//1c19kl//l8v7qbyeX/zAwmMTKoX5oeoghe8LgQmBatzHJO0wLAAUAJgkHDAhMLCo4Q//tyxOoB0vTtRE3p64IdHOiVni14zjO5YMAgB5CZ8TU6CxgscLH8+dK+ljoYxT5WdT3lYfKwFYSwAwAMx0xwxqnan1Ois6n+R5HBqQ1Ianj3DUcT1NJhMpo0E2mP/3SuV/VisV3amrq3tatPhrdNbp06Vn7U7dNTW14e6vv6zf1+t5+P/mlaXz5ueLJjqgAAAqG4lpH9UZcMcBBYERxTILkmBMZmS0cHqj3sY0BoMlyIBVIhqoimUHGLkAlRXsrmOjZKPFk4KLJJKqcECMYgURU4cdM8FHQ3kwcVDSTFkGMh5JySIavtCHfoe0BkLyGIehi8v9DWkkLQ0/oZ19D2lefmHMi36bkez+TyS/+lvve7fWvnX9f/vz4jDRoPvZzv935DxOiPajpADfQCyBHNWFfSzlEywajec4D/+3DE7QGTUO9CTeXtQksf6JXMPahwjUYkWTcX8asmSyBd4iDBkETiQUZKyKSP4mWox6AT1GVExGCkCC7F2oE2yNkL9khJMvckaHkh7Sv9pX19DENQ9DkPaUOLWV/J0wmE1zS7+R/wEYECABhhx4wMYH0Ztz5PVfhVC9M4mgEGYCIIRASy9FoYAQAgSrCCgEBQKAIMzCYGTWvKTK0JwECwjCjGRkRBZfUsDHiRiAhVshwief9QCMKLBOYwFF9wAFLtL6AIXL7tmL6AA1MLCi+hfoxgLAIWX1ESAAhcrGSyJfkrCyyC7kCSBAvwD04FYes2wevNoCsbQ9Y9H/49RsD0GwbYPUCsbBtD1kjE2XkMX0OQ5fLNf7SWqHNH8/l/kl/mezTf+aapweBMP3I+cSDgsAEAAuCbhK+Y//tyxOgDktj1RG3h7UnzHmjFx4sSBUbQTCoCYcHCyeclAG3lAYGILBgim+zhfK/1bFO0xgsDGLLrpAlCC7ppIqfTFTHU6U+VmLF0x0xlPemIp9T6nwxyn0x/DGBjFPKdpiQdBrk+5cGuU5blwb8HmIfmEyYIkMwD4wRo5QkSGjRyJhkhIkUyh1dzgIFXueDQbA0m5gSpOMqqIAAAqQVgJtl+VdOeuxR0kFMQUVBFZzWvAMTA9ONOBBIztyG+g1y0EycIsNjI4gQTs6fGNKIUK+F+oJo0+KuHQZ1G0xkEjOgwPpiOtGo06auisARlftCYmYmoRihoZmZoaGJhlJjMmAdIhshoRkYDczMZMEJHKEhoaOUSOZnFZACrJ0JMlUDho1J4k/rEAUAVCp5KSSqeVmTqP2l2ELBASOH/+3DE8IOWLOk4Du3tgjeX6Em8MmACMeJk5wVAcI2SFyX9ckv+ioyhdhfUwUQRILiRoL9oEF2oEOBlAyB3gZeKzis4d4GfisHqHqNoC0PQbZtmyPSbTT17kjaOhpIV9eLPr7QvL3Q3oY0lkh6HNL5Nv3j2d4+n7x/O8f/6pXHdxiKMoEEhkUF2LT4LKJ0AAIBQITaDgohjI19JzPmXLKwmCjMY7MZqP6nFCmOAMwWAw4KJnjgDkhgoNplyUwWAzAYSNBAp/x4yZqZKZrJpMyJMxDNUwIEYlFyVSMgHqobIZyZqxcpq0mNc39fxk7JEymrNVf9/mrv9J39ZFJmqrqiBxDWNQ+LiDD+HzUXNzZRU3NjcFF1vWW9lXETdc/ffx1pvbcjxnDsiRZw0CwCl8/bjv2vNEUGgwwMh//tyxOKBkYjJQqzxi8Ixmihdrj1gdHP+mTMRctKDjqqqMvxGHLRKTZQKLFjvYPAqT2qhwA4LV2rKnVK1UOGqRUntWMAWrtUcpa0HJipipiOXB0HLT4cAFwOA7hwDg6HA4cPBw4cO89wHFApFIEikU8VBwChWKjwq508eP/ou56X7/3/pdLLMAQYDjmGLECAAAMglUbVCyay2BKLiEBIEC+xcoyAZDG34O1GQwmHkITCIGTHZym2WAM+aSKbQKHpgdEArwuQzsUHNIdIwEjiqTOiwMdQ4KNFBnzURBIxWOzsFHpJJIvmzguW+Ysakgzt8AQ0EQXRcBDC8Fqi5haxeC1C4LgWgXxfC1i6A8C7FwRkHaI2M46DOOsdYzDr8uHT5yVzs9OT5w9ztkc0GV/WTBBFcVAoQIHDUOXv/+3DE6IOTPPM+TmFzEiwcqEW8JbCzgBA8xEKTFYSMgFg1bVTZwFMCgRAbF3AL6pVNLkhYF8sTmJObxaKyK3ors6TaSNZ34IGBI3s7fJ8FEE2xQc+j5Po+glR8E4Pj9DkOQ9DkNJ60NJt9o6GNHQ/ochvQxD142DZXl6ZVvlV53rx4/lml/9M43XcUPiSoPKemlCFPzdUBAiZb0lOXzaTEn+V+qqCpmR53Id2EmXCxgoQvAMCm6p2wCyllxbgEhIjBSsJEghWGB70HD1mE/NINYC6Y71N9MmOHAF0jTQNExkcM5GGKYZiGjImUW9TKNfJh+mTZ8/knnn5p9/0zMjEVOm5pnyJlfy/y/rB4Fzdq7/ciJT6Zrf+H8BTUxZszRIzQoBCRgICAokLEQoRtADAESc6tU3usyKYx//twxOgB1AT5Oq5lssIwGmfBzL2oRgrFtlLJrt8vyoyaZODkAMTeDYAyIMiDIgyIMiDxFiCjKjJXBAIgH9RlAKVxB4geBRJAOgEUSQCf6iSAQvwu5Am2X/9sntkXe2ZkcnkjVn8f+SP7JVSP/7+yeSyd/5KyX5I/j+v7J5O/0l//VlXuj+pvUW52BlnnsQfTMhGGFYqgPZC+o0IuWgyNIxiJaAg422sP+BjYxgsAy1hogU+XNTGGCMuetZaxmOVnAcCya0XJQJINFz3JWgtQLxGxuWmItMsigSQYAMBjmiMYjhhDDNE0RgkcmTQGGMQ003xi80DQ4w+RyZGMmE0aKbTCaTfTTT182mlDUPQ39eQ3/r3eSvpfLNM///e988/eyLQpIuo2v0QRspkKGIHnXVXN4jujgCCkpf/7csTjg5BYv0AsbesKb59mwawKcS3p05wZKLpdoAxocW0jct9b8HN6X1KxNFUmEUcWULtTqGaigdQyAKhhzI8wzAMcZKaFLJWPQ8TT9MGjOSkepEmkaU6KRMr6bvppJ530/kfvpe+mlk72SR9J5P/P/NKkQgeBXqngi6RHOk2gSHZhCFQQF5IAiWklHALAIFAIaTFwCzIUJzbyGzRkQQETwyDMEDGRhgwQUBGCBorAEUADJwBYC0iUxdqBISLgAW2cvwu4voX6AJkAigCKXeABYiFrsQJlkQegFYCuBYAsD1G2BbHoNg0U2KSaA2zS6YG2mPxsJnptMGiaBpJo0UymTQTKvVhvu1c7dule7a+7Vjt07kkl/knm//mkllff+RYggsrdq+2P0QsDBoyYqa0FsOflSqDwE+WI//twxOaBkszvOA3h8MnpmGfVjb1gDh/M/pk5mFjC4XR4GgMzFyoOWsp0VgBU5WEGqDQhWo5SECnkG0xXIWotBaAD8WRZCbialoApFoaQxCOGOMM0OaZHkehB+H67V/dJtqVrW1u1e6d9C+1O/3Tt1JL3sjp3+87/+TvdOEuycr+5/aRF6sPxK7ov2DiZWkVhq2caAJFVkwCAwxQD4rCMybEc2+b86tCMaA0rWl0xkMtQZDjIcyAZAigwNIgtHG7C0C50GBg2D1opiwaMGC6Q0MCxFaBdMLhnLKwyBJa4wGTEU8tFMcujB60/cr3Lcr3J/3Lg6DfEoDJSQALCUJYklJAmRJKSIdjBDRmBkZyZIRmYyiRzMcxQRQzMcEwwwzDkQ0UFjTyN95AASMMhZErQVKzJHtUpdIBRBf/7csTwA5VU7zIO6e1KE5jnRZ49accB+AWUDgMFgMMK0wwI3IjTVoNYEgWWlQLAwWBwuqmEAAiEAFTJs+WlQKTZLSgKgmgCqWQCsWpaiaj2I8jh7DATYwU30wabWf6ta1d/1c7ala67trdtasVyv/7Urf53j91PI973v5VwacG3OoxEQWTPuDQo6tMGAAAEAIGF+iIHhoElVlnuW3zSzBsKQADUmMd4QNbw+QsHtJWFqi+iklE0qEA49t/zrQH0EbC1i7y/bT0rZIuxpgNaJMUOHDSRQ1dpfgtUoy05K1pSh6AZK9/H+ac/zTWnP6/r/NKk7+/JZOHh4gDg4OAbwGw6D8Tg/EwPxmD0Y+J4nllEHHZpGZ/HR9eAOVm9cwWQQCJjII0ASdRHUgOBNko8JDDQjQCGPBObJPZx//twxOqDk8TnMg7pjcIfF+cFnr1oU9lYJMTBgBDMvwu7zDAYEhn5YBBYBJi9RlfgPNQCA6MHRoBVElEwdAgGK0AdCDJ1GPUTUTUZUSUYUTUY9RJRhAP6Ab13l9F3f7ZUCS7mzeu5doAOFvC2F/wewfHIhrm4hqL6+oub65rqmuqqt65qurq+t+u5Tf2QUmPr5SoBDgVOwFHcDLs4cF3GYumZx5gnmSoYfxGbEFcRAGYJKbVD8YSMFni5IZoWDgQqC5kkU2kEiiC/HUZy6KCYMTTHTETHU6jKt0ZQSOovtfrOlEF+Rh82dxt8HQoHQdaNRmMRj6OioqCi/41Gf+j/4zQ092lv36W9/3rt3/7XfOyyffd/IF6MpqMf3jBAACAxgqCgXCwwsBGDC1SDCAVT5gyDBgiI4ABgyf/7csTpgZIwxTcO4O3KZ55lwcyuYQlE6IMcMERAmVhEtRCKDXKAT1O0CZc8AROJkxFqAJpYOtcui5K0wuZaa0nLWkhEMmTFLmpjFzEIlPOXBrkLQWq5LkSZ/Gnv9JpJJn9k3/JQUBkGAAgrBSDIMxgTA/BgPgfgoJxOD7GIzE0p5bKlJTjcp8GTO4MbFzLcXjhdOVYzVxtYrEclAGogFQxg01ljDNMgfzYL0ZQDDLkiGqpmSCAJq7lDBqKgQIN2hUJVSDkVDNCKw1VhgKDVORpgaEg1yYNU5MINWFyBoX3Ig+DXKgyDHIZG/zV3+fxkcmkvyaTP99FGXwjfvlQRuioPfKio6Kh+gooxGo0+NB9H//R4/YoSajy0P4wAqtJrv4x+1jGwCMBDYzoDDAYNU+YBBKCoYHggNmIR//twxOYBkTy7NCz3KgpfnWYV3B3xCEC0KgMwuyD5qeMLhYwsDBoqKrsiTJfyTBUR2YiuWGjbQgw0YKsCNmwasAyMxDg0rYqqEFVVclRpykVAgw2xS+mzRE9E+FKNPikmmJ6mEwNn80v0z1/9DUO//6Gr/Vjrq5WunZwq//933TVD+ps7l85N7t5z2MbPutUzZI5SMOCm7JIAggUyhCNkQIJnVmCGjSLNNoOlNvJqxcgEFIaDoQgTLlKkLkm3UICxwpDZDEraQyTJBQypRCkmemY1RqntUDhmrqnJEGWWhIRNgY5J1/iarxaIYSPochvQ9paP0M7T15pQ1eQxo6/1a7dO1e1umpXumtq7tq7vv5Hz18+l8//e/yz/v887HjH1n3r4FvwH8AnAEIjqIAFF0GVOzZ1NGwA6Hf/7csTnA9Jgyy4M7yoKQZjlgcw94R0Z9lENdAAIgCDuWow/j+NITGMHBwwhMQGRpEDA/3LTGWmg0XTWgAg0uZyOHuaAwDQGMGoDUgMY9kz00AvmiMEjk2PYYppGiaZpdNJhNmgmzSNFMJpNJs00wmTR6Y7SvId0MX0MaF7tLT+vr/n883l/k/KyR8jFH4uhBww1Ns3402A0GDGltVFhSEAOJGGKGGbGjDQYUno8mC1AOBxWDRwDqMF9WkqGJUg0GiQOQClqlJLuQDBWBWBUL4jYV5YCwoaT4sZYTZBcCNtCGD1Iahi8h5sIevL7QvrzR2hDF5Dmnod19fQ/tDS0L3J+hrU66sa2roV/3fddq/llmfzvvJLL5PO/87+SdBreXKKa0xWCzXhTM1GMQisKAUtEPAYwEC0zwSGz//twxOeD0nzvLA1l6co/muVBnb1oAYTEIiMJpI7qKgUZjAB0VEWTv6m0qZMlDId0Y5D5wVZ/wVUuSv5XcZdCNK5Q1DSQoY0FqSMkpall2hoaCREi/QxDmlpJKhq+vElQxeX2vq441e6Vqt//du55JJJ5XiZleyPJXs0388088s0k03kl//m/l19f6mjAktcNLTFA3MGu8y2jDIpSMHA4BBEvIgwj0DgIYaDYktAaIziZEHgyDtAc0lU0tDi09Di/7/A0YR0iY5ap/wEalUJGP4hY/qFyHF/12NLXa0l/0OLS2nSZsrZ2mv801p6h0lC5GABw9kTIpGIxHIhE8PREDyHgPAX8i5GDyRf8jB58ikX8j/5ssqop+bL//r6yy6yy6/5uuutmmsqosqMsgSnBUEAKOJCSOSAIt//7csTng9Jw7yoNcesCTR+lAcw9oECQQv8WA4lVAhJPWBRo5BASttFZdq3GyqwFnlEUt0IS3a21uLapU2jAFolyOkNpNPkcYj9+S8lzwx029kfJpFj0yP5EyS6TvpPLL0IcSejSSRJ///9wcck9JB+m7vSQJougchRJf/pv6FA9LkAX5lLM9Ro0OrMiMzQ0I3O8MbIx42XeJAaKTLB4WNDCjY0IF5AKNxyfyVRF/EzBAouWhqP1TMMan8ZMyQQiZMqVMlDAuQmcmU1ZkqbTVEyFTKkZA1Rkr/smZEyd/3+fx/n+VK/nv7/+/0lkwJC4fBAW4fBAW/BDh////iwsHg9xYX4JCwoPnjpw9/z3Oc4eOnP/+5Gk5N6NLu70D3I0n9JJI3xGPyCT88kwmRLdLZogw0IQkWEjLQ8z//twxOaD0y0bJA5lbYIFHeTBt6aZhMNkkTITMWECJ9Nt1EEoYCCgUjhUgwIRcMyQEkBYFfEbX6+UaQXTeX86LpOovmMK7jEYdcV1XK1rVpxH2r1erj4dOlcrR2q9qPpWtSuPpXNZwK92r+1qx266s7v/9qN/90rWtXNatddqd921K112v9r/7r/+aSR/JNNNNJJ+//mk/feSSWoxy2jPYTQJiM9J2mCQktkaCKDTKGzgkqHLQmY0CaK8HJcqwUysJcstwg0MhIwkCQAIRSDERyPmRSJRxt9HEqGWYqYRL0lhoplMI4xDTTKOTSbJcmUU/6bRryebpjyzdHJqXzz//+SafzSTJnzz+RMPO9AgXgIKNHGBwXGgowPwY4ENBghscznJMaigXPGvZ5kBaCgMEALoAgAFRQzIsP/7csTrA9NRHR4N4S3CcyQjwby9qMacTTQ8Fl6bboigAkc6yCrqOgkkCQlnRhJkGD6nl/qeXxG3TdeMRpfauExXVX4p9fVAvkjyPJ2rT6FdVxvG8rTfPlWq3q50cCuVzWrT5ddXtSt7X3TUrnfdtfdKx32p21Hw19qVzXwwNw2FhULCwAC8LCv8ZD3jR44cNjhw8b7DNQVGGXLRqBcYumIAiwHFkBgTKwUuUSgiqxvR4d2EAkJS4pWUX4FJgpbsHlo2XDIQjBtD1mi9NKWSY0umkeSiVMzGj5kwjn5sGjMjfP0X6EOJoUab+iRoHIUKNJGm5Emif/3JJoummk5Lpo03JP6DuRvT//f3d+4eB1m2UXHO5BlsUbtLG4WoWM3zRUCAgw8gFjRWwy0gM+WQQcEI0ChAhFWdqdJH//twxOGD0LEVIA48U4Jjo2OBt5cYkAqWAgiKgSEC02GAZWHxpN9nS+o0v9W9I8iAk3F+oKL7dGM0NE6MaX26at7rUbqevmidKNOqrc69F7os5fF0YyYCaN0YeIjMOBsiMEJCQ0NGZh4ZIYmGCMyMkZiZmCGZQsMADADwz8NCgoeHY8Ph0aMjA4PGcfDg4P8YAE1PXkA2RGTLisEl0YYGhEHRUHjwUDgOYYBRhkTmhKEb+GpZMQgoOAyiPl9y/KBJdxfQwWCgEFA4roZMjHQFJeBU49RsGwSdDl4GGWjQ0oYPUPUbPNkCrzb49TQvdDyQtDSvtLSvfkgLVoaV9f6/0MQ3tC+ST/tKHNC91/9paOvcnbtqV3d9Wu+rnXVrprdtTrxgLAAXGBY/xxgd0M1yM0+CykCBUqDAgP/7csTkA8907SINvTLCjSQjAbYXiEUG8YeocInwEUgQm2e44qkVN0xRIGvJSDOB0APDx4vJX/cVwI0FaDywqloqjZaWoisFZSjLErI1yCWSkWSqEkZaKglRrJWrkD0SSFJN6JJA5Egehe8Tvd3JJuR96fRdC9z/0af/S/S6T+gSwhCpqUcUNRtDmiIxi/NbLDIxguQAKIsgZUMAjRmDJrdh7A5mTCEIyCYAhCp4uYmOgQAIcucMkSsMAFDFTBoJg0weqYGIRwxwVxHD3NBMpjkcmjRTHGAMdNJkjxhlgX+vtC80tBsdp/TPNLphNfptMprpr9N9N/9Mpg0EymfzRTPX19DevNHQ39faUO6+h3aUP/76V7LJJ3j5533/eyeabzfzyghLnXaKdEGRqMKGLBaCl+qoAgkKBRNw//twxOcD01kbGg48VYH9HeRBpiaYWMpiBRm8woGV0MAZGGmMCABZIFVK5SPKyXzMiEEziij5urG3UVy6Ctros5jBOidqwNoWNXunX/NxWDyJ27alecCsN1q5vd2bjW65xulafZuK1W/uj4V5xq5WtfdunXdtTX1afbX2oncjyd9LNK9leSPZfPM//lfSP53nfz/zyvpH00ks8sk8/ko0a0O1TBYrNYIQVsCTgUGrfGQVUcMK/xfIX8dB0yAB1k4i5CYy+F+GQCWAE3T6N03FccArxHdWCvG8cA7zfd83VcfKtPo3FcrFerj7dnF1Yr3Z9q1WdWu2vqzq511ecasamt27du+rO1Nat//au1O1Z/NNOm5Z5u/m76eZ5/3nfVb1ch9EJT0Gl1TulZ+eEpmmB5hB8IhYwkEBRv/7cMTsA9OdJxoN6ePCfqPjAcy9oMXJZSh3IgRQEwQRfNJBv4AVVfNJN8o0vt0aNfK+KCgfL43QOvQvhQUT50NHQ/RRk6fFJw8Kzn4qFR0Vc4KhUcFR/nDwr4p58U88fOnxT+hESN70KJC4RP6aT0HDyX7nPTT70g8//+MVqtGWc/qODhUw6jM5TQSZGH9pgouYeQgQHDAkmExkFLkhcmNG5jdwnwwa/04kxRRFEXJVygkBIDqBBZ0V/M4fIV0nBxtY7Wt2Tk+D7Vp8E5N43D76uPlqFiN0+urlc7dK92r1Y1K83Fa1m41m4bzt21Oms+z4au1fuz7d8+3Xa1ccH7V2trdG87a1Y77Urv1Y7Vjv/tb989kfzvpXs8ssvfS//y+Q1h2O9nTWTMwCcFQ4xQIZQYQCGQhBigr/+3LE34PRZPUeDeXjyf0cpEG8pTkLFYJFDTKIEDRYCQwHIh5fqSLO6F0F8Ok+IWDmcxpI10aJXT5PjGVPOtR0cboYzG3yZxG6GMs4jboRpfT5OuhB4JhgYmBmHhlJmZo0OTATAIIYfGAdojNDkxMJQjBGhI0NDlGZIQ2MEOFAAGwrhYUAUKhv/HD48fGB8fHh4ZGx6kxBTUWqqqoyxzOAbTTC8FEJe0wYJBwK6CYz6A0EMRHjKSYeJjAgsvzGYATlQdgR+vYEkUy4GyIyTg1UHxyJwDikOzQlIySYuwHLuRjiOsCGTdo+IKgnF0mrTpOJKw+2teaMn1rrJyYmIEfxj///q1cKJjYITDCiQomN/qsq+qxtRJgiBJUctG8TEHBDHQ3NT4iaYnm5UnHFmXFlFsU8blTRpoEegv/7cMTsg9OZHRoN4ezCWqMjQbYXUPNyqdnZ2dinjZqaNNKvEkaNOOPjc2acSIJoLUkaUzs8bNfc3Kk40oo8y1bNGlsTQWiSNFCjzLMgIXZxY0BQqKCxr4sLsxYV/iotTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+3LE4QAPVREaDbBzQbUgnFz2GBJVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVQ==';
+// Crossfade the whole mix without touching the saved music and effects levels.
+function pauseMix(muffled) {
+  if (!audio) return;
+  const { ctx, clearOut, softOut } = audio;
+  clearOut.gain.setTargetAtTime(muffled ? 0 : 1, ctx.currentTime, 0.025);
+  softOut.gain.setTargetAtTime(muffled ? 0.5 : 0, ctx.currentTime, 0.025);
+}
 function startAudio() {
   if (audio) return;
   try {
@@ -11619,7 +11716,14 @@ function startAudio() {
     const ctx = new Ctx();
     const master = ctx.createGain();
     master.gain.value = 0.9;
-    master.connect(ctx.destination);
+    const clearOut = ctx.createGain(), softOut = ctx.createGain();
+    const low = ctx.createBiquadFilter();
+    low.type = 'lowpass';
+    low.frequency.value = 950;
+    low.Q.value = -3;
+    softOut.gain.value = 0;
+    master.connect(clearOut); clearOut.connect(ctx.destination);
+    master.connect(low); low.connect(softOut); softOut.connect(ctx.destination);
     // car sounds go through their own volume control, separate from the music
     const sfx = ctx.createGain();
     sfx.gain.value = muted ? 0 : sfxVolume;
@@ -11691,7 +11795,8 @@ function startAudio() {
     const echo = ctx.createGain(), eDelay = ctx.createDelay(1), eFb = ctx.createGain(), eLow = ctx.createBiquadFilter();
     echo.gain.value = 0; eDelay.delayTime.value = 0.11; eFb.gain.value = 0.38; eLow.type = 'lowpass'; eLow.frequency.value = 2400;
     sfx.connect(echo); echo.connect(eDelay); eDelay.connect(eLow); eLow.connect(eFb); eFb.connect(eDelay); eLow.connect(master);
-    audio = { ctx, master, sfx, me, pack, noise, nitro, screech, road, echo, speedSound: speedSound(ctx,sfx,hiss) };
+    audio = { ctx, master, clearOut, softOut, sfx, me, pack, noise, nitro, screech, road, echo, speedSound: speedSound(ctx,sfx,hiss) };
+    if (paused) pauseMix($('tmenu').dataset.page !== 'settings');
     startMusicBus();
     if (TRACK) { music.song = null; playSongFor(TRACK); }
     setInterval(musicTick, 25);
@@ -12460,9 +12565,9 @@ function loadTrack(def) {
   // Scenery is built on the loading screen, never for a track preview.
   fitMap();
   const saved = parseFloat(store.get(bestKey(def)));
-  bestLap = saved > 0 ? saved : null;
+  bestLap = !sunsetDuel && saved > 0 ? saved : null;
   $('laps').textContent = ' / ' + LAPS;
-  store.set('track', def.id);
+  if (!sunsetDuel) store.set('track', def.id);
   playSongFor(def);
   buildRacingLine();
   gridReset();
@@ -12728,8 +12833,44 @@ function courseBrief(base, best) {
     stats.map(([label, value]) => '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>').join('') + '</dl></section>';
 }
 
+function settingsSheet(moved) {
+  const cur = currentPreset();
+  return '<div class="msheet' + (moved ? ' rise' : '') + '"><div class="mgrab"></div>' +
+    '<div class="mlab">Sound</div>' +
+    '<div class="mrow">' + mi('music') + '<div class="mgrow"><b>Music</b><small>Race music</small></div><input type="range" class="vol" id="musicvol" min="0" max="100" step="5" value="' + Math.round(music.volume * 100) + '" aria-label="Music volume"></div>' +
+    '<div class="mrow">' + mi('car') + '<div class="mgrow"><b>Car sounds</b><small>Engine, tyres and nitro</small></div><input type="range" class="vol" id="sfxvol" min="0" max="100" step="5" value="' + Math.round(sfxVolume * 100) + '" aria-label="Car sounds volume"></div>' +
+    '<div class="mlab">Race</div>' +
+    '<div class="mrow">' + mi('people') + '<div class="mgrow"><b>Crowd</b><small>Grandstands by the track</small></div>' + sw(crowdOn, 'crowd', crowdOn ? 'off' : 'on', 'Crowd') + '</div>' +
+    (uiRoom() > 1 ? '<div class="mlab">Screen</div>' +
+    '<div class="mrow">' + mi('eye') + '<div class="mgrow"><b>Menu size</b><small>Bigger menus and HUD for TVs and big screens. Now ' + Math.round(uiS * 100) + '%.</small></div>' +
+      seg(UI_SCALES.map(v => [v, v === 'auto' ? 'AUTO' : v + '%']), uiPick, 'uiscale') + '</div>' : '') +
+    '<div class="mlab">Graphics</div>' +
+    // Frame rate (Joshua 12-16): every refresh, or every 2nd/3rd/4th one, shown as the fps it gives on this screen
+    (() => { const hz = refreshHz(), opts = [1, 2, 3, 4].filter(n => n <= Math.max(2, fpsDiv) || hz / n >= 28);
+      return '<div class="mrow">' + mi('clock') + '<div class="mgrow"><b>Frame rate</b><small>Lower it if the race looks choppy on a fast (120 Hz+) screen. Screen: ' + hz + ' Hz.</small></div>' +
+        seg(opts.map(n => [n, n === 1 ? 'MAX' : Math.round(hz / n) + '']), fpsDiv, 'fpsdiv') + '</div>'; })() +
+    '<div class="mrow">' + mi('eye') + '<div class="mgrow"><b>Quality</b><small>Low suits school laptops. Max adds real-time shadows.</small></div>' +
+      seg(Object.keys(GFX_PRESETS).map(n => [n, n.toUpperCase()]).concat(cur === 'Custom' ? [['Custom', 'CUSTOM']] : []), cur, 'preset') + '</div>' +
+    GFX_OPTS.map(([key, name, about]) => '<div class="mrow">' + mi('sparkle') + '<div class="mgrow"><b>' + name + '</b><small>' + about + '</small></div>' + sw(gfx[key], 'gfx', key, name) + '</div>').join('') +
+    '<div class="mnav"><button id="allfx" class="ghost small" type="button">All effects on</button><button id="nofx" class="ghost small" type="button">All effects off</button></div>' +
+    '</div>';
+}
+
+function bindSettings(on, refresh) {
+  on('[data-crowd]', b => { crowdOn = b.dataset.crowd === 'on'; store.set('crowd', crowdOn ? 1 : 0); buildWorld(); fitMap(); refresh('[data-crowd]'); });
+  if ($('musicvol')) $('musicvol').addEventListener('input', e => { startAudio(); setMusicVolume(e.target.value / 100); });
+  if ($('sfxvol')) $('sfxvol').addEventListener('input', e => { startAudio(); setSfxVolume(e.target.value / 100); });
+  on('[data-fpsdiv]', b => { setFpsDiv(+b.dataset.fpsdiv); refresh('[data-fpsdiv="' + b.dataset.fpsdiv + '"]'); });   // Frame rate (Joshua 12-16)
+  on('[data-uiscale]', b => { const v = b.dataset.uiscale; setUiScale(v === 'auto' ? 'auto' : +v); refresh('[data-uiscale="' + v + '"]'); });   // Menu size (Joshua 12-14)
+  on('[data-gfx]', b => { setGfx(b.dataset.gfx, !gfx[b.dataset.gfx]); refresh('[data-gfx="' + b.dataset.gfx + '"]'); });
+  on('[data-preset]', b => { if (b.dataset.preset === 'Custom') return; const keys = presetKeys(b.dataset.preset); setGfxGroup(keys); refresh('[data-preset="' + b.dataset.preset + '"]'); });
+  on('#allfx', () => { setGfxGroup(presetKeys('Max')); refresh('#allfx'); });
+  on('#nofx', () => { setGfxGroup([]); refresh('#nofx'); });
+}
+
 function showMenu(step, back) {
   step = step || 'title';
+  if (sunsetDuel && step === 'title') leaveSunsetDuel();
   const moved = step !== menuStep || state !== 'menu' || back !== undefined;
   if (step !== 'car' && !(step === 'garage' && garageTab === 'cars')) peekCar(null);
   if (step !== 'garage') endPeek();
@@ -12763,7 +12904,7 @@ function showMenu(step, back) {
         '<button type="button" class="mtile" data-mode="trial">' + mi('watch') + 'Time Trial' + mi('next') + '</button>' +
         '<button type="button" class="mtile" id="garage">' + mi('wrench') + 'Garage' + mi('next') + '</button></div>' +
       '<span class="mver">v' + SC2_VERSION.num + ' ' + SC2_VERSION.name + '</span>' +
-      (devTools ? '<div class="mfiles">' + (anyLine ? '<button id="export" class="ghost small" type="button">Save my lines (.json)</button>' : '') +
+      (devTools ? '<div class="mfiles"><button id="sunsetDuel" type="button" class="ghost small">Sunset Duel</button>' + (anyLine ? '<button id="export" class="ghost small" type="button">Save my lines (.json)</button>' : '') +
         '<button id="import" class="ghost small" type="button">Load lines (.json)</button></div>' : '');
   } else if (step === 'setup') {
     const openF = folderOf(TRACK), courses = coursesIn(openF), base = TRACK.base || TRACK;
@@ -12772,7 +12913,7 @@ function showMenu(step, back) {
       return '<button type="button" class="mtab' + (on ? ' on' : '') + '" data-folder="' + id + '" aria-pressed="' + on + '">' +
         '<i style="--icon:url(' + icon + ')"></i>' + name.toUpperCase() + '<small>' + count + '</small></button>';
     }).join('');
-    const laps = def => test ? 'laps until Esc' : trial ? 'endless laps' : lapText(def);
+    const laps = def => test ? 'endless laps' : trial ? 'endless laps' : lapText(def);
     const i = TRACKS.indexOf(base), lv = base.level, best = parseFloat(store.get(bestKey(TRACK)));
     const dots = courses.map((def, k) => '<button type="button" data-course="' + k + '" aria-label="' + def.level + ' · ' + def.name +
       '" aria-pressed="' + (base === def) + '"></button>').join('');
@@ -12796,6 +12937,7 @@ function showMenu(step, back) {
         (base.grip < 1 ? ' · low grip' : '') + '</small></span></div>' +
       adjacent(1);
     const line = savedLine(TRACK);
+    const topLaps = test ? testLaps(line) : [];
     const lineText = line
       ? 'Rivals follow <b>your</b> line from a ' + fmt(line.t) + ' lap here.'
       : BAKED_LINES[TRACK.id]
@@ -12808,10 +12950,12 @@ function showMenu(step, back) {
         (trial ? '<div id="lbsetup" class="lbsetup mside"></div>' : '') + '</div>' +
       '<aside class="flight"><span id="flightSlot"></span>' +
         '<div>' + mi('road') + base.name + (reverseOn ? ' · Reverse' : '') + '</div><button type="button" id="flightToggle"></button></aside>' + courseBrief(base, best) +
-      (test ? '<p class="mnote">Track Test: the Testca (Speed 10, Accel 10, Handling 3, Braking 4) at Hard speed, no nitro, no handbrake, rolling start, lap until you press Esc. Your fastest clean lap becomes the rivals\' line.</p>' : '') +
-      (devTools ? '<p class="mnote">' + lineText + (line ? ' <button type="button" class="link" id="forget">Forget it</button>' : '') + '</p>' : '') +
+      (test ? '<p class="mnote">Track Test: the Testca (Speed 10, Accel 10, Handling 3, Braking 4) at Hard speed, no nitro, no handbrake, rolling start, Esc to pause. Off track or R invalidates the lap. Rivals follow your best clean lap.</p>' : '') +
+      (devTools ? '<p class="mnote">' + lineText + (line ? ' <button type="button" class="link" id="forget">Forget saved lines</button>' : '') + '</p>' : '') +
       '<div class="mbar">' +
-        (test ? '' : '<div><div class="mlab">Difficulty</div>' + seg(diffs, difficulty, 'diff') + '</div>') +
+        (test ? '<div><div class="mlab">Top 3 clean laps</div>' +
+          [0, 1, 2].map(i => '<b>' + (i + 1) + '</b> ' + (topLaps[i] ? fmt(topLaps[i].t) : '—')).join(' &nbsp; ') +
+          '</div>' : '<div><div class="mlab">Difficulty</div>' + seg(diffs, difficulty, 'diff') + '</div>') +
         '<div><div class="mlab">Time of day</div>' + seg([['fwd', mi(nightOf(base, false) ? 'moon' : 'sun') + 'NORMAL'], ['rev', mi(nightOf(base, true) ? 'moon' : 'sun') + 'REVERSE']], reverseOn ? 'rev' : 'fwd', 'dir') + '</div>' +
         '<button id="go" type="button" class="mbtn">' + (test ? 'START' : 'NEXT') + mi('next') + '</button>' +
       '</div>';
@@ -12825,7 +12969,7 @@ function showMenu(step, back) {
       buy = '<div class="mbuy"><span class="mprice">' + coin + priceHTML(show) + '</span>' +
         (b.ok ? '<button type="button" class="mbtn small" data-buy="' + show.id + '">BUY</button>' : '<span class="mwhy">' + mi('lock') + b.why + '</span>') + '</div>';
     }
-    html = topBar('car', 'YOUR CAR', carFrom === 'title' ? '' : crumbs('car')) +
+    html = topBar('car', sunsetDuel ? 'SUNSET DUEL' : 'YOUR CAR', carFrom === 'title' ? '' : crumbs('car')) +
       '<div class="mmakes">' + MAKES.map(m => '<button type="button" class="mmake' + (m.id === menuMake ? ' on' : '') + '" data-make="' + m.id + '" aria-pressed="' + (m.id === menuMake) + '" aria-label="' + m.name + '">' +
         '<svg viewBox="0 0 260 150" aria-hidden="true"><use href="#logo-' + m.id + '"/></svg></button>').join('') + '</div>' +
       '<div class="mstats mpop"><h2>' + show.name + '<span class="mtier">TIER ' + show.tier + '</span><span class="mtier mpi">PI ' + piOf(show.stats) + '</span>' + (show === carPeek ? '<span class="mtier mprev">PREVIEW</span>' : '') + '</h2>' +
@@ -12841,33 +12985,13 @@ function showMenu(step, back) {
       }).join('') + '</div>' +
       '<div class="mgo"><button id="togarage" class="mround big" type="button" aria-label="Performance upgrades">' + mi('wrench') + '<span class="mtip">UPGRADE</span></button>' +
         '<button id="topaint" class="mround big" type="button" aria-label="Cosmetics">' + mi('brush') + '<span class="mtip">PAINT</span></button>' +
-        (carFrom === 'title' ? '<button id="done" type="button" class="mbtn">' + mi('check') + 'DONE</button>'
+        (!sunsetDuel && carFrom === 'title' ? '<button id="done" type="button" class="mbtn">' + mi('check') + 'DONE</button>'
           : '<button id="go" type="button" class="mbtn hot mrace">' + mi('flag', 'fill') + (trial ? 'START' : 'RACE!') + '</button>') + '</div>';
   } else if (step === 'garage') {
     cls = 'scr s-garage' + (garageView ? ' gviewing' : '');
     html = garageHTML();
   } else if (step === 'settings') {
-    const cur = currentPreset();
-    html = topBar('settings', 'SETTINGS') +
-      '<div class="msheet' + (moved ? ' rise' : '') + '"><div class="mgrab"></div>' +
-      '<div class="mlab">Sound</div>' +
-      '<div class="mrow">' + mi('music') + '<div class="mgrow"><b>Music</b><small>Race music</small></div><input type="range" class="vol" id="musicvol" min="0" max="100" step="5" value="' + Math.round(music.volume * 100) + '" aria-label="Music volume"></div>' +
-      '<div class="mrow">' + mi('car') + '<div class="mgrow"><b>Car sounds</b><small>Engine, tyres and nitro</small></div><input type="range" class="vol" id="sfxvol" min="0" max="100" step="5" value="' + Math.round(sfxVolume * 100) + '" aria-label="Car sounds volume"></div>' +
-      '<div class="mlab">Race</div>' +
-      '<div class="mrow">' + mi('people') + '<div class="mgrow"><b>Crowd</b><small>Grandstands by the track</small></div>' + sw(crowdOn, 'crowd', crowdOn ? 'off' : 'on', 'Crowd') + '</div>' +
-      (uiRoom() > 1 ? '<div class="mlab">Screen</div>' +
-      '<div class="mrow">' + mi('eye') + '<div class="mgrow"><b>Menu size</b><small>Bigger menus and HUD for TVs and big screens. Now ' + Math.round(uiS * 100) + '%.</small></div>' +
-        seg(UI_SCALES.map(v => [v, v === 'auto' ? 'AUTO' : v + '%']), uiPick, 'uiscale') + '</div>' : '') +
-      '<div class="mlab">Graphics</div>' +
-      // Frame rate (Joshua 12-16): every refresh, or every 2nd/3rd/4th one, shown as the fps it gives on this screen
-      (() => { const hz = refreshHz(), opts = [1, 2, 3, 4].filter(n => n <= Math.max(2, fpsDiv) || hz / n >= 28);
-        return '<div class="mrow">' + mi('clock') + '<div class="mgrow"><b>Frame rate</b><small>Lower it if the race looks choppy on a fast (120 Hz+) screen. Screen: ' + hz + ' Hz.</small></div>' +
-          seg(opts.map(n => [n, n === 1 ? 'MAX' : Math.round(hz / n) + '']), fpsDiv, 'fpsdiv') + '</div>'; })() +
-      '<div class="mrow">' + mi('eye') + '<div class="mgrow"><b>Quality</b><small>Low suits school laptops. Max adds real-time shadows.</small></div>' +
-        seg(Object.keys(GFX_PRESETS).map(n => [n, n.toUpperCase()]).concat(cur === 'Custom' ? [['Custom', 'CUSTOM']] : []), cur, 'preset') + '</div>' +
-      GFX_OPTS.map(([key, name, about]) => '<div class="mrow">' + mi('sparkle') + '<div class="mgrow"><b>' + name + '</b><small>' + about + '</small></div>' + sw(gfx[key], 'gfx', key, name) + '</div>').join('') +
-      '<div class="mnav"><button id="allfx" class="ghost small" type="button">All effects on</button><button id="nofx" class="ghost small" type="button">All effects off</button></div>' +
-      '</div>';
+    html = topBar('settings', 'SETTINGS') + settingsSheet(moved);
   } else if (step === 'profile') {
     const st = profile.stats, need = xpToNext(profile.level), pct = Math.round(100 * profile.xp / need);
     const nu = prestiged() ? null : UNLOCKS.find(u => u[0] > profile.level), top = profile.level >= LEVEL_MAX;
@@ -12918,6 +13042,7 @@ function showMenu(step, back) {
     mountFlight(flight);
     on('#flightToggle', () => { flyPaused = !flyPaused; syncFlight(); });
   }
+  on('#sunsetDuel', () => { startAudio(); startSunsetDuel(); });
   on('[data-mode]', b => { startAudio(); setMode(b.dataset.mode); showMenu('setup'); focusSel('#go'); });
   function selectCourse(def, selector) {
     if (def !== TRACK.base) { loadTrack(def); showMenu('setup'); }
@@ -12947,7 +13072,6 @@ function showMenu(step, back) {
     }
   });
   on('[data-dir]', b => { reverseOn = b.dataset.dir === 'rev'; store.set('reverse', reverseOn ? 1 : 0); loadTrack(TRACK); showMenu('setup'); focusSel('[data-dir="' + b.dataset.dir + '"]'); });
-  on('[data-crowd]', b => { crowdOn = b.dataset.crowd === 'on'; store.set('crowd', crowdOn ? 1 : 0); buildWorld(); fitMap(); showMenu(menuStep); focusSel('[data-crowd]'); });
   on('[data-diff]', b => { difficulty = b.dataset.diff; diffBeforeTrial = null; store.set('difficulty', difficulty); refreshBest(); showMenu('setup'); focusSel('[data-diff="' + difficulty + '"]'); });
   on('[data-car]', b => { peekCar(null); setCarType(CAR_TYPES.find(c => c.id === b.dataset.car)); rememberTier(carType); refreshBest(); showMenu('car'); focusSel('[data-car="' + carType.id + '"]'); });
   on('[data-peek]', b => {
@@ -12960,11 +13084,10 @@ function showMenu(step, back) {
   on('#export', exportLines);
   on('#import', importLines);
   on('#back', menuBack);
-  if ($('musicvol')) $('musicvol').addEventListener('input', e => { startAudio(); setMusicVolume(e.target.value / 100); });
-  if ($('sfxvol')) $('sfxvol').addEventListener('input', e => { startAudio(); setSfxVolume(e.target.value / 100); });
   if (step === 'garage') setupGarage();
   on('#garage', () => openGarage('title'));
   on('#fullbtn', toggleFull);
+  if (step === 'settings') bindSettings(on, sel => { showMenu('settings'); focusSel(sel); });
   on('#settings', () => { startAudio(); showMenu('settings'); focusSel('#musicvol'); });
   on('#profilebtn', () => { showMenu('profile'); focusSel('#back'); });
   on('#lbbtn', () => { ranks = null; ranksOpen(); });
@@ -12984,12 +13107,6 @@ function showMenu(step, back) {
     setDriverName(v); profileRename = false; showMenu('profile'); focusSel('#prename');
   });
   if ($('pname')) $('pname').addEventListener('keydown', e => { if (e.code === 'Enter') $('psave').click(); });
-  on('[data-fpsdiv]', b => { setFpsDiv(+b.dataset.fpsdiv); showMenu('settings'); focusSel('[data-fpsdiv="' + b.dataset.fpsdiv + '"]'); });   // Frame rate (Joshua 12-16)
-  on('[data-uiscale]', b => { const v = b.dataset.uiscale; setUiScale(v === 'auto' ? 'auto' : +v); showMenu('settings'); focusSel('[data-uiscale="' + v + '"]'); });   // Menu size (Joshua 12-14)
-  on('[data-gfx]', b => { setGfx(b.dataset.gfx, !gfx[b.dataset.gfx]); showMenu('settings'); focusSel('[data-gfx="' + b.dataset.gfx + '"]'); });
-  on('[data-preset]', b => { if (b.dataset.preset === 'Custom') return; const keys = presetKeys(b.dataset.preset); setGfxGroup(keys); showMenu('settings'); focusSel('[data-preset="' + b.dataset.preset + '"]'); });
-  on('#allfx', () => { setGfxGroup(presetKeys('Max')); showMenu('settings'); focusSel('#allfx'); });
-  on('#nofx', () => { setGfxGroup([]); showMenu('settings'); focusSel('#nofx'); });
   if ($('lbsetup')) trialSummary($('lbsetup'), lbBoard());
   on('#togarage', () => openGarage('car', 'perf'));
   on('#topaint', () => openGarage('car', 'look'));
@@ -13013,7 +13130,7 @@ function showLoading() {
   const el = $('loading');
   el.innerHTML =
     '<h2>' + TRACK.name + '</h2>' +
-    '<div class="sub">' + (mode === 'test' ? 'Track Test · laps until Esc · Hard' : mode === 'trial' ? 'Time Trial · endless laps · ' + difficulty : 'Race · ' + lapText(TRACK) + ' · ' + fieldSize + ' drivers · ' + difficulty) +
+    '<div class="sub">' + (sunsetDuel ? 'Duel vs Apex · Hard · 4 laps · 50% starting nitro' : mode === 'test' ? 'Track Test · laps until Esc · Hard' : mode === 'trial' ? 'Time Trial · endless laps · ' + difficulty : 'Race · ' + lapText(TRACK) + ' · ' + fieldSize + ' drivers · ' + difficulty) +
     ' · ' + carType.makeName + ' ' + carType.name + '</div>' +
     (touch.on ? touchHelp() :
     '<div class="ctrl">' +
@@ -13027,7 +13144,7 @@ function showLoading() {
         '<p>Hold with the throttle for a burst of speed. Watch the blue bar.</p></div>' +
       '<div class="tile"><h3>More</h3><div class="minis">' +
         mini('C', 'Change camera') + mini('V', 'Rear-view mirror') + mini('R', 'Back to the track') +
-        mini('P', 'Pause') + mini('Esc', 'Menu') + mini('M', 'Mute') + '</div></div>' +
+        mini('P', 'Pause') + mini('Esc', 'Pause menu') + mini('M', 'Mute') + '</div></div>' +
     '</div>') +
     (pad.on ? '<p class="padhelp"><b>Gamepad:</b> left stick steer · RT throttle · LT brake · A drift · X or RB nitro · Y camera · LB back to track · View mirror · Start pause</p>' : '') +
     (touch.on ? '<button type="button" class="ready" id="ready">Tap here to start racing</button>' :
@@ -13064,6 +13181,68 @@ function restartMusic() {
   if (audio) music.next = audio.ctx.currentTime + 0.1;
 }
 
+
+// The regular menu resets the grid. Keep this dialog inside the current race.
+function openPause() {
+  if (paused || (state !== 'race' && state !== 'countdown')) return;
+  paused = true;
+  touch.release();
+  for (const k in keys) keys[k] = false;
+  pausePage('main');
+}
+function resumeRace() {
+  pauseMix(false);
+  $('tmenu').close();
+  $('tmenu').replaceChildren();
+  paused = false;
+  canvas.focus();
+}
+function pauseBack() {
+  const page = $('tmenu').dataset.page;
+  if (page === 'main') resumeRace();
+  else pausePage('main', page === 'settings' ? '#tmSettings' : '#tmQuit');
+}
+$('tmenu').addEventListener('cancel', e => { e.preventDefault(); pauseBack(); });
+function pausePage(page, focus, scroll = 0) {
+  pauseMix(page !== 'settings');
+  const box = $('tmenu');
+  box.dataset.page = page;
+  const ending = mode === 'trial' && player.laps.length > 0 && state === 'race';
+  const label = mode === 'test' ? 'Track Test' : mode === 'trial' ? 'Time Trial' : sunsetDuel ? 'Sunset Duel' : difficulty + ' race';
+  const lap = 'Lap ' + (player.lapsDone + 1) + (rolling() ? '' : ' / ' + LAPS);
+  const action = (id, icon, text) => '<button type="button" id="' + id + '">' + mi(icon) + text + '</button>';
+  const header = title => '<small>' + label + ' &nbsp; / &nbsp; ' + lap + '</small><h2 id="pauseTitle">' + title + '</h2>';
+  const on = (sel, fn) => box.querySelectorAll(sel).forEach(b => b.onclick = () => fn(b));
+  if (page === 'settings') {
+    box.innerHTML = '<header>' + action('tmBack', 'back', 'Back') + '<h2 id="pauseTitle">Settings</h2></header>' + settingsSheet(false);
+    on('#tmBack', pauseBack);
+    bindSettings(on, sel => pausePage('settings', sel, box.querySelector('.msheet').scrollTop));
+    box.querySelector('.msheet').scrollTop = scroll;
+  } else if (page === 'exit') {
+    box.innerHTML = header(ending ? 'Finish session?' : 'Return to menu?') +
+      '<p>' + (rolling() ? 'Completed laps are saved. Your current lap will end.' : 'You’ll lose progress in this race.') + '</p>' +
+      action('tmBack', 'back', 'Stay here') + action('tmLeave', 'next', ending ? 'View results' : 'Return to menu');
+    on('#tmBack', pauseBack);
+    on('#tmLeave', () => { resumeRace(); quitRace(); });
+  } else {
+    box.innerHTML = header('Paused') + '<p>' + lbEsc((TRACK.base || TRACK).name) + (reverseOn ? ' · Reverse' : '') + '</p>' +
+      action('tmResume', 'play', 'Continue') + action('tmSettings', 'gear', 'Settings') +
+      action('tmQuit', 'back', ending ? 'Finish time trial' : 'Return to menu') +
+      '<footer>' + action('tmCam', 'eye', CAMS[camMode].name) +
+      (state === 'race' ? action('tmReset', 'car', 'Back to track') : '') + '</footer>';
+    on('#tmResume', resumeRace);
+    on('#tmSettings', () => pausePage('settings'));
+    on('#tmQuit', () => pausePage('exit'));
+    on('#tmCam', () => {
+      camMode = (camMode + 1) % CAMS.length;
+      store.set('camera', camMode);
+      pausePage('main', '#tmCam');
+    });
+    on('#tmReset', () => { backToTrack(); resumeRace(); });
+  }
+  if (!box.open) box.showModal();
+  box.querySelector(focus || (page === 'main' ? '#tmResume' : '#tmBack')).focus();
+}
 // ---- paint picker: a hue/saturation wheel plus a brightness slider
 function hexToHSV(hex) {
   const r = (hex >> 16 & 255) / 255, g = (hex >> 8 & 255) / 255, b = (hex & 255) / 255;
@@ -13527,6 +13706,11 @@ function exportLines() {
                 note: 'offset = metres from the centre line (+ is left), speed = m/s, one value per track sample', tracks: {} };
   for (const def of ALL_TRACKS) {
     const l = savedLine(def);
+    if (l && l.m === 'test') {
+      const laps = testLaps(l).map(r => ({ lapTime: +r.t.toFixed(3), offset: r.d, speed: r.v, normalized: !!r.s }));
+      out.tracks[def.id] = { name: def.name, samples: def.data.n, metresPerSample: +def.data.seg.toFixed(4), ...laps[0], runners: laps.slice(1) };
+      continue;
+    }
     if (l) out.tracks[def.id] = { name: def.name, samples: def.data.n, metresPerSample: +def.data.seg.toFixed(4), lapTime: +l.t.toFixed(3), offset: l.d, speed: l.v };
   }
   const blob = new Blob([JSON.stringify(out)], { type: 'application/json' });
@@ -13549,7 +13733,14 @@ function importLines() {
       const data = JSON.parse(text);
       for (const def of ALL_TRACKS) {
         const t = data.tracks && data.tracks[def.id];
-        if (t && t.offset && t.offset.length === def.data.n) {
+        const valid = r => r && Number.isFinite(r.lapTime) && r.lapTime > 0 &&
+          [r.offset, r.speed].every(a => Array.isArray(a) && a.length === def.data.n && a.every(Number.isFinite));
+        if (!valid(t)) continue;
+        if (Array.isArray(t.runners)) {
+          const laps = [t, ...t.runners.slice(0, 2)].filter(valid).map(r =>
+            ({ t: r.lapTime, d: r.offset, v: r.speed, m: 'test', s: +!!r.normalized }));
+          if (saveTestLaps(def, laps)) loaded++;
+        } else {
           store.set('line-' + def.id, JSON.stringify({ t: t.lapTime, d: t.offset, v: t.speed }));
           loaded++;
         }
@@ -13608,7 +13799,11 @@ function finishRace() {
     (devTools ? ' <button id="export" class="ghost" type="button">Save my lines (.json)</button>' : '');
   const learnt = player.newLine ? '<p class="lineinfo">The rivals learned a new racing line from you.</p>' : '';
   $('panel').className = '';
-  if (mode === 'trial') {
+  if (sunsetDuel) {
+    const rival = cars[0];
+    $('panel').innerHTML = '<h1>' + (standings()[0] === player ? 'You win!' : 'Apex wins') + '</h1>' +
+      '<p class="lineinfo">Sunset Duel · Best laps</p><p>You ' + fmt(player.best) + ' &nbsp; · &nbsp; Apex ' + fmt(rival.best) + '</p>' + again;
+  } else if (mode === 'trial') {
     const okLaps = player.laps.filter(l => l.clean), best = okLaps.length ? Math.min(...okLaps.map(l => l.t)) : null;
     const rows = player.laps.map((l, i) => '<tr' + (l.t === best ? ' class="me"' : '') + '><td>Lap ' + (i + 1) + '</td><td>' +
       (l.clean ? '' : 'reset used')  + '</td><td>' + fmt(l.t) + '</td></tr>').join('');
@@ -13786,19 +13981,19 @@ function countLaps(car) {
   const lapTime = raceTime - car.lapStart;
   car.lapStart = raceTime;
   if (car.isPlayer && mode === 'trial') ghostRecStart(car);
-  if (car.best == null || lapTime < car.best) car.best = lapTime;
+  if ((!car.isPlayer || mode !== 'test' || player.rec.clean) && (car.best == null || lapTime < car.best)) car.best = lapTime;
   if (car.isPlayer) {
     const clean = player.rec.clean;
     if ((clean || mode === 'race') && (bestLap == null || lapTime < bestLap)) {   // invalid laps never set a best
       bestLap = lapTime;
-      store.set(bestKey(TRACK), bestLap);
+      if (!sunsetDuel) store.set(bestKey(TRACK), bestLap);
       if (mode !== 'race' && player.splits && player.splits.length === CP_AT.length) store.set(cpKey(), JSON.stringify(player.splits));   // this lap's checkpoint times are the new targets
     }
     player.cpNext = 0; player.splits = [];
     let taught = false;
     if (mode === 'test') taught = recordLap(lapTime); else startRecording();   // only Track Test teaches the rivals
     player.laps.push({ t: lapTime, clean, taught });
-    if (mode !== 'test') { profile.stats.laps++; saveProfile(); }
+    if (!sunsetDuel && mode !== 'test') { profile.stats.laps++; saveProfile(); }
     if (mode === 'trial') {
       player.nitro = 1;                              // full nitro at the line
       const cr = TRIAL_PAY[difficulty] || 1000, up = earn(cr);
@@ -13868,7 +14063,7 @@ function shiftPower(p, dt) {
 function updatePlayer(dt) {
   const p = player;
   const racing = state === 'race';
-  if (racing && mode !== 'test' && !paused) {      // profile stats: driving time, distance, top speed
+  if (racing && !sunsetDuel && mode !== 'test' && !paused) {      // profile stats: driving time, distance, top speed
     const sp = Math.abs(p.speed || 0), st = profile.stats;
     st.time += dt; st.distance += sp * dt;
     if (sp * 3.6 > st.topSpeed) st.topSpeed = Math.round(sp * 3.6);
@@ -13880,10 +14075,14 @@ function updatePlayer(dt) {
   const gas = auto ? auto.gas : racing ? Math.max((keys.KeyW || keys.ArrowUp) ? 1 : 0, pad.gas, touch.gas) : 0;
   const brake = auto ? auto.brake : racing ? Math.max((keys.KeyS || keys.ArrowDown) ? 1 : 0, pad.brake, touch.brake) : 0;
   const turn = auto ? auto.turn : racing ? clamp(((keys.KeyD || keys.ArrowRight) ? 1 : 0) - ((keys.KeyA || keys.ArrowLeft) ? 1 : 0) + pad.steer + touch.steer, -1, 1) : 0;
-  const hand = racing && mode !== 'test' && (keys.Space || pad.hand || touch.hand);   // no handbrake drifting in Track Test: rivals can't drift, so lines are grip laps
-  p.lightMode = brake > 0.05 && (racing || Math.hypot(p.vx || 0, p.vz || 0) > 0.5) ? 1 : hand ? 2 : 0;
-  const rdt = dt;
-  // where are we on the track?
+  const hand = racing && mode !== 'test' && (keys.Space || pad.hand || touch.hand);   // Track Test records grip laps
+  const nitroHeld = racing && (keys.ShiftLeft || keys.ShiftRight || pad.nitro || touch.nitro);
+  locateVehicle(p);
+  driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld);
+}
+
+// Find the nearest road sample once per tick, before the driver chooses a target.
+function locateVehicle(p) {
   let best = 1e9, bestI = p.idx;
   for (let k = -14; k <= 14; k++) {
     const i = wrap(p.idx + k), d2 = (p.x - PX[i]) ** 2 + (p.z - PZ[i]) ** 2;
@@ -13892,6 +14091,14 @@ function updatePlayer(dt) {
   p.prog += loopDelta(bestI - p.idx);
   p.idx = bestI;
   p.d = (p.x - PX[bestI]) * NX[bestI] + (p.z - PZ[bestI]) * NZ[bestI];
+}
+
+// Both human and AI drivers supply pedal and steering inputs to this same integrator.
+function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
+  const racing = state === 'race';
+  p.lightMode = brake > 0.05 && (racing || Math.hypot(p.vx || 0, p.vz || 0) > 0.5) ? 1 : hand ? 2 : 0;
+  const rdt = dt;
+  const bestI = p.idx;
   const loose = looseAt(bestI), onDirt = dirtAt(bestI), surfaceGrip = gripAt(bestI);
   // Keep road steering as-is. On dirt, ease in consistently across frame rates.
   const roadStep = Math.min(1, (turn === 0 ? 5 : 9) * rdt);
@@ -13910,7 +14117,6 @@ function updatePlayer(dt) {
   // Nitro: needs at least 20% in the tank to fire. Once fired it burns until
   // you let go or the tank is empty. Emptying it (or pressing with under 20%)
   // locks the nitro until you release the button; the tank keeps refilling.
-  const nitroHeld = racing && (keys.ShiftLeft || keys.ShiftRight || pad.nitro || touch.nitro);
   if (!nitroHeld) p.nitroLock = false;
   const canFire = p.nitroOn ? p.nitro > 0 : p.nitro >= NITRO_MIN;
   if (nitroHeld && !p.nitroOn && !canFire) p.nitroLock = true;   // pressed with under 20%: let go and press again
@@ -13921,13 +14127,13 @@ function updatePlayer(dt) {
     p.nitro = Math.max(0, p.nitro - 0.3 / carType.nitroTank * dt);
     if (p.nitro <= 0) {
       p.nitroOn = false; p.nitroLock = true; p.nitroBeep = 0;
-      nitroBlowout();
-    } else if (p.nitro < NITRO_MIN) {
+      if (p.isPlayer) nitroBlowout();
+    } else if (p.isPlayer && p.nitro < NITRO_MIN) {
       // Warning beeps speed up as the tank empties.
       p.nitroBeep = (p.nitroBeep || 0) - dt;
       if (p.nitroBeep <= 0) { beep(1320, 0.06); p.nitroBeep = 0.08 + 0.22 * p.nitro / NITRO_MIN; }
     } else p.nitroBeep = 0;
-  } else {
+  } else if (state !== 'countdown') {
     // refill: 0.05 passive; a real slide (handbrake grip loss) 0.22; hard cornering
     // that only counts as sliding gets 1/4 of that, and so does a slipstream (Joshua 11-30)
     const realSlide = p.drifting && (1 - (p.tyreGrip == null ? 1 : p.tyreGrip)) > 0.1;
@@ -14091,7 +14297,10 @@ function updatePlayer(dt) {
   // barriers
   const limit = wallAt(bestI) - 1.1;
   const d = (p.x - PX[bestI]) * NX[bestI] + (p.z - PZ[bestI]) * NZ[bestI];
-  if (Math.abs(d) > limit) {
+  const hitWall = Math.abs(d) > limit;
+  if (!p.isPlayer && hitWall && !p.inWall) p.wallHits++;
+  p.inWall = hitWall;
+  if (hitWall) {
     const sgn = Math.sign(d), over = Math.abs(d) - limit;
     p.x -= NX[bestI] * sgn * over; p.z -= NZ[bestI] * sgn * over;
     const into = (p.vx * NX[bestI] + p.vz * NZ[bestI]) * sgn;
@@ -14099,12 +14308,12 @@ function updatePlayer(dt) {
       p.vx -= NX[bestI] * sgn * into * 1.3; p.vz -= NZ[bestI] * sgn * into * 1.3;
       const loss = Math.min(0.45, into * 0.035);
       p.vx *= 1 - loss; p.vz *= 1 - loss;
-      shake = Math.max(shake, Math.min(1, into / 9));
-      if (into > 3) for (let i = 0; i < 3; i++) puff(p.x, p.y, p.z, 0xffd9a0);
-      if (into > 2) sparks(p.x + NX[bestI] * sgn * 1.0, p.y + 0.4, p.z + NZ[bestI] * sgn * 1.0, p.vx, p.vz, Math.min(24, 6 + into * 2));
+      if (p.isPlayer) shake = Math.max(shake, Math.min(1, into / 9));
+      if (p.model && into > 3) for (let i = 0; i < 3; i++) puff(p.x, p.y, p.z, 0xffd9a0);
+      if (p.model && into > 2) sparks(p.x + NX[bestI] * sgn * 1.0, p.y + 0.4, p.z + NZ[bestI] * sgn * 1.0, p.vx, p.vz, Math.min(24, 6 + into * 2));
     }
     // scraping along the barrier: a steady trickle of sparks
-    if (Math.hypot(p.vx, p.vz) > 9 && Math.random() < 0.7) sparks(p.x + NX[bestI] * sgn * 1.0, p.y + 0.35, p.z + NZ[bestI] * sgn * 1.0, p.vx, p.vz, 1);
+    if (p.model && Math.hypot(p.vx, p.vz) > 9 && Math.random() < 0.7) sparks(p.x + NX[bestI] * sgn * 1.0, p.y + 0.35, p.z + NZ[bestI] * sgn * 1.0, p.vx, p.vz, 1);
   }
 
   // height on the hill: blend between the two nearest track points
@@ -14116,15 +14325,17 @@ function updatePlayer(dt) {
   p.tilt = -Math.atan(p.grade);
   p.bankRoll = Math.atan(bk * (Math.cos(p.heading) * NX[bestI] - Math.sin(p.heading) * NZ[bestI]));
   if (racing && p.rec) { p.rec.d[bestI] = p.d; p.rec.v[bestI] = Math.abs(vf); }
-  // Track Test only: the lap is invalid the moment you run onto the grass. Time
+  // Track Test checks the course boundary even on loose surfaces and bridges. Time
   // Trial forgives the grass (Joshua 12-04: students are still learning); an R reset still voids the lap.
-  if (racing && p.rec && p.rec.clean && offRoad && mode === 'test' && p.timing) {
+  if (racing && p.rec && p.rec.clean && mode === 'test' && p.timing && Math.abs(p.d) > RW[bestI] + KERB) {
     p.rec.clean = false; toast = 'Lap invalid: off the track'; toastTime = 2.5; beep(330, 0.25);
   }
 
   p.speed = p.vx * fx + p.vz * fz;
   updateGear(p, p.speed, racing && gas > 0);
   p.pitch = lerp(p.pitch, clamp((p.speed - before) / dt * 0.0022, -0.06, 0.05), Math.min(1, 6 * dt));
+
+  if (!p.isPlayer) return;
 
   // looks
   const m = p.model;
@@ -14169,13 +14380,14 @@ function updatePlayer(dt) {
     p.rollS += ROLL_SPEED() * dt;
     const pt = trackPoint(p.rollS / SEG, 0), v = ROLL_SPEED();
     p.x = pt.x; p.z = pt.z; p.y = pt.y; p.heading = pt.heading;
+    if (mode === 'trial') p.speed = v;
     p.vx = Math.sin(pt.heading) * v; p.vz = Math.cos(pt.heading) * v; p.steer = 0;
     if (loose) { p.rallyGrip = p.tyreGrip = 1; p.rallyBank = p.slideV = 0; }
     p.prog = p.rollS / SEG; p.idx = wrap(Math.round(p.prog));
   }
   if (state !== 'finished') countLaps(p);      // cool-down laps don't count (no Time Trial pay or records)
 }
-function ROLL_SPEED() { return 0.6 * VMAX * carType.topSpeed * speedScale(); }   // rolling-start speed, m/s
+function ROLL_SPEED() { return mode === 'trial' ? 150 / 3.6 : 0.6 * VMAX * carType.topSpeed * speedScale(); }   // rolling-start speed, m/s
 
 // ---------------------------------------------------------------- rival drivers
 // Rivals drive like real cars: they have a heading and a speed, and steer
@@ -14186,49 +14398,81 @@ function ROLL_SPEED() { return 0.6 * VMAX * carType.topSpeed * speedScale(); }  
 // every rival slows 1% for each 20 m past that, down to 50% at most, until you catch up.
 let backmarker = 1;
 function backmarkerFactor() {
-  if (mode !== 'race' || state !== 'race' || player.finish != null) return 1;
+  if (sunsetDuel || mode !== 'race' || state !== 'race' || player.finish != null) return 1;
   let last = Infinity;
   for (const c of cars) if (!c.isPlayer && c.finish == null) last = Math.min(last, c.prog);
   if (last === Infinity) return 1;
   const gap = (last - player.prog) * SEG;
   return gap > 50 ? Math.max(0.5, 1 - 0.01 * (gap - 50) / 20) : 1;
 }
+// Use factory specs for the field. Apex mirrors the selected build, including upgrades.
+// Fuel is stored as a fraction, so the same flow fills and drains a smaller tank faster.
+function rivalSpec(type, factory) {
+  const spec = { ...type };
+  if (factory) deriveCar(spec, type.base);
+  spec.nitroTank *= .5;
+  return spec;
+}
+
+// Corner entry speeds are driving advice only. Solve the player's steering
+// equation for the speed at which this car can still follow the bend.
+const planCache = new WeakMap();
+function rivalPlan(spec) {
+  // The wider duel line was tested flat out. Traffic can still demand braking.
+  if (sunsetDuel) return LIMIT;
+  if (!planCache.has(LIMIT)) planCache.set(LIMIT, new Map());
+  const plans = planCache.get(LIMIT);
+  const key = spec.hiTurn + '/' + spec.brakePower;
+  if (plans.has(key)) return plans.get(key);
+  const v = LIMIT.map((limit, i) => {
+    const k = Math.max(CURVE[i], .00001), h = 24 * spec.hiTurn;
+    const steer = looseAt(i) ? 1.65 : 2.52;
+    return Math.min(limit, .5 * h * (Math.sqrt(1 + 4 * steer / (h * k)) - 1));
+  });
+  for (let n = 2 * SAMPLES - 1; n >= 0; n--) {
+    const i = n % SAMPLES, j = wrap(i + 1);
+    const step = Math.hypot(PX[i] + NX[i]*LINE[i] - PX[j] - NX[j]*LINE[j],
+      PZ[i] + NZ[i]*LINE[i] - PZ[j] - NZ[j]*LINE[j]);
+    v[i] = Math.min(v[i], Math.sqrt(v[j] ** 2 + 2 * 29 * spec.brakePower * gripAt(i) * step));
+  }
+  plans.set(key, v);
+  return v;
+}
+
+// Line is the fraction of the ideal lateral offset. Gap and cooldown are seconds.
+const RIVAL_STYLE = {
+  Easy:   { line: .25, gap: .40, cooldown: 5,   straight: .75, closing: 3,   boostTurn: .25 },
+  Medium: { line: .75, gap: .32, cooldown: 3.5, straight: .45, closing: 1.5, boostTurn: .45 },
+  Hard:   { line: 1,   gap: .25, cooldown: 2.5, straight: 0,   closing: .5,  boostTurn: .65 }
+};
+
 function updateRival(car, dt) {
-  const moving = state === 'race' || state === 'finished';
-  if (!moving) { car.speed = 0; return; }                       // parked on the grid until green
-
-  // where am I on the track?
-  let best = 1e9, bestI = car.idx;
-  for (let k = -12; k <= 12; k++) {
-    const i = wrap(car.idx + k), d2 = (car.x - PX[i]) ** 2 + (car.z - PZ[i]) ** 2;
-    if (d2 < best) { best = d2; bestI = i; }
-  }
-  car.prog += loopDelta(bestI - car.idx);
-  car.idx = bestI;
-  car.d = (car.x - PX[bestI]) * NX[bestI] + (car.z - PZ[bestI]) * NZ[bestI];
-  const i = bestI;
-
-  // how fast: the speed plan for the corner ahead, scaled by this car's pace
-  let target;
-  if (car.finish != null || state === 'finished') target = Math.min(CRUISE_SPEED, LIMIT[wrap(i + 3)]);   // cool-down laps at 80 km/h, slower only where a corner needs it (Joshua 12-14, was 50)
-  else {
-    const gapToPlayer = (player.prog - car.prog) * SEG;          // + means the player is ahead
-    const push = car.pace + clamp(gapToPlayer / 500, -0.04, 0.04);
-    const cap = AI_VMAX * car.pace * speedScale();   // no longer tied to your car's top speed
-    const bias = (car.bias || 1) + (car.wander && car.wander.a ? 0.012 * Math.sin(raceTime * 0.11 + car.wander.p3) : 0);   // braver some laps, careful others
-    target = Math.min(cap, LIMIT[wrap(i + 3)] * push * bias) * AI_SPEED[difficulty] * backmarker;
-  }
+  if (state !== 'race' && state !== 'finished') return;
+  locateVehicle(car);
+  const i = car.idx, spec = car.spec, plan = car.plan;
+  const speed = Math.max(0, car.speed);
+  const cooling = car.finish != null || state === 'finished';
+  const style = RIVAL_STYLE[mode === 'race' && !sunsetDuel ? difficulty : 'Hard'];
+  const push = sunsetDuel || mode === 'test' ? 1 :
+    Math.min(1, (car.pace + clamp((player.prog - car.prog) * SEG / 500, -.04, .04)) * car.bias * backmarker) * AI_SPEED[difficulty];
+  const at = wrap(i + Math.round((2 + speed * .1) / SEG));
+  let target = cooling ? Math.min(CRUISE_SPEED, plan[at]) : plan[at] * push;
 
   // where to aim: the racing line ahead. Cars spread across the road on the
   // straights but all squeeze onto the line through the corners.
-  const look = 7 + Math.abs(car.speed) * 0.32;                   // metres ahead
+  const look = sunsetDuel ? 7 + speed * .37 : 8 + speed * (.36 + .06 * looseAt(i));                   // metres ahead
   const j = wrap(i + Math.round(look / SEG));
-  const cornerness = clamp(1 - LIMIT[j] / (AI_VMAX * speedScale()), 0, 1);
+  const cornerness = clamp(1 - plan[j] / (AI_VMAX * speedScale()), 0, 1);
   const straight = 1 - Math.min(1, cornerness * 3);
   const s = car.prog * SEG, w = car.wander || { a: 0 };
   const wander = w.a ? w.a * (0.6 * Math.sin(s * w.w1 + w.p1) + 0.4 * Math.sin(s * w.w2 + w.p2)) : 0;
-  let aimD = LINE[j] + car.spread * straight + wander * (0.4 + 0.6 * straight);   // drifts across the road, less so mid-corner
-  const edge = RW[i] - 1.7;            // passing moves stay 1.7 m inside the edge too
+  // Leave room for slide recovery on dirt and for the outside wall on narrow decks.
+  const line = LINE[j] * style.line * (1 - .36 * looseAt(j)) * (wallAt(j) < RW[j] + 1 ? .9 : 1);
+  let aimD = line + car.spread * straight + wander * (0.4 + 0.6 * straight);   // drifts across the road, less so mid-corner
+  const dirt = looseAt(i);
+  const edge = Math.min(RW[i], RW[j]) - 1.7 - 2 * dirt;
+  const inside = sunsetDuel && Math.abs(BEND[j]) > .003 ? Math.sign(BEND[j]) : 0;
+  let alongside = null;
   // Traffic. Rivals look at every car near them (you included):
   //  - a car close ahead in my lane: pick a side to pass, but only a side that
   //    is clear; if neither is, sit behind and match its speed
@@ -14239,13 +14483,14 @@ function updateRival(car, dt) {
   // Side-by-side they only keep a car's width (2.4 m), not a lane apart.
   const wasPassing = (car.passTime || 0) > 0;
   car.passTime = Math.max(0, (car.passTime || 0) - dt);
-  if (wasPassing && car.passTime <= 0) car.passCool = 2.5;
+  if (wasPassing && car.passTime <= 0) car.passCool = style.cooldown;
   car.passCool = Math.max(0, (car.passCool || 0) - dt);
-  const gapNeeded = 6 + car.speed * 0.25;                       // metres: about a quarter-second gap
+  const gapNeeded = 6 + car.speed * style.gap;
   let ahead1 = null, ahead1Gap = 1e9;
   for (const o of cars) {
     if (o === car || mode === 'test') continue;   // the test car ignores you
     const along = loopDelta(o.prog - car.prog) * SEG, side = o.d - car.d;
+    if (sunsetDuel && Math.abs(along) < 6 && Math.abs(side) < 5) alongside = o;
     if (along > -4.5 && along < 4.5 && Math.abs(side) < 2.4) {
       // alongside: never steer into it
       if (side > 0) aimD = Math.min(aimD, o.d - 2.4); else aimD = Math.max(aimD, o.d + 2.4);
@@ -14253,7 +14498,7 @@ function updateRival(car, dt) {
     if (along > 0 && along < 30 && Math.abs(side) < 2.2 && along < ahead1Gap) { ahead1 = o; ahead1Gap = along; }
   }
   const sideClear = d => {
-    if (Math.abs(d) > edge) return false;
+    if (Math.abs(d) > edge || inside * d > RW[j] - 5.8) return false;
     for (const o of cars) {
       if (o === car) continue;
       const along = loopDelta(o.prog - car.prog) * SEG;
@@ -14261,7 +14506,9 @@ function updateRival(car, dt) {
     }
     return true;
   };
-  if (ahead1 && ahead1Gap < 14 && ahead1.speed < car.speed - 0.5 && car.passTime <= 0 && car.passCool <= 0) {
+  // Do not start a lane change into a dirt hairpin.
+  const passRoom = !dirt || (plan[j] > 38 && Math.abs(car.slideV) < 4);
+  if (passRoom && straight >= style.straight && ahead1 && ahead1Gap < 14 && ahead1.speed < car.speed - style.closing && car.passTime <= 0 && car.passCool <= 0) {
     const pref = car.d >= ahead1.d ? 1 : -1;
     const left = ahead1.d + pref * 2.8, right = ahead1.d - pref * 2.8;
     if (sideClear(left)) { car.passD = left; car.passTime = 3; }
@@ -14274,98 +14521,65 @@ function updateRival(car, dt) {
     target = Math.min(target, Math.max(3, ahead1.speed - close));
   }
   // the offset from the racing line slides at most 3.5 m/s, so no twitchy lane hops
-  const off = aimD - LINE[j];
+  const off = aimD - line;
   if (car.aimOff === undefined) car.aimOff = off;
   car.aimOff += clamp(off - car.aimOff, -3.5 * dt, 3.5 * dt);
-  aimD = LINE[j] + car.aimOff;
+  aimD = line + car.aimOff;
   if (car.dodgeT > 0) {                       // swerving away after a knock from you
     car.dodgeT -= dt;
     aimD += car.dodge * smooth01(car.dodgeT / 0.8);
   }
+  if (alongside) {
+    aimD = alongside.d > car.d ? Math.min(aimD, alongside.d - 3) : Math.max(aimD, alongside.d + 3);
+  }
+  if (inside && inside * aimD > RW[j] - 5.8) aimD = inside * (RW[j] - 5.8);
   aimD = clamp(aimD, -edge, edge);
+  if (dirt && (Math.abs(car.aimOff) > 1 || Math.abs(car.d) > edge)) {
+    target *= 1 - .14 * dirt;
+  }
   const ax = PX[j] + NX[j] * aimD, az = PZ[j] + NZ[j] * aimD;
 
-  if (car.speed < target) car.speed = Math.min(target, car.speed + ((15 * (1 - car.speed / (72 * speedScale())) + 2) * speedScale()) * dt);
-  else car.speed = Math.max(target, car.speed - 34 * Math.max(1, aiBoost() * gripAt(i)) * dt);
-  car.lightMode = car.speed > target + 0.8 && car.speed > 3 ? 1 : 0;   // brake lights while slowing for a corner
-
-  // steer: turn rate needed to arc onto the aim point, limited by grip
-  let err = Math.atan2(ax - car.x, az - car.z) - car.heading;
-  while (err > Math.PI) err -= Math.PI * 2;
-  while (err < -Math.PI) err += Math.PI * 2;
+  // Convert a target point into steering input. Account for lateral slip
+  // and the time it takes the front wheels to move, especially on dirt.
+  const err = Math.atan2(ax - car.x, az - car.z) - car.heading;
   const dist = Math.max(4, Math.hypot(ax - car.x, az - car.z));
-  const v = Math.max(car.speed, 3);
-  const maxYaw = AI_STEER * aiBoost() / v;                                  // Pony-level cornering for every rival
-  const wantYaw = clamp(2 * Math.sin(err) / dist * v, -maxYaw, maxYaw);
-  car.yawRate += (wantYaw - car.yawRate) * Math.min(1, 10 * dt);     // hands on the wheel take a moment
-  car.heading += car.yawRate * dt;
-  car.x += Math.sin(car.heading) * car.speed * dt;
-  car.z += Math.cos(car.heading) * car.speed * dt;
-  if (car.kx || car.kz) {                       // a sideways shove from you, fading out
-    car.x += car.kx * dt; car.z += car.kz * dt;
-    const fade = Math.exp(-3 * dt);
-    car.kx *= fade; car.kz *= fade;
-    if (Math.abs(car.kx) + Math.abs(car.kz) < 0.05) car.kx = car.kz = 0;
+  const rate = 2.7 / (1 + speed / (24 * spec.hiTurn));
+  const demand = 2 * Math.sin(err) * Math.max(speed, 10) / dist;
+  const turn = clamp(-demand / rate / (1 + looseAt(i) * (1 - car.tyreGrip) * 2.4), -1, 1);
+  const closing = ahead1 ? Math.max(0, speed - ahead1.speed) : 0;
+  if (ahead1 && ahead1Gap < 5 + closing * .25 + closing * closing / (2 * 30 * spec.brakePower)) {
+    target = Math.min(target, Math.max(3, ahead1.speed - .5));
   }
-
-  // the barriers stop them too
-  const dd = (car.x - PX[i]) * NX[i] + (car.z - PZ[i]) * NZ[i], limit = wallAt(i) - 1.3;
-  const hitWall = Math.abs(dd) > limit;
-  if (hitWall && !car.inWall) car.wallHits = (car.wallHits || 0) + 1;
-  car.inWall = hitWall;
-  if (hitWall) {
-    const sgn = Math.sign(dd), over = Math.abs(dd) - limit;
-    car.x -= NX[i] * sgn * over; car.z -= NZ[i] * sgn * over;
-    car.speed *= 1 - Math.min(0.3, over * 0.1);
+  const clearRoad = target >= plan[at] * push && plan[at] >= AI_VMAX * speedScale() - .01 && !ahead1 && !cooling;
+  // Use a brief pull on tight turn-in, then let the common tyre model
+  // recover. Avoid initiating a slide or firing boost while side by side.
+  const attacking = sunsetDuel && clearRoad && !alongside && !car.inWall;
+  if (attacking && speed > 55 && Math.abs(turn) > .96 && !car.handWas && car.tyreGrip > .95) car.tap = .05;
+  const hand = attacking && car.tap > 0;
+  car.tap = hand ? Math.max(0, car.tap - dt) : 0;
+  const boost = mode !== 'test' && clearRoad && Math.abs(turn) < (sunsetDuel ? .6 : style.boostTurn) && !car.inWall && !car.nitroLock && (car.nitroOn || car.nitro >= NITRO_MIN) &&
+    (sunsetDuel ? attacking && (car.nitroOn || car.nitro >= (speed < 25 ? NITRO_MIN : .46)) : speed > 20 && (car.nitroOn || car.nitro >= .68));
+  // Let overspeed decay naturally after a burst instead of applying the
+  // brakes on a clear straight. Never boost through an earlier braking point.
+  if (clearRoad) {
+    if (boost) target = VMAX_NITRO * spec.topSpeed * speedScale() * push;
+    else if (speed > VMAX * spec.topSpeed * speedScale()) target = speed + 2;
   }
-
-  // height and slope
-  const along = clamp(((car.x - PX[i]) * TX[i] + (car.z - PZ[i]) * TZ[i]) / SEG, -1, 1);
-  const nb = along >= 0 ? wrap(i + 1) : wrap(i - 1), bk = (STEEP || RALLY || TRACK.hybrid) ? lerp(BANK[i], BANK[nb], Math.abs(along)) : BANK[i];   // steep banks blend (Twin Bowls)
-  car.y = lerp(H[i], H[nb], Math.abs(along)) + bk * ((car.x - PX[i]) * NX[i] + (car.z - PZ[i]) * NZ[i]);
-  car.bankRoll = Math.atan(bk * (Math.cos(car.heading) * NX[i] - Math.sin(car.heading) * NZ[i]));
-  const facing = Math.sin(car.heading) * TX[i] + Math.cos(car.heading) * TZ[i];
-  car.tilt = -Math.atan((H[wrap(i + 1)] - H[wrap(i - 1)]) / (2 * SEG) * facing);
-
-  // looks: front wheels turn, body leans out of the corner, tail steps out a touch
-  const m = car.model, lateral = car.yawRate * car.speed;          // sideways acceleration
-  car.steerAngle = lerp(car.steerAngle, clamp(Math.atan(car.yawRate / v * 2.7) * 1.6, -0.5, 0.5), Math.min(1, 12 * dt));
-  car.roll = lerp(car.roll, cornerRoll(lateral), Math.min(1, 6 * dt));
-  // Drifting for show: in tight, fast corners the tail swings out further and
-  // the front wheels counter-steer. Lap pace is unchanged; it's only the look.
-  if (car.driftStyle == null) car.driftStyle = 0.7 + ((car.phase || 0) * 7.3 % 1) * 0.6;
-  // only in tight corners (radius under about 45 m), never on fast sweepers
-  let tight = 0;
-  for (let k = 0; k <= 8; k += 2) tight = Math.max(tight, CURVE[wrap(i + k)]);
-  const wantDrift = tight > 1 / 45 && Math.abs(lateral) > 18 / car.driftStyle && car.speed > 14 ? 1 : 0;
-  car.drift = clamp((car.drift || 0) + (wantDrift ? 3 : -1.6) * dt, 0, 1);
-  const driftAng = Math.sign(lateral) * car.drift * car.drift * 0.3 * car.driftStyle;
-  car.wob = 0;
-  if (car.wobble > 0.002) {                    // a short twitch of the body after a knock
-    car.wobT = (car.wobT || 0) + dt;
-    car.wob = car.wobble * Math.sin(car.wobT * 17);
-    car.wobble *= Math.exp(-3.2 * dt);
+  const gas = attacking ? 1 : clamp((target - speed + .5) / 2, 0, 1);
+  const brake = attacking ? 0 : clamp((speed - target - .75) / 3, 0, 1);
+  driveVehicle(car, spec, dt, gas, brake, turn, hand, boost);
+  if (car.model) {
+    const m = car.model;
+    for (const f of m.flames) f.visible = car.nitroOn;
+    m.steerers.forEach(s => { s.rotation.y = -car.steer * .42; });
+    m.wheels.forEach(w => { w.rotation.x += car.speed * dt / .4; });
+    m.chassis.rotation.z = cornerRoll(car.latA);
+    m.chassis.rotation.x = -car.pitch;
+    placeModel(car);
+    skidMarks(car, car.drifting);
   }
-  car.slip = lerp(car.slip, clamp(lateral * 0.0035, -0.12, 0.12) + driftAng, Math.min(1, 5 * dt));
-  // faint tyre smoke, only near you
-  car.smokeT = (car.smokeT || 0) - dt;
-  if (dirtAt(i) && gfx.dust && car.speed > 12 && car.smokeT <= 0 && (car.x - player.x) ** 2 + (car.z - player.z) ** 2 < 90 * 90) {
-    car.smokeT = car.drift > 0.5 ? 0.06 : 0.1;          // rally: a dust trail behind every rival near you
-    const fx = Math.sin(car.heading), fz = Math.cos(car.heading);
-    puff(car.x - fx * 1.6, car.y || 0, car.z - fz * 1.6, DUST, car.drift > 0.5 ? 1 : 0.6);
-  } else if (car.drift > 0.5 && car.smokeT <= 0 && (car.x - player.x) ** 2 + (car.z - player.z) ** 2 < 120 * 120) {
-    car.smokeT = 0.12;
-    const fx = Math.sin(car.heading), fz = Math.cos(car.heading);
-    puff(car.x - fx * 1.6, car.y || 0, car.z - fz * 1.6, gripAt(i) < 1 ? 0xffffff : 0xfff0e6, 0.3);
-  }
-  placeModel(car);
-  skidMarks(car, car.drift > 0.55 && (car.x - player.x) ** 2 + (car.z - player.z) ** 2 < 150 * 150);
-  m.chassis.rotation.z = car.roll;
-  m.steerers.forEach(s => { s.rotation.y = clamp(car.steerAngle - car.slip * 1.4, -0.6, 0.6); });
-  m.wheels.forEach(w => { w.rotation.x += car.speed * dt / 0.4; });
   countLaps(car);
 }
-
 // ---------------------------------------------------------------- car contact
 // Each car is two overlapping discs (front and back), which fits its long,
 // narrow shape far better than one circle. Overlapping discs are pushed apart
@@ -14389,17 +14603,8 @@ function boxOverlap(A, B) {
   }
   return best;
 }
-function velocityOf(c) {
-  return c.isPlayer ? [c.vx, c.vz] : [Math.sin(c.heading) * c.speed, Math.cos(c.heading) * c.speed];
-}
-function setVelocity(c, vx, vz) {
-  if (c.isPlayer) { c.vx = vx; c.vz = vz; }
-  else c.speed = Math.max(0, vx * Math.sin(c.heading) + vz * Math.cos(c.heading));
-}
-// Rivals bumping each other lose at most 10% of their speed: we remember the
-// speed at first contact for a second, and never let them drop below 90% of it.
-function holdBump(c) { if (!(c.bumpUntil > clock)) { c.bumpRef = c.speed; } c.bumpUntil = clock + 1; }
-function capBump(c) { c.speed = Math.max(c.speed, c.bumpRef * 0.9); }
+function velocityOf(c) { return [c.vx, c.vz]; }
+function setVelocity(c, vx, vz) { c.vx = vx; c.vz = vz; }
 // A rival you knock from the side swerves away from you for a moment: a
 // sideways dodge it steers into, plus a twitch of the body. If there's no room
 // (the edge of the road or another car is there) it only shuffles a little.
@@ -14442,11 +14647,9 @@ function collideCars() {
         if (closing < 0) {
           const j = -closing * 0.6;                   // a soft, slightly bouncy knock
           const aiOnly = !A.isPlayer && !B.isPlayer;
-          if (aiOnly) { holdBump(A); holdBump(B); }
           if (aiOnly) {
             setVelocity(A, avx + nx * j, avz + nz * j);
             setVelocity(B, bvx - nx * j, bvz - nz * j);
-            capBump(A); capBump(B);
           } else {
             // you and a rival: a nose-to-tail hit trades speed as before; a hit
             // from the side leaves both speeds alone and the rival swerves away
@@ -14473,7 +14676,7 @@ function collideCars() {
               let kx = tx * j * (0.35 + 0.65 * w), kz = tz * j * (0.35 + 0.65 * w);
               const fr = kx * frx + kz * frz;
               kx -= frx * fr; kz -= frz * fr;
-              R.kx = (R.kx || 0) + kx; R.kz = (R.kz || 0) + kz;
+              R.vx += kx; R.vz += kz;
               const away = Math.sign(R.d - P.d) || Math.sign(-(nx * NX[wrap(R.idx)] + nz * NZ[wrap(R.idx)]) * sgn) || 1;
               bumpReact(R, away, -closing);
             }
@@ -14918,7 +15121,7 @@ function updateHud(dt) {
   $('t_lap').textContent = fmt(player.finish != null || (rolling() && !player.timing) ? null : raceTime - player.lapStart);
   $('t_best').textContent = fmt(bestLap);
   let notice = toastTime > 0 ? toast : '';
-  if (paused) notice = touch.on ? '' : mode === 'trial' ? 'Paused. P to continue, Esc to finish' : 'Paused. P to continue, Esc for the menu';
+  if (paused) notice = '';
   else if (state === 'race') {
     const i = player.idx, facing = Math.sin(player.heading) * TX[i] + Math.cos(player.heading) * TZ[i];
     if (facing < -0.3 && player.speed > 4) notice = 'Wrong way';

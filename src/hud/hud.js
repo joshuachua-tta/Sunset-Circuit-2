@@ -112,7 +112,7 @@ function updateHud(dt) {
   $('t_lap').textContent = fmt(player.finish != null || (rolling() && !player.timing) ? null : raceTime - player.lapStart);
   $('t_best').textContent = fmt(bestLap);
   let notice = toastTime > 0 ? toast : '';
-  if (paused) notice = touch.on ? '' : mode === 'trial' ? 'Paused. P to continue, Esc to finish' : 'Paused. P to continue, Esc for the menu';
+  if (paused) notice = '';
   else if (state === 'race') {
     const i = player.idx, facing = Math.sin(player.heading) * TX[i] + Math.cos(player.heading) * TZ[i];
     if (facing < -0.3 && player.speed > 4) notice = 'Wrong way';

@@ -39,7 +39,7 @@ function shiftPower(p, dt) {
 function updatePlayer(dt) {
   const p = player;
   const racing = state === 'race';
-  if (racing && mode !== 'test' && !paused) {      // profile stats: driving time, distance, top speed
+  if (racing && !sunsetDuel && mode !== 'test' && !paused) {      // profile stats: driving time, distance, top speed
     const sp = Math.abs(p.speed || 0), st = profile.stats;
     st.time += dt; st.distance += sp * dt;
     if (sp * 3.6 > st.topSpeed) st.topSpeed = Math.round(sp * 3.6);
@@ -51,10 +51,14 @@ function updatePlayer(dt) {
   const gas = auto ? auto.gas : racing ? Math.max((keys.KeyW || keys.ArrowUp) ? 1 : 0, pad.gas, touch.gas) : 0;
   const brake = auto ? auto.brake : racing ? Math.max((keys.KeyS || keys.ArrowDown) ? 1 : 0, pad.brake, touch.brake) : 0;
   const turn = auto ? auto.turn : racing ? clamp(((keys.KeyD || keys.ArrowRight) ? 1 : 0) - ((keys.KeyA || keys.ArrowLeft) ? 1 : 0) + pad.steer + touch.steer, -1, 1) : 0;
-  const hand = racing && mode !== 'test' && (keys.Space || pad.hand || touch.hand);   // no handbrake drifting in Track Test: rivals can't drift, so lines are grip laps
-  p.lightMode = brake > 0.05 && (racing || Math.hypot(p.vx || 0, p.vz || 0) > 0.5) ? 1 : hand ? 2 : 0;
-  const rdt = dt;
-  // where are we on the track?
+  const hand = racing && mode !== 'test' && (keys.Space || pad.hand || touch.hand);   // Track Test records grip laps
+  const nitroHeld = racing && (keys.ShiftLeft || keys.ShiftRight || pad.nitro || touch.nitro);
+  locateVehicle(p);
+  driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld);
+}
+
+// Find the nearest road sample once per tick, before the driver chooses a target.
+function locateVehicle(p) {
   let best = 1e9, bestI = p.idx;
   for (let k = -14; k <= 14; k++) {
     const i = wrap(p.idx + k), d2 = (p.x - PX[i]) ** 2 + (p.z - PZ[i]) ** 2;
@@ -63,6 +67,14 @@ function updatePlayer(dt) {
   p.prog += loopDelta(bestI - p.idx);
   p.idx = bestI;
   p.d = (p.x - PX[bestI]) * NX[bestI] + (p.z - PZ[bestI]) * NZ[bestI];
+}
+
+// Both human and AI drivers supply pedal and steering inputs to this same integrator.
+function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
+  const racing = state === 'race';
+  p.lightMode = brake > 0.05 && (racing || Math.hypot(p.vx || 0, p.vz || 0) > 0.5) ? 1 : hand ? 2 : 0;
+  const rdt = dt;
+  const bestI = p.idx;
   const loose = looseAt(bestI), onDirt = dirtAt(bestI), surfaceGrip = gripAt(bestI);
   // Keep road steering as-is. On dirt, ease in consistently across frame rates.
   const roadStep = Math.min(1, (turn === 0 ? 5 : 9) * rdt);
@@ -81,7 +93,6 @@ function updatePlayer(dt) {
   // Nitro: needs at least 20% in the tank to fire. Once fired it burns until
   // you let go or the tank is empty. Emptying it (or pressing with under 20%)
   // locks the nitro until you release the button; the tank keeps refilling.
-  const nitroHeld = racing && (keys.ShiftLeft || keys.ShiftRight || pad.nitro || touch.nitro);
   if (!nitroHeld) p.nitroLock = false;
   const canFire = p.nitroOn ? p.nitro > 0 : p.nitro >= NITRO_MIN;
   if (nitroHeld && !p.nitroOn && !canFire) p.nitroLock = true;   // pressed with under 20%: let go and press again
@@ -92,13 +103,13 @@ function updatePlayer(dt) {
     p.nitro = Math.max(0, p.nitro - 0.3 / carType.nitroTank * dt);
     if (p.nitro <= 0) {
       p.nitroOn = false; p.nitroLock = true; p.nitroBeep = 0;
-      nitroBlowout();
-    } else if (p.nitro < NITRO_MIN) {
+      if (p.isPlayer) nitroBlowout();
+    } else if (p.isPlayer && p.nitro < NITRO_MIN) {
       // Warning beeps speed up as the tank empties.
       p.nitroBeep = (p.nitroBeep || 0) - dt;
       if (p.nitroBeep <= 0) { beep(1320, 0.06); p.nitroBeep = 0.08 + 0.22 * p.nitro / NITRO_MIN; }
     } else p.nitroBeep = 0;
-  } else {
+  } else if (state !== 'countdown') {
     // refill: 0.05 passive; a real slide (handbrake grip loss) 0.22; hard cornering
     // that only counts as sliding gets 1/4 of that, and so does a slipstream (Joshua 11-30)
     const realSlide = p.drifting && (1 - (p.tyreGrip == null ? 1 : p.tyreGrip)) > 0.1;
@@ -262,7 +273,10 @@ function updatePlayer(dt) {
   // barriers
   const limit = wallAt(bestI) - 1.1;
   const d = (p.x - PX[bestI]) * NX[bestI] + (p.z - PZ[bestI]) * NZ[bestI];
-  if (Math.abs(d) > limit) {
+  const hitWall = Math.abs(d) > limit;
+  if (!p.isPlayer && hitWall && !p.inWall) p.wallHits++;
+  p.inWall = hitWall;
+  if (hitWall) {
     const sgn = Math.sign(d), over = Math.abs(d) - limit;
     p.x -= NX[bestI] * sgn * over; p.z -= NZ[bestI] * sgn * over;
     const into = (p.vx * NX[bestI] + p.vz * NZ[bestI]) * sgn;
@@ -270,12 +284,12 @@ function updatePlayer(dt) {
       p.vx -= NX[bestI] * sgn * into * 1.3; p.vz -= NZ[bestI] * sgn * into * 1.3;
       const loss = Math.min(0.45, into * 0.035);
       p.vx *= 1 - loss; p.vz *= 1 - loss;
-      shake = Math.max(shake, Math.min(1, into / 9));
-      if (into > 3) for (let i = 0; i < 3; i++) puff(p.x, p.y, p.z, 0xffd9a0);
-      if (into > 2) sparks(p.x + NX[bestI] * sgn * 1.0, p.y + 0.4, p.z + NZ[bestI] * sgn * 1.0, p.vx, p.vz, Math.min(24, 6 + into * 2));
+      if (p.isPlayer) shake = Math.max(shake, Math.min(1, into / 9));
+      if (p.model && into > 3) for (let i = 0; i < 3; i++) puff(p.x, p.y, p.z, 0xffd9a0);
+      if (p.model && into > 2) sparks(p.x + NX[bestI] * sgn * 1.0, p.y + 0.4, p.z + NZ[bestI] * sgn * 1.0, p.vx, p.vz, Math.min(24, 6 + into * 2));
     }
     // scraping along the barrier: a steady trickle of sparks
-    if (Math.hypot(p.vx, p.vz) > 9 && Math.random() < 0.7) sparks(p.x + NX[bestI] * sgn * 1.0, p.y + 0.35, p.z + NZ[bestI] * sgn * 1.0, p.vx, p.vz, 1);
+    if (p.model && Math.hypot(p.vx, p.vz) > 9 && Math.random() < 0.7) sparks(p.x + NX[bestI] * sgn * 1.0, p.y + 0.35, p.z + NZ[bestI] * sgn * 1.0, p.vx, p.vz, 1);
   }
 
   // height on the hill: blend between the two nearest track points
@@ -287,15 +301,17 @@ function updatePlayer(dt) {
   p.tilt = -Math.atan(p.grade);
   p.bankRoll = Math.atan(bk * (Math.cos(p.heading) * NX[bestI] - Math.sin(p.heading) * NZ[bestI]));
   if (racing && p.rec) { p.rec.d[bestI] = p.d; p.rec.v[bestI] = Math.abs(vf); }
-  // Track Test only: the lap is invalid the moment you run onto the grass. Time
+  // Track Test checks the course boundary even on loose surfaces and bridges. Time
   // Trial forgives the grass (Joshua 12-04: students are still learning); an R reset still voids the lap.
-  if (racing && p.rec && p.rec.clean && offRoad && mode === 'test' && p.timing) {
+  if (racing && p.rec && p.rec.clean && mode === 'test' && p.timing && Math.abs(p.d) > RW[bestI] + KERB) {
     p.rec.clean = false; toast = 'Lap invalid: off the track'; toastTime = 2.5; beep(330, 0.25);
   }
 
   p.speed = p.vx * fx + p.vz * fz;
   updateGear(p, p.speed, racing && gas > 0);
   p.pitch = lerp(p.pitch, clamp((p.speed - before) / dt * 0.0022, -0.06, 0.05), Math.min(1, 6 * dt));
+
+  if (!p.isPlayer) return;
 
   // looks
   const m = p.model;
@@ -340,11 +356,12 @@ function updatePlayer(dt) {
     p.rollS += ROLL_SPEED() * dt;
     const pt = trackPoint(p.rollS / SEG, 0), v = ROLL_SPEED();
     p.x = pt.x; p.z = pt.z; p.y = pt.y; p.heading = pt.heading;
+    if (mode === 'trial') p.speed = v;
     p.vx = Math.sin(pt.heading) * v; p.vz = Math.cos(pt.heading) * v; p.steer = 0;
     if (loose) { p.rallyGrip = p.tyreGrip = 1; p.rallyBank = p.slideV = 0; }
     p.prog = p.rollS / SEG; p.idx = wrap(Math.round(p.prog));
   }
   if (state !== 'finished') countLaps(p);      // cool-down laps don't count (no Time Trial pay or records)
 }
-function ROLL_SPEED() { return 0.6 * VMAX * carType.topSpeed * speedScale(); }   // rolling-start speed, m/s
+function ROLL_SPEED() { return mode === 'trial' ? 150 / 3.6 : 0.6 * VMAX * carType.topSpeed * speedScale(); }   // rolling-start speed, m/s
 
