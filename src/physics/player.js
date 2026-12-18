@@ -145,7 +145,8 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
   const slideNow = clamp((1 - (p.tyreGrip == null ? 1 : p.tyreGrip)) / (1 - DRIFT_SET), 0, 1);
   const driftThrottle = 1 - 0.2 * slideNow;
   const power = shiftPower(p, dt);
-  if (gas) vf += (p.nitroOn ? 30.75 : 21) * power * driftThrottle * gas * carType.accel * speedScale() * Math.max(0, 1 - vf / top) * dt;
+  const packAssist = p.packAssist || 0;
+  if (gas) vf += (p.nitroOn ? 30.75 : 21) * power * driftThrottle * gas * carType.accel * (1 + .02 * packAssist) * speedScale() * Math.max(0, 1 - vf / top) * dt;
   if (vf > top) vf -= (vf - top) * (offRoad ? 1.32 : 0.42) * dt;   // on road: another 30% gentler after nitro (Joshua 12-11, was 0.6; 11-30 halved it); off road 40% gentler (Joshua 12-04, was 2.2)
   if (brake) vf = vf > 0.5 ? vf - 38 * surfaceGrip * carType.brakePower * brake * dt : Math.max(vf - 12 * brake * dt, state === 'finished' ? 0 : -14);
   if (!gas && !brake) vf -= vf * 0.1 * dt;      // coasting: a quarter of the original engine braking
@@ -247,7 +248,7 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
   const vrBefore = vr;
   // Let established slides carry a little further on dirt, retaining car differences.
   const slideGrip = carType.slideFloor * DRIFT_GRIP * (1 - 0.16 * loose * sideways);
-  vr *= Math.exp(-lerp(slideGrip, (offRoad ? 3.5 : 7.5) * surfaceGrip * (1 + BANK_GRIP * bankAssist), p.tyreGrip * p.tyreGrip) * rdt);
+  vr *= Math.exp(-lerp(slideGrip, (offRoad ? 3.5 : 7.5) * surfaceGrip * (1 + .01 * packAssist) * (1 + BANK_GRIP * bankAssist), p.tyreGrip * p.tyreGrip) * rdt);
   if (vf > 0 && !offRoad) {
     // never more than the scrubbed speed itself: the car can't gain overall speed by sliding
     // gripping (no handbrake slide): ordinary cornering keeps its speed, the tyres turn the car's

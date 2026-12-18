@@ -41,6 +41,8 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
+- 2026-12-18 ChatGPT: Hard pack gap recovery and passing space. Tested 12 paired Sunset grids, slightly more contact. Uncommitted.
+- 2026-12-18 ChatGPT: improved AI passing and queue braking. Tested 20 Sunset grids, slightly more AI contact. Uncommitted.
 - 2026-12-18 ChatGPT: restored full nitrous capacity for biome Apex only. Uncommitted.
 - 2026-12-18 ChatGPT: matched Hard straight targets to Apex, tuned corners for ~3% slower laps and enabled nitro on recorded lines. Uncommitted.
 - 2026-12-18 ChatGPT: tuned Hard pace, added simulator --compare and biome Apex duels after ten unique Hard wins. Uncommitted.
