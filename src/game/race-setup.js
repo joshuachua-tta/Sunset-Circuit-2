@@ -210,7 +210,7 @@ function gridReset() {
     car.bankRoll = gridRoll(car.prog, car.heading);   // sit tipped with the road's bank (was left flat on banked grids)
     car.idx = wrap(Math.round(car.prog));
     resetDrive(car);
-    car.yawRate = 0; car.steerAngle = 0; car.roll = 0; car.slip = 0; car.passTime = 0; car.passCool = 0; car.aimOff = undefined; car.dodgeT = 0; car.dodge = 0; car.wobble = 0; car.wob = 0;
+    car.yawRate = 0; car.steerAngle = 0; car.roll = 0; car.slip = 0; car.aimOff = undefined; car.dodgeT = 0; car.dodge = 0; car.wobble = 0; car.wob = 0;
   });
   if (mode === 'trial') {
     player.speed = ROLL_SPEED();

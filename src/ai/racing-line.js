@@ -71,6 +71,9 @@ function buildRacingLine() {
   }
   try { learned = JSON.parse(store.get('line-' + TRACK.id)); } catch (err) {}
   if (!learned || !learned.d || learned.d.length !== SAMPLES) learned = null;
+  // Prefer local Track Test samples. Legacy laps lack normalised speeds.
+  const hard = mode === 'race' && difficulty === 'Hard' && HARD_LINES[TRACK.id];
+  if (hard && hard.d.length === SAMPLES && !learned?.s) learned = hard;
   const baked = BAKED_LINES[TRACK.id];
   if (!learned && baked && baked.offset.length === SAMPLES) learned = { t: baked.lapTime, d: baked.offset, v: baked.speed };
   if (learned) {

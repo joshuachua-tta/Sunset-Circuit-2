@@ -18,7 +18,7 @@ function backmarkerFactor() {
 let packFront = -Infinity;
 const packSplits = [];
 function updatePackGaps() {
-  if (mode !== 'race' || state !== 'race' || sunsetDuel || difficulty !== 'Hard') return;
+  if (mode !== 'race' || state !== 'race' || sunsetDuel) return;
   let front = -Infinity;
   for (const c of cars) if (!c.isPlayer && c.finish == null) front = Math.max(front, Math.floor(c.prog));
   if (!Number.isFinite(front)) return;
@@ -70,18 +70,19 @@ function rivalPlan(spec, recorded = false) {
   return v;
 }
 
-// Line is the fraction of the ideal lateral offset. Gap and cooldown are seconds.
+// Line is the fraction of the ideal lateral offset. Gap is in seconds.
 const RIVAL_STYLE = {
-  Easy:   { line: .25, gap: .40, cooldown: 5,   straight: .75, closing: 3,   boostTurn: .25 },
-  Medium: { line: .75, gap: .32, cooldown: 3.5, straight: .45, closing: 1.5, boostTurn: .45 },
-  Hard:   { line: 1,   gap: .25, cooldown: 2.5, straight: 0,   closing: .5,  boostTurn: .6 }
+  Easy:   { line: .25, gap: .40, boostTurn: .25 },
+  Medium: { line: .75, gap: .32, boostTurn: .45 },
+  Hard:   { line: 1,   gap: .25, boostTurn: .6 }
 };
 
 // Aim from the actual direction of travel as well as the nose during a slide.
-function previewTurn(c, spec) {
+function previewTurn(c, spec, offset) {
   const i = c.idx, speed = Math.max(10, c.speed);
   const j = wrap(i + Math.round((4 + speed * .52) / SEG));
-  const ax = PX[j] + NX[j]*LINE[j] - c.x, az = PZ[j] + NZ[j]*LINE[j] - c.z;
+  const d = offset ? clamp(LINE[j] + offset, 3 - RW[j], RW[j] - 3) : LINE[j];
+  const ax = PX[j] + NX[j]*d - c.x, az = PZ[j] + NZ[j]*d - c.z;
   const slip = Math.atan2(c.vx*Math.cos(c.heading) - c.vz*Math.sin(c.heading), speed);
   const err = Math.atan2(ax, az) - c.heading - .55*slip;
   const rate = 2.7 / (1 + speed / (24*spec.hiTurn)) * (1 + looseAt(i)*(1-c.tyreGrip)*.4);
@@ -92,16 +93,19 @@ function previewTurn(c, spec) {
 // detached copy using the same tyres, steering lag and brakes as the real car.
 const RIVAL_INPUTS = [[0,0,0],[-.29,0,0],[.29,0,0],[-.7,0,0],[.7,0,0],[-1.3,0,0],[1.3,0,0],
   [0,1,0],[-.65,1,0],[.65,1,0],[0,0,1],[-.6,0,1],[.6,0,1]];
+const STRAIGHT_INPUTS = [RIVAL_INPUTS[0], RIVAL_INPUTS[1], RIVAL_INPUTS[2], RIVAL_INPUTS[7]];
 const MIXED_INPUTS = [...RIVAL_INPUTS, [-1.5,1,0], [1.5,1,0]];
-function previewRival(c, spec) {
+function previewRival(c, spec, offset) {
   const mixed = RALLY || TRACK.hybrid;
   const forecast = rivalPlan(spec, true);
   // On flowing medium circuits forecast partial throttle through linked bends.
   const gas = mode === 'race' && !sunsetDuel && TRACK.base.level === 'Medium' ? .67 : 1;
   const step = mixed ? .04 : .05;
   let best = Infinity, choice;
-  const steer = previewTurn(c, spec);
-  for (const [delta, brake, hand] of mixed ? MIXED_INPUTS : RIVAL_INPUTS) {
+  const steer = previewTurn(c, spec, offset);
+  // Skip extreme steering trials for small lane corrections on open road.
+  const inputs = mixed ? MIXED_INPUTS : offset && Math.abs(steer) < .28 ? STRAIGHT_INPUTS : RIVAL_INPUTS;
+  for (const [delta, brake, hand] of inputs) {
     if (hand && (looseAt(c.idx) || c.tyreGrip < .95 || Math.abs(steer) < (mixed ? .7 : .4))) continue;
     const start = clamp(steer + delta, -1, 1);
     if (delta && start === steer) continue;
@@ -109,11 +113,11 @@ function previewRival(c, spec) {
     let cost = .5*delta*delta + brake*1.45 + hand*tapCost;
     const p = { ...c, model: null, forecastOf: c };
     for (let n = 0; n < (mixed ? 30 : 23); n++) {
-      const turn = n < 5 ? start : previewTurn(p, spec);
+      const turn = n < 5 ? start : previewTurn(p, spec, offset);
       const b = n < (mixed ? 8 : 6) ? brake : clamp((p.speed - forecast[wrap(p.idx+2)] - 1)/4, 0, 1);
       driveVehicle(p, spec, step, (1-b)*gas, b, turn, hand && n === 0, false);
       locateVehicle(p);
-      const i = p.idx, e = p.d - LINE[i];
+      const i = p.idx, e = p.d - LINE[i] - offset;
       const risk = Math.max(0, Math.abs(p.d) - Math.min(wallAt(i)-(mixed ? 4.3 : 3.8), RW[i]-(mixed ? 1.8 : 1.4)));
       cost += looseAt(i)*.002*Math.max(0, p.speed-forecast[i]-5)**2 + .007*e*e + 8*risk*risk + (p.inWall ? 500 : 0);
       if (cost > best + 24) break;
@@ -137,8 +141,11 @@ function updateRival(car, dt) {
   // Match Apex on open straights. Driver variation and the Hard handicap
   // fade in as the braking plan drops below cruising speed.
   const bend = pack && difficulty === 'Hard' ? smooth01((1 - plan[at] / (AI_VMAX * speedScale())) * 10) : 1;
+  // Keep at least 35% of the driver's pace difference even at full recovery.
+  const chase = pack ? .65 * smooth01((car.recovery || 0) * .5) : 0;
+  const pace = lerp(car.pace, 1, chase);
   const push = sunsetDuel || mode === 'test' ? 1 :
-    lerp(1, car.pace * backmarker * AI_SPEED[difficulty], bend);
+    lerp(1, pace * backmarker * AI_SPEED[difficulty], bend);
   const cornerPace = pack && car.pace < 1 ? lerp(car.bias, 1, smooth01(plan[at] / (AI_VMAX * speedScale()))) : 1;
   let target = cooling ? Math.min(CRUISE_SPEED, plan[at]) : plan[at] * push * cornerPace;
 
@@ -154,35 +161,26 @@ function updateRival(car, dt) {
   const line = LINE[j] * style.line * (1 - .36 * looseAt(j)) * (wallAt(j) < RW[j] + 1 ? .9 : 1);
   // Stagger the approach and leave space at the apex, especially on open bends.
   const lane = pack ? lerp(dirtAt(j) ? .18 : .42, 1, straight) : straight;
-  let aimD = line + car.spread * lane + wander * (0.4 + 0.6 * straight);   // drifts across the road, less so mid-corner
+  const hardPack = pack && difficulty === 'Hard';
+  let aimD = line + (car.spread * lane + wander * (0.4 + 0.6 * straight)) * (pack ? .32 : 1);
   const dirt = looseAt(i);
   const edge = Math.min(RW[i], RW[j]) - 1.7 - 2 * dirt;
   const inside = classic && Math.abs(BEND[j]) > .003 ? Math.sign(BEND[j]) : 0;
   let alongside = null;
-  // Traffic. Rivals look at every car near them (you included):
-  //  - a car close ahead in my lane: pick a side to pass, but only a side that
-  //    is clear; if neither is, sit behind and match its speed
-  //  - a car right beside me: keep a car's width away from it
-  //  - a car ahead and close: brake in time instead of driving into it
-  // Commit to a passing lane so drivers do not swap sides every frame.
-  const wasPassing = (car.passTime || 0) > 0;
-  car.passTime = Math.max(0, (car.passTime || 0) - dt);
-  if (wasPassing && car.passTime <= 0) car.passCool = style.cooldown;
-  car.passCool = Math.max(0, (car.passCool || 0) - dt);
-  const hardPack = pack && difficulty === 'Hard';
+  // Follow the nearest car in our lane. Make lateral room for existing
+  // neighbours without pulling out to start an overtake.
   const preference = car.lanePref ?? .5;
-  const passingGap = hardPack ? 5 + 3*preference : 5;
-  const preferred = lerp(8 + 7*preference, 15 + 10*preference, straight);
-  const gapNeeded = hardPack ? lerp(5, car.passTime > 0 ? passingGap : preferred, smooth01(speed / 35)) :
-    pack ? 5 + speed * style.gap * .42 : 6 + speed * style.gap;
+  const preferred = lerp(8 + 5*preference, 15 + 6*preference, straight);
+  const gapNeeded = hardPack ? lerp(5, preferred, smooth01(speed / 35)) :
+    pack ? 5 + speed * style.gap * (.35 + .14*preference) : 6 + speed * style.gap;
   const horizon = pack ? clamp(15 + speed*.75, 30, 65) : 30;
   let leftRoom = edge, rightRoom = -edge;
-  let traffic = false;
+  let closeSide = false;
   let ahead1 = null, ahead1Gap = 1e9;
   for (const o of cars) {
     if (o === car || mode === 'test') continue;   // the test car ignores you
     const along = loopDelta(o.prog - car.prog) * SEG, side = o.d - car.d;
-    if (along > -9 && along < horizon) traffic = true;
+    if (Math.abs(along) < 9 && Math.abs(side) < 6) closeSide = true;
     if (pack && Math.abs(along) < (Math.abs(side) > 1.8 ? 8 : 6)) {
       if (side > 0) leftRoom = Math.min(leftRoom, o.d - 3);
       else rightRoom = Math.max(rightRoom, o.d + 3);
@@ -196,63 +194,28 @@ function updateRival(car, dt) {
   }
   // Only recover on an open path. Do not push into slower traffic.
   const spaceAhead = ahead1 ? smooth01((ahead1Gap - 7) / 12) : 1;
-  car.packAssist = hardPack ? (car.recovery || 0) * spaceAhead : 0;
-  if (car.packAssist) {
+  car.packAssist = pack ? (car.recovery || 0) * spaceAhead : 0;
+  if (hardPack && car.packAssist) {
     // Recover the driver's usual corner margin, never exceed the braking plan.
-    const margin = (1 - car.pace * car.bias) * Math.min(1, car.packAssist);
+    const margin = .65 * (1 - pace * car.bias) * Math.min(1, car.packAssist);
     target = Math.min(plan[at], target * (1 + (.01 * car.packAssist + margin) * bend));
   }
-  const sideClear = d => {
-    let neighbours = 0;
-    if (Math.abs(d) > edge || inside * d > RW[j] - 5.8) return false;
-    for (const o of cars) {
-      if (o === car) continue;
-      const along = loopDelta(o.prog - car.prog) * SEG;
-      if (hardPack && straight < .6 && edge < 8 && Math.abs(along) < 10 && ++neighbours >= 2) return false;
-      if (pack && along > -12 && along < 42) {
-        if (Math.abs(o.d-d) < 2.8 || (o.passTime > 0 && Math.abs(o.passD-d) < 2.8)) return false;
-        // Check the path across to this lane, not traffic on the opposite side.
-        if (Math.abs(along) < 7 && (o.d-car.d)*(o.d-d) < 0) return false;
-      }
-      if (along > -8 && along < 20 && Math.abs(o.d - d) < 2.6) return false;
-    }
-    return true;
-  };
-  // Do not start a lane change into a dirt hairpin.
-  const passRoom = !dirt || (plan[j] > 38 && Math.abs(car.slideV) < 4);
-  const passRange = pack && ahead1 ? clamp(12 + speed*.42 + (speed-ahead1.speed)*.6, 14, 46) : 14;
-  // A driver already tucked behind a slower car has little closing speed.
-  // Keep looking for an opening if the road ahead allows a faster pace.
-  const boostReady = pack && straight > .9 && !car.nitroLock && car.nitro >= .68;
-  const heldUp = pack && ahead1 && ahead1Gap < passRange && speed > 10 &&
-    (target > ahead1.speed + 2 || boostReady) && speed >= ahead1.speed - 2;
-  if (passRoom && straight >= style.straight && ahead1 && ahead1Gap < passRange &&
-      (heldUp || ahead1.speed < car.speed - style.closing) && car.passTime <= 0 && car.passCool <= 0) {
-    const pref = car.d >= ahead1.d ? 1 : -1;
-    const space = pack ? 3.4 : 2.8;
-    const left = ahead1.d + pref * space, right = ahead1.d - pref * space;
-    if (sideClear(left)) { car.passD = left; car.passTime = 3; }
-    else if (sideClear(right)) { car.passD = right; car.passTime = 3; }
-  }
-  if (car.passTime > 0) aimD = lerp(aimD, car.passD, Math.min(1, car.passTime));
-  if (pack && ahead1 && Math.abs(ahead1.d - car.d) < 2.6) {
-    // Match the leader smoothly as the gap closes. Allow a pass once lanes separate.
-    // Reduce the following gap as the cars move into separate lanes.
-    const separation = car.passTime > 0 ? smooth01(Math.abs(ahead1.d - car.d) / 2.6) : 0;
-    const room = ahead1Gap - lerp(gapNeeded, passingGap, separation);
+  // Keep traffic braking separate from the conservative fallback corner plan.
+  let trafficLimit = Infinity;
+  if (pack && ahead1) {
+    const room = ahead1Gap - gapNeeded;
     const closingSpeed = Math.max(0, speed - ahead1.speed);
     const followingRoom = hardPack && room < 0 ? room * .15 : room;
-    if (room < 5 + closingSpeed*1.5) target = Math.min(target, Math.max(3, ahead1.speed + followingRoom*.65));
+    if (room < 5 + closingSpeed*1.5) trafficLimit = Math.max(3, ahead1.speed + followingRoom*.65);
   } else if (ahead1 && ahead1Gap < gapNeeded && Math.abs(ahead1.d - aimD) < 2.2) {
     // still stuck behind: hold station a little slower than the car in front
     const close = ahead1Gap < 5 ? 2 : 0.5;
-    target = Math.min(target, Math.max(3, ahead1.speed - close));
+    trafficLimit = Math.max(3, ahead1.speed - close);
   }
-  // Move out more quickly for a pass, then ease back onto the line.
+  // Ease back onto the line after making room.
   const off = aimD - line;
   if (car.aimOff === undefined) car.aimOff = off;
-  const shift = pack && car.passTime > 0 ? 4 : 3.5;
-  car.aimOff += clamp(off - car.aimOff, -shift * dt, shift * dt);
+  car.aimOff += clamp(off - car.aimOff, -3.5 * dt, 3.5 * dt);
   aimD = line + car.aimOff;
   if (car.dodgeT > 0) {                       // swerving away after a knock from you
     car.dodgeT -= dt;
@@ -278,8 +241,9 @@ function updateRival(car, dt) {
   const turn = clamp(-demand / rate / (1 + looseAt(i) * (1 - car.tyreGrip) * 2.4), -1, 1);
   const closing = ahead1 ? Math.max(0, speed - ahead1.speed) : 0;
   if (ahead1 && ahead1Gap < 5 + closing * .25 + closing * closing / (2 * 30 * spec.brakePower)) {
-    target = Math.min(target, Math.max(3, ahead1.speed - .5));
+    trafficLimit = Math.min(trafficLimit, Math.max(3, ahead1.speed - .5));
   }
+  target = Math.min(target, trafficLimit);
   // A distant car should not suppress nitro all the way to the next corner.
   const openLane = !ahead1 || (pack && ahead1Gap > (hardPack ? 12 + speed * .1 : gapNeeded + 10) + closing * 1.5);
   const clearRoad = target >= plan[at] * push && plan[at] >= AI_VMAX * speedScale() - .01 && openLane && !cooling;
@@ -299,13 +263,18 @@ function updateRival(car, dt) {
   }
   const gas = attacking ? 1 : clamp((target - speed + .5) / 2, 0, 1);
   const brake = attacking ? 0 : clamp((speed - target - .75) / 3, 0, 1);
-  // Keep the normal passing and collision avoidance logic when cars are close.
+  // Forecast the safe lateral offset too. Apply live traffic limits between forecasts.
   const preview = !classic && difficulty === 'Hard' && learned && learned.s &&
-    !cooling && !traffic && !car.passTime && !(car.dodgeT > 0) && push >= .80;
+    !cooling && !(car.dodgeT > 0) && push >= .80;
   if (preview) {
-    if (!car.preview || raceTime >= car.preview.until || car.preview.plan !== plan) {
-      car.preview = previewRival(car, spec);
-      car.preview.until = raceTime + .115;
+    const offset = pack && (ahead1 || closeSide) ? aimD - LINE[j] : 0;
+    if (!car.preview || raceTime >= car.preview.until || car.preview.plan !== plan ||
+        Math.abs(offset - car.preview.offset) > 1) {
+      // Stagger the first update so the whole grid does not forecast on the same frame.
+      const interval = !car.preview && pack ? .115 * (1 - .85 * (car.lanePref ?? 0)) : .115;
+      car.preview = previewRival(car, spec, offset);
+      car.preview.offset = offset;
+      car.preview.until = raceTime + interval;
       car.preview.plan = plan;
     }
     const a = car.preview;
@@ -313,9 +282,12 @@ function updateRival(car, dt) {
     const turning = smooth01((Math.abs(a.turn) - .12) * 2.5);
     // A little extra speed loss in fast sweepers gives the player room to pass.
     const scrub = pack && !boost ? turning * smooth01((speed / (VMAX * spec.topSpeed * speedScale()) - .75) * 5) * .04 : 0;
-    const throttle = pack ? lerp(1, .72 * car.pace, turning) : 1;
-    driveVehicle(car, spec, dt, (1-a.brake)*throttle, Math.max(scrub, a.brake), a.turn, a.hand,
-      boost && !a.brake && !a.hand && Math.abs(a.turn)<.25);
+    const throttle = pack ? lerp(1, .72 * pace + .055 * car.packAssist, turning) : 1;
+    const blocked = trafficLimit < Infinity;
+    const pedal = Math.min(throttle, clamp((trafficLimit - speed + .5) / 2, 0, 1));
+    const braking = Math.max(scrub, a.brake, clamp((speed - trafficLimit - .75) / 3, 0, 1));
+    driveVehicle(car, spec, dt, (1-a.brake)*pedal, braking, a.turn, !closeSide && a.hand,
+      boost && !blocked && !closeSide && !a.brake && !a.hand && Math.abs(a.turn)<.25);
   } else {
     car.preview = null;
     driveVehicle(car, spec, dt, gas, brake, turn, hand, boost);
