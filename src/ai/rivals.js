@@ -27,7 +27,7 @@ function rivalSpec(type, factory) {
 const planCache = new WeakMap();
 function rivalPlan(spec, recorded = false) {
   // The wider duel line was tested flat out. Traffic can still demand braking.
-  if (sunsetDuel) return LIMIT;
+  if (sunsetDuel && !sunsetDuel.apex) return LIMIT;
   if (!planCache.has(LIMIT)) planCache.set(LIMIT, new Map());
   const plans = planCache.get(LIMIT);
   const key = recorded + "/" + spec.hiTurn + '/' + spec.brakePower;
@@ -76,6 +76,8 @@ const MIXED_INPUTS = [...RIVAL_INPUTS, [-1.5,1,0], [1.5,1,0]];
 function previewRival(c, spec) {
   const mixed = RALLY || TRACK.hybrid;
   const forecast = rivalPlan(spec, true);
+  // On flowing medium circuits forecast partial throttle through linked bends.
+  const gas = mode === 'race' && !sunsetDuel && TRACK.base.level === 'Medium' ? .67 : 1;
   const step = mixed ? .04 : .05;
   let best = Infinity, choice;
   const steer = previewTurn(c, spec);
@@ -89,7 +91,7 @@ function previewRival(c, spec) {
     for (let n = 0; n < (mixed ? 30 : 23); n++) {
       const turn = n < 5 ? start : previewTurn(p, spec);
       const b = n < (mixed ? 8 : 6) ? brake : clamp((p.speed - forecast[wrap(p.idx+2)] - 1)/4, 0, 1);
-      driveVehicle(p, spec, step, 1-b, b, turn, hand && n === 0, false);
+      driveVehicle(p, spec, step, (1-b)*gas, b, turn, hand && n === 0, false);
       locateVehicle(p);
       const i = p.idx, e = p.d - LINE[i];
       const risk = Math.max(0, Math.abs(p.d) - Math.min(wallAt(i)-(mixed ? 4.3 : 3.8), RW[i]-(mixed ? 1.8 : 1.4)));
@@ -102,7 +104,12 @@ function previewRival(c, spec) {
   return choice;
 }
 
+// Calibrated to a 9% lap-time gap for the leading Hard driver in clear air.
+// Long acceleration zones need a lower target than the default.
+const HARD_PACE = { lakeside: .87, lagoon2: .858, frostpeak: .867, cascade: .871,
+  serpent: .875, docks: .872, veil: .875 };
 function updateRival(car, dt) {
+  const classic = sunsetDuel && !sunsetDuel.apex;
   if (state !== 'race' && state !== 'finished') return;
   locateVehicle(car);
   const i = car.idx, spec = car.spec, plan = car.plan;
@@ -110,7 +117,7 @@ function updateRival(car, dt) {
   const cooling = car.finish != null || state === 'finished';
   const style = RIVAL_STYLE[mode === 'race' && !sunsetDuel ? difficulty : 'Hard'];
   const push = sunsetDuel || mode === 'test' ? 1 :
-    car.pace * backmarker * AI_SPEED[difficulty];
+    car.pace * backmarker * (difficulty === 'Hard' ? HARD_PACE[TRACK.base.id] || AI_SPEED.Hard : AI_SPEED[difficulty]);
   const at = wrap(i + Math.round((2 + speed * .1) / SEG));
   const pack = mode === 'race' && !sunsetDuel && !cooling;
   const cornerPace = pack && car.pace < 1 ? lerp(car.bias, 1, smooth01(plan[at] / (AI_VMAX * speedScale()))) : 1;
@@ -118,7 +125,7 @@ function updateRival(car, dt) {
 
   // where to aim: the racing line ahead. Cars spread across the road on the
   // straights but all squeeze onto the line through the corners.
-  const look = sunsetDuel ? 7 + speed * .37 : 8 + speed * (.36 + .06 * looseAt(i));                   // metres ahead
+  const look = classic ? 7 + speed * .37 : 8 + speed * (.36 + .06 * looseAt(i));                   // metres ahead
   const j = wrap(i + Math.round(look / SEG));
   const cornerness = clamp(1 - plan[j] / (AI_VMAX * speedScale()), 0, 1);
   const straight = 1 - Math.min(1, cornerness * 3);
@@ -131,7 +138,7 @@ function updateRival(car, dt) {
   let aimD = line + car.spread * lane + wander * (0.4 + 0.6 * straight);   // drifts across the road, less so mid-corner
   const dirt = looseAt(i);
   const edge = Math.min(RW[i], RW[j]) - 1.7 - 2 * dirt;
-  const inside = sunsetDuel && Math.abs(BEND[j]) > .003 ? Math.sign(BEND[j]) : 0;
+  const inside = classic && Math.abs(BEND[j]) > .003 ? Math.sign(BEND[j]) : 0;
   let alongside = null;
   // Traffic. Rivals look at every car near them (you included):
   //  - a car close ahead in my lane: pick a side to pass, but only a side that
@@ -233,12 +240,12 @@ function updateRival(car, dt) {
   const clearRoad = target >= plan[at] * push && plan[at] >= AI_VMAX * speedScale() - .01 && !ahead1 && !cooling;
   // Use a brief pull on tight turn-in, then let the common tyre model
   // recover. Avoid initiating a slide or firing boost while side by side.
-  const attacking = sunsetDuel && clearRoad && !alongside && !car.inWall;
+  const attacking = classic && clearRoad && !alongside && !car.inWall;
   if (attacking && speed > 55 && Math.abs(turn) > .96 && !car.handWas && car.tyreGrip > .95) car.tap = .05;
   const hand = attacking && car.tap > 0;
   car.tap = hand ? Math.max(0, car.tap - dt) : 0;
   const boost = mode !== 'test' && clearRoad && Math.abs(turn) < (sunsetDuel ? .6 : style.boostTurn) && !car.inWall && !car.nitroLock && (car.nitroOn || car.nitro >= NITRO_MIN) &&
-    (sunsetDuel ? attacking && (car.nitroOn || car.nitro >= (speed < 25 ? NITRO_MIN : .46)) : speed > 20 && (car.nitroOn || car.nitro >= .68));
+    (classic ? attacking && (car.nitroOn || car.nitro >= (speed < 25 ? NITRO_MIN : .46)) : speed > 20 && (car.nitroOn || car.nitro >= .68));
   // Let overspeed decay naturally after a burst instead of applying the
   // brakes on a clear straight. Never boost through an earlier braking point.
   if (clearRoad) {
@@ -248,8 +255,8 @@ function updateRival(car, dt) {
   const gas = attacking ? 1 : clamp((target - speed + .5) / 2, 0, 1);
   const brake = attacking ? 0 : clamp((speed - target - .75) / 3, 0, 1);
   // Keep the normal passing and collision avoidance logic when cars are close.
-  const preview = !sunsetDuel && difficulty === 'Hard' && learned && learned.s &&
-    !cooling && !traffic && !car.passTime && !(car.dodgeT > 0) && push >= .95;
+  const preview = !classic && difficulty === 'Hard' && learned && learned.s &&
+    !cooling && !traffic && !car.passTime && !(car.dodgeT > 0) && push >= .80;
   if (preview) {
     if (!car.preview || raceTime >= car.preview.until || car.preview.plan !== plan) {
       car.preview = previewRival(car, spec);
@@ -257,7 +264,11 @@ function updateRival(car, dt) {
       car.preview.plan = plan;
     }
     const a = car.preview;
-    driveVehicle(car, spec, dt, (1-a.brake)*push, a.brake, a.turn, a.hand, boost && !a.brake && !a.hand && Math.abs(a.turn)<.25);
+    // Recorded lines use pedal decisions instead of the normal speed plan.
+    const cap = VMAX * spec.topSpeed * speedScale() * .906 * car.pace;
+    const throttle = pack ? Math.min((RALLY ? .70 : .67) * car.pace, clamp((cap-speed)/2, 0, 1)) : 1;
+    driveVehicle(car, spec, dt, (1-a.brake)*throttle, a.brake, a.turn, a.hand,
+      !pack && boost && !a.brake && !a.hand && Math.abs(a.turn)<.25);
   } else {
     car.preview = null;
     driveVehicle(car, spec, dt, gas, brake, turn, hand, boost);

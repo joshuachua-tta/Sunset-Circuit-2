@@ -527,7 +527,7 @@ function finishRace(timedOut = false) {
   } else if (sunsetDuel) {
     const rival = cars[0];
     $('panel').innerHTML = '<h1>' + (standings()[0] === player ? 'You win!' : 'Apex wins') + '</h1>' +
-      '<p class="lineinfo">Sunset Duel · Best laps</p><p>You ' + fmt(player.best) + ' &nbsp; · &nbsp; Apex ' + fmt(rival.best) + '</p>' + again;
+      '<p class="lineinfo">' + (sunsetDuel.apex ? 'Apex duel' : 'Sunset Duel') + ' · Best laps</p><p>You ' + fmt(player.best) + ' &nbsp; · &nbsp; Apex ' + fmt(rival.best) + '</p>' + again;
   } else if (mode === 'trial') {
     const okLaps = player.laps.filter(l => l.clean), best = okLaps.length ? Math.min(...okLaps.map(l => l.t)) : null;
     const rows = player.laps.map((l, i) => '<tr' + (l.t === best ? ' class="me"' : '') + '><td>Lap ' + (i + 1) + '</td><td>' +
@@ -545,6 +545,7 @@ function finishRace(timedOut = false) {
   } else {
     const order = standings();
     const place = order.indexOf(player) + 1;
+    const unlockCandidate = difficulty === 'Hard' && place === 1 && !apexUnlocked(TRACK);
     const before = { level: profile.level, xp: profile.xp };
     const r = raceReward(place, cars.length, difficulty, LAPS * TRACK_LEN), up = earn(r.total);
     const st = profile.stats, tid = TRACK.id;
@@ -558,7 +559,7 @@ function finishRace(timedOut = false) {
     saveProfile();
     const newAch = checkAch(), newMiles = checkMiles();
     if (newAch.length) setTimeout(levelChime, 300);
-    showPlacement(order, place, () => showXpScreen(before, r, up, newAch, newMiles));
+    showPlacement(order, place, () => showXpScreen(before, r, up, newAch, newMiles), unlockCandidate && apexUnlocked(TRACK));
     return;
   }
   $('go').addEventListener('click', () => { startRace(); canvas.focus(); });

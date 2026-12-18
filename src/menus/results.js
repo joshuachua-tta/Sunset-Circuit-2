@@ -5,7 +5,7 @@ function finishedEnter() {             // Enter / Start on the results screens
   else if (resultStep === 2 && xpAnim) return;            // the bar plays out before you can go on
   else { startAudio(); startRace(); }
 }
-function showPlacement(order, place, next) {
+function showPlacement(order, place, next, apexJustUnlocked) {
   resultStep = 1;
   const show = new Set([0, 1, 2, place - 2, place - 1, place].filter(i => i >= 0 && i < order.length));
   let rows = '', last = -1;
@@ -17,6 +17,7 @@ function showPlacement(order, place, next) {
   });
   $('panel').className = 'endscreen';
   $('panel').innerHTML = '<div class="placed"><span>You placed</span><b' + (place <= 3 ? ' class="podium"' : '') + '>' + ordinal(place) + '</b></div>' +
+    (apexJustUnlocked ? '<p class="lineinfo">Apex unlocked · ' + TRACK.base.biome + '</p>' : '') +
     '<p class="where">' + TRACK.name + ' · ' + difficulty + '</p>' +
     '<table class="standings">' + rows + '</table>' +
     '<button id="cont" type="button">Click to continue</button>';
@@ -143,7 +144,7 @@ function countLaps(car) {
     const clean = player.rec.clean, drift = mode === 'test' && player.rec.drift;
     if ((clean || mode === 'race') && (bestLap == null || lapTime < bestLap)) {   // invalid laps never set a best
       bestLap = lapTime;
-      if (!sunsetDuel) store.set(bestKey(TRACK), bestLap);
+      if (!sunsetDuel || sunsetDuel.apex) store.set(bestKey(TRACK), bestLap);
       if (mode !== 'race' && player.splits && player.splits.length === CP_AT.length) store.set(cpKey(), JSON.stringify(player.splits));   // this lap's checkpoint times are the new targets
     }
     player.cpNext = 0; player.splits = [];

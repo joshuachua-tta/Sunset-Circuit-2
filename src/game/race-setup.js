@@ -49,6 +49,25 @@ function lapText(def) { const n = raceLaps(def); return n + (n === 1 ? ' lap' : 
 // that line beside you (it can't hit you) so you can see it copes.
 // A private challenge uses race controls and a separate two-car field.
 let sunsetDuel = null;
+// Apex is a race selection. Both duels retain Hard's player physics and lap counts.
+function apexUnlocked(def) {
+  const tracks = coursesIn(folderOf(def));
+  return tracks.length === 5 && tracks.every(t => [t.id, t.rev.id].every(id =>
+    profile.stats.hardWins[id] > 0 || profile.stats.best[id + '|Hard'] === 1));
+}
+function selectRaceDifficulty(value) {
+  if (value === 'Apex') {
+    if (mode !== 'race' || !apexUnlocked(TRACK)) return;
+    if (!sunsetDuel) sunsetDuel = { apex: true, difficulty };
+    difficulty = 'Hard';
+  } else {
+    sunsetDuel = null;
+    difficulty = value;
+    store.set('difficulty', difficulty);
+  }
+  diffBeforeTrial = null;
+  refreshBest();
+}
 function startSunsetDuel() {
   setMode('race');
   sunsetDuel = { track: TRACK.base, reverseOn, difficulty };
@@ -64,6 +83,7 @@ function leaveSunsetDuel() {
   const previous = sunsetDuel;
   sunsetDuel = null;
   difficulty = previous.difficulty;
+  if (previous.apex) { refreshBest(); return; }
   reverseOn = previous.reverseOn;
   loadTrack(previous.track);
 }

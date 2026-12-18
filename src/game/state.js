@@ -22,6 +22,7 @@ function flash(text, seconds) { $('flash').textContent = text; flashTime = secon
 
 // best laps are kept per difficulty (Medium keeps the original key)
 function bestKey(def) {
+  if (sunsetDuel?.apex) return 'best-' + def.id + '-Apex';
   if (mode === 'test') return 'best-' + def.id + '-test';
   if (mode === 'trial') return 'best-' + def.id + '-trial-' + difficulty + '-' + carType.id;   // Time Trial: per difficulty and car
   return 'best-' + def.id + (difficulty === 'Medium' ? '' : '-' + difficulty);
@@ -34,9 +35,9 @@ function loadTrack(def) {
   // Scenery is built on the loading screen, never for a track preview.
   fitMap();
   const saved = parseFloat(store.get(bestKey(def)));
-  bestLap = !sunsetDuel && saved > 0 ? saved : null;
+  bestLap = (!sunsetDuel || sunsetDuel.apex) && saved > 0 ? saved : null;
   $('laps').textContent = ' / ' + LAPS;
-  if (!sunsetDuel) store.set('track', def.id);
+  if (!sunsetDuel || sunsetDuel.apex) store.set('track', def.id);
   playSongFor(def);
   buildRacingLine();
   gridReset();

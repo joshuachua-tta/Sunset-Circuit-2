@@ -58,7 +58,7 @@ function smoothLoop(arr, passes) {
 // Use your best clean lap if you have recorded one on this track, otherwise the built-in line.
 function buildRacingLine() {
   learned = null;
-  if (sunsetDuel) {
+  if (sunsetDuel && !sunsetDuel.apex) {
     // Keep a passing lane at the inside of Sunset's sweepers. The steering
     // lookahead and tyre slip cut further in than the target path.
     if (!sunsetDuel.line) {

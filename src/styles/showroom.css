@@ -1,3 +1,5 @@
+.mdot.Apex { background:#bd92ff; }
+.s-setup .mseg:has([data-diff="Apex"]) button { padding-inline:clamp(5px, .85vw, 14px); }
 /* Shared menu layout. The empty slot guides the 3D camera independently of page animation. */
 #carSpace { position:absolute; pointer-events:none; inset:24% 3% 12% 65%; }
 body.peek #carSpace, .gviewing #carSpace { inset:0; }

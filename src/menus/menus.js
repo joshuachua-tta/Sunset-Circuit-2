@@ -370,6 +370,7 @@ function showMenu(step, back) {
         ? 'Rivals follow the recorded line (a ' + fmt(BAKED_LINES[TRACK.id].lapTime) + ' lap). Drive a clean lap in Track Test and they copy yours.'
         : 'Rivals use the built-in racing line. Drive a clean lap in Track Test and they copy yours.';
     const diffs = (trial ? TRIAL_DIFFS : Object.keys(DIFFICULTY)).map(d => [d, '<i class="mdot ' + d + '"></i>' + d.toUpperCase()]);
+    if (mode === 'race' && apexUnlocked(base)) diffs.push(['Apex', '<i class="mdot Apex"></i>APEX']);
     html = topBar('setup', test ? 'TRACK TEST' : trial ? 'TIME TRIAL' : 'RACE', crumbs('setup')) +
       '<div class="mtabs">' + tabs + '</div>' +
       '<div class="mbody' + (trial ? ' withlb' : '') + '"><div class="coursePicker">' + cards + '</div>' +
@@ -383,7 +384,7 @@ function showMenu(step, back) {
           const pair = topLaps.filter(l => !!l.drift === drift);
           return '<div><b>' + (drift ? 'Drift' : 'No Drift') + '</b>' +
             [0, 1].map(i => '<span>' + (pair[i] ? fmt(pair[i].t) : '—') + '</span>').join('') + '</div>';
-        }).join('') + '</div>' : '<div><div class="mlab">Difficulty</div>' + seg(diffs, difficulty, 'diff') + '</div>') +
+        }).join('') + '</div>' : '<div><div class="mlab">Difficulty</div>' + seg(diffs, sunsetDuel?.apex ? 'Apex' : difficulty, 'diff') + '</div>') +
         '<div><div class="mlab">Time of day</div>' + seg([['fwd', mi(nightOf(base, false) ? 'moon' : 'sun') + 'NORMAL'], ['rev', mi(nightOf(base, true) ? 'moon' : 'sun') + 'REVERSE']], reverseOn ? 'rev' : 'fwd', 'dir') + '</div>' +
         '<button id="go" type="button" class="mbtn">' + (test ? 'START' : 'NEXT') + mi('next') + '</button>' +
       '</div>';
@@ -397,7 +398,7 @@ function showMenu(step, back) {
       buy = '<div class="mbuy"><span class="mprice">' + coin + priceHTML(show) + '</span>' +
         (b.ok ? '<button type="button" class="mbtn small" data-buy="' + show.id + '">BUY</button>' : '<span class="mwhy">' + mi('lock') + b.why + '</span>') + '</div>';
     }
-    html = topBar('car', sunsetDuel ? 'SUNSET DUEL' : 'YOUR CAR', carFrom === 'title' ? '' : crumbs('car')) +
+    html = topBar('car', sunsetDuel?.apex ? 'APEX DUEL' : sunsetDuel ? 'SUNSET DUEL' : 'YOUR CAR', carFrom === 'title' ? '' : crumbs('car')) +
       '<div class="mmakes">' + MAKES.map(m => '<button type="button" class="mmake' + (m.id === menuMake ? ' on' : '') + '" data-make="' + m.id + '" aria-pressed="' + (m.id === menuMake) + '" aria-label="' + m.name + '">' +
         '<svg viewBox="0 0 260 150" aria-hidden="true"><use href="#logo-' + m.id + '"/></svg></button>').join('') + '</div>' +
       '<div class="mstats mpop"><h2>' + show.name + '<span class="mtier">TIER ' + show.tier + '</span><span class="mtier mpi">PI ' + piOf(show.stats) + '</span>' + (show === carPeek ? '<span class="mtier mprev">PREVIEW</span>' : '') + '</h2>' +
@@ -473,7 +474,11 @@ function showMenu(step, back) {
   on('#sunsetDuel', () => { startAudio(); startSunsetDuel(); });
   on('[data-mode]', b => { startAudio(); setMode(b.dataset.mode); showMenu('setup'); focusSel('#go'); });
   function selectCourse(def, selector) {
-    if (def !== TRACK.base) { loadTrack(def); showMenu('setup'); }
+    if (def !== TRACK.base) {
+      if (sunsetDuel?.apex && !apexUnlocked(def)) leaveSunsetDuel();
+      loadTrack(def);
+      showMenu('setup');
+    }
     focusSel(selector);
   }
   on('[data-folder]', b => {
@@ -500,7 +505,7 @@ function showMenu(step, back) {
     }
   });
   on('[data-dir]', b => { reverseOn = b.dataset.dir === 'rev'; store.set('reverse', reverseOn ? 1 : 0); loadTrack(TRACK); showMenu('setup'); focusSel('[data-dir="' + b.dataset.dir + '"]'); });
-  on('[data-diff]', b => { difficulty = b.dataset.diff; diffBeforeTrial = null; store.set('difficulty', difficulty); refreshBest(); showMenu('setup'); focusSel('[data-diff="' + difficulty + '"]'); });
+  on('[data-diff]', b => { selectRaceDifficulty(b.dataset.diff); showMenu('setup'); focusSel('[data-diff="' + b.dataset.diff + '"]'); });
   on('[data-car]', b => { peekCar(null); setCarType(CAR_TYPES.find(c => c.id === b.dataset.car)); rememberTier(carType); refreshBest(); showMenu('car'); focusSel('[data-car="' + carType.id + '"]'); });
   on('[data-peek]', b => {
     const c = CAR_TYPES.find(t => t.id === b.dataset.peek);
@@ -558,7 +563,7 @@ function showLoading() {
   const el = $('loading');
   el.innerHTML =
     '<h2>' + TRACK.name + '</h2>' +
-    '<div class="sub">' + (sunsetDuel ? 'Duel vs Apex · Hard · 4 laps · 50% starting nitro' : mode === 'test' ? 'Track Test · Hard · No nitro' : mode === 'trial' ? 'Time Trial · endless laps · ' + difficulty : 'Race · ' + lapText(TRACK) + ' · ' + fieldSize + ' drivers · ' + difficulty) +
+    '<div class="sub">' + (sunsetDuel ? 'Duel vs Apex · ' + lapText(TRACK) + ' · 50% starting nitro' : mode === 'test' ? 'Track Test · Hard · No nitro' : mode === 'trial' ? 'Time Trial · endless laps · ' + difficulty : 'Race · ' + lapText(TRACK) + ' · ' + fieldSize + ' drivers · ' + difficulty) +
     ' · ' + carType.makeName + ' ' + carType.name + '</div>' +
     (touch.on ? touchHelp() :
     '<div class="ctrl">' +
@@ -637,7 +642,7 @@ function pausePage(page, focus, scroll = 0) {
   const box = $('tmenu');
   box.dataset.page = page;
   const ending = mode === 'trial' && player.laps.length > 0 && state === 'race';
-  const label = mode === 'test' ? 'Track Test' : mode === 'trial' ? 'Time Trial' : sunsetDuel ? 'Sunset Duel' : difficulty + ' race';
+  const label = mode === 'test' ? 'Track Test' : mode === 'trial' ? 'Time Trial' : sunsetDuel?.apex ? 'Apex duel' : sunsetDuel ? 'Sunset Duel' : difficulty + ' race';
   const lap = 'Lap ' + (player.lapsDone + 1) + (rolling() ? '' : ' / ' + LAPS);
   const action = (id, icon, text) => '<button type="button" id="' + id + '">' + mi(icon) + text + '</button>';
   const header = title => '<small>' + label + ' &nbsp; / &nbsp; ' + lap + '</small><h2 id="pauseTitle">' + title + '</h2>';

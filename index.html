@@ -968,6 +968,8 @@ button.mcarplate:active { transform: translateY(3px) scale(0.98); box-shadow: 0 
 @media (max-width: 700px) and (min-height: 501px) {
   .mcarplate { display: flex; left: 26px; right: 26px; bottom: 236px; } .mcarplate .mgar { margin-left: auto; }
 }
+.mdot.Apex { background:#bd92ff; }
+.s-setup .mseg:has([data-diff="Apex"]) button { padding-inline:clamp(5px, .85vw, 14px); }
 /* Shared menu layout. The empty slot guides the 3D camera independently of page animation. */
 #carSpace { position:absolute; pointer-events:none; inset:24% 3% 12% 65%; }
 body.peek #carSpace, .gviewing #carSpace { inset:0; }
@@ -1457,8 +1459,8 @@ const GRID_GAP = 15;                      // maximum stagger in metres, 30 m in 
 // Difficulty only changes how hard rivals push through corners. Their top
 // speed on the straights stays below yours on every setting.
 const DIFFICULTY = { Easy: 0.97, Medium: 1.15, Hard: 1.67 };    // rivals' cornering grip (+15% traction boost)
-// rivals' extra handicap: Easy 15% slower, Medium 5%, Hard none
-const AI_SPEED = { Easy: 0.85, Medium: 0.95, Hard: 1.0 };
+// AI target multipliers after difficulty speed scaling. Hard is calibrated against Apex.
+const AI_SPEED = { Easy: 0.85, Medium: 0.95, Hard: 0.885 };
 // Car speed by difficulty: top speed and acceleration of every car (you and
 // the rivals) are 20% lower on Easy and 20% higher on Hard. Grip and steering
 // are the same on all three; the clock always runs in real time.
@@ -2541,7 +2543,7 @@ function smoothLoop(arr, passes) {
 // Use your best clean lap if you have recorded one on this track, otherwise the built-in line.
 function buildRacingLine() {
   learned = null;
-  if (sunsetDuel) {
+  if (sunsetDuel && !sunsetDuel.apex) {
     // Keep a passing lane at the inside of Sunset's sweepers. The steering
     // lookahead and tyre slip cut further in than the target path.
     if (!sunsetDuel.line) {
@@ -10678,6 +10680,25 @@ function lapText(def) { const n = raceLaps(def); return n + (n === 1 ? ' lap' : 
 // that line beside you (it can't hit you) so you can see it copes.
 // A private challenge uses race controls and a separate two-car field.
 let sunsetDuel = null;
+// Apex is a race selection. Both duels retain Hard's player physics and lap counts.
+function apexUnlocked(def) {
+  const tracks = coursesIn(folderOf(def));
+  return tracks.length === 5 && tracks.every(t => [t.id, t.rev.id].every(id =>
+    profile.stats.hardWins[id] > 0 || profile.stats.best[id + '|Hard'] === 1));
+}
+function selectRaceDifficulty(value) {
+  if (value === 'Apex') {
+    if (mode !== 'race' || !apexUnlocked(TRACK)) return;
+    if (!sunsetDuel) sunsetDuel = { apex: true, difficulty };
+    difficulty = 'Hard';
+  } else {
+    sunsetDuel = null;
+    difficulty = value;
+    store.set('difficulty', difficulty);
+  }
+  diffBeforeTrial = null;
+  refreshBest();
+}
 function startSunsetDuel() {
   setMode('race');
   sunsetDuel = { track: TRACK.base, reverseOn, difficulty };
@@ -10693,6 +10714,7 @@ function leaveSunsetDuel() {
   const previous = sunsetDuel;
   sunsetDuel = null;
   difficulty = previous.difficulty;
+  if (previous.apex) { refreshBest(); return; }
   reverseOn = previous.reverseOn;
   loadTrack(previous.track);
 }
@@ -12611,6 +12633,7 @@ function flash(text, seconds) { $('flash').textContent = text; flashTime = secon
 
 // best laps are kept per difficulty (Medium keeps the original key)
 function bestKey(def) {
+  if (sunsetDuel?.apex) return 'best-' + def.id + '-Apex';
   if (mode === 'test') return 'best-' + def.id + '-test';
   if (mode === 'trial') return 'best-' + def.id + '-trial-' + difficulty + '-' + carType.id;   // Time Trial: per difficulty and car
   return 'best-' + def.id + (difficulty === 'Medium' ? '' : '-' + difficulty);
@@ -12623,9 +12646,9 @@ function loadTrack(def) {
   // Scenery is built on the loading screen, never for a track preview.
   fitMap();
   const saved = parseFloat(store.get(bestKey(def)));
-  bestLap = !sunsetDuel && saved > 0 ? saved : null;
+  bestLap = (!sunsetDuel || sunsetDuel.apex) && saved > 0 ? saved : null;
   $('laps').textContent = ' / ' + LAPS;
-  if (!sunsetDuel) store.set('track', def.id);
+  if (!sunsetDuel || sunsetDuel.apex) store.set('track', def.id);
   playSongFor(def);
   buildRacingLine();
   gridReset();
@@ -13003,6 +13026,7 @@ function showMenu(step, back) {
         ? 'Rivals follow the recorded line (a ' + fmt(BAKED_LINES[TRACK.id].lapTime) + ' lap). Drive a clean lap in Track Test and they copy yours.'
         : 'Rivals use the built-in racing line. Drive a clean lap in Track Test and they copy yours.';
     const diffs = (trial ? TRIAL_DIFFS : Object.keys(DIFFICULTY)).map(d => [d, '<i class="mdot ' + d + '"></i>' + d.toUpperCase()]);
+    if (mode === 'race' && apexUnlocked(base)) diffs.push(['Apex', '<i class="mdot Apex"></i>APEX']);
     html = topBar('setup', test ? 'TRACK TEST' : trial ? 'TIME TRIAL' : 'RACE', crumbs('setup')) +
       '<div class="mtabs">' + tabs + '</div>' +
       '<div class="mbody' + (trial ? ' withlb' : '') + '"><div class="coursePicker">' + cards + '</div>' +
@@ -13016,7 +13040,7 @@ function showMenu(step, back) {
           const pair = topLaps.filter(l => !!l.drift === drift);
           return '<div><b>' + (drift ? 'Drift' : 'No Drift') + '</b>' +
             [0, 1].map(i => '<span>' + (pair[i] ? fmt(pair[i].t) : '—') + '</span>').join('') + '</div>';
-        }).join('') + '</div>' : '<div><div class="mlab">Difficulty</div>' + seg(diffs, difficulty, 'diff') + '</div>') +
+        }).join('') + '</div>' : '<div><div class="mlab">Difficulty</div>' + seg(diffs, sunsetDuel?.apex ? 'Apex' : difficulty, 'diff') + '</div>') +
         '<div><div class="mlab">Time of day</div>' + seg([['fwd', mi(nightOf(base, false) ? 'moon' : 'sun') + 'NORMAL'], ['rev', mi(nightOf(base, true) ? 'moon' : 'sun') + 'REVERSE']], reverseOn ? 'rev' : 'fwd', 'dir') + '</div>' +
         '<button id="go" type="button" class="mbtn">' + (test ? 'START' : 'NEXT') + mi('next') + '</button>' +
       '</div>';
@@ -13030,7 +13054,7 @@ function showMenu(step, back) {
       buy = '<div class="mbuy"><span class="mprice">' + coin + priceHTML(show) + '</span>' +
         (b.ok ? '<button type="button" class="mbtn small" data-buy="' + show.id + '">BUY</button>' : '<span class="mwhy">' + mi('lock') + b.why + '</span>') + '</div>';
     }
-    html = topBar('car', sunsetDuel ? 'SUNSET DUEL' : 'YOUR CAR', carFrom === 'title' ? '' : crumbs('car')) +
+    html = topBar('car', sunsetDuel?.apex ? 'APEX DUEL' : sunsetDuel ? 'SUNSET DUEL' : 'YOUR CAR', carFrom === 'title' ? '' : crumbs('car')) +
       '<div class="mmakes">' + MAKES.map(m => '<button type="button" class="mmake' + (m.id === menuMake ? ' on' : '') + '" data-make="' + m.id + '" aria-pressed="' + (m.id === menuMake) + '" aria-label="' + m.name + '">' +
         '<svg viewBox="0 0 260 150" aria-hidden="true"><use href="#logo-' + m.id + '"/></svg></button>').join('') + '</div>' +
       '<div class="mstats mpop"><h2>' + show.name + '<span class="mtier">TIER ' + show.tier + '</span><span class="mtier mpi">PI ' + piOf(show.stats) + '</span>' + (show === carPeek ? '<span class="mtier mprev">PREVIEW</span>' : '') + '</h2>' +
@@ -13106,7 +13130,11 @@ function showMenu(step, back) {
   on('#sunsetDuel', () => { startAudio(); startSunsetDuel(); });
   on('[data-mode]', b => { startAudio(); setMode(b.dataset.mode); showMenu('setup'); focusSel('#go'); });
   function selectCourse(def, selector) {
-    if (def !== TRACK.base) { loadTrack(def); showMenu('setup'); }
+    if (def !== TRACK.base) {
+      if (sunsetDuel?.apex && !apexUnlocked(def)) leaveSunsetDuel();
+      loadTrack(def);
+      showMenu('setup');
+    }
     focusSel(selector);
   }
   on('[data-folder]', b => {
@@ -13133,7 +13161,7 @@ function showMenu(step, back) {
     }
   });
   on('[data-dir]', b => { reverseOn = b.dataset.dir === 'rev'; store.set('reverse', reverseOn ? 1 : 0); loadTrack(TRACK); showMenu('setup'); focusSel('[data-dir="' + b.dataset.dir + '"]'); });
-  on('[data-diff]', b => { difficulty = b.dataset.diff; diffBeforeTrial = null; store.set('difficulty', difficulty); refreshBest(); showMenu('setup'); focusSel('[data-diff="' + difficulty + '"]'); });
+  on('[data-diff]', b => { selectRaceDifficulty(b.dataset.diff); showMenu('setup'); focusSel('[data-diff="' + b.dataset.diff + '"]'); });
   on('[data-car]', b => { peekCar(null); setCarType(CAR_TYPES.find(c => c.id === b.dataset.car)); rememberTier(carType); refreshBest(); showMenu('car'); focusSel('[data-car="' + carType.id + '"]'); });
   on('[data-peek]', b => {
     const c = CAR_TYPES.find(t => t.id === b.dataset.peek);
@@ -13191,7 +13219,7 @@ function showLoading() {
   const el = $('loading');
   el.innerHTML =
     '<h2>' + TRACK.name + '</h2>' +
-    '<div class="sub">' + (sunsetDuel ? 'Duel vs Apex · Hard · 4 laps · 50% starting nitro' : mode === 'test' ? 'Track Test · Hard · No nitro' : mode === 'trial' ? 'Time Trial · endless laps · ' + difficulty : 'Race · ' + lapText(TRACK) + ' · ' + fieldSize + ' drivers · ' + difficulty) +
+    '<div class="sub">' + (sunsetDuel ? 'Duel vs Apex · ' + lapText(TRACK) + ' · 50% starting nitro' : mode === 'test' ? 'Track Test · Hard · No nitro' : mode === 'trial' ? 'Time Trial · endless laps · ' + difficulty : 'Race · ' + lapText(TRACK) + ' · ' + fieldSize + ' drivers · ' + difficulty) +
     ' · ' + carType.makeName + ' ' + carType.name + '</div>' +
     (touch.on ? touchHelp() :
     '<div class="ctrl">' +
@@ -13270,7 +13298,7 @@ function pausePage(page, focus, scroll = 0) {
   const box = $('tmenu');
   box.dataset.page = page;
   const ending = mode === 'trial' && player.laps.length > 0 && state === 'race';
-  const label = mode === 'test' ? 'Track Test' : mode === 'trial' ? 'Time Trial' : sunsetDuel ? 'Sunset Duel' : difficulty + ' race';
+  const label = mode === 'test' ? 'Track Test' : mode === 'trial' ? 'Time Trial' : sunsetDuel?.apex ? 'Apex duel' : sunsetDuel ? 'Sunset Duel' : difficulty + ' race';
   const lap = 'Lap ' + (player.lapsDone + 1) + (rolling() ? '' : ' / ' + LAPS);
   const action = (id, icon, text) => '<button type="button" id="' + id + '">' + mi(icon) + text + '</button>';
   const header = title => '<small>' + label + ' &nbsp; / &nbsp; ' + lap + '</small><h2 id="pauseTitle">' + title + '</h2>';
@@ -13896,7 +13924,7 @@ function finishRace(timedOut = false) {
   } else if (sunsetDuel) {
     const rival = cars[0];
     $('panel').innerHTML = '<h1>' + (standings()[0] === player ? 'You win!' : 'Apex wins') + '</h1>' +
-      '<p class="lineinfo">Sunset Duel · Best laps</p><p>You ' + fmt(player.best) + ' &nbsp; · &nbsp; Apex ' + fmt(rival.best) + '</p>' + again;
+      '<p class="lineinfo">' + (sunsetDuel.apex ? 'Apex duel' : 'Sunset Duel') + ' · Best laps</p><p>You ' + fmt(player.best) + ' &nbsp; · &nbsp; Apex ' + fmt(rival.best) + '</p>' + again;
   } else if (mode === 'trial') {
     const okLaps = player.laps.filter(l => l.clean), best = okLaps.length ? Math.min(...okLaps.map(l => l.t)) : null;
     const rows = player.laps.map((l, i) => '<tr' + (l.t === best ? ' class="me"' : '') + '><td>Lap ' + (i + 1) + '</td><td>' +
@@ -13914,6 +13942,7 @@ function finishRace(timedOut = false) {
   } else {
     const order = standings();
     const place = order.indexOf(player) + 1;
+    const unlockCandidate = difficulty === 'Hard' && place === 1 && !apexUnlocked(TRACK);
     const before = { level: profile.level, xp: profile.xp };
     const r = raceReward(place, cars.length, difficulty, LAPS * TRACK_LEN), up = earn(r.total);
     const st = profile.stats, tid = TRACK.id;
@@ -13927,7 +13956,7 @@ function finishRace(timedOut = false) {
     saveProfile();
     const newAch = checkAch(), newMiles = checkMiles();
     if (newAch.length) setTimeout(levelChime, 300);
-    showPlacement(order, place, () => showXpScreen(before, r, up, newAch, newMiles));
+    showPlacement(order, place, () => showXpScreen(before, r, up, newAch, newMiles), unlockCandidate && apexUnlocked(TRACK));
     return;
   }
   $('go').addEventListener('click', () => { startRace(); canvas.focus(); });
@@ -13943,7 +13972,7 @@ function finishedEnter() {             // Enter / Start on the results screens
   else if (resultStep === 2 && xpAnim) return;            // the bar plays out before you can go on
   else { startAudio(); startRace(); }
 }
-function showPlacement(order, place, next) {
+function showPlacement(order, place, next, apexJustUnlocked) {
   resultStep = 1;
   const show = new Set([0, 1, 2, place - 2, place - 1, place].filter(i => i >= 0 && i < order.length));
   let rows = '', last = -1;
@@ -13955,6 +13984,7 @@ function showPlacement(order, place, next) {
   });
   $('panel').className = 'endscreen';
   $('panel').innerHTML = '<div class="placed"><span>You placed</span><b' + (place <= 3 ? ' class="podium"' : '') + '>' + ordinal(place) + '</b></div>' +
+    (apexJustUnlocked ? '<p class="lineinfo">Apex unlocked · ' + TRACK.base.biome + '</p>' : '') +
     '<p class="where">' + TRACK.name + ' · ' + difficulty + '</p>' +
     '<table class="standings">' + rows + '</table>' +
     '<button id="cont" type="button">Click to continue</button>';
@@ -14081,7 +14111,7 @@ function countLaps(car) {
     const clean = player.rec.clean, drift = mode === 'test' && player.rec.drift;
     if ((clean || mode === 'race') && (bestLap == null || lapTime < bestLap)) {   // invalid laps never set a best
       bestLap = lapTime;
-      if (!sunsetDuel) store.set(bestKey(TRACK), bestLap);
+      if (!sunsetDuel || sunsetDuel.apex) store.set(bestKey(TRACK), bestLap);
       if (mode !== 'race' && player.splits && player.splits.length === CP_AT.length) store.set(cpKey(), JSON.stringify(player.splits));   // this lap's checkpoint times are the new targets
     }
     player.cpNext = 0; player.splits = [];
@@ -14525,7 +14555,7 @@ function rivalSpec(type, factory) {
 const planCache = new WeakMap();
 function rivalPlan(spec, recorded = false) {
   // The wider duel line was tested flat out. Traffic can still demand braking.
-  if (sunsetDuel) return LIMIT;
+  if (sunsetDuel && !sunsetDuel.apex) return LIMIT;
   if (!planCache.has(LIMIT)) planCache.set(LIMIT, new Map());
   const plans = planCache.get(LIMIT);
   const key = recorded + "/" + spec.hiTurn + '/' + spec.brakePower;
@@ -14574,6 +14604,8 @@ const MIXED_INPUTS = [...RIVAL_INPUTS, [-1.5,1,0], [1.5,1,0]];
 function previewRival(c, spec) {
   const mixed = RALLY || TRACK.hybrid;
   const forecast = rivalPlan(spec, true);
+  // On flowing medium circuits forecast partial throttle through linked bends.
+  const gas = mode === 'race' && !sunsetDuel && TRACK.base.level === 'Medium' ? .67 : 1;
   const step = mixed ? .04 : .05;
   let best = Infinity, choice;
   const steer = previewTurn(c, spec);
@@ -14587,7 +14619,7 @@ function previewRival(c, spec) {
     for (let n = 0; n < (mixed ? 30 : 23); n++) {
       const turn = n < 5 ? start : previewTurn(p, spec);
       const b = n < (mixed ? 8 : 6) ? brake : clamp((p.speed - forecast[wrap(p.idx+2)] - 1)/4, 0, 1);
-      driveVehicle(p, spec, step, 1-b, b, turn, hand && n === 0, false);
+      driveVehicle(p, spec, step, (1-b)*gas, b, turn, hand && n === 0, false);
       locateVehicle(p);
       const i = p.idx, e = p.d - LINE[i];
       const risk = Math.max(0, Math.abs(p.d) - Math.min(wallAt(i)-(mixed ? 4.3 : 3.8), RW[i]-(mixed ? 1.8 : 1.4)));
@@ -14600,7 +14632,12 @@ function previewRival(c, spec) {
   return choice;
 }
 
+// Calibrated to a 9% lap-time gap for the leading Hard driver in clear air.
+// Long acceleration zones need a lower target than the default.
+const HARD_PACE = { lakeside: .87, lagoon2: .858, frostpeak: .867, cascade: .871,
+  serpent: .875, docks: .872, veil: .875 };
 function updateRival(car, dt) {
+  const classic = sunsetDuel && !sunsetDuel.apex;
   if (state !== 'race' && state !== 'finished') return;
   locateVehicle(car);
   const i = car.idx, spec = car.spec, plan = car.plan;
@@ -14608,7 +14645,7 @@ function updateRival(car, dt) {
   const cooling = car.finish != null || state === 'finished';
   const style = RIVAL_STYLE[mode === 'race' && !sunsetDuel ? difficulty : 'Hard'];
   const push = sunsetDuel || mode === 'test' ? 1 :
-    car.pace * backmarker * AI_SPEED[difficulty];
+    car.pace * backmarker * (difficulty === 'Hard' ? HARD_PACE[TRACK.base.id] || AI_SPEED.Hard : AI_SPEED[difficulty]);
   const at = wrap(i + Math.round((2 + speed * .1) / SEG));
   const pack = mode === 'race' && !sunsetDuel && !cooling;
   const cornerPace = pack && car.pace < 1 ? lerp(car.bias, 1, smooth01(plan[at] / (AI_VMAX * speedScale()))) : 1;
@@ -14616,7 +14653,7 @@ function updateRival(car, dt) {
 
   // where to aim: the racing line ahead. Cars spread across the road on the
   // straights but all squeeze onto the line through the corners.
-  const look = sunsetDuel ? 7 + speed * .37 : 8 + speed * (.36 + .06 * looseAt(i));                   // metres ahead
+  const look = classic ? 7 + speed * .37 : 8 + speed * (.36 + .06 * looseAt(i));                   // metres ahead
   const j = wrap(i + Math.round(look / SEG));
   const cornerness = clamp(1 - plan[j] / (AI_VMAX * speedScale()), 0, 1);
   const straight = 1 - Math.min(1, cornerness * 3);
@@ -14629,7 +14666,7 @@ function updateRival(car, dt) {
   let aimD = line + car.spread * lane + wander * (0.4 + 0.6 * straight);   // drifts across the road, less so mid-corner
   const dirt = looseAt(i);
   const edge = Math.min(RW[i], RW[j]) - 1.7 - 2 * dirt;
-  const inside = sunsetDuel && Math.abs(BEND[j]) > .003 ? Math.sign(BEND[j]) : 0;
+  const inside = classic && Math.abs(BEND[j]) > .003 ? Math.sign(BEND[j]) : 0;
   let alongside = null;
   // Traffic. Rivals look at every car near them (you included):
   //  - a car close ahead in my lane: pick a side to pass, but only a side that
@@ -14731,12 +14768,12 @@ function updateRival(car, dt) {
   const clearRoad = target >= plan[at] * push && plan[at] >= AI_VMAX * speedScale() - .01 && !ahead1 && !cooling;
   // Use a brief pull on tight turn-in, then let the common tyre model
   // recover. Avoid initiating a slide or firing boost while side by side.
-  const attacking = sunsetDuel && clearRoad && !alongside && !car.inWall;
+  const attacking = classic && clearRoad && !alongside && !car.inWall;
   if (attacking && speed > 55 && Math.abs(turn) > .96 && !car.handWas && car.tyreGrip > .95) car.tap = .05;
   const hand = attacking && car.tap > 0;
   car.tap = hand ? Math.max(0, car.tap - dt) : 0;
   const boost = mode !== 'test' && clearRoad && Math.abs(turn) < (sunsetDuel ? .6 : style.boostTurn) && !car.inWall && !car.nitroLock && (car.nitroOn || car.nitro >= NITRO_MIN) &&
-    (sunsetDuel ? attacking && (car.nitroOn || car.nitro >= (speed < 25 ? NITRO_MIN : .46)) : speed > 20 && (car.nitroOn || car.nitro >= .68));
+    (classic ? attacking && (car.nitroOn || car.nitro >= (speed < 25 ? NITRO_MIN : .46)) : speed > 20 && (car.nitroOn || car.nitro >= .68));
   // Let overspeed decay naturally after a burst instead of applying the
   // brakes on a clear straight. Never boost through an earlier braking point.
   if (clearRoad) {
@@ -14746,8 +14783,8 @@ function updateRival(car, dt) {
   const gas = attacking ? 1 : clamp((target - speed + .5) / 2, 0, 1);
   const brake = attacking ? 0 : clamp((speed - target - .75) / 3, 0, 1);
   // Keep the normal passing and collision avoidance logic when cars are close.
-  const preview = !sunsetDuel && difficulty === 'Hard' && learned && learned.s &&
-    !cooling && !traffic && !car.passTime && !(car.dodgeT > 0) && push >= .95;
+  const preview = !classic && difficulty === 'Hard' && learned && learned.s &&
+    !cooling && !traffic && !car.passTime && !(car.dodgeT > 0) && push >= .80;
   if (preview) {
     if (!car.preview || raceTime >= car.preview.until || car.preview.plan !== plan) {
       car.preview = previewRival(car, spec);
@@ -14755,7 +14792,11 @@ function updateRival(car, dt) {
       car.preview.plan = plan;
     }
     const a = car.preview;
-    driveVehicle(car, spec, dt, (1-a.brake)*push, a.brake, a.turn, a.hand, boost && !a.brake && !a.hand && Math.abs(a.turn)<.25);
+    // Recorded lines use pedal decisions instead of the normal speed plan.
+    const cap = VMAX * spec.topSpeed * speedScale() * .906 * car.pace;
+    const throttle = pack ? Math.min((RALLY ? .70 : .67) * car.pace, clamp((cap-speed)/2, 0, 1)) : 1;
+    driveVehicle(car, spec, dt, (1-a.brake)*throttle, a.brake, a.turn, a.hand,
+      !pack && boost && !a.brake && !a.hand && Math.abs(a.turn)<.25);
   } else {
     car.preview = null;
     driveVehicle(car, spec, dt, gas, brake, turn, hand, boost);

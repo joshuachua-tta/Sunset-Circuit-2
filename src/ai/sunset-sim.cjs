@@ -1,5 +1,5 @@
 // Node-only driving regression check. No browser saves or rendering.
-// node src/ai/sunset-sim.cjs [--all] [--test] [--car=drifter] [--lines=path/to/export.json]
+// node src/ai/sunset-sim.cjs [--all] [--test | --compare] [--car=drifter] [--lines=path/to/export.json]
 const fs = require('node:fs'), path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file + '.js'), 'utf8');
@@ -15,8 +15,8 @@ const source = [read('core/settings').split('const store =')[0],
   ...['tracks/track-defs','tracks/track-helpers','tracks/track-load','tracks/baked-lines',
     'scenery/terrain','scenery/quarry','scenery/lake','scenery/volcano','scenery/gorge','scenery/hybrid','scenery/markers','scenery/peaks','scenery/classic','ai/racing-line','physics/player','ai/rivals','physics/contact'].map(read)].join('\n');
 const body = simulate.toString();
-new Function('THREE', 'store', 'lines', 'all', 'id', 'testing', source + '\n' + body.slice(body.indexOf('{') + 1, -1))(
-  require(path.join(root, '../assets/three.min.js')), new Map(), lines, args.includes('--all'), option('--car') || 'drifter', args.includes('--test'));
+new Function('THREE', 'store', 'lines', 'all', 'id', 'testing', 'compare', source + '\n' + body.slice(body.indexOf('{') + 1, -1))(
+  require(path.join(root, '../assets/three.min.js')), new Map(), lines, args.includes('--all'), option('--car') || 'drifter', args.includes('--test'), args.includes('--compare'));
 
 function simulate() {
   const mode = testing ? 'test' : 'race', state = 'race', difficulty = 'Hard', player = { prog: 0 };
@@ -25,7 +25,7 @@ function simulate() {
   const type = testing ? testCar() : BUILT_CARS.find(c => c.id === id);
   if (!type) throw Error('Unknown car ' + id);
   function run(track, duel, laps, hz) {
-    sunsetDuel = duel ? {} : null;
+    sunsetDuel = duel ? { apex: compare } : null;
     useTrackData(track);
     const saved = lines[track.id];
     if (saved) {
@@ -54,9 +54,24 @@ function simulate() {
         last = step;
       }
     }
+    if (compare) {
+      if (times.length !== laps) throw Error(track.id + ': DNF');
+      return { lap: (times[1] + times[2])/2, hits: c.wallHits, wide: grass/hz };
+    }
     if (testing) return [track.id, 'flying', ...times.slice(1), 'target', saved?.lapTime.toFixed(3),
       'hits', c.wallHits, 'wide', +(grass / hz).toFixed(2), times.length < laps ? 'DNF' : ''].join(' ');
     return [track.id, ...times, 'hits', c.wallHits, 'wide', +(grass / hz).toFixed(2), 'peak', +peak.toFixed(2), 'boost', +(boost / hz).toFixed(2), times.length < laps ? 'DNF' : ''].join(' ');
+  }
+  if (compare) {
+    if (testing) throw Error('Choose either --compare or --test');
+    // Same car, no traffic. Discard the standing lap, average two flying laps.
+    for (const t of ALL_TRACKS.filter(t => all || lines[t.id] || (!Object.keys(lines).length && t === TRACKS[0]))) {
+      const apex = run(t, true, 3, 120), hard = run(t, false, 3, 120);
+      console.log(t.id, type.name, 'Apex', apex.lap.toFixed(3), 'Hard', hard.lap.toFixed(3),
+        'gap', (100*(hard.lap/apex.lap - 1)).toFixed(2) + '%', 'hits', apex.hits + hard.hits,
+        'wide', (apex.wide + hard.wide).toFixed(2));
+    }
+    return;
   }
   if (testing) {
     if (!Object.keys(lines).length) throw Error('--test requires --lines=path/to/export.json');
