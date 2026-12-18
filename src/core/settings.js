@@ -23,8 +23,8 @@ const GRID_GAP = 15;                      // maximum stagger in metres, 30 m in 
 // Difficulty only changes how hard rivals push through corners. Their top
 // speed on the straights stays below yours on every setting.
 const DIFFICULTY = { Easy: 0.97, Medium: 1.15, Hard: 1.67 };    // rivals' cornering grip (+15% traction boost)
-// AI target multipliers after difficulty speed scaling. Hard is calibrated against Apex.
-const AI_SPEED = { Easy: 0.85, Medium: 0.95, Hard: 0.885 };
+// AI target multipliers after difficulty speed scaling. Hard applies only to cornering and braking.
+const AI_SPEED = { Easy: 0.85, Medium: 0.95, Hard: 0.95 };
 // Car speed by difficulty: top speed and acceleration of every car (you and
 // the rivals) are 20% lower on Easy and 20% higher on Hard. Grip and steering
 // are the same on all three; the clock always runs in real time.

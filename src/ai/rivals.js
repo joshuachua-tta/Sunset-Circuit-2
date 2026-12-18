@@ -18,7 +18,8 @@ function backmarkerFactor() {
 function rivalSpec(type, factory) {
   const spec = { ...type };
   if (factory) deriveCar(spec, type.base);
-  spec.nitroTank *= .5;
+  // Only the unlocked biome duel matches the player’s full tank capacity.
+  if (!sunsetDuel?.apex) spec.nitroTank *= .5;
   return spec;
 }
 
@@ -54,7 +55,7 @@ function rivalPlan(spec, recorded = false) {
 const RIVAL_STYLE = {
   Easy:   { line: .25, gap: .40, cooldown: 5,   straight: .75, closing: 3,   boostTurn: .25 },
   Medium: { line: .75, gap: .32, cooldown: 3.5, straight: .45, closing: 1.5, boostTurn: .45 },
-  Hard:   { line: 1,   gap: .25, cooldown: 2.5, straight: 0,   closing: .5,  boostTurn: .65 }
+  Hard:   { line: 1,   gap: .25, cooldown: 2.5, straight: 0,   closing: .5,  boostTurn: .6 }
 };
 
 // Aim from the actual direction of travel as well as the nose during a slide.
@@ -104,10 +105,6 @@ function previewRival(c, spec) {
   return choice;
 }
 
-// Calibrated to a 9% lap-time gap for the leading Hard driver in clear air.
-// Long acceleration zones need a lower target than the default.
-const HARD_PACE = { lakeside: .87, lagoon2: .858, frostpeak: .867, cascade: .871,
-  serpent: .875, docks: .872, veil: .875 };
 function updateRival(car, dt) {
   const classic = sunsetDuel && !sunsetDuel.apex;
   if (state !== 'race' && state !== 'finished') return;
@@ -116,10 +113,13 @@ function updateRival(car, dt) {
   const speed = Math.max(0, car.speed);
   const cooling = car.finish != null || state === 'finished';
   const style = RIVAL_STYLE[mode === 'race' && !sunsetDuel ? difficulty : 'Hard'];
-  const push = sunsetDuel || mode === 'test' ? 1 :
-    car.pace * backmarker * (difficulty === 'Hard' ? HARD_PACE[TRACK.base.id] || AI_SPEED.Hard : AI_SPEED[difficulty]);
   const at = wrap(i + Math.round((2 + speed * .1) / SEG));
   const pack = mode === 'race' && !sunsetDuel && !cooling;
+  // Match Apex on open straights. Driver variation and the Hard handicap
+  // fade in as the braking plan drops below cruising speed.
+  const bend = pack && difficulty === 'Hard' ? smooth01((1 - plan[at] / (AI_VMAX * speedScale())) * 10) : 1;
+  const push = sunsetDuel || mode === 'test' ? 1 :
+    lerp(1, car.pace * backmarker * AI_SPEED[difficulty], bend);
   const cornerPace = pack && car.pace < 1 ? lerp(car.bias, 1, smooth01(plan[at] / (AI_VMAX * speedScale()))) : 1;
   let target = cooling ? Math.min(CRUISE_SPEED, plan[at]) : plan[at] * push * cornerPace;
 
@@ -265,10 +265,12 @@ function updateRival(car, dt) {
     }
     const a = car.preview;
     // Recorded lines use pedal decisions instead of the normal speed plan.
-    const cap = VMAX * spec.topSpeed * speedScale() * .906 * car.pace;
-    const throttle = pack ? Math.min((RALLY ? .70 : .67) * car.pace, clamp((cap-speed)/2, 0, 1)) : 1;
-    driveVehicle(car, spec, dt, (1-a.brake)*throttle, a.brake, a.turn, a.hand,
-      !pack && boost && !a.brake && !a.hand && Math.abs(a.turn)<.25);
+    const turning = smooth01((Math.abs(a.turn) - .12) * 2.5);
+    // A little extra speed loss in fast sweepers gives the player room to pass.
+    const scrub = pack && !boost ? turning * smooth01((speed / (VMAX * spec.topSpeed * speedScale()) - .75) * 5) * .04 : 0;
+    const throttle = pack ? lerp(1, .72 * car.pace, turning) : 1;
+    driveVehicle(car, spec, dt, (1-a.brake)*throttle, Math.max(scrub, a.brake), a.turn, a.hand,
+      boost && !a.brake && !a.hand && Math.abs(a.turn)<.25);
   } else {
     car.preview = null;
     driveVehicle(car, spec, dt, gas, brake, turn, hand, boost);
