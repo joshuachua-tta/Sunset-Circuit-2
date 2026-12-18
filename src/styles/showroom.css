@@ -283,7 +283,6 @@ body.cine #flash:not(:empty)::after { content:''; display:block; height:.048em; 
 #rush { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
 body.inmenu #rush { display:none; }
 
-.testRanks { font:700 clamp(11px,1.25vw,16px) var(--body); font-variant-numeric:tabular-nums; }
-.testRanks > div { display:grid; grid-template-columns:5em 5.4em 5.4em; align-items:center; line-height:1.6; }
+.testRanks { font:700 clamp(11px,1.25vw,16px) var(--body); font-variant-numeric:tabular-nums; display:flex; gap:1em; align-items:center; }
 .testRanks b { color:var(--accent); }
 .testRanks span { text-align:right; }

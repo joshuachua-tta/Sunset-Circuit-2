@@ -73,7 +73,10 @@ function buildRacingLine() {
   if (!learned || !learned.d || learned.d.length !== SAMPLES) learned = null;
   // Prefer local Track Test samples. Legacy laps lack normalised speeds.
   const hard = mode === 'race' && difficulty === 'Hard' && HARD_LINES[TRACK.id];
-  if (hard && hard.d.length === SAMPLES && !learned?.s) learned = hard;
+  // Race with the updated technical lines unless the driver has a faster
+  // local recording. Track Test keeps the original browser saves intact.
+  const updated = hard && (FOREST_CORNERS[TRACK.id] || TRACK.base.id === 'ridge');
+  if (hard && hard.d.length === SAMPLES && (!learned?.s || (updated && hard.t < learned.t))) learned = hard;
   const baked = BAKED_LINES[TRACK.id];
   if (!learned && baked && baked.offset.length === SAMPLES) learned = { t: baked.lapTime, d: baked.offset, v: baked.speed };
   if (learned) {
@@ -89,21 +92,9 @@ function buildRacingLine() {
   }
 }
 
-// Keep the fastest lap in the original line slot so existing AI readers still work.
-function testLaps(line) {
-  if (!line || line.m !== 'test') return [];
-  const { runners = [], ...first } = line;
-  return [first, ...runners];
-}
-// Older Track Test recordings predate handbrake support, so they count as grip laps.
-function rankedTestLaps(laps) {
-  const sorted = laps.slice().sort((a, b) => a.t - b.t || Number(!!a.drift) - Number(!!b.drift));
-  const counts = [0, 0];
-  return sorted.filter(l => ++counts[+!!l.drift] <= 2);
-}
-function saveTestLaps(def, laps) {
-  const [first, ...runners] = rankedTestLaps(laps);
-  const key = 'line-' + def.id, data = JSON.stringify({ ...first, runners });
+// Legacy multi-lap saves already put the fastest clean lap first.
+function saveTestLap(def, lap) {
+  const key = 'line-' + def.id, data = JSON.stringify(lap);
   store.set(key, data);
   return store.get(key) === data;
 }
@@ -113,7 +104,7 @@ function startRecording() {
   if (mode === 'test') Object.assign(player.rec, { drift: false, controls: new Array(SAMPLES), events: [] });
 }
 
-// Two printable code units per sample keep four full traces per layout within browser storage.
+// Two printable code units per sample keep the control trace compact.
 // Steering is signed. All three inputs are percentages. Transitions retain sub-sample taps.
 function testInputCode(steer, gas, brake) {
   return String.fromCharCode(256 + (100 + Math.round(steer * 100)) * 101 + Math.round(gas * 100),
@@ -152,9 +143,7 @@ function recordLap(lapTime) {
   const rec = player.rec;
   startRecording();
   if (!rec.clean) return false;
-  const laps = testLaps(learned);
-  const category = laps.filter(l => !!l.drift === rec.drift);
-  if (category.length >= 2 && lapTime >= category[1].t) return false;
+  if (learned?.m === 'test' && lapTime >= learned.t) return false;
   const seen = [];
   rec.d.forEach((d, i) => { if (d != null) seen.push(i); });
   if (seen.length < SAMPLES * 0.85) return false;
@@ -171,14 +160,8 @@ function recordLap(lapTime) {
   const k = speedScale();      // store speeds at 1x so the line works on every difficulty
   const saved = { t: lapTime, m: 'test', s: 1, drift: rec.drift, events: rec.events,
     controls: rec.controls.join(''), d: rec.d.map(x => Math.round(x * 10) / 10), v: rec.v.map(x => Math.round(x / k * 10) / 10) };
-  laps.push(saved);
-  if (!saveTestLaps(TRACK, laps)) {
+  if (!saveTestLap(TRACK, saved)) {
     toast = 'Could not save Track Test lap. Check browser storage.'; toastTime = 4;
-    return false;
-  }
-  if (rankedTestLaps(laps)[0] !== saved) {
-    learned = JSON.parse(store.get('line-' + TRACK.id));
-    toast = (saved.drift ? 'Drift #' : 'No Drift #') + (category.length && category[0].t <= lapTime ? 2 : 1) + ' saved · ' + fmt(lapTime); toastTime = 3;
     return false;
   }
   buildRacingLine();

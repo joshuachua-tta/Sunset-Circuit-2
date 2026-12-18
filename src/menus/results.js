@@ -171,7 +171,7 @@ function countLaps(car) {
     if (done < LAPS) {
       const next = done === LAPS - 1 ? 'Final lap' : 'Lap ' + (done + 1);
       flash(rolling() ? fmt(lapTime) + (clean ? '' : ' (invalid)') : next, 1.6);
-      if (taught) { toast = (drift ? 'Drift' : 'No Drift') + ' #1 · New AI reference'; toastTime = 3; }
+      if (taught) { toast = 'Best clean lap saved · New AI reference'; toastTime = 3; }
     }
   }
   if (done >= LAPS && car.finish == null) {

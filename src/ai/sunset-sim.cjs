@@ -33,7 +33,7 @@ function simulate() {
       store.set('line-' + track.id, JSON.stringify({ t: saved.lapTime, d: saved.offset, v: saved.speed, s: !!saved.normalized }));
     }
     buildRacingLine();
-    const spec = rivalSpec(type, !testing);
+    const spec = rivalSpec(type);
     const c = { ...trackPoint(0, 4.5), prog: 0, idx: 0, d: 4.5, speed: 0, bias: 1, spread: 0,
       pace: 1, wallHits: 0, spec, plan: rivalPlan(spec) };
     resetDrive(c);
@@ -56,7 +56,7 @@ function simulate() {
     }
     if (compare) {
       if (times.length !== laps) throw Error(track.id + ': DNF');
-      return { lap: (times[1] + times[2])/2, hits: c.wallHits, wide: grass/hz };
+      return { pi: piOf(spec.stats), lap: (times[1] + times[2])/2, hits: c.wallHits, wide: grass/hz };
     }
     if (testing) return [track.id, 'flying', ...times.slice(1), 'target', saved?.lapTime.toFixed(3),
       'hits', c.wallHits, 'wide', +(grass / hz).toFixed(2), times.length < laps ? 'DNF' : ''].join(' ');
@@ -64,10 +64,10 @@ function simulate() {
   }
   if (compare) {
     if (testing) throw Error('Choose either --compare or --test');
-    // Same car, no traffic. Discard the standing lap, average two flying laps.
+    // Fixed ratings per difficulty, no traffic. Discard the standing lap, average two flying laps.
     for (const t of ALL_TRACKS.filter(t => all || lines[t.id] || (!Object.keys(lines).length && t === TRACKS[0]))) {
       const apex = run(t, true, 3, 120), hard = run(t, false, 3, 120);
-      console.log(t.id, type.name, 'Apex', apex.lap.toFixed(3), 'Hard', hard.lap.toFixed(3),
+      console.log(t.id, 'PI' + apex.pi + '/PI' + hard.pi, 'Apex', apex.lap.toFixed(3), 'Hard', hard.lap.toFixed(3),
         'gap', (100*(hard.lap/apex.lap - 1)).toFixed(2) + '%', 'hits', apex.hits + hard.hits,
         'wide', (apex.wide + hard.wide).toFixed(2));
     }
@@ -78,7 +78,7 @@ function simulate() {
     for (const track of ALL_TRACKS.filter(t => lines[t.id])) console.log(run(track, false, 3, 120));
     return;
   }
-  console.log(type.name, 'tank', type.nitroTank, 'rival', rivalSpec(type,true).nitroTank);
+  console.log(type.name, 'tank', type.nitroTank, 'rival', rivalSpec(type).nitroTank);
   for (const t of all ? ALL_TRACKS : [TRACKS[0]]) console.log(run(t, false, all ? 1 : 4, 120));
   for (const hz of [60,120,240,330]) console.log('Duel', hz/2, run(TRACKS[0], true, 4, hz));
 }

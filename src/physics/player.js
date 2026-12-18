@@ -248,7 +248,9 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
   const vrBefore = vr;
   // Let established slides carry a little further on dirt, retaining car differences.
   const slideGrip = carType.slideFloor * DRIFT_GRIP * (1 - 0.16 * loose * sideways);
-  vr *= Math.exp(-lerp(slideGrip, (offRoad ? 3.5 : 7.5) * surfaceGrip * (1 + .01 * packAssist) * (1 + BANK_GRIP * bankAssist), p.tyreGrip * p.tyreGrip) * rdt);
+  // Extra lateral traction for handbrake and natural dirt slides. Blend at hybrid transitions.
+  const dirtGrip = onDirt && (hand || p.drifting) ? 1 + .20 * loose : 1;
+  vr *= Math.exp(-lerp(slideGrip, (offRoad ? 3.5 : 7.5) * surfaceGrip * (1 + .01 * packAssist) * (1 + BANK_GRIP * bankAssist), p.tyreGrip * p.tyreGrip) * dirtGrip * rdt);
   if (vf > 0 && !offRoad) {
     // never more than the scrubbed speed itself: the car can't gain overall speed by sliding
     // gripping (no handbrake slide): ordinary cornering keeps its speed, the tyres turn the car's

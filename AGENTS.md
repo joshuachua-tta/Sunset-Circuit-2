@@ -41,4 +41,8 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
-- 2026-12-19 ChatGPT: removed planned passes, added pack recovery across difficulties and Forest predictive lines for Hard. Uncommitted.
+- 2026-12-19 ChatGPT: shortened Medium dirt steering lookahead on Ridge and Kiln and followed the line more closely. Uncommitted.
+- 2026-12-19 ChatGPT: refreshed six Forest technical lines and tuned Hillzone and Kiln corners. Apex still trails Joshua on Hillzone forward. Uncommitted.
+- 2026-12-19 ChatGPT: Track Test keeps one fastest clean lap per layout. Added 20% lateral dirt drift grip. Uncommitted.
+- 2026-12-19 ChatGPT: fixed race AI stats at 50/65/80/100 PI by difficulty and updated simulator PI output. Uncommitted.
+- 2026-12-19 ChatGPT: tuned biome Apex cornering, nitro timing and forecast interval only. Uncommitted.

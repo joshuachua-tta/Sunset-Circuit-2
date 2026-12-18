@@ -190,7 +190,7 @@ function gridReset() {
     if (!car.isPlayer) {
       const type = sunsetDuel || mode === 'test' ? carType : BUILT_CARS.find(c => c.design === car.model.design);
       car.tap = 0; car.preview = null;
-      car.spec = rivalSpec(type, !sunsetDuel && mode !== 'test');
+      car.spec = rivalSpec(type);
       car.plan = rivalPlan(car.spec);
       for (const f of car.model.flames) f.visible = false;
       if (sunsetDuel) car.name = 'Apex';
