@@ -40,8 +40,9 @@ const TIER_RULES = { 1: { pi: 50, fast: 5, cap: 7 }, 2: { pi: 60, fast: 6, cap: 
 const SKILL_PRICE = { 1: { first: 2000, step: 500, max: 25 }, 2: { first: 3000, step: 500, max: 20 }, 3: { first: 5000, step: 1000, max: 15 }, 4: { first: 8000, step: 1500, max: 10 } };
 const piOf = k => STAT_KEYS.reduce((a, [key]) => a + k[key] * PI_COST[key], 0);
 const DRIFT_SET = 0.12;
-const POWERSLIDE = { 1: 0.3, 2: 0.45, 3: 0.6, 4: 0.65 };   // radians per second the throttle swings a slide's travel toward the nose, by tier   // the tyre grip a handbrake pull drops to
-const DRIFT_GRIP = 1.8, DRIFT_CARRY = { 1: 0.12, 2: 0.22, 3: 0.35, 4: 0.4 };   // by tier (Joshua 11-30: lower-tier drift cars shouldn't carry as much)   // see the player's sideways grip
+const DRIFT_GRIP = 1.8;
+// All cars share the former Tier 4 assistance, including the Testca and rivals.
+const DRIFT_CARRY = 0.40, POWERSLIDE = 0.65;   // share of scrubbed lateral speed and rad/s under throttle
 const DRIFT_ENDS = { gripDrop: [2.6, 5], gripBack: [1.3, 0.585], slideFloor: [1.7, 0.6], slideTurn: [0.3, 0.45], handDrag: [0.35, 0.1375] };
 const CAR_TYPES = [
   { id: 'minos', make: 'shinobi', name: 'Minos', tier: 1, stats: { top: 5, accel: 4, handle: 4, drift: 7, nitro: 4, brake: 4 },

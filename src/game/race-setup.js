@@ -27,7 +27,7 @@ function setCarType(type, keepSaved) {
   if (player.x != null) placeModel(player);
 }
 // Track Test's car: the Testca (Joshua 12-13), the Pegasus body with fixed TEST_STATS. Not buyable, not a rival, outside the PI rules.
-function testCar() { const c = Object.create(CAR_TYPES.find(t => t.id === 'drifter')); Object.assign(c, { name: 'Testca', makeName: 'Test' }); c.stats = Object.assign({}, TEST_STATS); deriveCar(c, c.stats); return c; }
+function testCar() { const c = { ...CAR_TYPES.find(t => t.id === 'drifter') }; Object.assign(c, { name: 'Testca', makeName: 'Test' }); c.stats = Object.assign({}, TEST_STATS); deriveCar(c, c.stats); return c; }
 function setCustom(changes) {
   Object.assign(custom, changes);
   player.colour = custom.body;
@@ -95,14 +95,15 @@ function chooseField() {
   // Vary driver targets across the grid without changing the underlying car.
   rivals.forEach((car, i) => {
     const t = rivals.length > 1 ? i / (rivals.length - 1) : 0;
-    car.pace = 1.05 - 0.12 * t;
-    car.spread = ((i % 3) - 1) * 0.9;      // a small offset from the racing line on the straights
+    const range = { Easy: .20, Medium: .12, Hard: .06 }[difficulty];
+    car.pace = 1 - range * t;
+    car.spread = (i % 2 ? -1 : 1) * (1.1 + (i % 3)*.55);
     // Each driver has their own habits, so they don't all trace the same rail:
     // a slow wander across the road (a few hundred metres per sway) and a
     // slightly braver or more careful corner speed, which moves braking points.
     const r = k => { const x = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
     car.wander = { a: 0.8 + 0.7 * r(1), w1: 2 * Math.PI / (280 + 260 * r(2)), w2: 2 * Math.PI / (130 + 90 * r(3)), p1: r(4) * 6.28, p2: r(5) * 6.28, p3: r(6) * 6.28 };
-    car.bias = 0.975 + 0.05 * r(7);
+    car.bias = 1 - .025 * r(7);
     if (sunsetDuel || mode === 'test') { car.pace = 1; car.spread = 0; car.wander.a = 0; car.bias = 1; }   // the test car drives the pure line
   });
   cars = rivals.concat([player]);
@@ -165,7 +166,7 @@ function gridReset() {
     car.d = solo ? 0 : (slot % 2 ? -4.5 : 4.5);
     if (!car.isPlayer) {
       const type = sunsetDuel || mode === 'test' ? carType : BUILT_CARS.find(c => c.design === car.model.design);
-      car.tap = 0;
+      car.tap = 0; car.preview = null;
       car.spec = rivalSpec(type, !sunsetDuel && mode !== 'test');
       car.plan = rivalPlan(car.spec);
       for (const f of car.model.flames) f.visible = false;

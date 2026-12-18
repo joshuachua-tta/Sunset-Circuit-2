@@ -53,6 +53,7 @@ function frame(now) {
         if (state === 'race' || state === 'finished') { collideCars(); cars.forEach(placeModel); }
       }
     }
+    checkRaceProgress();
     ghostUpdate(dt);
     updateSmoke(dt);
     updateSparks(dt);

@@ -134,7 +134,7 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
   p.inTow = false;
   if (racing && mode === 'race' && vf > 15) {
     for (const c of cars) {
-      if (c === p) continue;
+      if (c === p || c === p.forecastOf) continue;
       const rx = c.x - p.x, rz = c.z - p.z, along = rx * fx + rz * fz, side = rx * fz - rz * fx;
       if (along > 4 && along < 16 && Math.abs(side) < 2.4) { p.inTow = true; break; }   // 4 m car length + 12 m gap
     }
@@ -208,7 +208,13 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
   // lifting off the throttle eases in up to 20% extra turn-in (Joshua 11-30), over about a quarter second
   p.liftTurn = (p.liftTurn || 0) + ((1 - gas) - (p.liftTurn || 0)) * Math.min(1, 6 * dt);
   const yawSlide = loose && !hand ? lerp(slide, 1 - previousGrip, 0.5 * loose) : slide;
-  const turnRate = 2.7 * Math.min(1, spSeen / 9) / (1 + spSeen / (24 * carType.hiTurn)) * (1 + carType.slideTurn * yawSlide) * (1 + 0.2 * p.liftTurn);
+  // Hairpins: use total speed so a fast car going sideways doesn't get the
+  // low-speed bonus. Fade out when straightening, countersteering or spinning.
+  const slowSlide = slide > .05 && vf > 5 && steering * vrNow > 0
+    ? smooth01((40 - Math.hypot(vf, vrNow)) / 25) * smooth01((slide - .05) / .65)
+      * smooth01(steering * vrNow / 3) * smooth01((80 - slideDeg) / 25)
+    : 0;
+  const turnRate = 2.7 * Math.min(1, spSeen / 9) / (1 + spSeen / (24 * carType.hiTurn)) * (1 + carType.slideTurn * yawSlide) * (1 + 0.2 * p.liftTurn + .18 * slowSlide);
   // Filter bank changes and fade assistance through centre or countersteer.
   // Limit the combined yaw and grip bonus to 12% even on steep banks.
   let bankAssist = 0;
@@ -245,19 +251,21 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
   if (vf > 0 && !offRoad) {
     // never more than the scrubbed speed itself: the car can't gain overall speed by sliding
     // gripping (no handbrake slide): ordinary cornering keeps its speed, the tyres turn the car's
-    // travel with the nose (Joshua 11-30). In a handbrake slide only the tier's share carries on.
+    // travel with the nose (Joshua 11-30). In a handbrake slide all cars carry the same share forward.
     const slideK = clamp((1 - p.tyreGrip) / (1 - DRIFT_SET), 0, 1);
-    const carried = vf + Math.abs(vrBefore - vr) * lerp(1, DRIFT_CARRY[carType.tier], slideK);   // tier 3 cars keep the most drift momentum
+    const carried = vf + Math.abs(vrBefore - vr) * lerp(1, DRIFT_CARRY, slideK);
     vf = Math.max(vf, Math.min(carried, Math.sqrt(vf * vf + vrBefore * vrBefore - vr * vr), top));   // and never past top speed
   }
   // Powerslide (Joshua 11-30): on the throttle mid-slide, the rear tyres swing the car's
   // direction of travel round toward where the nose points without losing speed (a turn of
-  // the velocity, not a speed gain). Stronger on higher tiers.
-  if (gas > 0 && vf > 5 && slide > 0.05 && !offRoad) {
+  // the velocity, not a speed gain).
+  if ((gas > 0 || slowSlide > 0) && vf > 5 && slide > 0.05 && !offRoad) {
     const ang = Math.atan2(vr, vf), spd = Math.hypot(vf, vr);
     // Taper throttle alignment near straight ahead so small slides ease out.
     const catchUp = loose ? lerp(1, smooth01(Math.abs(ang) / 0.35), loose) : 1;
-    const turn = Math.min(Math.abs(ang), catchUp * POWERSLIDE[carType.tier] * gas * Math.min(1, slide / (1 - DRIFT_SET)) * rdt);
+    // Rotate travel as well as the nose, including on a throttle lift.
+    const alignRate = POWERSLIDE * gas + (.22 + .13 * p.liftTurn) * slowSlide;
+    const turn = Math.min(Math.abs(ang), catchUp * alignRate * Math.min(1, slide / (1 - DRIFT_SET)) * rdt);
     const a2 = ang - Math.sign(ang) * turn;
     vf = spd * Math.cos(a2); vr = spd * Math.sin(a2);
   }

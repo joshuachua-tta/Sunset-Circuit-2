@@ -7496,8 +7496,9 @@ const TIER_RULES = { 1: { pi: 50, fast: 5, cap: 7 }, 2: { pi: 60, fast: 6, cap: 
 const SKILL_PRICE = { 1: { first: 2000, step: 500, max: 25 }, 2: { first: 3000, step: 500, max: 20 }, 3: { first: 5000, step: 1000, max: 15 }, 4: { first: 8000, step: 1500, max: 10 } };
 const piOf = k => STAT_KEYS.reduce((a, [key]) => a + k[key] * PI_COST[key], 0);
 const DRIFT_SET = 0.12;
-const POWERSLIDE = { 1: 0.3, 2: 0.45, 3: 0.6, 4: 0.65 };   // radians per second the throttle swings a slide's travel toward the nose, by tier   // the tyre grip a handbrake pull drops to
-const DRIFT_GRIP = 1.8, DRIFT_CARRY = { 1: 0.12, 2: 0.22, 3: 0.35, 4: 0.4 };   // by tier (Joshua 11-30: lower-tier drift cars shouldn't carry as much)   // see the player's sideways grip
+const DRIFT_GRIP = 1.8;
+// All cars share the former Tier 4 assistance, including the Testca and rivals.
+const DRIFT_CARRY = 0.40, POWERSLIDE = 0.65;   // share of scrubbed lateral speed and rad/s under throttle
 const DRIFT_ENDS = { gripDrop: [2.6, 5], gripBack: [1.3, 0.585], slideFloor: [1.7, 0.6], slideTurn: [0.3, 0.45], handDrag: [0.35, 0.1375] };
 const CAR_TYPES = [
   { id: 'minos', make: 'shinobi', name: 'Minos', tier: 1, stats: { top: 5, accel: 4, handle: 4, drift: 7, nitro: 4, brake: 4 },
@@ -10655,7 +10656,7 @@ function setCarType(type, keepSaved) {
   if (player.x != null) placeModel(player);
 }
 // Track Test's car: the Testca (Joshua 12-13), the Pegasus body with fixed TEST_STATS. Not buyable, not a rival, outside the PI rules.
-function testCar() { const c = Object.create(CAR_TYPES.find(t => t.id === 'drifter')); Object.assign(c, { name: 'Testca', makeName: 'Test' }); c.stats = Object.assign({}, TEST_STATS); deriveCar(c, c.stats); return c; }
+function testCar() { const c = { ...CAR_TYPES.find(t => t.id === 'drifter') }; Object.assign(c, { name: 'Testca', makeName: 'Test' }); c.stats = Object.assign({}, TEST_STATS); deriveCar(c, c.stats); return c; }
 function setCustom(changes) {
   Object.assign(custom, changes);
   player.colour = custom.body;
@@ -10723,14 +10724,15 @@ function chooseField() {
   // Vary driver targets across the grid without changing the underlying car.
   rivals.forEach((car, i) => {
     const t = rivals.length > 1 ? i / (rivals.length - 1) : 0;
-    car.pace = 1.05 - 0.12 * t;
-    car.spread = ((i % 3) - 1) * 0.9;      // a small offset from the racing line on the straights
+    const range = { Easy: .20, Medium: .12, Hard: .06 }[difficulty];
+    car.pace = 1 - range * t;
+    car.spread = (i % 2 ? -1 : 1) * (1.1 + (i % 3)*.55);
     // Each driver has their own habits, so they don't all trace the same rail:
     // a slow wander across the road (a few hundred metres per sway) and a
     // slightly braver or more careful corner speed, which moves braking points.
     const r = k => { const x = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
     car.wander = { a: 0.8 + 0.7 * r(1), w1: 2 * Math.PI / (280 + 260 * r(2)), w2: 2 * Math.PI / (130 + 90 * r(3)), p1: r(4) * 6.28, p2: r(5) * 6.28, p3: r(6) * 6.28 };
-    car.bias = 0.975 + 0.05 * r(7);
+    car.bias = 1 - .025 * r(7);
     if (sunsetDuel || mode === 'test') { car.pace = 1; car.spread = 0; car.wander.a = 0; car.bias = 1; }   // the test car drives the pure line
   });
   cars = rivals.concat([player]);
@@ -10793,7 +10795,7 @@ function gridReset() {
     car.d = solo ? 0 : (slot % 2 ? -4.5 : 4.5);
     if (!car.isPlayer) {
       const type = sunsetDuel || mode === 'test' ? carType : BUILT_CARS.find(c => c.design === car.model.design);
-      car.tap = 0;
+      car.tap = 0; car.preview = null;
       car.spec = rivalSpec(type, !sunsetDuel && mode !== 'test');
       car.plan = rivalPlan(car.spec);
       for (const f of car.model.flames) f.visible = false;
@@ -12704,6 +12706,7 @@ const MI = {                           // menu icons (24x24 line drawings)
   trophy: '<path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3M12 14v4M8 21h8M9 18h6"/>',
   watch: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M12 2.5V6M18.5 6.5l1.5-1.5"/>',
   wrench: '<path d="M14.5 6.5a4 4 0 015.2-2.3l-2.6 2.6.5 2 2 .5 2.6-2.6a4 4 0 01-5.2 5.2L8.4 20.5a2 2 0 01-2.9-2.9l8.6-8.6a4 4 0 01.4-2.5z"/>',
+  restart: '<path fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" d="M4 4v6h6M4 10a8.4 8.4 0 1 1 1.5 7"/>',
   play: '<path d="M7 4.5v15a1 1 0 001.5.9l12-7.5a1 1 0 000-1.7l-12-7.5A1 1 0 007 4.5z"/>',
   back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
   flag: '<path d="M5 21V4M5 4h13l-2.5 4L18 12H5"/>', check: '<path d="M4.5 12.5l5 5 10-11"/>',
@@ -13259,7 +13262,7 @@ function resumeRace() {
 function pauseBack() {
   const page = $('tmenu').dataset.page;
   if (page === 'main') resumeRace();
-  else pausePage('main', page === 'settings' ? '#tmSettings' : '#tmQuit');
+  else pausePage('main', page === 'settings' ? '#tmSettings' : page === 'restart' ? '#tmRestart' : '#tmQuit');
 }
 $('tmenu').addEventListener('cancel', e => { e.preventDefault(); pauseBack(); });
 function pausePage(page, focus, scroll = 0) {
@@ -13277,6 +13280,12 @@ function pausePage(page, focus, scroll = 0) {
     on('#tmBack', pauseBack);
     bindSettings(on, sel => pausePage('settings', sel, box.querySelector('.msheet').scrollTop));
     box.querySelector('.msheet').scrollTop = scroll;
+  } else if (page === 'restart') {
+    box.innerHTML = header('Restart race?') +
+      '<p>You’ll lose your progress in this race and start again from the grid.</p>' +
+      action('tmBack', 'back', 'Cancel') + action('tmConfirmRestart', 'restart', 'Yes, restart race');
+    on('#tmBack', pauseBack);
+    on('#tmConfirmRestart', () => { resumeRace(); startRace(true); });
   } else if (page === 'exit') {
     box.innerHTML = header(ending ? 'Finish session?' : 'Return to menu?') +
       '<p>' + (rolling() ? 'Completed laps are saved. Your current lap will end.' : 'You’ll lose progress in this race.') + '</p>' +
@@ -13285,11 +13294,14 @@ function pausePage(page, focus, scroll = 0) {
     on('#tmLeave', () => { resumeRace(); quitRace(); });
   } else {
     box.innerHTML = header('Paused') + '<p>' + lbEsc((TRACK.base || TRACK).name) + (reverseOn ? ' · Reverse' : '') + '</p>' +
-      action('tmResume', 'play', 'Continue') + action('tmSettings', 'gear', 'Settings') +
+      action('tmResume', 'play', 'Continue') +
+      (mode === 'race' ? action('tmRestart', 'restart', 'Restart race') : '') +
+      action('tmSettings', 'gear', 'Settings') +
       action('tmQuit', 'back', ending ? 'Finish time trial' : 'Return to menu') +
       '<footer>' + action('tmCam', 'eye', CAMS[camMode].name) +
       (state === 'race' ? action('tmReset', 'car', 'Back to track') : '') + '</footer>';
     on('#tmResume', resumeRace);
+    on('#tmRestart', () => pausePage('restart'));
     on('#tmSettings', () => pausePage('settings'));
     on('#tmQuit', () => pausePage('exit'));
     on('#tmCam', () => {
@@ -13813,13 +13825,32 @@ function importLines() {
   input.click();
 }
 
-function startRace() {
+// Use unpaused race time and the furthest sample reached. Backing up or
+// resetting to the same spot cannot repeatedly refresh the countdown.
+const IDLE_LIMIT = 45, IDLE_WARNING = 15;
+let furthestProgress = 0, lastProgressTime = 0;
+function idleSecondsLeft() {
+  if (mode !== 'race' || state !== 'race') return Infinity;
+  return Math.ceil(IDLE_LIMIT - (raceTime - lastProgressTime));
+}
+function checkRaceProgress() {
+  if (mode !== 'race' || state !== 'race' || paused) return;
+  if (player.prog > furthestProgress) {
+    furthestProgress = player.prog;
+    lastProgressTime = raceTime;
+  } else if (idleSecondsLeft() <= 0) {
+    musicFinish(false);
+    finishRace(true);
+  }
+}
+function startRace(keepGrid = false) {
   LAPS = rolling() ? Infinity : raceLaps(TRACK);
   player.trialCr = 0; player.trialLaps = 0; player.bestGhost = null; ghostRec = null;
   $('laps').textContent = LAPS === Infinity ? '' : ' / ' + LAPS;
-  shuffleField();
+  if (!keepGrid) shuffleField();
   chooseField();
   gridReset();
+  furthestProgress = player.prog; lastProgressTime = 0;
   startRecording();
   player.laps = [];
   player.newLine = false;
@@ -13852,14 +13883,17 @@ function quitRace() {
   if (mode === 'trial' && state === 'race' && player.laps && player.laps.length) { paused = false; musicFinish(false); finishRace(); }
   else showMenu();
 }
-function finishRace() {
+function finishRace(timedOut = false) {
   state = 'finished'; resultStep = 0;
   const again = '<button id="go" type="button">' + (mode === 'trial' ? 'Go again' : 'Race again') + '</button> ' +
     '<button id="menu" class="ghost" type="button">Menu</button>' +
     (devTools ? ' <button id="export" class="ghost" type="button">Save my lines (.json)</button>' : '');
   const learnt = player.newLine ? '<p class="lineinfo">The rivals learned a new racing line from you.</p>' : '';
   $('panel').className = '';
-  if (sunsetDuel) {
+  if (timedOut) {
+    // Leave finish unset. A DNF earns no rewards or career results.
+    $('panel').innerHTML = '<h1>Did not finish</h1><p>No forward progress for ' + IDLE_LIMIT + ' seconds.</p>' + again;
+  } else if (sunsetDuel) {
     const rival = cars[0];
     $('panel').innerHTML = '<h1>' + (standings()[0] === player ? 'You win!' : 'Apex wins') + '</h1>' +
       '<p class="lineinfo">Sunset Duel · Best laps</p><p>You ' + fmt(player.best) + ' &nbsp; · &nbsp; Apex ' + fmt(rival.best) + '</p>' + again;
@@ -14219,7 +14253,7 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
   p.inTow = false;
   if (racing && mode === 'race' && vf > 15) {
     for (const c of cars) {
-      if (c === p) continue;
+      if (c === p || c === p.forecastOf) continue;
       const rx = c.x - p.x, rz = c.z - p.z, along = rx * fx + rz * fz, side = rx * fz - rz * fx;
       if (along > 4 && along < 16 && Math.abs(side) < 2.4) { p.inTow = true; break; }   // 4 m car length + 12 m gap
     }
@@ -14293,7 +14327,13 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
   // lifting off the throttle eases in up to 20% extra turn-in (Joshua 11-30), over about a quarter second
   p.liftTurn = (p.liftTurn || 0) + ((1 - gas) - (p.liftTurn || 0)) * Math.min(1, 6 * dt);
   const yawSlide = loose && !hand ? lerp(slide, 1 - previousGrip, 0.5 * loose) : slide;
-  const turnRate = 2.7 * Math.min(1, spSeen / 9) / (1 + spSeen / (24 * carType.hiTurn)) * (1 + carType.slideTurn * yawSlide) * (1 + 0.2 * p.liftTurn);
+  // Hairpins: use total speed so a fast car going sideways doesn't get the
+  // low-speed bonus. Fade out when straightening, countersteering or spinning.
+  const slowSlide = slide > .05 && vf > 5 && steering * vrNow > 0
+    ? smooth01((40 - Math.hypot(vf, vrNow)) / 25) * smooth01((slide - .05) / .65)
+      * smooth01(steering * vrNow / 3) * smooth01((80 - slideDeg) / 25)
+    : 0;
+  const turnRate = 2.7 * Math.min(1, spSeen / 9) / (1 + spSeen / (24 * carType.hiTurn)) * (1 + carType.slideTurn * yawSlide) * (1 + 0.2 * p.liftTurn + .18 * slowSlide);
   // Filter bank changes and fade assistance through centre or countersteer.
   // Limit the combined yaw and grip bonus to 12% even on steep banks.
   let bankAssist = 0;
@@ -14330,19 +14370,21 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
   if (vf > 0 && !offRoad) {
     // never more than the scrubbed speed itself: the car can't gain overall speed by sliding
     // gripping (no handbrake slide): ordinary cornering keeps its speed, the tyres turn the car's
-    // travel with the nose (Joshua 11-30). In a handbrake slide only the tier's share carries on.
+    // travel with the nose (Joshua 11-30). In a handbrake slide all cars carry the same share forward.
     const slideK = clamp((1 - p.tyreGrip) / (1 - DRIFT_SET), 0, 1);
-    const carried = vf + Math.abs(vrBefore - vr) * lerp(1, DRIFT_CARRY[carType.tier], slideK);   // tier 3 cars keep the most drift momentum
+    const carried = vf + Math.abs(vrBefore - vr) * lerp(1, DRIFT_CARRY, slideK);
     vf = Math.max(vf, Math.min(carried, Math.sqrt(vf * vf + vrBefore * vrBefore - vr * vr), top));   // and never past top speed
   }
   // Powerslide (Joshua 11-30): on the throttle mid-slide, the rear tyres swing the car's
   // direction of travel round toward where the nose points without losing speed (a turn of
-  // the velocity, not a speed gain). Stronger on higher tiers.
-  if (gas > 0 && vf > 5 && slide > 0.05 && !offRoad) {
+  // the velocity, not a speed gain).
+  if ((gas > 0 || slowSlide > 0) && vf > 5 && slide > 0.05 && !offRoad) {
     const ang = Math.atan2(vr, vf), spd = Math.hypot(vf, vr);
     // Taper throttle alignment near straight ahead so small slides ease out.
     const catchUp = loose ? lerp(1, smooth01(Math.abs(ang) / 0.35), loose) : 1;
-    const turn = Math.min(Math.abs(ang), catchUp * POWERSLIDE[carType.tier] * gas * Math.min(1, slide / (1 - DRIFT_SET)) * rdt);
+    // Rotate travel as well as the nose, including on a throttle lift.
+    const alignRate = POWERSLIDE * gas + (.22 + .13 * p.liftTurn) * slowSlide;
+    const turn = Math.min(Math.abs(ang), catchUp * alignRate * Math.min(1, slide / (1 - DRIFT_SET)) * rdt);
     const a2 = ang - Math.sign(ang) * turn;
     vf = spd * Math.cos(a2); vr = spd * Math.sin(a2);
   }
@@ -14459,16 +14501,15 @@ function ROLL_SPEED() { return mode === 'trial' ? 150 / 3.6 : 0.6 * VMAX * carTy
 // towards a point a little way ahead on the racing line (the "pure pursuit"
 // method). That makes them turn in, clip the apex and run out wide, and get
 // pushed off line by bumps, instead of sliding along a rail.
-// Backmarker help (Joshua 12-04): when you fall more than 50 m behind the last rival in a race,
-// every rival slows 1% for each 20 m past that, down to 50% at most, until you catch up.
+// Only beginners get a small reduction when the entire field has pulled away.
 let backmarker = 1;
 function backmarkerFactor() {
-  if (sunsetDuel || mode !== 'race' || state !== 'race' || player.finish != null) return 1;
+  if (difficulty === 'Hard' || sunsetDuel || mode !== 'race' || state !== 'race' || player.finish != null) return 1;
   let last = Infinity;
   for (const c of cars) if (!c.isPlayer && c.finish == null) last = Math.min(last, c.prog);
   if (last === Infinity) return 1;
   const gap = (last - player.prog) * SEG;
-  return gap > 50 ? Math.max(0.5, 1 - 0.01 * (gap - 50) / 20) : 1;
+  return 1 - (difficulty === 'Easy' ? .08 : .04) * smooth01((gap - 80) / 180);
 }
 // Use factory specs for the field. Apex mirrors the selected build, including upgrades.
 // Fuel is stored as a fraction, so the same flow fills and drains a smaller tank faster.
@@ -14482,15 +14523,18 @@ function rivalSpec(type, factory) {
 // Corner entry speeds are driving advice only. Solve the player's steering
 // equation for the speed at which this car can still follow the bend.
 const planCache = new WeakMap();
-function rivalPlan(spec) {
+function rivalPlan(spec, recorded = false) {
   // The wider duel line was tested flat out. Traffic can still demand braking.
   if (sunsetDuel) return LIMIT;
   if (!planCache.has(LIMIT)) planCache.set(LIMIT, new Map());
   const plans = planCache.get(LIMIT);
-  const key = spec.hiTurn + '/' + spec.brakePower;
+  const key = recorded + "/" + spec.hiTurn + '/' + spec.brakePower;
   if (plans.has(key)) return plans.get(key);
+  // A clean Track Test trace includes normalised speed. Use it to forecast
+  // corner exits, with a separate braking pass for each car.
   const v = LIMIT.map((limit, i) => {
     const k = Math.max(CURVE[i], .00001), h = 24 * spec.hiTurn;
+    if (recorded) return Math.min(learned.v[i]*speedScale()*1.06, .5*h*(Math.sqrt(1 + 20/(h*k))-1));
     const steer = looseAt(i) ? 1.65 : 2.52;
     return Math.min(limit, .5 * h * (Math.sqrt(1 + 4 * steer / (h * k)) - 1));
   });
@@ -14511,6 +14555,51 @@ const RIVAL_STYLE = {
   Hard:   { line: 1,   gap: .25, cooldown: 2.5, straight: 0,   closing: .5,  boostTurn: .65 }
 };
 
+// Aim from the actual direction of travel as well as the nose during a slide.
+function previewTurn(c, spec) {
+  const i = c.idx, speed = Math.max(10, c.speed);
+  const j = wrap(i + Math.round((4 + speed * .52) / SEG));
+  const ax = PX[j] + NX[j]*LINE[j] - c.x, az = PZ[j] + NZ[j]*LINE[j] - c.z;
+  const slip = Math.atan2(c.vx*Math.cos(c.heading) - c.vz*Math.sin(c.heading), speed);
+  const err = Math.atan2(ax, az) - c.heading - .55*slip;
+  const rate = 2.7 / (1 + speed / (24*spec.hiTurn)) * (1 + looseAt(i)*(1-c.tyreGrip)*.4);
+  return clamp(-3*Math.sin(err)*speed / (Math.max(5, Math.hypot(ax, az))*rate) - .5*c.steer, -1, 1);
+}
+
+// Each option is [steering correction, brake, handbrake]. Forecast about 1.2 s on a
+// detached copy using the same tyres, steering lag and brakes as the real car.
+const RIVAL_INPUTS = [[0,0,0],[-.29,0,0],[.29,0,0],[-.7,0,0],[.7,0,0],[-1.3,0,0],[1.3,0,0],
+  [0,1,0],[-.65,1,0],[.65,1,0],[0,0,1],[-.6,0,1],[.6,0,1]];
+const MIXED_INPUTS = [...RIVAL_INPUTS, [-1.5,1,0], [1.5,1,0]];
+function previewRival(c, spec) {
+  const mixed = RALLY || TRACK.hybrid;
+  const forecast = rivalPlan(spec, true);
+  const step = mixed ? .04 : .05;
+  let best = Infinity, choice;
+  const steer = previewTurn(c, spec);
+  for (const [delta, brake, hand] of mixed ? MIXED_INPUTS : RIVAL_INPUTS) {
+    if (hand && (looseAt(c.idx) || c.tyreGrip < .95 || Math.abs(steer) < (mixed ? .7 : .4))) continue;
+    const start = clamp(steer + delta, -1, 1);
+    if (delta && start === steer) continue;
+    const tapCost = !mixed && c.speed > 36 && Math.abs(steer) > .78 ? -1.2 : .25;
+    let cost = .5*delta*delta + brake*1.45 + hand*tapCost;
+    const p = { ...c, model: null, forecastOf: c };
+    for (let n = 0; n < (mixed ? 30 : 23); n++) {
+      const turn = n < 5 ? start : previewTurn(p, spec);
+      const b = n < (mixed ? 8 : 6) ? brake : clamp((p.speed - forecast[wrap(p.idx+2)] - 1)/4, 0, 1);
+      driveVehicle(p, spec, step, 1-b, b, turn, hand && n === 0, false);
+      locateVehicle(p);
+      const i = p.idx, e = p.d - LINE[i];
+      const risk = Math.max(0, Math.abs(p.d) - Math.min(wallAt(i)-(mixed ? 4.3 : 3.8), RW[i]-(mixed ? 1.8 : 1.4)));
+      cost += looseAt(i)*.002*Math.max(0, p.speed-forecast[i]-5)**2 + .007*e*e + 8*risk*risk + (p.inWall ? 500 : 0);
+      if (cost > best + 24) break;
+    }
+    cost -= (p.speed - c.speed)*(mixed ? .48 : .56);
+    if (cost < best) { best = cost; choice = { turn: start, brake, hand }; }
+  }
+  return choice;
+}
+
 function updateRival(car, dt) {
   if (state !== 'race' && state !== 'finished') return;
   locateVehicle(car);
@@ -14519,9 +14608,11 @@ function updateRival(car, dt) {
   const cooling = car.finish != null || state === 'finished';
   const style = RIVAL_STYLE[mode === 'race' && !sunsetDuel ? difficulty : 'Hard'];
   const push = sunsetDuel || mode === 'test' ? 1 :
-    Math.min(1, (car.pace + clamp((player.prog - car.prog) * SEG / 500, -.04, .04)) * car.bias * backmarker) * AI_SPEED[difficulty];
+    car.pace * backmarker * AI_SPEED[difficulty];
   const at = wrap(i + Math.round((2 + speed * .1) / SEG));
-  let target = cooling ? Math.min(CRUISE_SPEED, plan[at]) : plan[at] * push;
+  const pack = mode === 'race' && !sunsetDuel && !cooling;
+  const cornerPace = pack && car.pace < 1 ? lerp(car.bias, 1, smooth01(plan[at] / (AI_VMAX * speedScale()))) : 1;
+  let target = cooling ? Math.min(CRUISE_SPEED, plan[at]) : plan[at] * push * cornerPace;
 
   // where to aim: the racing line ahead. Cars spread across the road on the
   // straights but all squeeze onto the line through the corners.
@@ -14533,7 +14624,9 @@ function updateRival(car, dt) {
   const wander = w.a ? w.a * (0.6 * Math.sin(s * w.w1 + w.p1) + 0.4 * Math.sin(s * w.w2 + w.p2)) : 0;
   // Leave room for slide recovery on dirt and for the outside wall on narrow decks.
   const line = LINE[j] * style.line * (1 - .36 * looseAt(j)) * (wallAt(j) < RW[j] + 1 ? .9 : 1);
-  let aimD = line + car.spread * straight + wander * (0.4 + 0.6 * straight);   // drifts across the road, less so mid-corner
+  // Stagger the approach and leave space at the apex, especially on open bends.
+  const lane = pack ? lerp(dirtAt(j) ? .18 : .42, 1, straight) : straight;
+  let aimD = line + car.spread * lane + wander * (0.4 + 0.6 * straight);   // drifts across the road, less so mid-corner
   const dirt = looseAt(i);
   const edge = Math.min(RW[i], RW[j]) - 1.7 - 2 * dirt;
   const inside = sunsetDuel && Math.abs(BEND[j]) > .003 ? Math.sign(BEND[j]) : 0;
@@ -14550,37 +14643,56 @@ function updateRival(car, dt) {
   car.passTime = Math.max(0, (car.passTime || 0) - dt);
   if (wasPassing && car.passTime <= 0) car.passCool = style.cooldown;
   car.passCool = Math.max(0, (car.passCool || 0) - dt);
-  const gapNeeded = 6 + car.speed * style.gap;
+  const gapNeeded = pack ? 5 + speed * style.gap * .6 : 6 + speed * style.gap;
+  const horizon = pack ? clamp(15 + speed*.75, 30, 65) : 30;
+  let leftRoom = edge, rightRoom = -edge;
+  let traffic = false;
   let ahead1 = null, ahead1Gap = 1e9;
   for (const o of cars) {
     if (o === car || mode === 'test') continue;   // the test car ignores you
     const along = loopDelta(o.prog - car.prog) * SEG, side = o.d - car.d;
+    if (along > -9 && along < horizon) traffic = true;
+    if (pack && Math.abs(along) < 6) {
+      if (side > 0) leftRoom = Math.min(leftRoom, o.d - 2.6);
+      else rightRoom = Math.max(rightRoom, o.d + 2.6);
+    }
     if (sunsetDuel && Math.abs(along) < 6 && Math.abs(side) < 5) alongside = o;
     if (along > -4.5 && along < 4.5 && Math.abs(side) < 2.4) {
       // alongside: never steer into it
       if (side > 0) aimD = Math.min(aimD, o.d - 2.4); else aimD = Math.max(aimD, o.d + 2.4);
     }
-    if (along > 0 && along < 30 && Math.abs(side) < 2.2 && along < ahead1Gap) { ahead1 = o; ahead1Gap = along; }
+    if (along > 0 && along < horizon && Math.abs(side) < (pack ? 2.6 : 2.2) && along < ahead1Gap) { ahead1 = o; ahead1Gap = along; }
   }
   const sideClear = d => {
     if (Math.abs(d) > edge || inside * d > RW[j] - 5.8) return false;
     for (const o of cars) {
       if (o === car) continue;
       const along = loopDelta(o.prog - car.prog) * SEG;
+      if (pack && along > -12 && along < 24) {
+        if (Math.abs(o.d-d) < 2.8 || (o.passTime > 0 && Math.abs(o.passD-d) < 2.8)) return false;
+        if (Math.abs(along) < 7 && Math.abs(o.d-car.d) > 2.2 && straight < .6) return false;
+      }
       if (along > -8 && along < 20 && Math.abs(o.d - d) < 2.6) return false;
     }
     return true;
   };
   // Do not start a lane change into a dirt hairpin.
   const passRoom = !dirt || (plan[j] > 38 && Math.abs(car.slideV) < 4);
-  if (passRoom && straight >= style.straight && ahead1 && ahead1Gap < 14 && ahead1.speed < car.speed - style.closing && car.passTime <= 0 && car.passCool <= 0) {
+  const passRange = pack && ahead1 ? clamp(12 + speed*.24 + (speed-ahead1.speed)*.6, 14, 38) : 14;
+  if (passRoom && straight >= style.straight && ahead1 && ahead1Gap < passRange && ahead1.speed < car.speed - style.closing && car.passTime <= 0 && car.passCool <= 0) {
     const pref = car.d >= ahead1.d ? 1 : -1;
-    const left = ahead1.d + pref * 2.8, right = ahead1.d - pref * 2.8;
+    const space = pack ? 3.4 : 2.8;
+    const left = ahead1.d + pref * space, right = ahead1.d - pref * space;
     if (sideClear(left)) { car.passD = left; car.passTime = 3; }
     else if (sideClear(right)) { car.passD = right; car.passTime = 3; }
   }
   if (car.passTime > 0) aimD = lerp(aimD, car.passD, Math.min(1, car.passTime));
-  if (ahead1 && ahead1Gap < gapNeeded && Math.abs(ahead1.d - aimD) < 2.2) {
+  if (pack && ahead1 && Math.abs(ahead1.d - car.d) < 2.6) {
+    // Match the leader smoothly as the gap closes. Allow a pass once lanes separate.
+    const room = ahead1Gap - gapNeeded;
+    const closingSpeed = Math.max(0, speed - ahead1.speed);
+    if (room < 5 + closingSpeed*1.5) target = Math.min(target, Math.max(3, ahead1.speed + room*.65));
+  } else if (ahead1 && ahead1Gap < gapNeeded && Math.abs(ahead1.d - aimD) < 2.2) {
     // still stuck behind: hold station a little slower than the car in front
     const close = ahead1Gap < 5 ? 2 : 0.5;
     target = Math.min(target, Math.max(3, ahead1.speed - close));
@@ -14598,6 +14710,7 @@ function updateRival(car, dt) {
     aimD = alongside.d > car.d ? Math.min(aimD, alongside.d - 3) : Math.max(aimD, alongside.d + 3);
   }
   if (inside && inside * aimD > RW[j] - 5.8) aimD = inside * (RW[j] - 5.8);
+  if (pack && rightRoom <= leftRoom) aimD = clamp(aimD, rightRoom, leftRoom);
   aimD = clamp(aimD, -edge, edge);
   if (dirt && (Math.abs(car.aimOff) > 1 || Math.abs(car.d) > edge)) {
     target *= 1 - .14 * dirt;
@@ -14632,7 +14745,21 @@ function updateRival(car, dt) {
   }
   const gas = attacking ? 1 : clamp((target - speed + .5) / 2, 0, 1);
   const brake = attacking ? 0 : clamp((speed - target - .75) / 3, 0, 1);
-  driveVehicle(car, spec, dt, gas, brake, turn, hand, boost);
+  // Keep the normal passing and collision avoidance logic when cars are close.
+  const preview = !sunsetDuel && difficulty === 'Hard' && learned && learned.s &&
+    !cooling && !traffic && !car.passTime && !(car.dodgeT > 0) && push >= .95;
+  if (preview) {
+    if (!car.preview || raceTime >= car.preview.until || car.preview.plan !== plan) {
+      car.preview = previewRival(car, spec);
+      car.preview.until = raceTime + .115;
+      car.preview.plan = plan;
+    }
+    const a = car.preview;
+    driveVehicle(car, spec, dt, (1-a.brake)*push, a.brake, a.turn, a.hand, boost && !a.brake && !a.hand && Math.abs(a.turn)<.25);
+  } else {
+    car.preview = null;
+    driveVehicle(car, spec, dt, gas, brake, turn, hand, boost);
+  }
   if (car.model) {
     const m = car.model;
     for (const f of m.flames) f.visible = car.nitroOn;
@@ -15194,6 +15321,8 @@ function updateHud(dt) {
   else if (state === 'race') {
     const i = player.idx, facing = Math.sin(player.heading) * TX[i] + Math.cos(player.heading) * TZ[i];
     if (facing < -0.3 && player.speed > 4) notice = 'Wrong way';
+    const left = idleSecondsLeft();
+    if (left <= IDLE_WARNING) notice = 'Make progress or DNF in ' + left + 's';
   }
   if ($('notice').textContent !== notice) $('notice').textContent = notice;
   drawMap();
@@ -15848,6 +15977,7 @@ function frame(now) {
         if (state === 'race' || state === 'finished') { collideCars(); cars.forEach(placeModel); }
       }
     }
+    checkRaceProgress();
     ghostUpdate(dt);
     updateSmoke(dt);
     updateSparks(dt);

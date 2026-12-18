@@ -73,6 +73,7 @@ const MI = {                           // menu icons (24x24 line drawings)
   trophy: '<path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3M12 14v4M8 21h8M9 18h6"/>',
   watch: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M12 2.5V6M18.5 6.5l1.5-1.5"/>',
   wrench: '<path d="M14.5 6.5a4 4 0 015.2-2.3l-2.6 2.6.5 2 2 .5 2.6-2.6a4 4 0 01-5.2 5.2L8.4 20.5a2 2 0 01-2.9-2.9l8.6-8.6a4 4 0 01.4-2.5z"/>',
+  restart: '<path fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" d="M4 4v6h6M4 10a8.4 8.4 0 1 1 1.5 7"/>',
   play: '<path d="M7 4.5v15a1 1 0 001.5.9l12-7.5a1 1 0 000-1.7l-12-7.5A1 1 0 007 4.5z"/>',
   back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
   flag: '<path d="M5 21V4M5 4h13l-2.5 4L18 12H5"/>', check: '<path d="M4.5 12.5l5 5 10-11"/>',
@@ -628,7 +629,7 @@ function resumeRace() {
 function pauseBack() {
   const page = $('tmenu').dataset.page;
   if (page === 'main') resumeRace();
-  else pausePage('main', page === 'settings' ? '#tmSettings' : '#tmQuit');
+  else pausePage('main', page === 'settings' ? '#tmSettings' : page === 'restart' ? '#tmRestart' : '#tmQuit');
 }
 $('tmenu').addEventListener('cancel', e => { e.preventDefault(); pauseBack(); });
 function pausePage(page, focus, scroll = 0) {
@@ -646,6 +647,12 @@ function pausePage(page, focus, scroll = 0) {
     on('#tmBack', pauseBack);
     bindSettings(on, sel => pausePage('settings', sel, box.querySelector('.msheet').scrollTop));
     box.querySelector('.msheet').scrollTop = scroll;
+  } else if (page === 'restart') {
+    box.innerHTML = header('Restart race?') +
+      '<p>You’ll lose your progress in this race and start again from the grid.</p>' +
+      action('tmBack', 'back', 'Cancel') + action('tmConfirmRestart', 'restart', 'Yes, restart race');
+    on('#tmBack', pauseBack);
+    on('#tmConfirmRestart', () => { resumeRace(); startRace(true); });
   } else if (page === 'exit') {
     box.innerHTML = header(ending ? 'Finish session?' : 'Return to menu?') +
       '<p>' + (rolling() ? 'Completed laps are saved. Your current lap will end.' : 'You’ll lose progress in this race.') + '</p>' +
@@ -654,11 +661,14 @@ function pausePage(page, focus, scroll = 0) {
     on('#tmLeave', () => { resumeRace(); quitRace(); });
   } else {
     box.innerHTML = header('Paused') + '<p>' + lbEsc((TRACK.base || TRACK).name) + (reverseOn ? ' · Reverse' : '') + '</p>' +
-      action('tmResume', 'play', 'Continue') + action('tmSettings', 'gear', 'Settings') +
+      action('tmResume', 'play', 'Continue') +
+      (mode === 'race' ? action('tmRestart', 'restart', 'Restart race') : '') +
+      action('tmSettings', 'gear', 'Settings') +
       action('tmQuit', 'back', ending ? 'Finish time trial' : 'Return to menu') +
       '<footer>' + action('tmCam', 'eye', CAMS[camMode].name) +
       (state === 'race' ? action('tmReset', 'car', 'Back to track') : '') + '</footer>';
     on('#tmResume', resumeRace);
+    on('#tmRestart', () => pausePage('restart'));
     on('#tmSettings', () => pausePage('settings'));
     on('#tmQuit', () => pausePage('exit'));
     on('#tmCam', () => {

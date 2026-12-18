@@ -456,13 +456,32 @@ function importLines() {
   input.click();
 }
 
-function startRace() {
+// Use unpaused race time and the furthest sample reached. Backing up or
+// resetting to the same spot cannot repeatedly refresh the countdown.
+const IDLE_LIMIT = 45, IDLE_WARNING = 15;
+let furthestProgress = 0, lastProgressTime = 0;
+function idleSecondsLeft() {
+  if (mode !== 'race' || state !== 'race') return Infinity;
+  return Math.ceil(IDLE_LIMIT - (raceTime - lastProgressTime));
+}
+function checkRaceProgress() {
+  if (mode !== 'race' || state !== 'race' || paused) return;
+  if (player.prog > furthestProgress) {
+    furthestProgress = player.prog;
+    lastProgressTime = raceTime;
+  } else if (idleSecondsLeft() <= 0) {
+    musicFinish(false);
+    finishRace(true);
+  }
+}
+function startRace(keepGrid = false) {
   LAPS = rolling() ? Infinity : raceLaps(TRACK);
   player.trialCr = 0; player.trialLaps = 0; player.bestGhost = null; ghostRec = null;
   $('laps').textContent = LAPS === Infinity ? '' : ' / ' + LAPS;
-  shuffleField();
+  if (!keepGrid) shuffleField();
   chooseField();
   gridReset();
+  furthestProgress = player.prog; lastProgressTime = 0;
   startRecording();
   player.laps = [];
   player.newLine = false;
@@ -495,14 +514,17 @@ function quitRace() {
   if (mode === 'trial' && state === 'race' && player.laps && player.laps.length) { paused = false; musicFinish(false); finishRace(); }
   else showMenu();
 }
-function finishRace() {
+function finishRace(timedOut = false) {
   state = 'finished'; resultStep = 0;
   const again = '<button id="go" type="button">' + (mode === 'trial' ? 'Go again' : 'Race again') + '</button> ' +
     '<button id="menu" class="ghost" type="button">Menu</button>' +
     (devTools ? ' <button id="export" class="ghost" type="button">Save my lines (.json)</button>' : '');
   const learnt = player.newLine ? '<p class="lineinfo">The rivals learned a new racing line from you.</p>' : '';
   $('panel').className = '';
-  if (sunsetDuel) {
+  if (timedOut) {
+    // Leave finish unset. A DNF earns no rewards or career results.
+    $('panel').innerHTML = '<h1>Did not finish</h1><p>No forward progress for ' + IDLE_LIMIT + ' seconds.</p>' + again;
+  } else if (sunsetDuel) {
     const rival = cars[0];
     $('panel').innerHTML = '<h1>' + (standings()[0] === player ? 'You win!' : 'Apex wins') + '</h1>' +
       '<p class="lineinfo">Sunset Duel · Best laps</p><p>You ' + fmt(player.best) + ' &nbsp; · &nbsp; Apex ' + fmt(rival.best) + '</p>' + again;

@@ -1,5 +1,5 @@
 // Node-only driving regression check. No browser saves or rendering.
-// node src/ai/sunset-sim.cjs [--all] [--car=drifter] [--lines=path/to/export.json]
+// node src/ai/sunset-sim.cjs [--all] [--test] [--car=drifter] [--lines=path/to/export.json]
 const fs = require('node:fs'), path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file + '.js'), 'utf8');
@@ -9,19 +9,20 @@ const file = option('--lines') || args.find(a => !a.startsWith('--'));
 const lines = file ? JSON.parse(fs.readFileSync(file, 'utf8')).tracks : {};
 const source = [read('core/settings').split('const store =')[0],
   read('cars/car-types').slice(read('cars/car-types').indexOf('const MAKES')),
+  read('game/race-setup').match(/function testCar.*$/m)[0],
   read('game/race-setup').match(/function resetDrive[^]*?\n}/)[0],
   read('input/keyboard').match(/const NITRO_MIN = [^;]+;/)[0],
   ...['tracks/track-defs','tracks/track-helpers','tracks/track-load','tracks/baked-lines',
     'scenery/terrain','scenery/quarry','scenery/lake','scenery/volcano','scenery/gorge','scenery/hybrid','scenery/markers','scenery/peaks','scenery/classic','ai/racing-line','physics/player','ai/rivals','physics/contact'].map(read)].join('\n');
 const body = simulate.toString();
-new Function('THREE', 'store', 'lines', 'all', 'id', source + '\n' + body.slice(body.indexOf('{') + 1, -1))(
-  require(path.join(root, '../assets/three.min.js')), new Map(), lines, args.includes('--all'), option('--car') || 'drifter');
+new Function('THREE', 'store', 'lines', 'all', 'id', 'testing', source + '\n' + body.slice(body.indexOf('{') + 1, -1))(
+  require(path.join(root, '../assets/three.min.js')), new Map(), lines, args.includes('--all'), option('--car') || 'drifter', args.includes('--test'));
 
 function simulate() {
-  const mode = 'race', state = 'race', difficulty = 'Hard', player = { prog: 0 };
+  const mode = testing ? 'test' : 'race', state = 'race', difficulty = 'Hard', player = { prog: 0 };
   const cars = [], countLaps = () => {}, raceLaps = () => 4, rolling = () => false;
   let sunsetDuel = null, raceTime = 0;
-  const type = BUILT_CARS.find(c => c.id === id);
+  const type = testing ? testCar() : BUILT_CARS.find(c => c.id === id);
   if (!type) throw Error('Unknown car ' + id);
   function run(track, duel, laps, hz) {
     sunsetDuel = duel ? {} : null;
@@ -29,10 +30,10 @@ function simulate() {
     const saved = lines[track.id];
     if (saved) {
       if (saved.offset?.length !== SAMPLES || saved.speed?.length !== SAMPLES) throw Error('Incompatible line: ' + track.id);
-      store.set('line-' + track.id, JSON.stringify({ t: saved.lapTime, d: saved.offset, v: saved.speed }));
+      store.set('line-' + track.id, JSON.stringify({ t: saved.lapTime, d: saved.offset, v: saved.speed, s: !!saved.normalized }));
     }
     buildRacingLine();
-    const spec = rivalSpec(type, true);
+    const spec = rivalSpec(type, !testing);
     const c = { ...trackPoint(0, 4.5), prog: 0, idx: 0, d: 4.5, speed: 0, bias: 1, spread: 0,
       pace: 1, wallHits: 0, spec, plan: rivalPlan(spec) };
     resetDrive(c);
@@ -53,7 +54,14 @@ function simulate() {
         last = step;
       }
     }
+    if (testing) return [track.id, 'flying', ...times.slice(1), 'target', saved?.lapTime.toFixed(3),
+      'hits', c.wallHits, 'wide', +(grass / hz).toFixed(2), times.length < laps ? 'DNF' : ''].join(' ');
     return [track.id, ...times, 'hits', c.wallHits, 'wide', +(grass / hz).toFixed(2), 'peak', +peak.toFixed(2), 'boost', +(boost / hz).toFixed(2), times.length < laps ? 'DNF' : ''].join(' ');
+  }
+  if (testing) {
+    if (!Object.keys(lines).length) throw Error('--test requires --lines=path/to/export.json');
+    for (const track of ALL_TRACKS.filter(t => lines[t.id])) console.log(run(track, false, 3, 120));
+    return;
   }
   console.log(type.name, 'tank', type.nitroTank, 'rival', rivalSpec(type,true).nitroTank);
   for (const t of all ? ALL_TRACKS : [TRACKS[0]]) console.log(run(t, false, all ? 1 : 4, 120));

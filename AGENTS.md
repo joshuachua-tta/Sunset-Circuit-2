@@ -41,6 +41,9 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
+- 2026-12-18 ChatGPT: added confirmed pause-menu race restart with the same grid. Uncommitted.
+- 2026-12-18 ChatGPT: adjusted AI field spacing, passing and catch-up. Added 45-second no-progress DNF. Uncommitted.
+- 2026-12-18 ChatGPT: shared drift assistance, tighter slow turns, Testca fix and Hard AI previews with --test benchmarks. Uncommitted, Forest pace gaps remain.
 - 2026-12-17 ChatGPT: added race pause dialog with shared settings, exit confirmation and muffled half-volume audio outside pause settings. Uncommitted.
 - 2026-12-17 ChatGPT: Track Test saves two clean laps each for Drift and No Drift with control samples and slide events. Invalid laps excluded from session best. Uncommitted.
 - 2026-12-17 ChatGPT: added offline Sunset simulator in src/ai/sunset-sim.cjs. Sunset Duel and all race rivals use player physics with half-capacity nitro. Tuned Apex for inside passing room and made Easy/Medium opponents gentler. Uncommitted.

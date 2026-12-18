@@ -120,6 +120,8 @@ function updateHud(dt) {
   else if (state === 'race') {
     const i = player.idx, facing = Math.sin(player.heading) * TX[i] + Math.cos(player.heading) * TZ[i];
     if (facing < -0.3 && player.speed > 4) notice = 'Wrong way';
+    const left = idleSecondsLeft();
+    if (left <= IDLE_WARNING) notice = 'Make progress or DNF in ' + left + 's';
   }
   if ($('notice').textContent !== notice) $('notice').textContent = notice;
   drawMap();
