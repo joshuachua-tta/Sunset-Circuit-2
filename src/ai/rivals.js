@@ -304,10 +304,14 @@ function updateRival(car, dt) {
     const scrub = pack && !boost ? turning * smooth01((speed / (VMAX * spec.topSpeed * speedScale()) - .75) * 5) * (tuning?.scrub ?? .04) : 0;
     const throttle = pack ? lerp(1, (tuning?.throttle ?? .72) * pace + .055 * car.packAssist, turning) : 1;
     const blocked = trafficLimit < Infinity;
-    const pedal = Math.min(throttle, clamp((trafficLimit - speed + .5) / 2, 0, 1));
-    const braking = Math.max(scrub, a.brake, clamp((speed - trafficLimit - .75) / 3, 0, 1));
+    // Forest Hard gives up 5% of its solo corner speed. Keep traffic braking
+    // and forecast decisions in charge whenever they call for less speed.
+    const reference = hardPack && Math.abs(BEND[i]) > .003 && FOREST_HARD_SPEED[TRACK.id];
+    const limit = reference && reference.length === SAMPLES ? reference[i] / 100 * .95 : Infinity;
+    const pedal = Math.min(clamp((limit - speed + .6) / 1.2, 0, 1), throttle, clamp((trafficLimit - speed + .5) / 2, 0, 1));
+    const braking = Math.max(clamp((speed - limit) / 1.6, 0, 1), scrub, a.brake, clamp((speed - trafficLimit - .75) / 3, 0, 1));
     driveVehicle(car, spec, dt, (1-a.brake)*pedal, braking, a.turn, !closeSide && a.hand,
-      boost && !blocked && !closeSide && !a.brake && !a.hand && Math.abs(a.turn) < (apex ? .4 : .25));
+      boost && speed < limit && !blocked && !closeSide && !a.brake && !a.hand && Math.abs(a.turn) < (apex ? .4 : .25));
   } else {
     car.preview = null;
     driveVehicle(car, spec, dt, gas, brake, turn, hand, boost);
