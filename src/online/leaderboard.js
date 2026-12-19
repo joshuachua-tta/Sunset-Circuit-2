@@ -57,8 +57,14 @@ async function lbFetch(url, body, token) {
   return j;
 }
 // anonymous sign-in; the refresh token keeps the same player id on this device
+class LBStorageError extends Error {}
 async function lbToken() {
   const a = lbJSON('lbAuth');
+  // Never replace a damaged login or a missing login with existing posted times.
+  // A new anonymous ID would strand the old leaderboard records.
+  if (!a && (store.get('lbAuth') != null || Object.keys(lbJSON('lbMine') || {}).length))
+    throw new LBStorageError();
+  if (a && (!a.uid || !a.refresh)) throw new LBStorageError();
   if (a && a.id && a.exp > Date.now() + 60000) return a;
   let j, uid;
   if (a && a.refresh) {
@@ -66,8 +72,16 @@ async function lbToken() {
     j = { idToken: j.id_token, refreshToken: j.refresh_token, expiresIn: j.expires_in, localId: j.user_id };
   } else j = await lbFetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + LB.key, { returnSecureToken: true });
   uid = j.localId;
+  if (!uid || !j.idToken || !j.refreshToken || (a && a.uid !== uid)) throw new Error('Invalid leaderboard identity');
+  // Another tab may have signed in while this browser was waiting for Firebase.
+  const current = lbJSON('lbAuth');
+  if (!a && current?.uid) return lbToken();
+  if (a && current?.uid !== uid) throw new LBStorageError();
   const auth = { id: j.idToken, refresh: j.refreshToken, uid, exp: Date.now() + (+j.expiresIn || 3600) * 1000 };
-  store.set('lbAuth', JSON.stringify(auth));
+  const saved = JSON.stringify(auth);
+  store.set('lbAuth', saved);
+  // Storage may be blocked or full. Never post with an ID we cannot retain.
+  if (store.get('lbAuth') !== saved) throw new LBStorageError();
   return auth;
 }
 // post (or improve) this device's entry on one board
@@ -100,24 +114,64 @@ async function lbPost(board, e) {
   const cars = lbJSON('lbCars') || {}; cars[board] = e.car; store.set('lbCars', JSON.stringify(cars));
   const looks = lbJSON('lbLooks') || {}; looks[board] = { cid: e.cid || '', look: e.look || '' }; store.set('lbLooks', JSON.stringify(looks));
 }
-// keep a time to post; sends everything waiting, returns 'posted', 'offline' or 'noname'
-async function lbSubmit(board, lap, car, cid, look, ghost) {
+// Serialise login and posting across tabs on the same origin. Older browsers
+// still queue calls in this tab. Keep local edits independent of network waits.
+let lbUploads = Promise.resolve();
+function lbLock(key, work) {
+  if (navigator.locks) return navigator.locks.request('sunset-circuit-v2-' + key, work);
+  if (key === 'pending') return work(); // synchronous storage transaction
+  const next = lbUploads.then(work);
+  lbUploads = next.catch(() => {});
+  return next;
+}
+
+function lbSavePending(pend) {
+  const value = JSON.stringify(pend);
+  store.set('lbPending', value);
+  if (store.get('lbPending') !== value) throw new LBStorageError();
+}
+
+async function lbSubmit({ board, lap, car, cid, look, ghost, rename } = {}) {
+  try {
+    await lbLock('pending', () => {
+      const pend = lbJSON('lbPending') || {}, mine = lbJSON('lbMine') || {};
+      if (rename) {
+        const cars = lbJSON('lbCars') || {}, looks = lbJSON('lbLooks') || {};
+        for (const b in mine) if (!pend[b] || mine[b] < pend[b].lap)
+          pend[b] = { lap: mine[b], car: cars[b] || '', cid: looks[b]?.cid || '', look: looks[b]?.look || '' };
+      }
+      if (board && lap && (mine[board] == null || lap < mine[board]) && (!pend[board] || lap < pend[board].lap))
+        pend[board] = { lap, car, cid: cid || '', look: look || '', ghost: ghost || '' };
+      if (Object.keys(pend).length) lbSavePending(pend);
+    });
+    return await lbLock('upload', lbFlush);
+  } catch (err) { return err instanceof LBStorageError ? 'storage' : 'offline'; }
+}
+
+async function lbFlush() {
   const pend = lbJSON('lbPending') || {};
-  const mine = (lbJSON('lbMine') || {})[board];
-  if (board && lap && (mine == null || lap < mine) && (!pend[board] || lap < pend[board].lap)) pend[board] = { lap, car, cid: cid || '', look: look || '', ghost: ghost || '' };
-  store.set('lbPending', JSON.stringify(pend));
-  const name = lbName();
   if (!Object.keys(pend).length) return 'posted';
+  const name = lbName();
   if (!name) return 'noname';
   let ok = true;
-  for (const b of Object.keys(pend)) {
-    try { await lbPost(b, { name, lap: pend[b].lap, car: pend[b].car, cid: pend[b].cid, look: pend[b].look, ghost: pend[b].ghost || '', ver: SC2_VERSION.num }); delete pend[b]; }
-    catch (err) {
-      if (err.status === 400) delete pend[b];   // a malformed time is dropped; anything else waits and retries later
-      else ok = false;
+  for (const [b, entry] of Object.entries(pend)) {
+    const best = (lbJSON('lbMine') || {})[b];
+    try {
+      if (best == null || entry.lap <= best)
+        await lbPost(b, { ...entry, name, ver: SC2_VERSION.num });
+    } catch (err) {
+      if (err instanceof LBStorageError) return 'storage';
+      if (err.status !== 400) { ok = false; continue; } // only discard malformed laps
     }
+    // A faster lap or a rename may have arrived while the request was in flight.
+    await lbLock('pending', () => {
+      const latest = lbJSON('lbPending') || {};
+      if (latest[b]?.lap === entry.lap && lbName() === name) {
+        delete latest[b];
+        lbSavePending(latest);
+      }
+    });
   }
-  store.set('lbPending', JSON.stringify(pend));
   return ok ? 'posted' : 'offline';
 }
 // top N, plus this device's own rank when it is outside them
@@ -268,7 +322,8 @@ async function lbFill(box, board, title, status) {
   const nameForm = lbName() ? '<p class="lineinfo">Posting as <b>' + lbEsc(lbName()) + '</b> <button type="button" class="link" data-lbrename>Change name</button></p>' : '';
   const ask = '<div class="lbname"><input id="lbNameIn" maxlength="14" placeholder="Your driver name" autocomplete="off" value="' + lbEsc(lbName()) + '">' +
     '<button type="button" class="chip on" data-lbsave>' + (status === 'noname' ? 'Post my time' : 'Save name') + '</button></div>';
-  const msg = status === 'offline' ? '<p class="lineinfo">Couldn\'t reach the leaderboard. Your time will post the next time you play online.</p>'
+  const msg = status === 'storage' ? '<p class="lineinfo">Upload paused. Check your browser storage and use your original player profile.</p>'
+    : status === 'offline' ? '<p class="lineinfo">Couldn\'t reach the leaderboard. Your time will post the next time you play online.</p>'
     : status === 'noname' ? '<p class="lineinfo">Add a driver name to post your time.</p>' : '';
   box.innerHTML = '<div class="label">' + title + '</div><p class="lineinfo">Loading…</p>';
   let body;
@@ -290,14 +345,8 @@ async function lbFill(box, board, title, status) {
       $('lbNameIn').value = ''; $('lbNameIn').placeholder = 'Please pick a different name'; $('lbNameIn').focus();
       return;
     }
-    const renamed = lbName() && n !== lbName();
-    store.set('lbName', n); delete box.dataset.rename;
-    if (renamed) {                                   // re-post your best everywhere under the new name
-      const mine = lbJSON('lbMine') || {}, cars = lbJSON('lbCars') || {}, looks = lbJSON('lbLooks') || {}, pend = lbJSON('lbPending') || {};
-      for (const b in mine) if (!pend[b]) pend[b] = { lap: mine[b], car: cars[b] || '', cid: (looks[b] || {}).cid || '', look: (looks[b] || {}).look || '' };
-      store.set('lbPending', JSON.stringify(pend));
-    }
-    lbFill(box, board, title, await lbSubmit());
+    delete box.dataset.rename;
+    lbFill(box, board, title, await setDriverName(n));
   });
   const ren = box.querySelector('[data-lbrename]');
   if (ren) ren.addEventListener('click', () => { box.dataset.rename = '1'; lbFill(box, board, title); });

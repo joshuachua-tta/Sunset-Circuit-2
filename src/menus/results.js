@@ -164,7 +164,7 @@ function countLaps(car) {
       const okLaps = player.laps.filter(l => l.clean);
       if (clean && okLaps.length && lapTime <= Math.min(...okLaps.map(l => l.t))) {   // a new best this session: post it straight away, with its ghost
         player.bestGhost = ghostData ? { lap: lapTime, g: ghostData } : null;
-        lbSubmit(lbBoard(), lapTime, carType.name, carType.id, lbLookOut(custom), ghostData).catch(() => {});
+        lbSubmit({ board: lbBoard(), lap: lapTime, car: carType.name, cid: carType.id, look: lbLookOut(custom), ghost: ghostData }).catch(() => {});
       }
     }
     if (taught) player.newLine = true;

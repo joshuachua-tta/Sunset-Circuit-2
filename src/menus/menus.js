@@ -169,12 +169,7 @@ function favOf(map, norm) {
 function setDriverName(n) {             // same rules as the leaderboard's own name box
   const renamed = lbName() && n !== lbName();
   store.set('lbName', n);
-  if (renamed) {                        // re-post your best everywhere under the new name
-    const mine = lbJSON('lbMine') || {}, cars = lbJSON('lbCars') || {}, looks = lbJSON('lbLooks') || {}, pend = lbJSON('lbPending') || {};
-    for (const b in mine) if (!pend[b]) pend[b] = { lap: mine[b], car: cars[b] || '', cid: (looks[b] || {}).cid || '', look: (looks[b] || {}).look || '' };
-    store.set('lbPending', JSON.stringify(pend));
-  }
-  lbSubmit().catch(() => {});
+  return lbSubmit({ rename: renamed });
 }
 // back one screen (Esc, gamepad B, the back arrow)
 function menuBack() {

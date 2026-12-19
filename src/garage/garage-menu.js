@@ -540,7 +540,7 @@ function finishRace(timedOut = false) {
       '<div class="results"><table>' + rows + '</table></div><div id="lbres"></div>' + again;
     // online leaderboard: post the best counted lap (no R reset) of this run, then show the board
     const board = lbBoard();
-    lbSubmit(best != null ? board : null, best, carType.name, carType.id, lbLookOut(custom), player.bestGhost && player.bestGhost.lap === best ? player.bestGhost.g : null).catch(() => 'offline')
+    lbSubmit({ board, lap: best, car: carType.name, cid: carType.id, look: lbLookOut(custom), ghost: player.bestGhost?.lap === best ? player.bestGhost?.g : null }).catch(() => 'offline')
       .then(st => lbFill($('lbres'), board, 'Online leaderboard · ' + difficulty, st));
   } else {
     const order = standings();
