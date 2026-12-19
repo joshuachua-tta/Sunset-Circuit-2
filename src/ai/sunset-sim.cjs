@@ -37,6 +37,7 @@ function simulate() {
     const c = { ...trackPoint(0, 4.5), prog: 0, idx: 0, d: 4.5, speed: 0, bias: 1, spread: 0,
       pace: 1, wallHits: 0, spec, plan: rivalPlan(spec) };
     resetDrive(c);
+    if (!testing) c.launch = gridLaunch(c.prog, c.d);
     cars[0] = c;
     const times = [];
     let last = 0, peak = 0, boost = 0, grass = 0;

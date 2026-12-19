@@ -92,10 +92,31 @@ const RIVAL_STYLE = {
 };
 
 // Aim from the actual direction of travel as well as the nose during a slide.
+// Find a sustained turn (about eight degrees over 30 m), ignoring small kinks.
+// Use unwrapped progress so cars behind the stripe approach the same turn.
+function gridLaunch(prog, d) {
+  const span = Math.max(1, Math.round(30 / SEG));
+  const start = Math.max(0, Math.round(prog));
+  let i = start;
+  for (; i < start + SAMPLES; i++) {
+    const a = wrap(i), b = wrap(i + span);
+    if (TX[a]*TX[b] + TZ[a]*TZ[b] < .99027) break;
+  }
+  const corner = i * SEG + 15;
+  const from = Math.max(prog * SEG + 20, corner - 75);
+  return { d, from, to: Math.max(from + 55, corner + 10) };
+}
+
+function launchBlend(car, ahead = 0) {
+  const g = car.launch;
+  return g ? smooth01(((car.prog + ahead) * SEG - g.from) / (g.to - g.from)) : 1;
+}
+
 function previewTurn(c, spec, offset) {
   const i = c.idx, speed = Math.max(10, c.speed);
   const j = wrap(i + Math.round((4 + speed * .52) / SEG));
-  const d = offset ? clamp(LINE[j] + offset, 3 - RW[j], RW[j] - 3) : LINE[j];
+  const base = c.launch ? lerp(c.launch.d, LINE[j], launchBlend(c, loopDelta(j - i))) : LINE[j];
+  const d = offset ? clamp(base + offset, 3 - RW[j], RW[j] - 3) : base;
   const ax = PX[j] + NX[j]*d - c.x, az = PZ[j] + NZ[j]*d - c.z;
   const slip = Math.atan2(c.vx*Math.cos(c.heading) - c.vz*Math.sin(c.heading), speed);
   const err = Math.atan2(ax, az) - c.heading - .55*slip;
@@ -132,7 +153,7 @@ function previewRival(c, spec, offset, hints) {
       const b = n < (mixed ? 8 : 6) ? brake : clamp((p.speed - forecast[wrap(p.idx+2)] - 1)/4, 0, 1);
       driveVehicle(p, spec, step, (1-b)*gas, b, turn, hand && n === 0, false);
       locateVehicle(p);
-      const i = p.idx, e = p.d - LINE[i] - offset;
+      const i = p.idx, e = p.d - (p.launch ? lerp(p.launch.d, LINE[i], launchBlend(p)) : LINE[i]) - offset;
       const risk = Math.max(0, Math.abs(p.d) - Math.min(wallAt(i)-(mixed ? 4.3 : 3.8), RW[i]-(mixed ? 1.8 : 1.4)));
       cost += looseAt(i)*.002*Math.max(0, p.speed-forecast[i]-5)**2 + .007*e*e + 8*risk*risk + (p.inWall ? 500 : 0);
       if (cost > best + 24) break;
@@ -177,11 +198,14 @@ function updateRival(car, dt) {
   const s = car.prog * SEG, w = car.wander || { a: 0 };
   const wander = w.a ? w.a * (0.6 * Math.sin(s * w.w1 + w.p1) + 0.4 * Math.sin(s * w.w2 + w.p2)) : 0;
   // Leave room for slide recovery on dirt and for the outside wall on narrow decks.
-  const line = LINE[j] * style.line * (1 - (mediumDirt ? .20 : .36) * looseAt(j)) * (wallAt(j) < RW[j] + 1 ? .9 : 1);
+  if (car.launch && s >= car.launch.to) car.launch = null;
+  const blend = launchBlend(car, Math.round(look / SEG));
+  const normal = LINE[j] * style.line * (1 - (mediumDirt ? .20 : .36) * looseAt(j)) * (wallAt(j) < RW[j] + 1 ? .9 : 1);
+  const line = car.launch ? lerp(car.launch.d, normal, blend) : normal;
   // Stagger the approach and leave space at the apex, especially on open bends.
   const lane = pack ? lerp(dirtAt(j) ? .18 : .42, 1, straight) : straight;
   const hardPack = pack && difficulty === 'Hard';
-  let aimD = line + (car.spread * lane + wander * (0.4 + 0.6 * straight)) * (pack ? .32 : 1);
+  let aimD = line + blend * (car.spread * lane + wander * (0.4 + 0.6 * straight)) * (pack ? .32 : 1);
   const dirt = looseAt(i);
   const edge = Math.min(RW[i], RW[j]) - 1.7 - 2 * dirt;
   const inside = classic && Math.abs(BEND[j]) > .003 ? Math.sign(BEND[j]) : 0;
@@ -287,7 +311,8 @@ function updateRival(car, dt) {
     !cooling && !(car.dodgeT > 0) && push >= .80;
   if (preview) {
     const tuning = mode === 'race' && learned.t === HARD_LINES[TRACK.id]?.t ? FOREST_CORNERS[TRACK.id] : null;
-    const offset = pack && (ahead1 || closeSide) ? aimD - LINE[j] : 0;
+    const base = car.launch ? lerp(car.launch.d, LINE[j], blend) : LINE[j];
+    const offset = pack && (ahead1 || closeSide) ? aimD - base : 0;
     if (!car.preview || raceTime >= car.preview.until || car.preview.plan !== plan ||
         Math.abs(offset - car.preview.offset) > 1) {
       // Stagger the first update so the whole grid does not forecast on the same frame.
