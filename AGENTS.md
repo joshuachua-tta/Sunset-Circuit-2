@@ -41,8 +41,4 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
-- 2026-12-20 ChatGPT: rebuilt Veil Falls. TODO re-record and replace its preview after playtesting. Restore +4 m rally and hybrid dirt widths after Track Test. Uncommitted.
-- 2026-12-20 ChatGPT: moved Cascade and Serpent starts and extended Cascade bridge straight 50 m. Re-record both directions. Uncommitted.
-- 2026-12-20 ChatGPT: added flat inner aprons, smoothed dirt banking and lowered terrain under rally and hybrid bends. Uncommitted.
-- 2026-12-20 ChatGPT: widened six rally circuits and all hybrid dirt sections by 4 m including reverse. Uncommitted.
-- 2026-12-20 ChatGPT: queued leaderboard uploads and guarded anonymous identity across tabs. Added offline regression tests. Uncommitted.
+- 2026-12-20 ChatGPT: smoothed only the Veil Falls final slalom, keeping both hairpins. Uncommitted. Re-record both directions and replace preview after playtesting. Restore +4 m dirt widths after Track Test.
