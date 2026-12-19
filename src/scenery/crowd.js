@@ -64,7 +64,7 @@ function buildCrowd(rng) {
       while (i1 < i0 + SECT && i1 < SAMPLES && ok[wrap(i1)] && ok[wrap(i1 + 1)]) i1++;
       if (i1 === i0) continue;
       let base = -1e9;
-      for (let j = i0; j <= i1; j++) { const k = wrap(j); base = Math.max(base, H[k] + BANK[k] * side * in0, H[k] + BANK[k] * side * WALL); }
+      for (let j = i0; j <= i1; j++) { const k = wrap(j); base = Math.max(base, H[k] + roadRise(k, side * in0), H[k] + roadRise(k, side * WALL)); }
       const at = (j, d, y) => { const k = wrap(j); return [PX[k] + NX[k] * side * d, y, PZ[k] + NZ[k] * side * d]; };
       const low = base - 4;
       for (let j = i0; j < i1; j++) {
@@ -116,7 +116,7 @@ function updateFlashes(dt) {
       const i = wrap(i0 + t), sides = crowdSpots.byIndex[i];
       if (!sides) continue;
       const side = sides[Math.floor(Math.random() * sides.length)], d = WALL + 1.6 + Math.random() * 5;
-      const by = crowdSpots.y[i + ':' + side], y0 = by != null ? by : H[i] + BANK[i] * side * d;
+      const by = crowdSpots.y[i + ':' + side], y0 = by != null ? by : H[i] + roadRise(i, side * d);
       s.position.set(PX[i] + NX[i] * side * d, y0 + 0.7 + (d - WALL - 1.2) * 0.57, PZ[i] + NZ[i] * side * d);
       s.life = 0.12; s.visible = true;
       break;

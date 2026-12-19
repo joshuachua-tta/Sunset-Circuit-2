@@ -133,9 +133,9 @@ function chooseField() {
 }
 
 // the body roll a car standing at prog (facing heading) needs to sit flat on the banked road, as player.js works it out
-function gridRoll(prog, heading) {
+function gridRoll(prog, heading, d = 0) {
   const k = Math.floor(prog), f = prog - k, i = wrap(k), j = wrap(k + 1);
-  return Math.atan(lerp(BANK[i], BANK[j], f) * (Math.cos(heading) * NX[i] - Math.sin(heading) * NZ[i]));
+  return Math.atan(lerp(roadSlope(i, d), roadSlope(j, d), f) * (Math.cos(heading) * NX[i] - Math.sin(heading) * NZ[i]));
 }
 // Menus (Joshua 12-13): no rivals on the grid behind the track and car screens, and your car alone
 // on the start line (its nose on the line), centred and tipped with the bank (Tundra Trails is steep).
@@ -208,7 +208,7 @@ function gridReset() {
     car.lapsDone = 0; car.cpNext = 0; car.splits = [];
     const p = trackPoint(car.prog, car.d);
     car.x = p.x; car.z = p.z; car.y = p.y; car.heading = p.heading; car.tilt = -Math.atan(p.grade);
-    car.bankRoll = gridRoll(car.prog, car.heading);   // sit tipped with the road's bank (was left flat on banked grids)
+    car.bankRoll = gridRoll(car.prog, car.heading, car.d);   // sit tipped with the road's bank (was left flat on banked grids)
     car.idx = wrap(Math.round(car.prog));
     resetDrive(car);
     car.yawRate = 0; car.steerAngle = 0; car.roll = 0; car.slip = 0; car.aimOff = undefined; car.dodgeT = 0; car.dodge = 0; car.wobble = 0; car.wob = 0;

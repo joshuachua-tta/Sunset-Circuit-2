@@ -12,7 +12,7 @@ function setCine(on) { on = on && !quietMenus.matches; cineOn = on; document.bod
 // a point on the track at a fractional sample position, d metres to the side, up metres high
 function trackPt(prog, d, up) {
   const i = Math.floor(prog), t = prog - i, a = wrap(i), b = wrap(i + 1);
-  return new THREE.Vector3(lerp(PX[a] + NX[a] * d, PX[b] + NX[b] * d, t), lerp(H[a] + BANK[a] * d, H[b] + BANK[b] * d, t) + up,
+  return new THREE.Vector3(lerp(PX[a] + NX[a] * d, PX[b] + NX[b] * d, t), lerp(H[a] + roadRise(a, d), H[b] + roadRise(b, d), t) + up,
                            lerp(PZ[a] + NZ[a] * d, PZ[b] + NZ[b] * d, t));
 }
 // cinema bars: full height through the grid pan, then they slide away as the countdown runs out

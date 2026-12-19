@@ -7,7 +7,7 @@ function terrainHeight(x, z, waterX) {
   if (HIGHWAY) return 0;                 // an elevated highway: flat city streets under the deck
   if (quarryInfo()) return quarryHeight(x, z);   // the quarry: its own pit, benches and shelves (quarry.js)
   // Extra clearance under banked shoulders where 10 m terrain triangles cut across bends.
-  const clearance = TRACK.hybrid || TRACK.base.id === 'manta' ? 0.75 : 0.45;
+  const clearance = RALLY ? 1.1 : TRACK.hybrid ? 0.75 : 0.45;
   let nearest = 1e9, nearH = 0, wsum = 0, hsum = 0, cap = 1e9, gorge = 1e9;
   const vol = TRACK.volcano;
   for (let i = 0; i < SAMPLES; i += 3) {
@@ -15,12 +15,12 @@ function terrainHeight(x, z, waterX) {
     const d2 = (x - PX[i]) ** 2 + (z - PZ[i]) ** 2;
     // never above any nearby road: the ground stays under it and banks up at 1:1 beyond its barrier
     // (12-05: by a crossing the higher road's ramp used to push a snow bank onto the road below)
-    if (d2 < (WALL + 30) ** 2) cap = Math.min(cap, H[i] - clearance + Math.max(0, Math.sqrt(d2) - WALL - 1)
-      + ((STEEP || RALLY || TRACK.hybrid) ? BANK[i] * clamp((x - PX[i]) * NX[i] + (z - PZ[i]) * NZ[i], -WALL, WALL) : 0));   // steep banks: under the tilted edge
+    if (d2 < (WALL + 30) ** 2) cap = Math.min(cap, H[i] - clearance + Math.max(0, Math.sqrt(d2) - WALL - (TRACK.data.apron ? 6 : 1))
+      + ((STEEP || RALLY || TRACK.hybrid) ? roadRise(i, clamp((x - PX[i]) * NX[i] + (z - PZ[i]) * NZ[i], -WALL, WALL)) : 0));   // steep banks: under the tilted edge
     // the volcano's gorges: a 9 m shelf beside each barrier before the rock rises (the coarse ground grid
     // would otherwise climb over the barrier)
     if (vol && d2 < (WALL + 70) ** 2) gorge = Math.min(gorge, H[i] - 0.45 + 1.3 * Math.max(0, Math.sqrt(d2) - WALL - 9));
-    if (d2 < nearest) { nearest = d2; nearH = H[i] + BANK[i] * clamp((x - PX[i]) * NX[i] + (z - PZ[i]) * NZ[i], -WALL - 8, WALL + 8); }
+    if (d2 < nearest) { nearest = d2; nearH = H[i] + roadRise(i, clamp((x - PX[i]) * NX[i] + (z - PZ[i]) * NZ[i], -WALL - 8, WALL + 8)); }
     const w = 1 / ((d2 + 400) * (d2 + 400));
     wsum += w; hsum += w * H[i];
   }
@@ -202,7 +202,7 @@ function buildWorldInner() {
   ground.rotation.x = -Math.PI / 2;
   // Keep the far plain below the lowest riverbed as well as banked shoulders.
   const plainY = TRACK.data.gorge ? Math.min(...TRACK.data.gorge.river.map(p => p[2])) - 5 :
-    th.island || TRACK.hybrid ? -9 : -0.15;
+    th.island || TRACK.hybrid || RALLY ? -9 : -0.15;
   ground.position.set(waterX == null ? cx : waterX - 3500, plainY, cz);
   if (!quarryInfo()) world.add(ground);           // (the quarry: the plain is at rim height, see buildQuarryPlain)
   const brightSnow = TRACK.base.id === 'cloudbreak' && !th.night;
@@ -437,19 +437,21 @@ function buildWorldInner() {
   const line = new THREE.Mesh(new THREE.PlaneGeometry(RW[0] * 2, 2.4),
     new THREE.MeshBasicMaterial({ map: chequer, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
   line.rotation.x = -Math.PI / 2;
+  if (TRACK.timingLine) line.rotation.x -= Math.atan2(H[1] - H[SAMPLES - 1], 2 * SEG);
   const startGroup = new THREE.Group();
   startGroup.position.set(start.x, H[0] + 0.07, start.z);
   startGroup.rotation.y = start.heading;
   startGroup.add(line);
   const postMat = lambert(0x2a2238);
+  const postHeight = TUN[0] ? 4.3 : 8;
   for (const side of [-1, 1]) {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.7, 8, 0.7), postMat);
-    post.position.set(side * (onHw(0) ? wallAt(0) + 0.22 : RW[0] + 2.2), 4, 0);   // (highway: on the walls)
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.7, postHeight, 0.7), postMat);
+    post.position.set(side * (onHw(0) ? wallAt(0) + 0.22 : RW[0] + 2.2), postHeight / 2, 0);   // (highway: on the walls)
     startGroup.add(post);
   }
-  const beam = new THREE.Mesh(new THREE.BoxGeometry(RW[0] * 2 + 5.1, 1.6, 0.8),
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(RW[0] * 2 + 5.1, TUN[0] ? .8 : 1.6, 0.8),
     NEON(th) ? new THREE.MeshBasicMaterial({ color: 0xff4d6d }) : lambert(th.day ? 0xff4d6d : 0xffb23e));
-  beam.position.y = 7.6;
+  beam.position.y = postHeight - .4;
   startGroup.add(beam);
   world.add(startGroup);
 
@@ -465,7 +467,7 @@ function buildWorldInner() {
     const room = j => {
       const k0 = wrap(j);
       if (BEND[k0] > 0 && reach * BEND[k0] > 0.85) return false;       // don't fold up inside a tight bend
-      if (BR[k0] || onHw(k0)) return false;                             // nor on a bridge or a highway
+      if (BR[k0] || TUN[k0] || onHw(k0)) return false;                             // nor on a bridge or a highway
       const x = PX[k0] + NX[k0] * reach, z = PZ[k0] + NZ[k0] * reach;
       const V = volcanoInfo();
       if (V && Math.hypot(x - V.x, z - V.z) < V.R + 15) return false;  // nor in the volcano
@@ -483,7 +485,7 @@ function buildWorldInner() {
       for (let j = i0; j <= i1 && fine; j++) fine = room(j);
       if (!fine) continue;
       let base = -1e9;
-      for (let j = i0; j <= i1; j++) { const k = wrap(j); base = Math.max(base, H[k] + BANK[k] * (WALL + 8)); }
+      for (let j = i0; j <= i1; j++) { const k = wrap(j); base = Math.max(base, H[k] + roadRise(k, WALL + 8)); }
       const low = base - 5;
       for (let step = 0; step < 4; step++) {
         const dIn = WALL + 8 + step * 5 - 2.5, dOut = dIn + 5, top = base - 0.3 + 1.6 + step * 1.5, k = step % 2;
@@ -690,7 +692,7 @@ function buildWorldInner() {
       if (TRACK.data.SHED && TRACK.data.SHED[i]) continue;   // under an avalanche shed: it has its own lights
       if (HIGHWAY && !th.night && !onHw(i)) continue;   // (City Hard at night: the street keeps its own lamps)
       const off = onHw(i) ? wallAt(i) + 0.22 : BR[i] ? wallAt(i) + 0.45 : wallAt(i) + 0.8 + (WALL - wallAt(i) > 0 && !RALLY ? WALL - wallAt(i) : 0);
-      lamps.push({ i, side, x: PX[i] + NX[i] * side * off, z: PZ[i] + NZ[i] * side * off, y: H[i] + BANK[i] * side * Math.min(off, WALL), yaw: Math.atan2(TX[i], TZ[i]), off });
+      lamps.push({ i, side, x: PX[i] + NX[i] * side * off, z: PZ[i] + NZ[i] * side * off, y: H[i] + roadRise(i, side * Math.min(off, WALL)), yaw: Math.atan2(TX[i], TZ[i]), off });
     }
     glowPoints(tunLights, 0xffc070, 2.6);
     const post = lambert(0x2c2a36), e = new THREE.Euler();

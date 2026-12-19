@@ -175,7 +175,7 @@ function trackPoint(prog, offset) {
   return {
     x: lerp(PX[a], PX[b], f) + lerp(NX[a], NX[b], f) * offset,
     z: lerp(PZ[a], PZ[b], f) + lerp(NZ[a], NZ[b], f) * offset,
-    y: lerp(H[a] + BANK[a] * offset, H[b] + BANK[b] * offset, f),
+    y: lerp(H[a] + roadRise(a, offset), H[b] + roadRise(b, offset), f),
     grade: (H[b] - H[a]) / SEG,
     heading: Math.atan2(tx, tz)
   };

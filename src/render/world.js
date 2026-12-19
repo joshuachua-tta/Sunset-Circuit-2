@@ -30,15 +30,24 @@ function ribbon(off0, off1, y0, y1, material, colourFn, uvRepeat, worldUV, keep)
   for (let i = 0; i < SAMPLES; i++) {
     if (keep && !keep(i)) continue;
     const c = colourFn ? colourFn(i) : [1, 1, 1];
+    // Subdivide across dirt so road, deck and checkpoint textures follow
+    // the same cross-section as the tyres. Preserve the full texture width.
+    const cuts = TRACK.data.apron && (TRACK.data.apron[i] || TRACK.data.apron[wrap(i+1)]) && off0 !== off1 && uvRepeat ? 20 : 1;
+    const a = pos.length / 3;
     for (const j of [i, i + 1]) {
       const k = wrap(j), v = uvRepeat ? j / SAMPLES * uvRepeat : 0, o0 = safeOff(k, typeof off0 === 'function' ? off0(k) : off0), o1 = safeOff(k, typeof off1 === 'function' ? off1(k) : off1);
-      const x0 = PX[k] + NX[k] * o0, z0 = PZ[k] + NZ[k] * o0, x1 = PX[k] + NX[k] * o1, z1 = PZ[k] + NZ[k] * o1;
-      pos.push(x0, H[k] + y0 + BANK[k] * o0, z0, x1, H[k] + y1 + BANK[k] * o1, z1);
-      if (worldUV) uv.push(x0 / 14, z0 / 14, x1 / 14, z1 / 14); else uv.push(0, v, 1, v);
-      col.push(c[0], c[1], c[2], c[0], c[1], c[2]);
+      for (let q = 0; q <= cuts; q++) {
+        const u = q / cuts, d = lerp(o0, o1, u);
+        const x = PX[k] + NX[k] * d, z = PZ[k] + NZ[k] * d;
+        pos.push(x, H[k] + lerp(y0, y1, u) + roadRise(k, d), z);
+        if (worldUV) uv.push(x / 14, z / 14); else uv.push(u, v);
+        col.push(c[0], c[1], c[2]);
+      }
     }
-    const a = pos.length / 3 - 4;
-    idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    for (let q = 0; q < cuts; q++) {
+      const b = a + q, next = b + cuts + 1;
+      idx.push(b, b + 1, next, b + 1, next + 1, next);
+    }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

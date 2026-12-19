@@ -8,8 +8,8 @@ function buildSpeedMarkers(th) {
   const colour = { pines:0xffbe56, jungle:0x79efad, snowpines:0xff492e, beach:0x36d9e6, cactus:0xf76d36, city:0x5ddfff }[kind];
   const light = th.night || NEON(th) ? 'lamp' : 'box';
   function box(i,off,y,w,h,d,c,shape='box',along=0,roll=0) {
-    obj.position.set(PX[i]+NX[i]*off+TX[i]*along,H[i]+BANK[i]*off+y,PZ[i]+NZ[i]*off+TZ[i]*along);
-    obj.rotation.set(0,Math.atan2(TX[i],TZ[i]),Math.atan(BANK[i])+roll,'YXZ');
+    obj.position.set(PX[i]+NX[i]*off+TX[i]*along,H[i]+roadRise(i, off)+y,PZ[i]+NZ[i]*off+TZ[i]*along);
+    obj.rotation.set(0,Math.atan2(TX[i],TZ[i]),Math.atan(roadSlope(i, off))+roll,'YXZ');
     obj.scale.set(w,h,d); obj.updateMatrix();
     if (!batches.has(shape)) batches.set(shape,[]);
     batches.get(shape).push([obj.matrix.clone(),c]);

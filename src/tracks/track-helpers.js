@@ -4,6 +4,7 @@ function reverseData(T) {
   const n = T.n, at = k => (n - k) % n, flip = (arr, sg) => arr.map((_, k) => sg * arr[at(k)]);
   return Object.assign({}, T, { PX: flip(T.PX, 1), PZ: flip(T.PZ, 1), TX: flip(T.TX, -1), TZ: flip(T.TZ, -1), NX: flip(T.NX, -1), NZ: flip(T.NZ, -1),
     // Vertex weights reverse around sample zero. Segment i runs from vertex i to i+1.
+    apron: T.apron && flip(T.apron, 1),
     loose: T.loose && flip(T.loose, 1), widthMix: T.widthMix && flip(T.widthMix, 1),
     dirt: T.dirt && T.dirt.map((_, k) => T.dirt[at(k + 1)]),
     H: flip(T.H, 1), RW: Float32Array.from(flip(Array.from(T.RW), 1)), BANK: flip(T.BANK, -1), K: flip(T.K, -1), BR: Uint8Array.from(flip(Array.from(T.BR), 1)), TUN: Uint8Array.from(flip(Array.from(T.TUN), 1)),
@@ -27,6 +28,19 @@ let reverseOn = store.get('reverse') === '1';
 
 // the live track: everything below reads these
 let TRACK, LAPS, ROAD_HALF, WALL, GRIP, SAMPLES, TRACK_LEN, SEG, PX, PZ, TX, TZ, NX, NZ, H, BANK, BEND, BR, TUN, WALLS, RW, RALLY = false;
+// Follow the bank on the high side. On the low side integrate a smooth
+// falloff of the cross-slope so the last 20% of the road is level.
+function roadRise(i, d) {
+  const b = BANK[i], rise = b * d, mix = TRACK.data.apron?.[i];
+  if (rise >= 0 || !mix) return rise;
+  const span = .6 * RW[i], t = Math.min(1, Math.abs(d) / span);
+  return lerp(rise, -Math.abs(b) * span * (t - t*t*t*(1 - .5*t)), mix);
+}
+function roadSlope(i, d) {
+  const b = BANK[i], mix = TRACK.data.apron?.[i];
+  if (b * d >= 0 || !mix) return b;
+  return b * (1 - mix * smooth01(Math.min(1, Math.abs(d) / (.6 * RW[i]))));
+}
 // the barrier's distance from the centre line at sample k (closer in on bridges and in tunnels)
 const looseAt = k => RALLY ? 1 : TRACK.hybrid ? TRACK.data.loose[k] : 0;
 const dirtAt = k => RALLY || !!(TRACK.hybrid && TRACK.data.dirt[k]);

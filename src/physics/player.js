@@ -222,7 +222,7 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
   if (!loose) p.rallyBank = 0;
   if (loose) {
     const direction = steering * (vf < 0 ? -1 : 1);
-    const bank = clamp(BANK[bestI] * facing, -0.24, 0.24);
+    const bank = clamp(roadSlope(bestI, p.d) * facing, -0.24, 0.24);
     p.rallyBank += (bank - p.rallyBank) * (1 - Math.exp(-7 * dt));
     const intoSlide = smooth01(steering * vrNow / 4);
     bankAssist = loose * Math.max(0, Math.sign(direction) * p.rallyBank) * intoSlide * smooth01(slideDeg / 40);
@@ -308,9 +308,19 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
   const along = clamp(((p.x - PX[bestI]) * TX[bestI] + (p.z - PZ[bestI]) * TZ[bestI]) / SEG, -1, 1);
   const pd = (p.x - PX[bestI]) * NX[bestI] + (p.z - PZ[bestI]) * NZ[bestI];
   // Follow the road through crests and blend the steep banks between samples.
-  const nb = along >= 0 ? wrap(bestI + 1) : wrap(bestI - 1), bk = (STEEP || RALLY || TRACK.hybrid) ? lerp(BANK[bestI], BANK[nb], Math.abs(along)) : BANK[bestI];
-  p.y = lerp(H[bestI], H[nb], Math.abs(along)) + bk * pd;
-  p.tilt = -Math.atan(p.grade);
+  const nb = along >= 0 ? wrap(bestI + 1) : wrap(bestI - 1), bk = (STEEP || RALLY || TRACK.hybrid) ? lerp(roadSlope(bestI, pd), roadSlope(nb, pd), Math.abs(along)) : BANK[bestI];
+  p.y = lerp(H[bestI], H[nb], Math.abs(along)) + (TRACK.data.apron ? lerp(roadRise(bestI, pd), roadRise(nb, pd), Math.abs(along)) : bk * pd);
+  // Pitch follows the actual lane as a bank rises or unwinds across a slalom.
+  // Keep longitudinal acceleration tied to the original centreline grade.
+  let pitch = p.grade;
+  if (TRACK.data.apron?.[bestI]) {
+    const prev = wrap(bestI - 1), next = wrap(bestI + 1);
+    const length = Math.hypot(PX[next] - PX[prev] + pd * (NX[next] - NX[prev]),
+                              PZ[next] - PZ[prev] + pd * (NZ[next] - NZ[prev]));
+    const grade = (H[next] + roadRise(next, pd) - H[prev] - roadRise(prev, pd)) / Math.max(1, length);
+    pitch = lerp(pitch, grade * facing + bk * (fx * NX[bestI] + fz * NZ[bestI]), TRACK.data.apron[bestI]);
+  }
+  p.tilt = -Math.atan(pitch);
   p.bankRoll = Math.atan(bk * (Math.cos(p.heading) * NX[bestI] - Math.sin(p.heading) * NZ[bestI]));
   if (racing && p.rec) { p.rec.d[bestI] = p.d; p.rec.v[bestI] = Math.abs(vf); }
   if (racing && mode === 'test' && p.isPlayer && p.timing && p.rec.clean) {

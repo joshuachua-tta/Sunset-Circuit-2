@@ -247,10 +247,10 @@ const TRACKS = [
   { id: 'serpent', name: 'Serpent Knot', biome: 'Jungle', level: 'Easy', music: 'jungleDrums', laps: 3, road: 12, grip: 1, grade: 0.06,
     hills: [[1, 0.9, 1], [3, 2.3, 0.35]],
     blurb: 'A jungle figure eight: under the old stone bridge, back over it, and through a torch-lit cave in the temple hill.',
-    start: [520, 0], scale: 0.65,
+    start: [520, 0], scale: 0.65, timingLine: [-520, 60], n: 705,
     corners: [[520, -170, 70], [330, -260, 60], [-330, 260, 60], [-560, 160, 55], [-480, -40, 40], [-600, -200, 55],
               [-330, -260, 60], [330, 260, 60], [520, 170, 70]],
-    cross: { clear: 10, ramp: 150, span: 50 }, tunnel: { from: [-540, 110], to: [-552, -130], dip: 5 },
+    cross: { clear: 10, ramp: 150, span: 50, over: 'first' }, tunnel: { from: [-540, 110], to: [-552, -130], dip: 5 },
     theme: JUNGLE },
   // Cascade Gorge (Jungle Medium, Joshua 12-14: "as hard as a Hard track", picked option B): a river gorge the
   // lap crosses twice on rope suspension bridges (def.gorge: the river line, its half width at the rim and how far
@@ -260,22 +260,22 @@ const TRACKS = [
   { id: 'cascade', name: 'Cascade Gorge', biome: 'Jungle', level: 'Medium', music: 'jungleDrums', laps: 3, road: 11, grip: 1, grade: 0.07,
     hills: [[1, 2.4, 1], [2, 0.3, 0.4]],
     blurb: 'Twice over the gorge on rope bridges, down the hairpin ladder, behind the waterfall and through the pyramid.',
-    start: [-300, 250], scale: 1.12,
+    start: [-300, 250], scale: 1.12, timingLine: [10, 250], n: 861,
     gorge: { river: [[0, 900], [0, 420], [0, 250], [-10, 0], [0, -200], [0, -330]], w: 28, depth: 26 },
     gallery: { from: [60, -55], to: [60, -145] },
     tunnels: [{ from: [-128, -200], to: [-196, -200], style: 'pyramid' }],
-    corners: [[-230, 250, 16], [-205, 222, 16], [-160, 222, 16], [-135, 250, 16], [220, 250, 30], [220, 150, 18], [90, 150, 18], [90, 90, 18],
+    // Move the approach chicane upstream by 50 m (50 / 1.12 map units).
+    corners: [[-274.642857, 250, 16], [-249.642857, 222, 16], [-204.642857, 222, 16], [-179.642857, 250, 16], [220, 250, 30], [220, 150, 18], [90, 150, 18], [90, 90, 18],
               [230, 90, 18], [230, 30, 18], [60, 30, 22], [60, -200, 35], [-210, -200, 30], [-260, -100, 18], [-200, -40, 18], [-260, 30, 18],
               [-205, 100, 18], [-260, 170, 18], [-340, 170, 24], [-400, 250, 30]],
     theme: JUNGLE },
-  // Veil Falls. Coordinates follow the concept map. The two loops cross at different levels.
+  // Veil Falls. Coordinates follow the concept map. The waterfall straight crosses the lower vault.
   { id: 'veil', name: 'Veil Falls', biome: 'Jungle', level: 'Hard', music: 'jungleDrums', laps: 4, road: 9, grip: 1, grade: 0.08,
-    blurb: 'Climb the Root Steps, drive through the waterfall and spiral down through Echo Vault to the Temple Knot.',
-    hills: [[1, 0, 1]], scale: 0.867, points: veilRoute(0.867),
-    levels: [[230,403,22], [57,317,25], [341,296,57], [99,190,67], [383,114,75], [548,114,74],
-             [548,114,47], [650,244,21], [539,368,0], [472,295,2], [455,176,10], [472,295,19]],
-    crosses: [{ at: [548,114], over: 'first', clear: 23, gap: 170, span: 40 },
-              { at: [472,295], clear: 15, gap: 150, span: 47 }],
+    blurb: 'Climb the Root Steps, drive through the waterfall and spiral down through Echo Vault before the sweep back to the grid.',
+    hills: [[1, 0, 1]], scale: 0.965, points: veilRoute(0.965),
+    levels: [[230,429,22], [57,317,25], [341,299,57], [99,190,67], [383,114,75], [548,114,74],
+             [548,114,47], [650,244,21], [539,383,0], [440,429,17]],
+    crosses: [{ at: [548,114], over: 'first', clear: 23, gap: 170, span: 40 }],
     tunnel: { from: [450,114], to: [650,244], style: 'vault' },
     theme: Object.assign({}, JUNGLE, { light: [0xffd597, 1.05], sun: [0xffe4ac, 85, 1200, 340, -650] }) },
   // Rally: grounded dirt stages. Heights follow the selected upper and lower passes.
@@ -369,21 +369,21 @@ const TRACKS = [
 // Cubic control points in map order. Sample before fitting the game's closed road spline.
 function veilRoute(scale) {
   const pts = [];
-  let x = 230, z = 403;
+  let x = 230, z = 429;
   for (const [a,b,c,d,e,f] of [
-    [180,403,130,403,85,403], [25,403,16,354,57,317], [85,292,114,267,142,242],
-    [168,219,197,248,171,274], [153,291,134,308,116,325], [94,349,120,376,147,355],
-    [177,329,206,303,236,277], [267,249,294,282,267,308], [256,319,244,331,233,342],
-    [212,365,249,383,273,362], [296,340,318,318,341,296], [392,247,350,190,294,190],
-    [229,190,164,190,99,190], [25,190,22,111,71,78], [125,39,180,116,219,87],
-    [235,75,250,64,266,52], [282,40,297,42,310,58], [321,71,333,85,344,98],
-    [353,109,366,114,383,114], [454,114,524,114,595,114], [687,114,686,28,622,28],
+    [160,429,90,429,20,429], [-1,429,-18,412,-18,391], [-18,369,12,362,57,317],
+    [83.3,290.7,108.3,265.8,133.3,240.8], [142.5,231.6,157.3,231.6,166.5,240.8], [175.7,249.9,175.7,264.8,166.5,274],
+    [150.5,290,134.5,306.1,118.4,322.1], [109.3,331.3,109.3,346.1,118.4,355.3], [127.6,364.5,142.5,364.5,151.7,355.3],
+    [177.1,329.9,202.6,304.4,228,279], [237.2,269.8,252.1,269.8,261.3,279], [270.5,288.1,270.5,303,261.3,312.2],
+    [250.4,323,239.6,333.9,228.7,344.7], [219.6,353.9,219.6,368.8,228.7,377.9], [237.9,387.1,252.8,387.1,262,377.9],
+    [288,352,315,325,341,299], [392,247,350,190,294,190],
+    [229,190,164,190,99,190], [25,190,22,104,71,78],
+    [125,49,193,114,383,114], [454,114,524,114,595,114], [687,114,686,28,622,28],
     [576,28,548,60,548,114], [548,140,548,167,548,193], [548,226,586,229,598,200],
     [602,191,607,183,611,174], [631,140,682,159,678,201], [675,216,666,230,650,244],
-    [627,264,604,283,581,303], [546,337,587,358,614,331], [624,322,633,313,643,304],
-    [680,270,712,333,663,372], [622,405,574,407,539,368], [508,335,478,301,447,268],
-    [410,228,410,176,455,176], [493,176,505,216,487,258], [468,298,449,339,430,379],
-    [422,395,409,403,390,403], [337,403,283,403,230,403]
+    [627,264,604,283,581,303], [570,313,569,329,579,340], [589,351,605,352,616,342], [626,333,636,324,646,315],
+    [666,297,687,301,695,318], [704,337,688,352,663,372], [622,405,574,413,539,383],
+    [496,346,490,429,440,429], [370,429,300,429,230,429]
   ]) {
     const steps = Math.ceil((Math.hypot(a-x,b-z) + Math.hypot(c-a,d-b) + Math.hypot(e-c,f-d)) / 12);
     for (let i = 0; i < steps; i++) {
@@ -487,6 +487,15 @@ function computeTrack(def) {
   if (def.hybrid) hybridProfile(def, T);
   else if (def.levels) applyLevels(def, T);
   else buildHills(def, T);
+  // Keep the spline and hill origins fixed. Rebase before finding crossings,
+  // tunnels and checkpoints. New sample counts reject old, misaligned lines.
+  if (def.timingLine) {
+    const shift = nearSample(def, T, def.timingLine);
+    for (const key of ['PX','PZ','TX','TZ','NX','NZ','H']) {
+      const a = T[key];
+      T[key] = a.slice(shift).concat(a.slice(0, shift));
+    }
+  }
   // an elevated highway (Joshua 12-11, Skyway Loop): the whole lap is lifted onto a deck, the city ground stays at 0.
   // Part of a lap (12-13, City Hard): def.levels sets the heights and highway.from/to says which part is deck.
   T.HW = new Uint8Array(n);                                   // samples on the highway deck
@@ -532,7 +541,7 @@ function computeTrack(def) {
     const a = (i - 1 + n) % n, b = (i + 1) % n;
     const c = ((T.TX[b] - T.TX[a]) * T.NX[i] + (T.TZ[b] - T.TZ[a]) * T.NZ[i]) / (2 * T.seg);   // 1/radius, + bends toward +N
     raw.push(def.hybrid ? lerp(clamp(-c * 3, -0.08, 0.08), clamp(-c * 22, -0.4, 0.4), T.loose[i])
-      : def.bank === false ? 0 : def.rally ? clamp(-c * 22, -0.4, 0.4)   // rally: up to about 20 deg
+      : def.bank === false ? 0 : def.rally ? clamp(-c * 22, -0.4, 0.4)   // rally: atan(0.4) = 21.8 degrees before smoothing
       : def.bankDeg ? -Math.sign(c) * 1.8 * Math.tan(def.bankDeg * Math.PI / 180) * smooth01((Math.abs(c) - 1 / 450) / (1 / 160 - 1 / 450))   // bankDeg: that bank on most bends, gentle to sharp
       : clamp(-c * 3, -0.08, 0.08));
   }
@@ -702,7 +711,7 @@ function plankNarrow(def, T, id) {
   for (let i = 0; i < n; i++) T.RW[i] = Math.min(T.RW[i], def.road * lerp(1, PLANK_NARROW, 1 - smooth01(gap[i] / ease)));
   return T;
 }
-// Rally stages (Joshua 12-04). Width: the road holds a random width (80-120% of def.road) for
+// Rally and hybrid dirt sections hold a random width for
 // 150-250 m, then blends to the next over 40-60 m; the start straight stays at 100%.
 function rallyShape(def, T) {
   const n = T.n, seg = T.seg, R = seededRng((def.rally ? def.rally.seed : def.hybrid.length) * 7 + 3);
@@ -725,7 +734,19 @@ function rallyShape(def, T) {
       blend[k] = Math.min(blend[k], Math.abs(d) / 14);
     }
   }
-  for (let k = 0; k < n; k++) T.RW[k] = def.road * lerp(1, factor[k], smooth01(blend[k]) * (T.widthMix ? T.widthMix[k] : 1));
+  // Fade the apron out at fixed decks and asphalt. Soften rapid left/right
+  // reversals without changing centreline elevations or sustained banks.
+  T.apron = new Float32Array(n);
+  const bank = T.BANK.slice();
+  for (let k = 0; k < n; k++) {
+    const dirt = T.widthMix ? T.widthMix[k] : 1;
+    const mix = smooth01(blend[k]) * dirt;
+    T.apron[k] = mix;
+    let mean = 0;
+    for (let j = -10; j <= 10; j++) mean += bank[(k + n + j) % n] / 21;
+    T.BANK[k] = lerp(bank[k], mean, mix * .65);
+    T.RW[k] = def.road * lerp(1, factor[k], mix);
+  }
 }
 // Over and under (12-01). A track that crosses itself (def.cross) finds where, then lifts
 // the later pass and lowers the earlier one with smooth ramps until there is

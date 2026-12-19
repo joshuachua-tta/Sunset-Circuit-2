@@ -53,7 +53,7 @@ function buildRallyLandmarks() {
       const k = wrap(up + sign * Math.round(40/SEG));
       for (const side of [-1,1]) {
         const off = side * (wallAt(k)+0.4), x = PX[k]+NX[k]*off, z = PZ[k]+NZ[k]*off;
-        const y = H[k]+BANK[k]*off;
+        const y = H[k]+roadRise(k, off);
         for (let j=0;j<5;j++) piece('box',j%2 ? 0xff633b : 0xfff6dc,x,y+0.7+j*1.3,z,0.75,1.35,0.75);
         piece('light',0xffdf76,x,y+6.9,z,1,0.9,1);
       }

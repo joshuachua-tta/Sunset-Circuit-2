@@ -230,7 +230,7 @@ function buildBanners(th, rng, atlas) {
   const at = (f, side) => {
     const i = Math.floor(f), t = f - i, a = wrap(i), b = wrap(i + 1);
     const oa = side * (wallAt(a) - 0.07), ob = side * (wallAt(b) - 0.07);
-    return [lerp(PX[a] + NX[a] * oa, PX[b] + NX[b] * ob, t), lerp(H[a] + BANK[a] * oa, H[b] + BANK[b] * ob, t), lerp(PZ[a] + NZ[a] * oa, PZ[b] + NZ[b] * ob, t)];
+    return [lerp(PX[a] + NX[a] * oa, PX[b] + NX[b] * ob, t), lerp(H[a] + roadRise(a, oa), H[b] + roadRise(b, ob), t), lerp(PZ[a] + NZ[a] * oa, PZ[b] + NZ[b] * ob, t)];
   };
   const clear = (f0, f1) => { for (let k = Math.floor(f0); k <= Math.ceil(f1); k++) { const w = wrap(k); if (BR[w] || TUN[w] || WALLS[w] < WALL - 0.01) return false; } return true; };
   const banner = (f0, side) => {
@@ -284,7 +284,7 @@ function buildChevrons(th) {
   const at = (f, side) => {
     const i = Math.floor(f), t = f - i, a = wrap(i), b = wrap(i + 1);
     const oa = side * (wallAt(a) + BACK(a)), ob = side * (wallAt(b) + BACK(b));
-    return [lerp(PX[a] + NX[a] * oa, PX[b] + NX[b] * ob, t), lerp(H[a] + BANK[a] * side * wallAt(a), H[b] + BANK[b] * side * wallAt(b), t), lerp(PZ[a] + NZ[a] * oa, PZ[b] + NZ[b] * ob, t)];
+    return [lerp(PX[a] + NX[a] * oa, PX[b] + NX[b] * ob, t), lerp(H[a] + roadRise(a, side * wallAt(a)), H[b] + roadRise(b, side * wallAt(b)), t), lerp(PZ[a] + NZ[a] * oa, PZ[b] + NZ[b] * ob, t)];
   };
   const board = (f0, side) => {
     for (let k = Math.floor(f0); k <= Math.ceil(f0 + df); k++) { const w = wrap(k); if (BR[w] || TUN[w]) return; }
