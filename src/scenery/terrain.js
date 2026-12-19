@@ -443,13 +443,14 @@ function buildWorldInner() {
   startGroup.rotation.y = start.heading;
   startGroup.add(line);
   const postMat = lambert(0x2a2238);
-  const postHeight = TUN[0] ? 4.3 : 8;
+  const lowGantry = TUN[0] || TRACK.base.id === 'serpent';
+  const postHeight = lowGantry ? 4.3 : 8;
   for (const side of [-1, 1]) {
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.7, postHeight, 0.7), postMat);
     post.position.set(side * (onHw(0) ? wallAt(0) + 0.22 : RW[0] + 2.2), postHeight / 2, 0);   // (highway: on the walls)
     startGroup.add(post);
   }
-  const beam = new THREE.Mesh(new THREE.BoxGeometry(RW[0] * 2 + 5.1, TUN[0] ? .8 : 1.6, 0.8),
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(RW[0] * 2 + 5.1, lowGantry ? .8 : 1.6, 0.8),
     NEON(th) ? new THREE.MeshBasicMaterial({ color: 0xff4d6d }) : lambert(th.day ? 0xff4d6d : 0xffb23e));
   beam.position.y = postHeight - .4;
   startGroup.add(beam);
@@ -467,6 +468,7 @@ function buildWorldInner() {
     const room = j => {
       const k0 = wrap(j);
       if (BEND[k0] > 0 && reach * BEND[k0] > 0.85) return false;       // don't fold up inside a tight bend
+      if (TRACK.base.id === 'serpent' && Math.abs(loopDelta(k0 - TRACK.data.crosses[0].lo)) * SEG < 40) return false;
       if (BR[k0] || TUN[k0] || onHw(k0)) return false;                             // nor on a bridge or a highway
       const x = PX[k0] + NX[k0] * reach, z = PZ[k0] + NZ[k0] * reach;
       const V = volcanoInfo();

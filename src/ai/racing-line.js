@@ -77,6 +77,10 @@ function buildRacingLine() {
   // local recording. Track Test keeps the original browser saves intact.
   const updated = hard && (FOREST_CORNERS[TRACK.id] || TRACK.base.id === 'ridge');
   if (hard && hard.d.length === SAMPLES && (!learned?.s || (updated && hard.t < learned.t))) learned = hard;
+  // This duel has a fixed benchmark even when the browser holds a different lap.
+  if (mode === 'race' && sunsetDuel?.apex && TRACK.id === 'veil' && VEIL_APEX_LINE.d.length === SAMPLES) {
+    learned = VEIL_APEX_LINE;
+  }
   const baked = BAKED_LINES[TRACK.id];
   if (!learned && baked && baked.offset.length === SAMPLES) learned = { t: baked.lapTime, d: baked.offset, v: baked.speed };
   if (learned) {

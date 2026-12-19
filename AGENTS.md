@@ -41,4 +41,5 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
-- 2026-12-20 ChatGPT: smoothed only the Veil Falls final slalom, keeping both hairpins. Uncommitted. Re-record both directions and replace preview after playtesting. Restore +4 m dirt widths after Track Test.
+- 2026-12-20 ChatGPT: added forward Veil Falls Apex line and drift tuning only. Other Jungle lines pending. Uncommitted.
+- 2026-12-20 ChatGPT: moved Serpent Knot start under bridge. Uncommitted. Record both directions, refresh Veil Falls preview and restore +4 m dirt widths after Track Test.

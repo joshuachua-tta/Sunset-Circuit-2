@@ -46,6 +46,11 @@ function rivalSpec(type) {
   if (mode === 'race' && (!sunsetDuel || sunsetDuel.apex)) {
     spec.stats = { ...RIVAL_STATS[sunsetDuel?.apex ? 'Apex' : difficulty] };
     deriveCar(spec, spec.stats);
+    // Rotate more during slides on the linked Veil Falls hairpins.
+    if (sunsetDuel?.apex && learned === VEIL_APEX_LINE) {
+      spec.slideTurn *= 1.4;
+      spec.tapCost = -3;
+    }
   }
   // Only the unlocked biome duel matches the player’s full tank capacity.
   if (!sunsetDuel?.apex) spec.nitroTank *= .5;
@@ -139,7 +144,7 @@ function previewRival(c, spec, offset, hints) {
   let best = Infinity, choice;
   const steer = previewTurn(c, spec, offset);
   const entry = hints?.find(([start, end]) => c.idx >= start && c.idx < end);
-  const tapCost = entry ? entry[2] : !mixed && c.speed > 36 && Math.abs(steer) > .78 ? -1.2 : .25;
+  const tapCost = spec.tapCost ?? entry?.[2] ?? (!mixed && c.speed > 36 && Math.abs(steer) > .78 ? -1.2 : .25);
   // Skip extreme steering trials for small lane corrections on open road.
   const inputs = mixed ? MIXED_INPUTS : offset && Math.abs(steer) < .28 ? STRAIGHT_INPUTS : RIVAL_INPUTS;
   for (const [delta, brake, hand] of inputs) {

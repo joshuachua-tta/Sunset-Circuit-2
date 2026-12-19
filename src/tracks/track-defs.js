@@ -247,10 +247,10 @@ const TRACKS = [
   { id: 'serpent', name: 'Serpent Knot', biome: 'Jungle', level: 'Easy', music: 'jungleDrums', laps: 3, road: 12, grip: 1, grade: 0.06,
     hills: [[1, 0.9, 1], [3, 2.3, 0.35]],
     blurb: 'A jungle figure eight: under the old stone bridge, back over it, and through a torch-lit cave in the temple hill.',
-    start: [520, 0], scale: 0.65, timingLine: [-520, 60], n: 705,
+    start: [520, 0], scale: 0.65, timingLine: [4, -3.15], n: 706,
     corners: [[520, -170, 70], [330, -260, 60], [-330, 260, 60], [-560, 160, 55], [-480, -40, 40], [-600, -200, 55],
               [-330, -260, 60], [330, 260, 60], [520, 170, 70]],
-    cross: { clear: 10, ramp: 150, span: 50, over: 'first' }, tunnel: { from: [-540, 110], to: [-552, -130], dip: 5 },
+    cross: { clear: 10, ramp: 150, span: 50 }, tunnel: { from: [-540, 110], to: [-552, -130], dip: 5 },
     theme: JUNGLE },
   // Cascade Gorge (Jungle Medium, Joshua 12-14: "as hard as a Hard track", picked option B): a river gorge the
   // lap crosses twice on rope suspension bridges (def.gorge: the river line, its half width at the rim and how far
