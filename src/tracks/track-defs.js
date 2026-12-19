@@ -135,13 +135,13 @@ const TRACKS = [
     corners: [[113, -181, 102], [350, -19, 43], [330, 85, 47], [128, -9, 77], [49, -10, 30], [48, 47, 34], [92, 194, 47],
               [-81, 191, 47], [-85, 60, 34], [-353, 49, 38], [-357, -183, 43]],
     theme: CITY },
-  // City Hard (Joshua's own layout, 12-13; name to come): a street circuit that climbs onto an elevated
+  // Neon Spiral (Joshua's own layout, 12-13): a street circuit that climbs onto an elevated
   // highway for half the lap. def.levels sets the road height (keyframes in lap order, eased between them):
   // streets at ground level, the highway about 10 m up, the two flyovers about 18 m up. def.highway.from/to
   // marks the highway part (concrete deck on piers, tall walls, 10% narrower, banked); the rest is street
   // with Midnight Docks' square 28 m corners. Crossings: the highway over the start straight, the bottom
   // loop's exit over its entry, and the spiral's exit over both roads below it.
-  { id: 'cityhard', name: 'City Hard', biome: 'City', level: 'Hard', music: 'darkTechno', laps: 3, road: 11, grip: 1, grade: 0.04,
+  { id: 'cityhard', name: 'Neon Spiral', biome: 'City', level: 'Hard', music: 'darkTechno', laps: 3, road: 11, grip: 1, grade: 0.04,
     hills: [[1, 0, 1]], highway: { from: [-25, -8], to: [238, -45] },
     levels: [[-25, -8, 0.5], [-319, -102, 9.5], [-168, -219, 9.5], [-168, -219, 18.5], [-7, -8, 9.5], [-7, 89, 9.5], [-38, 89, 9.5],
              [-38, 89, 18.5], [-7, 89, 18.5], [238, -45, 0.5]],
@@ -184,14 +184,14 @@ const TRACKS = [
       sun: [0xfffbea, 95, -900, 420, 1700], ground: ['#eef3f8', 'rgba(120,140,180,0.14)', 'rgba(255,255,255,0.55)'],
       road: '#3d3b46', walls: [[0.12, 0.45, 0.85], [0.95, 0.95, 0.97]], scenery: 'snowpines', far: 'peaks', farColour: 0x7f93bf
     } },
-  // Mountain Hard (Joshua's own sketch, 12-13; name to come): a summit pass. The start/finish is in the middle of
+  // Frozen Divide (Joshua's own sketch, 12-13): a summit pass. The start/finish is in the middle of
   // a long bridge high over a ~100 m deep canyon (def.lake with depth + canyon: a frozen river at the bottom), an
   // avalanche shed over the road on the bridge (def.shed, kept clear of the grid), smooth balloon hairpins at both
   // ends of it, an ice tunnel through a tall peak at the S-bend, and two loops that spiral DOWN inside their own
   // peaks (def.peaks; tunnels with peak: the road runs round inside the mountain) and come out under the road
   // they went in on, which crosses over on a wooden bridge (def.woodCross). def.bankDeg: 5 deg on most bends
   // (Joshua 12-13). def.levels: summit 62 m over the lowest point; 12 m clear at the loops.
-  { id: 'summit', name: 'Mountain Hard', biome: 'Mountain', level: 'Hard', music: 'chipBells', laps: 3, road: 11, grip: 0.9, grade: 0.05,
+  { id: 'summit', name: 'Frozen Divide', biome: 'Mountain', level: 'Hard', music: 'chipBells', laps: 3, road: 11, grip: 0.9, grade: 0.05,
     hills: [[1, 0, 1]],
     blurb: 'Over the gorge, through the ice, and twice round the spiral loops on the way down.',
     start: [-292, 3],
@@ -497,7 +497,7 @@ function computeTrack(def) {
     }
   }
   // an elevated highway (Joshua 12-11, Skyway Loop): the whole lap is lifted onto a deck, the city ground stays at 0.
-  // Part of a lap (12-13, City Hard): def.levels sets the heights and highway.from/to says which part is deck.
+  // Part of a lap (12-13, Neon Spiral): def.levels sets the heights and highway.from/to says which part is deck.
   T.HW = new Uint8Array(n);                                   // samples on the highway deck
   if (def.highway) {
     if (def.highway.from) {
@@ -580,12 +580,12 @@ function computeTrack(def) {
   if (T.viaduct) plankNarrow(def, T, 8);            // the rail viaduct is 10% narrower too
   if (T.highway && T.highway.part) { const f = hwEase(T); for (let i = 0; i < n; i++) T.RW[i] = def.road * lerp(1, PLANK_NARROW, f[i]); }   // the highway is 10% narrower
   if (def.levels || def.hybrid) findOvers(T);
-  if (def.shed) {                                   // avalanche sheds (Mountain Hard, 12-13): [from, to] spans in lap order
+  if (def.shed) {                                   // avalanche sheds (Frozen Divide, 12-13): [from, to] spans in lap order
     T.SHED = new Uint8Array(n);
     for (const [a, b] of def.shed) { const t0 = nearSample(def, T, a), L = ((nearSample(def, T, b) - t0) % n + n) % n; for (let s = 0; s <= L; s++) T.SHED[(t0 + s) % n] = 1; }
   }
   if (def.rally || def.hybrid) rallyShape(def, T);
-  if (def.peaks) {                                  // mountain peaks (Mountain Hard, 12-13): top = metres over the roads near the middle
+  if (def.peaks) {                                  // mountain peaks (Frozen Divide, 12-13): top = metres over the roads near the middle
     const sc = def.scale || 1;
     T.peaks = def.peaks.map(p => {
       const x = p.at[0] * sc, z = p.at[1] * sc, R = p.R * sc; let sum = 0, cnt = 0;
@@ -644,7 +644,7 @@ function steepBanks(def, T) {
   }
   return out;
 }
-// Road heights from keyframes (City Hard, 12-13): def.levels = [[x, z, height], ...] in lap order from the start
+// Road heights from keyframes (Neon Spiral, 12-13): def.levels = [[x, z, height], ...] in lap order from the start
 // line. Each keyframe is the first sample (after the one before) that passes within 12 m of its point, so a
 // point the road passes twice (a crossing) can be listed twice with two heights. Heights ease between keyframes.
 function applyLevels(def, T) {
@@ -820,7 +820,7 @@ function shapeLevels(def, T) {
     ups.forEach(c => { c.id = 8; });
     T.viaduct = { t0, len };
   }
-  // def.tunnels (12-13, Mountain Hard): several tunnels, each { from, to, dip, style, hill } (hill = the
+  // def.tunnels (12-13, Frozen Divide): several tunnels, each { from, to, dip, style, hill } (hill = the
   // height of a small mound over a short underpass, e.g. where a loop's upper road crosses over the ice)
   const tunDefs = def.tunnels || (def.tunnel ? [def.tunnel] : []);
   if (tunDefs.length) T.tuns = [];
@@ -890,7 +890,7 @@ function shapeLevels(def, T) {
     const t0 = near(def.lake.from), len = wr(near(def.lake.to) - t0);
     let lowDeck = 1e9;
     for (let s = 0; s <= len; s++) { T.BR[wr(t0 + s)] = 9; lowDeck = Math.min(lowDeck, T.H[wr(t0 + s)]); }
-    T.lake = { t0, len, y: lowDeck - (def.lake.depth || 6), ice: !!def.lake.ice, w: def.lake.w || 0, gorge: !!def.lake.depth, canyon: def.lake.canyon || 0 };   // depth: a deep icy gorge (Mountain Hard)
+    T.lake = { t0, len, y: lowDeck - (def.lake.depth || 6), ice: !!def.lake.ice, w: def.lake.w || 0, gorge: !!def.lake.depth, canyon: def.lake.canyon || 0 };   // depth: a deep icy gorge (Frozen Divide)
   }
 }
 // Night and day versions of a theme for the reverse tracks (Joshua 12-11). Each biome gets its own
