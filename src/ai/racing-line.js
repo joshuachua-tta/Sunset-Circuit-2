@@ -72,15 +72,13 @@ function buildRacingLine() {
   try { learned = JSON.parse(store.get('line-' + TRACK.id)); } catch (err) {}
   if (!learned || !learned.d || learned.d.length !== SAMPLES) learned = null;
   // Prefer local Track Test samples. Legacy laps lack normalised speeds.
-  const hard = mode === 'race' && difficulty === 'Hard' && HARD_LINES[TRACK.id];
+  const hard = mode === 'race' && (difficulty === 'Hard' || TRACK.base.biome === 'Jungle') && HARD_LINES[TRACK.id];
   // Race with the updated technical lines unless the driver has a faster
   // local recording. Track Test keeps the original browser saves intact.
   const updated = hard && (FOREST_CORNERS[TRACK.id] || TRACK.base.id === 'ridge');
   if (hard && hard.d.length === SAMPLES && (!learned?.s || (updated && hard.t < learned.t))) learned = hard;
   // This duel has a fixed benchmark even when the browser holds a different lap.
-  if (mode === 'race' && sunsetDuel?.apex && TRACK.id === 'veil' && VEIL_APEX_LINE.d.length === SAMPLES) {
-    learned = VEIL_APEX_LINE;
-  }
+  if (sunsetDuel?.apex && TRACK.id === 'veil' && hard && hard.d.length === SAMPLES) learned = hard;
   const baked = BAKED_LINES[TRACK.id];
   if (!learned && baked && baked.offset.length === SAMPLES) learned = { t: baked.lapTime, d: baked.offset, v: baked.speed };
   if (learned) {

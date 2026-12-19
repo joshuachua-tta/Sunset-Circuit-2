@@ -47,7 +47,7 @@ function rivalSpec(type) {
     spec.stats = { ...RIVAL_STATS[sunsetDuel?.apex ? 'Apex' : difficulty] };
     deriveCar(spec, spec.stats);
     // Rotate more during slides on the linked Veil Falls hairpins.
-    if (sunsetDuel?.apex && learned === VEIL_APEX_LINE) {
+    if (sunsetDuel?.apex && TRACK.id === 'veil' && learned === HARD_LINES.veil) {
       spec.slideTurn *= 1.4;
       spec.tapCost = -3;
     }
@@ -291,6 +291,11 @@ function updateRival(car, dt) {
   if (ahead1 && ahead1Gap < 5 + closing * .25 + closing * closing / (2 * 30 * spec.brakePower)) {
     trafficLimit = Math.min(trafficLimit, Math.max(3, ahead1.speed - .5));
   }
+  // Only Hard races ease off in bends. Prefer measured solo speed where
+  // available, otherwise use the current plan until Track Test is recorded.
+  const corner = hardPack && Math.abs(BEND[i]) > .003;
+  const reference = corner && HARD_CORNER_SPEED[TRACK.id];
+  const limit = corner ? .95 * (reference?.length === SAMPLES ? reference[i] / 100 : target) : Infinity;
   target = Math.min(target, trafficLimit);
   // A distant car should not suppress nitro all the way to the next corner.
   const openLane = !ahead1 || (pack && ahead1Gap > (hardPack ? 12 + speed * .1 : gapNeeded + 10) + closing * 1.5);
@@ -309,6 +314,7 @@ function updateRival(car, dt) {
     if (boost) target = VMAX_NITRO * spec.topSpeed * speedScale() * push;
     else if (speed > VMAX * spec.topSpeed * speedScale()) target = speed + 2;
   }
+  target = Math.min(target, limit);
   const gas = attacking ? 1 : clamp((target - speed + .5) / 2, 0, 1);
   const brake = attacking ? 0 : clamp((speed - target - .75) / 3, 0, 1);
   // Forecast the safe lateral offset too. Apply live traffic limits between forecasts.
@@ -334,17 +340,13 @@ function updateRival(car, dt) {
     const scrub = pack && !boost ? turning * smooth01((speed / (VMAX * spec.topSpeed * speedScale()) - .75) * 5) * (tuning?.scrub ?? .04) : 0;
     const throttle = pack ? lerp(1, (tuning?.throttle ?? .72) * pace + .055 * car.packAssist, turning) : 1;
     const blocked = trafficLimit < Infinity;
-    // Forest Hard gives up 5% of its solo corner speed. Keep traffic braking
-    // and forecast decisions in charge whenever they call for less speed.
-    const reference = hardPack && Math.abs(BEND[i]) > .003 && FOREST_HARD_SPEED[TRACK.id];
-    const limit = reference && reference.length === SAMPLES ? reference[i] / 100 * .95 : Infinity;
     const pedal = Math.min(clamp((limit - speed + .6) / 1.2, 0, 1), throttle, clamp((trafficLimit - speed + .5) / 2, 0, 1));
     const braking = Math.max(clamp((speed - limit) / 1.6, 0, 1), scrub, a.brake, clamp((speed - trafficLimit - .75) / 3, 0, 1));
     driveVehicle(car, spec, dt, (1-a.brake)*pedal, braking, a.turn, !closeSide && a.hand,
       boost && speed < limit && !blocked && !closeSide && !a.brake && !a.hand && Math.abs(a.turn) < (apex ? .4 : .25));
   } else {
     car.preview = null;
-    driveVehicle(car, spec, dt, gas, brake, turn, hand, boost);
+    driveVehicle(car, spec, dt, gas, brake, turn, hand, boost && speed < limit);
   }
   if (car.model) {
     const m = car.model;
