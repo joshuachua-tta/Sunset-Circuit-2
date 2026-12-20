@@ -39,7 +39,8 @@ let fieldSize = 16, difficulty = 'Medium', mode = 'race';   // mode: race, trial
 // Joshua 12-04: Time Trial is endless with a rolling start, like Track Test;
 // every lap pays credits + XP, and crossing the line refills the nitro
 const rolling = () => mode === 'test' || mode === 'trial';
-const TRIAL_PAY = { Easy: 750, Medium: 1000, Hard: 1250 };
+// Joshua 12-20: each Time Trial lap pays like Race finish pay: full 100 m steps of TRACK_LEN x RACE_PAY_100M
+const trialPay = () => Math.floor(TRACK_LEN / 100) * (RACE_PAY_100M[difficulty] || 90);
 const RACE_LAPS = { Easy: 2, Medium: 3, Hard: 4 };   // Joshua 11-30: race length by difficulty
 function raceLaps(def) { return RACE_LAPS[difficulty] - (def.hybrid ? 1 : 0); }
 function lapText(def) { const n = raceLaps(def); return n + (n === 1 ? ' lap' : ' laps'); }

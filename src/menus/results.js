@@ -154,7 +154,7 @@ function countLaps(car) {
     if (!sunsetDuel && mode !== 'test') { profile.stats.laps++; saveProfile(); }
     if (mode === 'trial') {
       player.nitro = 1;                              // full nitro at the line
-      const cr = TRIAL_PAY[difficulty] || 1000, up = earn(cr);
+      const cr = trialPay(), up = earn(cr);
       player.trialCr += cr; player.trialLaps++;
       profile.stats.trialLaps++; saveProfile();
       const na = checkAch(), ml = checkMiles();
