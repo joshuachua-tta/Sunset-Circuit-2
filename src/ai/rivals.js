@@ -46,9 +46,8 @@ function rivalSpec(type) {
   if (mode === 'race' && (!sunsetDuel || sunsetDuel.apex)) {
     spec.stats = { ...RIVAL_STATS[sunsetDuel?.apex ? 'Apex' : difficulty] };
     deriveCar(spec, spec.stats);
-    // Rotate more during slides on the linked Veil Falls hairpins.
+    // Prefer handbrake taps on the linked Veil Falls hairpins using standard tyre physics.
     if (sunsetDuel?.apex && TRACK.id === 'veil' && learned === HARD_LINES.veil) {
-      spec.slideTurn *= 1.4;
       spec.tapCost = -3;
     }
   }
