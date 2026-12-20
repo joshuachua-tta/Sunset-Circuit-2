@@ -98,10 +98,20 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
   const canFire = p.nitroOn ? p.nitro > 0 : p.nitro >= NITRO_MIN;
   if (nitroHeld && !p.nitroOn && !canFire) p.nitroLock = true;   // pressed with under 20%: let go and press again
   p.nitroOn = nitroHeld && !p.nitroLock && gas > 0.2 && canFire && mode !== 'test';   // no nitro in Track Test
-  // p.nitro is how full YOUR tank is (0..1); a smaller tank burns through and
-  // refills its fraction faster, as the same nitro flows in and out
+  // Settle gain and burn together before checking for an empty tank.
+  // Players keep driving bonuses while boosting. Rivals keep their existing drain.
+  let gain = 0;
+  if (state !== 'countdown' && (!p.nitroOn || p.isPlayer)) {
+    const realSlide = p.drifting && (p.tyreGrip ?? 1) < .9;
+    const rallySlide = loose ? .3 * clamp(((p.slideV || 0) - 1.5) / 11, 0, 1) ** 2 : 0;
+    const slideGain = lerp(realSlide ? .22 : p.drifting ? .055 : 0, rallySlide, loose);
+    // Full lock at speed earns the corner bonus even before the tyres slide.
+    const fullLock = p.isPlayer && vf > 12 && Math.abs(p.steer) >= .95;
+    const active = Math.max(slideGain, fullLock ? .055 : 0) + (p.inTow ? .055 : 0);
+    gain = ((p.nitroOn ? 0 : .05) + active) * carType.nitroGain;
+  }
+  p.nitro = clamp(p.nitro + (gain - (p.nitroOn ? .3 : 0)) / carType.nitroTank * dt, 0, 1);
   if (p.nitroOn) {
-    p.nitro = Math.max(0, p.nitro - 0.3 / carType.nitroTank * dt);
     if (p.nitro <= 0) {
       p.nitroOn = false; p.nitroLock = true; p.nitroBeep = 0;
       if (p.isPlayer) nitroBlowout();
@@ -110,15 +120,6 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
       p.nitroBeep = (p.nitroBeep || 0) - dt;
       if (p.nitroBeep <= 0) { beep(1320, 0.06); p.nitroBeep = 0.08 + 0.22 * p.nitro / NITRO_MIN; }
     } else p.nitroBeep = 0;
-  } else if (state !== 'countdown') {
-    // refill: 0.05 passive; a real slide (handbrake grip loss) 0.22; hard cornering
-    // that only counts as sliding gets 1/4 of that, and so does a slipstream (Joshua 11-30)
-    const realSlide = p.drifting && (1 - (p.tyreGrip == null ? 1 : p.tyreGrip)) > 0.1;
-    // rally (Joshua 12-04): every turn slides a bit, so the refill grows with how sideways you are:
-    // a slight slide gives a trickle, a big drift up to 0.3/s (scales with the square of the slide speed)
-    const rallySlide = loose ? 0.3 * clamp(((p.slideV || 0) - 1.5) / 11, 0, 1) ** 2 : 0;
-    const rate = 0.05 + lerp(realSlide ? 0.22 : p.drifting ? 0.055 : 0, rallySlide, loose) + (p.inTow ? 0.055 : 0);
-    p.nitro = Math.min(1, p.nitro + rate * carType.nitroGain / carType.nitroTank * dt);
   }
 
   // hills: climbing slows you a little, going downhill helps
@@ -254,9 +255,9 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
   if (vf > 0 && !offRoad) {
     // never more than the scrubbed speed itself: the car can't gain overall speed by sliding
     // gripping (no handbrake slide): ordinary cornering keeps its speed, the tyres turn the car's
-    // travel with the nose (Joshua 11-30). In a handbrake slide all cars carry the same share forward.
+    // travel with the nose (Joshua 11-30). Drift sets the share carried forward during a slide.
     const slideK = clamp((1 - p.tyreGrip) / (1 - DRIFT_SET), 0, 1);
-    const carried = vf + Math.abs(vrBefore - vr) * lerp(1, DRIFT_CARRY, slideK);
+    const carried = vf + Math.abs(vrBefore - vr) * lerp(1, carType.driftCarry, slideK);
     vf = Math.max(vf, Math.min(carried, Math.sqrt(vf * vf + vrBefore * vrBefore - vr * vr), top));   // and never past top speed
   }
   // Powerslide (Joshua 11-30): on the throttle mid-slide, the rear tyres swing the car's

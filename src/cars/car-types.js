@@ -42,8 +42,8 @@ const piOf = k => STAT_KEYS.reduce((a, [key]) => a + k[key] * PI_COST[key], 0);
 const DRIFT_SET = 0.12;
 const DRIFT_GRIP = 1.8;
 // All cars share the former Tier 4 assistance, including the Testca and rivals.
-const DRIFT_CARRY = 0.40, POWERSLIDE = 0.65;   // share of scrubbed lateral speed and rad/s under throttle
-const DRIFT_ENDS = { gripDrop: [2.6, 5], gripBack: [1.3, 0.585], slideFloor: [1.7, 0.6], slideTurn: [0.3, 0.45], handDrag: [0.35, 0.1375] };
+const POWERSLIDE = 0.65;   // rad/s under throttle
+const DRIFT_ENDS = { driftCarry: [0.40, 0.60], gripDrop: [2.6, 5], gripBack: [1.3, 0.585], slideFloor: [1.7, 0.6], slideTurn: [0.3, 0.45], handDrag: [0.35, 0.1375] };
 const CAR_TYPES = [
   { id: 'minos', make: 'shinobi', name: 'Minos', tier: 1, stats: { top: 5, accel: 4, handle: 4, drift: 7, nitro: 4, brake: 4 },
     blurb: 'A light 80s hatchback with pop-up lamps. Easy to slide and easy to catch: a great first drifter.' },

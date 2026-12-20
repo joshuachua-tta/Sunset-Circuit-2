@@ -41,5 +41,5 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
-- 2026-12-20 ChatGPT: removed the Apex drift rotation bonus on Veil Falls. Uncommitted.
-- 2026-12-20 ChatGPT: renamed City and Mountain Hard to Neon Spiral and Frozen Divide. Uncommitted. Refresh Veil Falls preview and restore +4 m dirt widths after Track Test.
+- 2026-12-20 ChatGPT: kept player driving bonuses active during boost and added full-lock recharge at speed. Uncommitted.
+- 2026-12-20 ChatGPT: scaled drift carry from 40% to 60% by Drift stat. Uncommitted. Refresh Veil Falls preview and restore +4 m dirt widths after Track Test.
