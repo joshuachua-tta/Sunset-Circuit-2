@@ -411,7 +411,7 @@ function exportLines() {
     if (l && l.m === 'test') {
       // Keep the format-2 marker for older game builds.
       out.tracks[def.id] = { name: def.name, samples: def.data.n, metresPerSample: +def.data.seg.toFixed(4),
-        lapTime: l.t, offset: l.d, speed: l.v, normalized: !!l.s, drift: !!l.drift, inputs: exportTestInputs(l), runners: [] };
+        gridSample: l.gridSample, lapTime: l.t, offset: l.d, speed: l.v, normalized: !!l.s, drift: !!l.drift, inputs: exportTestInputs(l), runners: [] };
       continue;
     }
     if (l) out.tracks[def.id] = { name: def.name, samples: def.data.n, metresPerSample: +def.data.seg.toFixed(4), lapTime: +l.t.toFixed(3), offset: l.d, speed: l.v };
@@ -441,7 +441,7 @@ function importLines() {
         if (!valid(t)) continue;
         if (Array.isArray(t.runners)) {
           const r = [t, ...t.runners.slice(0, 3)].filter(valid).sort((a, b) => a.lapTime - b.lapTime)[0];
-          if (saveTestLap(def, { t: r.lapTime, d: r.offset, v: r.speed, m: 'test', s: +!!r.normalized,
+          if (saveTestLap(def, { gridSample: r.gridSample, t: r.lapTime, d: r.offset, v: r.speed, m: 'test', s: +!!r.normalized,
               drift: r.drift === true, ...importTestInputs(r.inputs, def.data.n) })) loaded++;
         } else {
           store.set('line-' + def.id, JSON.stringify({ t: t.lapTime, d: t.offset, v: t.speed }));

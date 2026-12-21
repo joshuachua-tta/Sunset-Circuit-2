@@ -92,8 +92,10 @@ function buildTerrain(minX, maxX, minZ, maxZ, material, waterX) {
     hs[j * nx + i] = h;
     pos.push(x, h, z); uv.push(x / 14, z / 14);
   }
+  const cuts = Q && MINE ? minePortalCuts(x0, z0, nx, step) : null;
   for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
     const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1;
+    if (cuts && cuts.has(a)) continue;
     idx.push(a, c, b, b, c, d);
   }
   const g = new THREE.BufferGeometry();

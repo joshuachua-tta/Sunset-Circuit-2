@@ -38,6 +38,30 @@ function quarryHeight(x, z) {
   }
   return Math.min(Math.max(h, emb), cap);
 }
+// The height field climbs from under the rails to above the bore. Omit cells
+// through that climb, where the shaft walls and swept roof replace the ground.
+// Keep the height samples themselves for roofY and scenery placement.
+function minePortalCuts(x0, z0, nx, step) {
+  const { t0, len } = TRACK.data.tun, cuts = new Set();
+  const margin = step / Math.SQRT2, width = (wallAt(t0) + 1.4) * 1.04 + margin;
+  // Follow the bend at the second mouth. Test cell centres with half a
+  // diagonal of clearance so a triangle corner cannot poke into the bore.
+  for (const [mouth, dir] of [[t0, 1], [wrap(t0 + len), -1]]) {
+    for (let s = 3; s * SEG <= 2 * WALL; s++) {
+      const k = wrap(mouth + dir * s);
+      const cx = (PX[k] - x0) / step, cz = (PZ[k] - z0) / step;
+      const radius = Math.ceil(width / step) + 1;
+      for (let j = Math.floor(cz) - radius; j <= cz + radius; j++) {
+        for (let i = Math.floor(cx) - radius; i <= cx + radius; i++) {
+          const dx = (i + 0.5 - cx) * step, dz = (j + 0.5 - cz) * step;
+          if (Math.abs(dx * TX[k] + dz * TZ[k]) > margin + SEG / 2) continue;
+          if (Math.abs(dx * NX[k] + dz * NZ[k]) <= width) cuts.add(j * nx + i);
+        }
+      }
+    }
+  }
+  return cuts;
+}
 // rock strata for the pit walls: warm bands that follow the height, so benches line up all round
 function quarryColour(y, steep) {
   const Q = quarryInfo(), b = (y - Q.floor) / 2.6;
@@ -89,7 +113,7 @@ function buildQuarryPlain(T, material) {
 }
 // The mine shaft (tunnel style 'mine', Joshua 12-13): a traditional rock cave held up by wooden beams,
 // with rail track laid wall to wall (onPlanks, the viaduct deck texture) and warm lantern light (the
-// hemisphere light turns amber inside, see updateTunnel), with a lamp on every cap beam and a lantern on every post. A timber
+// hemisphere light turns amber inside, see updateTunnel), with a row of lamps every third frame. A timber
 // set (two posts, a cap beam and corner braces) stands every ~9 m, log guard rails run along both
 // barrier lines, and the mouths in the pit wall have heavy timber frames.
 function buildMineShaft(groundTex) {
@@ -122,7 +146,7 @@ function buildMineShaft(groundTex) {
       braces.push([PX[k] + NX[k] * ob, H[k] + 6.3, PZ[k] + NZ[k] * ob, yaw, sd]);
     }
     beams.push([PX[k], H[k] + 6.95, PZ[k], yaw, W * 2 - 0.2]);
-    // lights (Joshua 12-13): a lamp hanging from the middle of every cap beam and a lantern on each post
+    if ((s - 2) % 9 !== 0) continue;   // light every third timber frame, including both side lanterns
     lamps.push([PX[k], H[k] + 6.2, PZ[k], yaw]); glows.push([PX[k], H[k] + 6.2, PZ[k]]);
     for (const sd of [1, -1]) {
       const o = safeOff(k, sd * (W - 1.0)), x = PX[k] + NX[k] * o, z = PZ[k] + NZ[k] * o;

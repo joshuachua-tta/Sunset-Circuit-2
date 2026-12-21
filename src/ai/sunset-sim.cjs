@@ -30,7 +30,7 @@ function simulate() {
     const saved = lines[track.id];
     if (saved) {
       if (saved.offset?.length !== SAMPLES || saved.speed?.length !== SAMPLES) throw Error('Incompatible line: ' + track.id);
-      store.set('line-' + track.id, JSON.stringify({ t: saved.lapTime, d: saved.offset, v: saved.speed, s: !!saved.normalized }));
+      store.set('line-' + track.id, JSON.stringify({ gridSample: saved.gridSample, t: saved.lapTime, d: saved.offset, v: saved.speed, s: !!saved.normalized }));
     }
     buildRacingLine();
     const spec = rivalSpec(type);

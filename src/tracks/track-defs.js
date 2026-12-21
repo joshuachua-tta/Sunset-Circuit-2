@@ -331,7 +331,7 @@ const TRACKS = [
     crosses: [{ at: [440,355], over: 'second', gap: 150, span: 42, clear: 13 }, { at: [820,85], over: 'first', gap: 150, span: 42, clear: 13 }] },
   { id: 'mirage', name: 'Mirage Mile', biome: 'Desert', level: 'Hybrid', music: 'desertRock', laps: 2, road: 11, grip: 1,
     blurb: 'Three crossings and a long loose run through the salt flats.',
-    hybrid: { base: 'meteor', length: 4470, grid: 190, changes: [445.91,1952.91,2824.91,3910.91],
+    hybrid: { base: 'meteor', length: 4470, grid: 360, gridSample: 460, changes: [445.91,1952.91,2824.91,3910.91],
       heights: [[0,30],[860,4],[1468,5],[2156,37],[2641,55],[3080,69]] },
     start: [590.1826215,171.5527034], scale: 0.9810411,
     corners: [[575,280,46], [610,367,36], [715,360,51], [755,430,18.3725778], [365,365,34], [220,585,55], [127,640,39], [40,625,43.0775828], [110,175,36], [205,156,51], [275,75,20.6603094], [298,149,34], [355,190,18.9099433], [-60,365,36], [160,510,51], [375,470,41], [500,600,34], [565,511,55], [665,495,39], [723,560,46], [825,581,36], [910,540,51], [895,458,41], [975,380,34], [960,265,48.973265], [856,282,39], [790,180,46], [863,99,36], [880,0,51], [787,-50,25.3744923], [770,15,34], [708,60,55], [610,30,39]],
@@ -593,6 +593,22 @@ function computeTrack(def) {
       const road = cnt ? sum / cnt : T.H[0];
       return { x, z, R, top: road + p.top, base: road - 18 };
     });
+  }
+  // Move the lap origin only after generating the surfaces, widths and bridges.
+  // Mirage Mile's dirt straight passes under two decks, at samples 441 and 489.
+  const grid = def.hybrid?.gridSample;
+  if (grid) {
+    for (const a of Object.values(T)) {
+      if ((Array.isArray(a) || ArrayBuffer.isView(a)) && a.length === n) {
+        const original = a.slice();
+        for (let i = 0; i < n; i++) a[i] = original[(i + grid) % n];
+      }
+    }
+    // T.cross aliases the first crossing.
+    for (const c of [...T.crosses, ...T.overs]) {
+      c.up = (c.up + n - grid) % n;
+      c.lo = (c.lo + n - grid) % n;
+    }
   }
   return T;
 }

@@ -268,10 +268,8 @@ body.inmenu #notice:not(:empty) {
   .courseBrief dl { grid-template-columns:1fr 1fr; }
 }
 #splash { position:fixed; inset:0; z-index:100000; background:#140e2a; color:#fff2cf; transition:opacity .45s; pointer-events:none; }
-#splash svg { width:100%; height:100%; }
-.bootLogo { position:absolute; left:9%; top:16%; transform:skew(-14deg) rotate(-4deg); font:900 min(9vw,16vh)/.84 var(--display); letter-spacing:-.055em; text-shadow:0 .05em #ec524a,0 .1em #33143f; }
-.bootLogo span { font-size:.72em; color:#ffcc71; }
-.bootLogo b { color:#fff; font-size:1.28em; }
+#splash svg:first-child { width:100%; height:100%; }
+.bootLogo { position:absolute; left:7%; top:12%; width:min(56vw, 85vh); height:auto; }
 .bootLine { position:absolute; bottom:5%; width:28%; left:36%; font:800 11px var(--display); letter-spacing:.3em; text-align:center; padding:9px; border-bottom:3px solid #ffffff40; overflow:hidden; }
 .bootLine::after { content:''; position:absolute; left:0; bottom:0; width:48%; height:3px; background:#ffcd73; animation:bootSlide 1s linear infinite; }
 @keyframes bootSlide { from { transform:translateX(-100%); } to { transform:translateX(210%); } }
