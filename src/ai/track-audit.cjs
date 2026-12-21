@@ -41,8 +41,8 @@ function simulate(){
   const hz=120;
   for(const [order,t] of ALL_TRACKS.entries()){
     if(order%job.count!==job.id || (job.only && t.id!==job.only))continue;
-    if(HARD_LINES[t.id].d.length!==t.data.n)throw Error(t.id);
-    const row={id:t.id,order,name:t.name,test:HARD_LINES[t.id].t};
+    if(HARD_LINES[t.id] && HARD_LINES[t.id].d.length!==t.data.n)throw Error(t.id);
+    const row={id:t.id,order,name:t.name,test:HARD_LINES[t.id]?.t ?? null};
     for(const level of refMode?['Hard']:gridMode?['Easy','Medium','Hard']:['Easy','Medium','Hard','Apex']){
       difficulty=level==='Apex'?'Hard':level;
       sunsetDuel=level==='Apex'?{apex:true}:null;

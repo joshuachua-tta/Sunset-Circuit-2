@@ -10,7 +10,7 @@ const LB = {
   top: 10
 };
 LB.docs = 'https://firestore.googleapis.com/v1/projects/' + LB.project + '/databases/(default)/documents';
-const lbBoard = (def, diff) => (def || TRACK).id + '_' + (diff || difficulty);
+const lbBoard = (def, diff) => timingId((def || TRACK).id) + '_' + (diff || difficulty);
 const lbEsc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const lbJSON = k => { try { return JSON.parse(store.get(k) || 'null'); } catch (err) { return null; } };
 function lbName() { return store.get('lbName') || ''; }

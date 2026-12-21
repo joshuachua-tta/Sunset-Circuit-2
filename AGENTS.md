@@ -41,6 +41,7 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
+- 2026-12-22 ChatGPT: rebuilt Hillzone Scramble with Pine Crest. Uncommitted. Record both directions and refresh the preview.
 - 2026-12-22 ChatGPT: integrated 40 lines, regenerated Hard references and checked grids and dirt clearance. Uncommitted. See src/ai/benchmark.csv for contacts.
 - 2026-12-22 ChatGPT: restored +4 m rally and hybrid dirt widths. Uncommitted. Refresh Veil Falls preview later.
 - 2026-12-22 ChatGPT: reduced map zoom 30%, 250 m run-ups at 150 km/h in Track Test and 100 km/h in Time Trial. Uncommitted.

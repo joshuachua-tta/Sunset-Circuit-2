@@ -7,7 +7,7 @@ function terrainHeight(x, z, waterX) {
   if (HIGHWAY) return 0;                 // an elevated highway: flat city streets under the deck
   if (quarryInfo()) return quarryHeight(x, z);   // the quarry: its own pit, benches and shelves (quarry.js)
   // Extra clearance under banked shoulders where 10 m terrain triangles cut across bends.
-  const clearance = RALLY ? 1.1 : TRACK.hybrid ? 0.75 : 0.45;
+  const clearance = TRACK.terrainClearance ?? (RALLY ? 1.1 : TRACK.hybrid ? 0.75 : 0.45);
   let nearest = 1e9, nearH = 0, wsum = 0, hsum = 0, cap = 1e9, gorge = 1e9;
   const vol = TRACK.volcano;
   for (let i = 0; i < SAMPLES; i += 3) {

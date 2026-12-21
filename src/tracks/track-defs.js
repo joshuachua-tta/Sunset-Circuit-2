@@ -55,18 +55,17 @@ const TRACKS = [
       sun: [0xfff0b8, 110, -1200, 230, 2000], ground: ['#4c8a55', 'rgba(30,70,40,0.22)', 'rgba(150,200,120,0.16)'],
       road: '#3a3742', walls: [[0.85, 0.16, 0.2], [0.95, 0.93, 0.88]], scenery: 'pines', far: 'mountains', farColour: 0x8b4f8c
     } },
-  // Hillzone Scramble (Joshua's own layout, 12-11; Forest, Hard): a long uphill start straight to the
-  // little loop at the top of the hill, then down through the S-bends and hairpins. The road climbing out of
-  // the bottom-left hairpin crosses OVER the start straight on a bridge (cross over 'first').
-  // Scaled to 90% (Joshua 12-11, 2.9 km), road width kept. About 50 m from the lowest point (top-left loop) to the highest (the loop at the east end).
+  // Pine Crest layout. The downhill return bridges the grid straight.
   { id: 'hillzone', name: 'Hillzone Scramble', biome: 'Forest', level: 'Hard', music: 'synthwave', laps: 3, road: 11, grip: 1, grade: 0.08,
-    hills: [[1, 0, 1], [2, 1, 0.4]],
-    blurb: 'Up the long drag to the hilltop loop, down through the hairpins and back over the bridge. 50 m of climb.',
-    start: [0, 52], scale: 0.9, cross: { at: [-247, 52], clear: 10, ramp: 150, span: 50, over: 'first' },
-    corners: [[339, 52, 26], [345, 101, 31], [403, 96, 31], [399, 39, 26], [364, 33, 21], [364, -32, 26], [277, -36, 26], [273, -159, 59],
-              [87, -253, 31], [72, -200, 31], [189, -136, 39], [189, -39, 29], [130, -39, 29], [130, -136, 29], [-22, -136, 29],
-              [-64, -47, 29], [-100, -55, 29], [-136, -172, 31], [-199, -146, 39], [-355, -127, 39], [-407, -5, 34], [-332, -5, 34],
-              [-329, -60, 39], [-247, -60, 31], [-247, 137, 39], [-123, 179, 26], [-139, 234, 26], [-253, 221, 52], [-347, 140, 52], [-337, 52, 42]],
+    hills: [[1, -0.2, 1], [2, 1, 0.4]],
+    blurb: 'Climb through the pines, link the ridge bends and dive over the bridge into the lower loop.',
+    terrainClearance: 1.15, // Keep terrain below the descending bridge deck.
+    start: [0, 0], scale: 0.89696844, cross: { at: [-190, 0], clear: 10, ramp: 185, span: 50, over: 'first' },
+    corners: [[180,0,80], [300,-95,100], [450,-55,85], [550,-160,100], [505,-310,90],
+              [360,-325,85], [270,-450,90], [110,-385,95], [85,-225,90], [-45,-185,78],
+              [-180,-385,105], [-365,-320,105], [-330,-130,95], [-190,-95,60], [-190,140,85],
+              [-65,240,95], [-130,380,95], [-285,365,100], [-355,200,85], [-505,240,85],
+              [-590,100,90], [-475,0,80]],
     // golden hour like the other Forest tracks (Joshua 12-11)
     theme: {
       sky: [['#2b1b5e', 0], ['#7a3f86', 0.3], ['#ff8a6a', 0.47], ['#ffb38a', 0.56], ['#ffb38a', 1]],

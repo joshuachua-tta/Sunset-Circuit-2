@@ -21,11 +21,15 @@ function ordinal(n) {
 function flash(text, seconds) { $('flash').textContent = text; flashTime = seconds; }
 
 // best laps are kept per difficulty (Medium keeps the original key)
+// Separate lap records and ghosts after a redesign, keeping career wins intact.
+function timingId(id) {
+  return id.replace(/^hillzone(?=-rev$|$)/, 'pinecrest');
+}
 function bestKey(def) {
-  if (sunsetDuel?.apex) return 'best-' + def.id + '-Apex';
-  if (mode === 'test') return 'best-' + def.id + '-test';
-  if (mode === 'trial') return 'best-' + def.id + '-trial-' + difficulty + '-' + carType.id;   // Time Trial: per difficulty and car
-  return 'best-' + def.id + (difficulty === 'Medium' ? '' : '-' + difficulty);
+  if (sunsetDuel?.apex) return 'best-' + timingId(def.id) + '-Apex';
+  if (mode === 'test') return 'best-' + timingId(def.id) + '-test';
+  if (mode === 'trial') return 'best-' + timingId(def.id) + '-trial-' + difficulty + '-' + carType.id;   // Time Trial: per difficulty and car
+  return 'best-' + timingId(def.id) + (difficulty === 'Medium' ? '' : '-' + difficulty);
 }
 function loadTrack(def) {
   def = def.base || def;
