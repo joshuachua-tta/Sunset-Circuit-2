@@ -88,7 +88,7 @@ function updateChaseMotion(p, dt) {
   if (!active) { c.surge = c.roll = c.dip = c.crest = 0; return; }
   const speed = smooth01(p.speed / 44);
   c.surge = lerp(c.surge, clamp(acceleration * .019,-.34,.39),1-Math.exp(-6*dt));
-  c.roll = lerp(c.roll,clamp((p.latA || 0) * .001,-.032,.032)*speed,1-Math.exp(-5*dt));
+  c.roll = TRACK.base.id === 'cove2' ? 0 : lerp(c.roll,clamp((p.latA || 0) * .001,-.032,.032)*speed,1-Math.exp(-5*dt));
   c.crest = Math.max(0,c.crest-dt);
   if (vertical < -8 && p.speed > 22) c.crest = 1.4;
   c.dip *= Math.exp(-8*dt);

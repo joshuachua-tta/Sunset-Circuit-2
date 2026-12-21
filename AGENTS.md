@@ -41,4 +41,4 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
-- 2026-12-21 ChatGPT: cleared Quarry Climb portals, reduced lamps and applied approved logo and moved Mirage Mile grid between bridges. Uncommitted. Refresh Veil Falls preview and restore +4 m dirt widths after Track Test.
+- 2026-12-21 ChatGPT: cleared Quarry Climb portals, reduced lamps and applied approved logo and moved Mirage Mile grid between bridges. Disabled Coconut Cove chase lean. Uncommitted. Refresh Veil Falls preview and restore +4 m dirt widths after Track Test.
