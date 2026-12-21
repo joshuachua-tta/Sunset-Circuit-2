@@ -7615,7 +7615,7 @@ const softDot = canvasTexture(64, 64, (g, w, h) => {
 });
 // ---------------------------------------------------------------- car types
 // Five makes (Volta, the electric make, added 12-13), four cars each, in four tiers. Performance Index (Joshua 12-11): every stat
-// point costs PI points (Speed 3, Accel 2, Handling 2, Drift 1, Nitro 2, Braking 1) and each
+// point costs PI points (Speed 3, Accel 2, Handling 2, Drift 1, Nitro 2, Braking 1, Offroad 1) and each
 // tier's base cars spend exactly their tier's PI, under per-tier caps (TIER_RULES). Players then
 // buy skill points per car (SKILL_PRICE) and spend them on stats up to 10, at the same PI cost.
 // Stat meanings (1 to 10 each):
@@ -7626,6 +7626,7 @@ const softDot = canvasTexture(64, 64, (g, w, h) => {
 //          nitro refill: 5 is the base rate, each point either side is 6%
 //   nitro  10 = the full-size nitro tank; each point less is 5% smaller
 //   brake  Braking (Joshua 12-11): 6 = the old brake pedal; each point is 6% stronger or weaker
+//   offroad  Each point below 10 adds 10% to dirt turn and slide losses.
 // Drift blends these tyre settings between Mesa (1) and Pegasus (10):
 //     gripDrop  how fast grip drains while the handbrake is held (per second)
 //     gripBack  how fast it returns after you let go (per second)
@@ -7638,11 +7639,11 @@ const MAKES = [
   { id: 'patriot', name: 'Patriot', blurb: 'American muscle. Big shove off the line, and happy to slide.' },
   { id: 'volta', name: 'Volta', blurb: 'Electric cars. Instant shove and the biggest nitro tanks, but they hate to slide.' }
 ];
-const STAT_KEYS = [['top', 'Speed'], ['accel', 'Accel'], ['handle', 'Handling'], ['drift', 'Drift'], ['nitro', 'Nitro'], ['brake', 'Braking']];
-const PI_COST = { top: 3, accel: 2, handle: 2, drift: 1, nitro: 2, brake: 1 };   // PI points (and skill points) per stat point
+const STAT_KEYS = [['top', 'Speed'], ['accel', 'Accel'], ['handle', 'Handling'], ['drift', 'Drift'], ['nitro', 'Nitro'], ['brake', 'Braking'], ['offroad', 'Offroad']];
+const PI_COST = { top: 3, accel: 2, handle: 2, drift: 1, nitro: 2, brake: 1, offroad: 1 };   // PI points (and skill points) per stat point
 const STAT_MAX = 10;
 // base-car rules per tier: total PI, the Speed/Accel cap (fast) and the cap on every stat
-const TIER_RULES = { 1: { pi: 50, fast: 5, cap: 7 }, 2: { pi: 60, fast: 6, cap: 8 }, 3: { pi: 70, fast: 8, cap: 9 }, 4: { pi: 80, fast: 9, cap: 9 } };
+const TIER_RULES = { 1: { pi: 55, fast: 5, cap: 7 }, 2: { pi: 65, fast: 6, cap: 8 }, 3: { pi: 75, fast: 8, cap: 9 }, 4: { pi: 85, fast: 9, cap: 9 } };
 // skill point prices per car: the first costs `first`, each one after costs `step` more, up to `max` per car
 const SKILL_PRICE = { 1: { first: 2000, step: 500, max: 25 }, 2: { first: 3000, step: 500, max: 20 }, 3: { first: 5000, step: 1000, max: 15 }, 4: { first: 8000, step: 1500, max: 10 } };
 const piOf = k => STAT_KEYS.reduce((a, [key]) => a + k[key] * PI_COST[key], 0);
@@ -7652,47 +7653,47 @@ const DRIFT_GRIP = 1.8;
 const POWERSLIDE = 0.65;   // rad/s under throttle
 const DRIFT_ENDS = { driftCarry: [0.40, 0.60], gripDrop: [2.6, 5], gripBack: [1.3, 0.585], slideFloor: [1.7, 0.6], slideTurn: [0.3, 0.45], handDrag: [0.35, 0.1375] };
 const CAR_TYPES = [
-  { id: 'minos', make: 'shinobi', name: 'Minos', tier: 1, stats: { top: 5, accel: 4, handle: 4, drift: 7, nitro: 4, brake: 4 },
+  { id: 'minos', make: 'shinobi', name: 'Minos', tier: 1, stats: { top: 5, accel: 4, handle: 4, drift: 7, nitro: 4, brake: 5, offroad: 4 },
     blurb: 'A light 80s hatchback with pop-up lamps. Easy to slide and easy to catch: a great first drifter.' },
-  { id: 'kuruma', make: 'shinobi', name: 'Kuruma', tier: 2, stats: { top: 6, accel: 6, handle: 4, drift: 8, nitro: 5, brake: 4 },
+  { id: 'kuruma', make: 'shinobi', name: 'Kuruma', tier: 2, stats: { top: 6, accel: 6, handle: 4, drift: 8, nitro: 6, brake: 4, offroad: 3 },
     blurb: 'A boxy, high-powered coupe with a mini spoiler. Brutal pace, but it fights you at speed.' },
-  { id: 'drifter', make: 'shinobi', name: 'Pegasus', tier: 3, stats: { top: 8, accel: 8, handle: 3, drift: 9, nitro: 5, brake: 5 },
+  { id: 'drifter', make: 'shinobi', name: 'Pegasus', tier: 3, stats: { top: 8, accel: 8, handle: 3, drift: 9, nitro: 5, brake: 7, offroad: 3 },
     blurb: 'The original winged drift car. Fastest off the line and huge slides, but it takes skill to hold.' },
-  { id: 'raijin', make: 'shinobi', name: 'Raijin', tier: 4, stats: { top: 9, accel: 9, handle: 5, drift: 8, nitro: 5, brake: 7 },
+  { id: 'raijin', make: 'shinobi', name: 'Raijin', tier: 4, stats: { top: 9, accel: 9, handle: 5, drift: 9, nitro: 5, brake: 7, offroad: 4 },
     blurb: 'A time-attack coupe with a swan-neck wing. Pegasus pace, but you can actually steer it.' },
-  { id: 'mallardo', make: 'tempo', name: 'Mallardo', tier: 1, stats: { top: 5, accel: 4, handle: 4, drift: 4, nitro: 5, brake: 5 },
+  { id: 'mallardo', make: 'tempo', name: 'Mallardo', tier: 1, stats: { top: 5, accel: 4, handle: 5, drift: 4, nitro: 5, brake: 5, offroad: 3 },
     blurb: 'A sharp-edged wedge with a louvred engine cover. The most balanced Tempo.' },
-  { id: 'zeno', make: 'tempo', name: 'Zeno', tier: 2, stats: { top: 6, accel: 5, handle: 4, drift: 5, nitro: 7, brake: 5 },
+  { id: 'zeno', make: 'tempo', name: 'Zeno', tier: 2, stats: { top: 6, accel: 5, handle: 5, drift: 5, nitro: 7, brake: 6, offroad: 2 },
     blurb: 'A wind-tunnel hypercar with a race-car nose. Untouchable flat out, less happy in tight turns.' },
-  { id: 'donza', make: 'tempo', name: 'Donza', tier: 3, stats: { top: 8, accel: 7, handle: 4, drift: 5, nitro: 7, brake: 5 },
+  { id: 'donza', make: 'tempo', name: 'Donza', tier: 3, stats: { top: 8, accel: 7, handle: 4, drift: 5, nitro: 7, brake: 6, offroad: 4 },
     blurb: 'A bubble-canopy brute with a low, wide wing and twin centre exhausts. Fast, wild and a handful.' },
-  { id: 'volta', make: 'tempo', name: 'Lambda', tier: 4, stats: { top: 9, accel: 8, handle: 5, drift: 5, nitro: 7, brake: 8 },
+  { id: 'volta', make: 'tempo', name: 'Lambda', tier: 4, stats: { top: 9, accel: 8, handle: 5, drift: 5, nitro: 8, brake: 8, offroad: 3 },
     blurb: 'A mid-engine hypercar with a full-width rear wing. Flat out it is untouchable, and it finally turns in.' },
-  { id: 'oasis', make: 'sand', name: 'Oasis', tier: 1, stats: { top: 4, accel: 5, handle: 6, drift: 3, nitro: 4, brake: 5 },
+  { id: 'oasis', make: 'sand', name: 'Oasis', tier: 1, stats: { top: 4, accel: 5, handle: 6, drift: 3, nitro: 3, brake: 5, offroad: 7 },
     blurb: 'An open two-seat dune buggy with a braced cage and exposed engine. Quick off the line and nimble in the bends.' },
-  { id: 'dune', make: 'sand', name: 'Dune', tier: 2, stats: { top: 5, accel: 6, handle: 7, drift: 4, nitro: 5, brake: 5 },
+  { id: 'dune', make: 'sand', name: 'Dune', tier: 2, stats: { top: 5, accel: 6, handle: 7, drift: 4, nitro: 4, brake: 4, offroad: 8 },
     blurb: 'A short two-door 4x4 with chunky tyres and a tailgate spare. Strong traction on tight trails.' },
-  { id: 'rally', make: 'sand', name: 'Mesa', tier: 3, stats: { top: 7, accel: 8, handle: 8, drift: 2, nitro: 5, brake: 5 },
+  { id: 'rally', make: 'sand', name: 'Mesa', tier: 3, stats: { top: 7, accel: 8, handle: 8, drift: 2, nitro: 4, brake: 3, offroad: 9 },
     blurb: 'A compact rally hatch with a roof scoop, four spotlights and a high wing. Quick to launch and hard to slide.' },
-  { id: 'scorpion', make: 'sand', name: 'Scorpion', tier: 4, stats: { top: 8, accel: 9, handle: 9, drift: 2, nitro: 6, brake: 6 },
+  { id: 'scorpion', make: 'sand', name: 'Scorpion', tier: 4, stats: { top: 8, accel: 9, handle: 9, drift: 2, nitro: 5, brake: 4, offroad: 9 },
     blurb: 'A four-door expedition SUV with a roof basket and a snorkel. Strong acceleration and excellent grip.' },
-  { id: 'buck', make: 'patriot', name: 'Buck', tier: 1, stats: { top: 4, accel: 5, handle: 4, drift: 6, nitro: 4, brake: 6 },
+  { id: 'buck', make: 'patriot', name: 'Buck', tier: 1, stats: { top: 4, accel: 5, handle: 4, drift: 6, nitro: 4, brake: 6, offroad: 5 },
     blurb: 'A classic 60s fastback with chrome bumpers and side pipes. Low top speed, but loves to slide.' },
-  { id: 'gt', make: 'patriot', name: 'Stallion', tier: 2, stats: { top: 5, accel: 6, handle: 5, drift: 7, nitro: 5, brake: 6 },
+  { id: 'gt', make: 'patriot', name: 'Stallion', tier: 2, stats: { top: 5, accel: 6, handle: 5, drift: 7, nitro: 5, brake: 7, offroad: 4 },
     blurb: 'A retro 80s coupe with a long hood and square headlights. Quick, with drifts that are easy to catch.' },
-  { id: 'eagle', make: 'patriot', name: 'Eagle', tier: 3, stats: { top: 7, accel: 8, handle: 6, drift: 6, nitro: 5, brake: 5 },
+  { id: 'eagle', make: 'patriot', name: 'Eagle', tier: 3, stats: { top: 7, accel: 8, handle: 6, drift: 5, nitro: 5, brake: 5, offroad: 6 },
     blurb: 'Modern muscle with a vented hood, broad shoulders and twin centre exhausts. Strong off the line.' },
-  { id: 'rocket', make: 'patriot', name: 'Rocket', tier: 4, stats: { top: 8, accel: 9, handle: 6, drift: 8, nitro: 6, brake: 6 },
+  { id: 'rocket', make: 'patriot', name: 'Rocket', tier: 4, stats: { top: 8, accel: 9, handle: 6, drift: 8, nitro: 6, brake: 6, offroad: 5 },
     blurb: 'Futuristic drag muscle with a glass roof and a supercharger through the hood. A brutal launch and long, lazy slides.' },
   // Volta (Joshua 12-13): electric. Top Accel for the tier, the biggest nitro tank, very little drift
   // (so nitro refills slowly). Car id 'volta' above is still the Tempo Lambda (renamed 12-13, id kept for saves).
-  { id: 'dyna', make: 'volta', name: 'Dyna', tier: 1, stats: { top: 4, accel: 5, handle: 4, drift: 2, nitro: 7, brake: 4 },
+  { id: 'dyna', make: 'volta', name: 'Dyna', tier: 1, stats: { top: 4, accel: 5, handle: 4, drift: 2, nitro: 7, brake: 3, offroad: 6 },
     blurb: 'An electric kei truck, first built from bricks by a student. Zippy off the line with a big battery for nitro.' },
-  { id: 'watta', make: 'volta', name: 'Watta', tier: 2, stats: { top: 5, accel: 6, handle: 5, drift: 2, nitro: 8, brake: 5 },
+  { id: 'watta', make: 'volta', name: 'Watta', tier: 2, stats: { top: 5, accel: 6, handle: 5, drift: 2, nitro: 8, brake: 5, offroad: 5 },
     blurb: 'A cute retro city hatch with round eyes. Instant shove and long nitro, but it will not slide.' },
-  { id: 'ampera', make: 'volta', name: 'Ampera', tier: 3, stats: { top: 7, accel: 8, handle: 4, drift: 2, nitro: 9, brake: 5 },
+  { id: 'ampera', make: 'volta', name: 'Ampera', tier: 3, stats: { top: 7, accel: 8, handle: 4, drift: 2, nitro: 9, brake: 6, offroad: 4 },
     blurb: 'A compact electric sports coupe with a curved roof and a short tail. Huge launch and a huge battery, heavy in the turns.' },
-  { id: 'omega', make: 'volta', name: 'Omega', tier: 4, stats: { top: 8, accel: 9, handle: 6, drift: 2, nitro: 9, brake: 6 },
+  { id: 'omega', make: 'volta', name: 'Omega', tier: 4, stats: { top: 8, accel: 9, handle: 6, drift: 2, nitro: 9, brake: 5, offroad: 6 },
     blurb: 'An electric hypercar with air tunnels through its tail. Brutal launch and the longest nitro in the game.' }
 ];
 // physics settings from a set of stats (base, or base + the player's upgrades)
@@ -7701,6 +7702,7 @@ function deriveCar(c, k) {
   Object.assign(c, {
     topSpeed: 1.01 * (1 - 0.015 * (10 - k.top)), accel: 1 - 0.02 * (10 - k.accel), hiTurn: 1 + 0.7 * (k.handle - 1) / 9,
     nitroGain: 1 + 0.06 * (k.drift - 5), nitroTank: 1 - 0.05 * (10 - k.nitro), brakePower: 1 + 0.06 * (k.brake - 6),
+    dirtLoss: (STAT_MAX - k.offroad) * 0.1,
     driftHold: 0.2 + 0.08 * (k.drift - 1) });    // seconds a handbrake slide holds before it starts to recover
   for (const [key, [mesa, peg]] of Object.entries(DRIFT_ENDS)) c[key] = mesa + (peg - mesa) * t;
 }
@@ -7716,7 +7718,7 @@ for (const c of CAR_TYPES) {
 // (drift and nitro left as before; Track Test has no nitro). Was the old Pegasus (Handling 1, Braking 6).
 // Old note: Track Test always drove the old Pegasus (Speed 10, Accel 10, Handling 1, Drift 10, Nitro 5,
 // stock brakes), so recorded lines and the Hard AI target stay comparable with earlier laps.
-const TEST_STATS = { top: 10, accel: 10, handle: 3, drift: 10, nitro: 5, brake: 4 };
+const TEST_STATS = { top: 10, accel: 10, handle: 3, drift: 10, nitro: 5, brake: 4, offroad: 10 };
 const BUILT_CARS = CAR_TYPES.filter(c => !c.soon);
 
 // Each design is built from side profiles (extruded across the car, with
@@ -13874,7 +13876,7 @@ function perfHTML() {
     '<div class="pbuy">' + (price ? '<button type="button" class="mbtn small' + (profile.credits < price ? ' poor' : '') + '" id="buysp">BUY SKILL POINT · ' + (price < spFull(c) ? '<s>' + spFull(c).toLocaleString('en-US') + '</s> ' : '') + price.toLocaleString('en-US') + ' cr</button>' +
         (price < spFull(c) ? '<span class="lineinfo phalf">Half price: another Tier ' + c.tier + ' car already bought point ' + (upOf(c).sp + 1) + '.</span>' : '')
       : '<span class="lineinfo">All ' + r.max + ' skill points bought for this car.</span>') +
-    '<span class="lineinfo">Skill points are extra PI for this car only. Speed costs 3, Accel, Handling and Nitro 2, Drift and Braking 1, up to 10. Bought points stay with this car: tap &minus; to take a point off a stat and spend it somewhere else.</span></div></div>';
+    '<span class="lineinfo">Skill points are extra PI for this car only. Speed costs 3, Accel, Handling and Nitro 2, Drift, Braking and Offroad 1, up to 10. Each Offroad point below 10 adds 10% to speed lost in dirt turns and slides. Bought points stay with this car: tap &minus; to take a point off a stat and spend it somewhere else.</span></div></div>';
 }
 // chips in level order (free first), achievement looks last (Joshua 12-11)
 // prestige looks come after those, and stay hidden until your first prestige
@@ -14612,8 +14614,9 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
   vf -= GRAVITY * p.grade * dt;
   const held = state === 'countdown' && !rolling();     // brakes on until the green light (Time Trial rolls instead)
 
-  // turning scrubs a little speed: full lock lowers the top speed by up to 5% (Joshua 11-30)
-  const turnScrub = 1 - 0.05 * Math.min(1, Math.abs(p.steer || 0));
+  // Offroad scales only the loss, fading in across hybrid surface transitions.
+  const extraLoss = loose * carType.dirtLoss;
+  const turnScrub = 1 - 0.05 * (1 + extraLoss) * Math.min(1, Math.abs(p.steer || 0));
   // slipstream (Joshua 11-30): tucked in up to ~12 m behind another car builds up
   // to +5% top speed over 3 s; it fades over about 1.5 s once you pull out
   p.inTow = false;
@@ -14631,8 +14634,11 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
   const driftThrottle = 1 - 0.2 * slideNow;
   const power = shiftPower(p, dt);
   const packAssist = p.packAssist || 0;
-  if (gas) vf += (p.nitroOn ? 30.75 : 21) * power * driftThrottle * gas * carType.accel * (1 + .02 * packAssist) * speedScale() * Math.max(0, 1 - vf / top) * dt;
-  if (vf > top) vf -= (vf - top) * (offRoad ? 1.32 : 0.42) * dt;   // on road: another 30% gentler after nitro (Joshua 12-11, was 0.6; 11-30 halved it); off road 40% gentler (Joshua 12-04, was 2.2)
+  // A sideways car on dirt must not regain throttle headroom just by rotating.
+  const driveSpeed = loose && vf > 0 ? lerp(vf, Math.hypot(vf, p.vx * fz - p.vz * fx), loose) : vf;
+  if (gas) vf += (p.nitroOn ? 30.75 : 21) * power * driftThrottle * gas * carType.accel * (1 + .02 * packAssist) * speedScale() * Math.max(0, 1 - driveSpeed / top) * dt;
+  const speedForDrag = driveSpeed > vf ? driveSpeed : vf;
+  if (speedForDrag > top) vf -= (speedForDrag - top) * (offRoad ? 1.32 : 0.42) * dt;   // on road: another 30% gentler after nitro (Joshua 12-11, was 0.6; 11-30 halved it); off road 40% gentler (Joshua 12-04, was 2.2)
   if (brake) vf = vf > 0.5 ? vf - 38 * surfaceGrip * carType.brakePower * brake * dt : Math.max(vf - 12 * brake * dt, state === 'finished' ? 0 : -14);
   if (!gas && !brake) vf -= vf * 0.1 * dt;      // coasting: a quarter of the original engine braking
   // handbrake slows a third as hard as the brake pedal (Joshua 11-30); with the throttle down it
@@ -14742,7 +14748,15 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
     // travel with the nose (Joshua 11-30). Drift sets the share carried forward during a slide.
     const slideK = clamp((1 - p.tyreGrip) / (1 - DRIFT_SET), 0, 1);
     const carried = vf + Math.abs(vrBefore - vr) * lerp(1, carType.driftCarry, slideK);
-    vf = Math.max(vf, Math.min(carried, Math.sqrt(vf * vf + vrBefore * vrBefore - vr * vr), top));   // and never past top speed
+    const energyLimit = Math.sqrt(vf * vf + vrBefore * vrBefore - vr * vr);
+    vf = Math.max(vf, Math.min(carried, energyLimit, top));
+    if (extraLoss > 0 && vf < energyLimit) {
+      // Multiply only the speed actually lost after drift carry. Preserve the slide angle.
+      const speed = Math.hypot(vf, vr);
+      const lost = Math.hypot(energyLimit, vr) - speed;
+      const keep = Math.max(0, 1 - extraLoss * lost / speed);
+      vf *= keep; vr *= keep;
+    }
   }
   // Powerslide (Joshua 11-30): on the throttle mid-slide, the rear tyres swing the car's
   // direction of travel round toward where the nose points without losing speed (a turn of
@@ -14912,10 +14926,10 @@ function updatePackGaps() {
 // Race models are visual choices. Keep the player's garage and tier caps
 // separate from the fixed performance target for each difficulty.
 const RIVAL_STATS = {
-  Easy:   { top: 4, accel: 4, handle: 5, drift: 5, nitro: 5, brake: 5 },  // 50 PI
-  Medium: { top: 6, accel: 6, handle: 6, drift: 5, nitro: 6, brake: 6 },  // 65 PI
-  Hard:   { top: 7, accel: 7, handle: 8, drift: 7, nitro: 7, brake: 8 },  // 80 PI
-  Apex:   { top: 9, accel: 9, handle: 9, drift: 9, nitro: 9, brake: 10 }  // 100 PI
+  Easy:   { top: 4, accel: 4, handle: 5, drift: 5, nitro: 5, brake: 5, offroad: 4 },  // 54 PI
+  Medium: { top: 6, accel: 6, handle: 6, drift: 5, nitro: 6, brake: 6, offroad: 6 },  // 71 PI
+  Hard:   { top: 7, accel: 7, handle: 8, drift: 7, nitro: 7, brake: 8, offroad: 8 },  // 88 PI
+  Apex:   { top: 9, accel: 9, handle: 9, drift: 9, nitro: 9, brake: 10, offroad: 10 }  // 110 PI
 };
 function rivalSpec(type) {
   const spec = { ...type };

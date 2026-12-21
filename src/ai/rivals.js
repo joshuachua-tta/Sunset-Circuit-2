@@ -35,10 +35,10 @@ function updatePackGaps() {
 // Race models are visual choices. Keep the player's garage and tier caps
 // separate from the fixed performance target for each difficulty.
 const RIVAL_STATS = {
-  Easy:   { top: 4, accel: 4, handle: 5, drift: 5, nitro: 5, brake: 5 },  // 50 PI
-  Medium: { top: 6, accel: 6, handle: 6, drift: 5, nitro: 6, brake: 6 },  // 65 PI
-  Hard:   { top: 7, accel: 7, handle: 8, drift: 7, nitro: 7, brake: 8 },  // 80 PI
-  Apex:   { top: 9, accel: 9, handle: 9, drift: 9, nitro: 9, brake: 10 }  // 100 PI
+  Easy:   { top: 4, accel: 4, handle: 5, drift: 5, nitro: 5, brake: 5, offroad: 4 },  // 54 PI
+  Medium: { top: 6, accel: 6, handle: 6, drift: 5, nitro: 6, brake: 6, offroad: 6 },  // 71 PI
+  Hard:   { top: 7, accel: 7, handle: 8, drift: 7, nitro: 7, brake: 8, offroad: 8 },  // 88 PI
+  Apex:   { top: 9, accel: 9, handle: 9, drift: 9, nitro: 9, brake: 10, offroad: 10 }  // 110 PI
 };
 function rivalSpec(type) {
   const spec = { ...type };

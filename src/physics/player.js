@@ -128,8 +128,9 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
   vf -= GRAVITY * p.grade * dt;
   const held = state === 'countdown' && !rolling();     // brakes on until the green light (Time Trial rolls instead)
 
-  // turning scrubs a little speed: full lock lowers the top speed by up to 5% (Joshua 11-30)
-  const turnScrub = 1 - 0.05 * Math.min(1, Math.abs(p.steer || 0));
+  // Offroad scales only the loss, fading in across hybrid surface transitions.
+  const extraLoss = loose * carType.dirtLoss;
+  const turnScrub = 1 - 0.05 * (1 + extraLoss) * Math.min(1, Math.abs(p.steer || 0));
   // slipstream (Joshua 11-30): tucked in up to ~12 m behind another car builds up
   // to +5% top speed over 3 s; it fades over about 1.5 s once you pull out
   p.inTow = false;
@@ -147,8 +148,11 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
   const driftThrottle = 1 - 0.2 * slideNow;
   const power = shiftPower(p, dt);
   const packAssist = p.packAssist || 0;
-  if (gas) vf += (p.nitroOn ? 30.75 : 21) * power * driftThrottle * gas * carType.accel * (1 + .02 * packAssist) * speedScale() * Math.max(0, 1 - vf / top) * dt;
-  if (vf > top) vf -= (vf - top) * (offRoad ? 1.32 : 0.42) * dt;   // on road: another 30% gentler after nitro (Joshua 12-11, was 0.6; 11-30 halved it); off road 40% gentler (Joshua 12-04, was 2.2)
+  // A sideways car on dirt must not regain throttle headroom just by rotating.
+  const driveSpeed = loose && vf > 0 ? lerp(vf, Math.hypot(vf, p.vx * fz - p.vz * fx), loose) : vf;
+  if (gas) vf += (p.nitroOn ? 30.75 : 21) * power * driftThrottle * gas * carType.accel * (1 + .02 * packAssist) * speedScale() * Math.max(0, 1 - driveSpeed / top) * dt;
+  const speedForDrag = driveSpeed > vf ? driveSpeed : vf;
+  if (speedForDrag > top) vf -= (speedForDrag - top) * (offRoad ? 1.32 : 0.42) * dt;   // on road: another 30% gentler after nitro (Joshua 12-11, was 0.6; 11-30 halved it); off road 40% gentler (Joshua 12-04, was 2.2)
   if (brake) vf = vf > 0.5 ? vf - 38 * surfaceGrip * carType.brakePower * brake * dt : Math.max(vf - 12 * brake * dt, state === 'finished' ? 0 : -14);
   if (!gas && !brake) vf -= vf * 0.1 * dt;      // coasting: a quarter of the original engine braking
   // handbrake slows a third as hard as the brake pedal (Joshua 11-30); with the throttle down it
@@ -258,7 +262,15 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
     // travel with the nose (Joshua 11-30). Drift sets the share carried forward during a slide.
     const slideK = clamp((1 - p.tyreGrip) / (1 - DRIFT_SET), 0, 1);
     const carried = vf + Math.abs(vrBefore - vr) * lerp(1, carType.driftCarry, slideK);
-    vf = Math.max(vf, Math.min(carried, Math.sqrt(vf * vf + vrBefore * vrBefore - vr * vr), top));   // and never past top speed
+    const energyLimit = Math.sqrt(vf * vf + vrBefore * vrBefore - vr * vr);
+    vf = Math.max(vf, Math.min(carried, energyLimit, top));
+    if (extraLoss > 0 && vf < energyLimit) {
+      // Multiply only the speed actually lost after drift carry. Preserve the slide angle.
+      const speed = Math.hypot(vf, vr);
+      const lost = Math.hypot(energyLimit, vr) - speed;
+      const keep = Math.max(0, 1 - extraLoss * lost / speed);
+      vf *= keep; vr *= keep;
+    }
   }
   // Powerslide (Joshua 11-30): on the throttle mid-slide, the rear tyres swing the car's
   // direction of travel round toward where the nose points without losing speed (a turn of
