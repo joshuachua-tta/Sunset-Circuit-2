@@ -109,14 +109,16 @@ const songBytes = b => { const bin = atob(b), u = new Uint8Array(bin.length); fo
 const musicFile = { buf: {}, sting: {}, src: null, gain: null, id: null, chorusAt: 0 };
 function loadSongFile(id) {
   const song = SONGS[id];
-  if (!song || !song.file || musicFile.buf[id] !== undefined) return;
+  if (!song || !song.file) return;
+  if (musicFile.buf[id] !== undefined) return musicFile.pending;
   // Keep only the current recording decoded. A single stereo race can exceed 60 MB.
   musicFile.buf = {};
   musicFile.sting = {};
   const { buf, sting } = musicFile;
   buf[id] = 'loading';
-  audio.ctx.decodeAudioData(songBytes(song.file)).then(b => { buf[id] = b; }, () => { buf[id] = null; });
+  musicFile.pending = audio.ctx.decodeAudioData(songBytes(song.file)).then(b => { buf[id] = b; }, () => { buf[id] = null; });
   if (song.sting) audio.ctx.decodeAudioData(songBytes(song.sting)).then(b => { sting[id] = b; }, () => {});
+  return musicFile.pending;
 }
 // start a recorded song so its chorus lands at ctx time `at` (fading in until then), or at the chorus now
 function startSongFile(id, at) {

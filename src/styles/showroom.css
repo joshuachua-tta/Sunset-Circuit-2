@@ -284,3 +284,7 @@ body.inmenu #rush { display:none; }
 .testRanks { font:700 clamp(11px,1.25vw,16px) var(--body); font-variant-numeric:tabular-nums; display:flex; gap:1em; align-items:center; }
 .testRanks b { color:var(--accent); }
 .testRanks span { text-align:right; }
+
+.menuWipe { position:fixed; inset:0; z-index:100001; overflow:hidden; touch-action:none; }
+.menuWipe canvas { position:absolute; inset:0; width:100%; height:100%; }
+.menuWipe svg { position:absolute; left:50%; top:50%; width:min(50vw, 110vh); height:auto; }

@@ -173,6 +173,10 @@ function setDriverName(n) {             // same rules as the leaderboard's own n
 }
 // back one screen (Esc, gamepad B, the back arrow)
 function menuBack() {
+  if (wipeBack()) return menuWipe(returnToMenu, true);
+  returnToMenu();
+}
+function returnToMenu() {
   const step = menuStep;
   if (step === 'title') return;
   if (step === 'garage' && garageView) { garageViewOff(); return; }          // VIEW -> back to the page you were on
@@ -452,7 +456,7 @@ function showMenu(step, back) {
   if (!flight) releaseFlight();
   $('panel').innerHTML = '<div class="step' + (moved ? '' : ' still') + (back ? ' back' : '') + '">' + html + '</div><div id="carSpace" aria-hidden="true"></div>';
   bindStudioTurn($('carSpace'));
-  if (!moved) $('panel').firstChild.style.animation = 'none';
+  if (!moved || menuWiping) $('panel').firstChild.style.animation = 'none';
   for (const [id, c, top, left] of keepScroll) {
     const e = id ? $('panel').querySelector('#' + CSS.escape(id)) : [...$('panel').querySelectorAll('*')].find(x => x.className === c);
     if (e) { e.scrollTop = top; e.scrollLeft = left; }
@@ -463,7 +467,7 @@ function showMenu(step, back) {
     on('#flightToggle', () => { flyPaused = !flyPaused; syncFlight(); });
   }
   on('#sunsetDuel', () => { startAudio(); startSunsetDuel(); });
-  on('[data-mode]', b => { startAudio(); setMode(b.dataset.mode); showMenu('setup'); focusSel('#go'); });
+  on('[data-mode]', b => { startAudio(); menuWipe(() => { setMode(b.dataset.mode); showMenu('setup'); focusSel('#go'); }); });
   function selectCourse(def, selector) {
     if (def !== TRACK.base) {
       if (sunsetDuel?.apex && !apexUnlocked(def)) leaveSunsetDuel();
@@ -509,7 +513,7 @@ function showMenu(step, back) {
   on('#import', importLines);
   on('#back', menuBack);
   if (step === 'garage') setupGarage();
-  on('#garage', () => openGarage('title'));
+  on('#garage', () => menuWipe(() => openGarage('title')));
   on('#fullbtn', toggleFull);
   if (step === 'settings') bindSettings(on, sel => { showMenu('settings'); focusSel(sel); });
   on('#settings', () => { startAudio(); showMenu('settings'); focusSel('#musicvol'); });
@@ -537,7 +541,7 @@ function showMenu(step, back) {
   on('[data-buy]', b => {
     askCar(CAR_TYPES.find(t => t.id === b.dataset.buy), '[data-buy]');
   });
-  on('#go', () => { startAudio(); if (mode === 'trial' && ghostBoardOk() && ghostPick.status === 'loading') { toast = 'Loading rival…'; toastTime = 2; return; } if (step === 'setup' && !test) { carFrom = 'setup'; menuMake = carType.make; showMenu('car'); focusSel('#go'); } else showLoading(); });
+  on('#go', () => { startAudio(); if (mode === 'trial' && ghostBoardOk() && ghostPick.status === 'loading') { toast = 'Loading rival…'; toastTime = 2; return; } if (step === 'setup' && !test) { menuWipe(() => { carFrom = 'setup'; menuMake = carType.make; showMenu('car'); focusSel('#go'); }, false, true); } else showLoading(); });
   if (step === 'setup') $('panel').querySelector('.mtab.on').scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 

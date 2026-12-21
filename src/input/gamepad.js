@@ -50,6 +50,7 @@ function pollPad() {
   let gp = null;
   for (const g of list) if (g && g.connected) { gp = g; break; }
   if (!gp) { pad.steer = pad.gas = pad.brake = 0; pad.hand = pad.nitro = false; return; }
+  if (menuWiping) { pad.prev = gp.buttons.map(b => b && (b.pressed || b.value > 0.5)); return; }
   const val = i => (gp.buttons[i] ? Math.max(gp.buttons[i].value || 0, gp.buttons[i].pressed ? 1 : 0) : 0);
   const down = i => val(i) > 0.5;
   const hit = i => down(i) && !pad.prev[i];
