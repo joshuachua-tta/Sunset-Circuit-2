@@ -376,7 +376,7 @@ function showMenu(step, back) {
         (trial ? '<div id="lbsetup" class="lbsetup mside"></div>' : '') + '</div>' +
       '<aside class="flight"><span id="flightSlot"></span>' +
         '<div>' + mi('road') + base.name + (reverseOn ? ' · Reverse' : '') + '</div><button type="button" id="flightToggle"></button></aside>' + courseBrief(base, best) +
-      (test ? '<p class="mnote">Testca · Hard and Apex ghosts · No nitro. 150 m rolling start. R restarts the test and keeps your best clean lap.</p>' : '') +
+      (test ? '<p class="mnote">Testca · Hard and Apex ghosts · No nitro. 250 m rolling start at 150 km/h. R restarts the test and keeps your best clean lap.</p>' : '') +
       (devTools ? '<p class="mnote">' + lineText + (line ? ' <button type="button" class="link" id="forget">Forget saved lines</button>' : '') + '</p>' : '') +
       '<div class="mbar">' +
         (test ? '<div class="testRanks"><b>Best clean lap</b><span>' + testBest + '</span></div>' : '<div><div class="mlab">Difficulty</div>' + seg(diffs, sunsetDuel?.apex ? 'Apex' : difficulty, 'diff') + '</div>') +

@@ -28,8 +28,8 @@ function drawHybridRoad(g, T, point, width, visible) {
   g.restore();
 }
 // The race map turns with you: you sit near the bottom middle pointing up, and
-// the track ahead fills the circle (about 115 m ahead, 45 m behind).
-const MAP_RANGE = 115, MAP_CX = 150, MAP_CY = 205;
+// the track ahead fills the circle (about 164 m ahead, 80 m behind).
+const MAP_RANGE = 115 / 0.7, MAP_CX = 150, MAP_CY = 205;
 function drawMap() {
   const g = mapCtx, s = (MAP_CY - 12) / MAP_RANGE;
   const h = camHeading, sh = Math.sin(h), ch = Math.cos(h), px = player.x, pz = player.z;

@@ -797,7 +797,8 @@ function rallyShape(def, T) {
     let mean = 0;
     for (let j = -10; j <= 10; j++) mean += bank[(k + n + j) % n] / 21;
     T.BANK[k] = lerp(bank[k], mean, mix * .65);
-    T.RW[k] = def.road * lerp(1, factor[k], mix);
+    // Add 2 m per side, including fixed-width dirt decks. Taper inside hybrid dirt only.
+    T.RW[k] = def.road * lerp(1, factor[k], mix) + 2 * dirt;
   }
 }
 // Over and under (12-01). A track that crosses itself (def.cross) finds where, then lifts

@@ -1,0 +1,99 @@
+// Node-only. Run --references first, then --solo or --grid. Optional --track=id.
+const fs = require('node:fs'), path = require('node:path');
+const {Worker, isMainThread, parentPort, workerData} = require('node:worker_threads');
+const task = process.argv[2], only = process.argv.find(x=>x.startsWith('--track='))?.slice(8);
+const baked = path.join(__dirname,'../tracks/baked-lines.js');
+if (isMainThread) {
+  if (!['--references','--solo','--grid'].includes(task) || (only && task==='--references')) throw Error('Invalid task');
+  const count = only ? 1 : 8, rows = [];
+  let done = 0;
+  for(let id=0;id<count;id++) {
+    const worker = new Worker(__filename,{workerData:{id,count,task,only}});
+    worker.on('message', row => {
+      rows.push(row);
+      if(task!=='--references') console.log(JSON.stringify(row));
+    });
+    worker.on('exit',code=>{
+      if(code) throw Error('Simulation failed');
+      if(++done!==count || task!=='--references') return;
+      if(rows.length!==60) throw Error('Missing layouts');
+      const refs = Object.fromEntries(rows.sort((a,b)=>a.order-b.order).map(r=>[r.id,r.ref]));
+      const s=fs.readFileSync(baked,'utf8');
+      fs.writeFileSync(baked,s.replace(/const HARD_CORNER_SPEED = .*;/,'const HARD_CORNER_SPEED = '+JSON.stringify(refs)+';'));
+      console.log('Generated '+rows.length+' Hard profiles');
+    });
+  }
+} else {
+  const setup = fs.readFileSync(path.join(__dirname,'../game/race-setup.js'),'utf8');
+  const grid = ['chooseField','gridGap','gridRoll','gridReset'].map(name=>setup.match(new RegExp('function '+name+'[^]*?\\n}'))[0]).join('\n');
+  let source = require('./sunset-sim.cjs');
+  if(workerData.task==='--references') source=source.replace('const corner = hardPack &&','const corner = false &&');
+  new Function('THREE','store','job','send',source+'\n'+grid+'\n'+
+    simulate.toString().slice(simulate.toString().indexOf('{')+1,-1))(
+    require('../../assets/three.min.js'),new Map(),workerData,r=>parentPort.postMessage(r));
+}
+
+function simulate(){
+  const mode='race',state='race',raceLaps=()=>3,rolling=()=>false,countLaps=()=>{};
+  const testGhostLook=()=>{},placeModel=()=>{},clearSkids=()=>{},carType=BUILT_CARS[0];
+  let cars=[],difficulty,player={},sunsetDuel=null,raceTime=0,fieldSize,allRivals;
+  const gridMode=job.task==='--grid', refMode=job.task==='--references';
+  const hz=120;
+  for(const [order,t] of ALL_TRACKS.entries()){
+    if(order%job.count!==job.id || (job.only && t.id!==job.only))continue;
+    if(HARD_LINES[t.id].d.length!==t.data.n)throw Error(t.id);
+    const row={id:t.id,order,name:t.name,test:HARD_LINES[t.id].t};
+    for(const level of refMode?['Hard']:gridMode?['Easy','Medium','Hard']:['Easy','Medium','Hard','Apex']){
+      difficulty=level==='Apex'?'Hard':level;
+      sunsetDuel=level==='Apex'?{apex:true}:null;
+      useTrackData(t);
+      const times=[],sums=new Float64Array(SAMPLES),counts=new Uint16Array(SAMPLES);
+      let wide=0,boost=0,stuck=0;
+      if(gridMode){
+        // Fill the player slot with a pace-matched AI so the whole grid moves.
+        const slot=()=>({model:{design:carType.design,group:{},flames:[]}});
+        allRivals=Array.from({length:23},slot);player=slot();
+        chooseField();gridReset();
+        Object.assign(player,{pace:cars.at(-2).pace,bias:1,spread:0,lanePref:.5,packAssist:0,recovery:0});
+        for(const c of cars){delete c.model;c.goal=c.prog+SAMPLES;c.still=0;}
+      }else{
+        buildRacingLine();
+        const spec=rivalSpec(carType);
+        const c={...trackPoint(0,4.5),prog:0,idx:0,d:4.5,speed:0,bias:1,spread:0,pace:1,wallHits:0,spec,plan:rivalPlan(spec)};
+        resetDrive(c);c.launch=gridLaunch(0,4.5);cars=[c];
+      }
+      let last=0;
+      for(let step=1;step<=hz*(gridMode?240:650);step++){
+        raceTime=step/hz;
+        if(gridMode){backmarker=backmarkerFactor();updatePackGaps();}
+        else player.prog=cars[0].prog;
+        for(const c of cars){
+          updateRival(c,1/hz);
+          if(!Number.isFinite(c.speed+c.prog))throw Error(t.id+' invalid speed');
+          if(c.done)continue;
+          if(Math.abs(c.d)>RW[c.idx]+KERB)wide++;
+          if(c.nitroOn)boost++;
+          if(gridMode){
+            c.still=c.speed<2?c.still+1:0;stuck=Math.max(stuck,c.still);
+            if(c.prog>=c.goal){times.push(raceTime);c.done=true;}
+          }else{
+            if(refMode && times.length){sums[c.idx]+=c.speed;counts[c.idx]++;}
+            if(c.prog>=(times.length+1)*SAMPLES){times.push((step-last)/hz);last=step;}
+          }
+        }
+        if(gridMode)collideCars();
+        if(times.length===(gridMode?cars.length:3))break;
+      }
+      if(refMode){
+        if(times.length!==3||counts.includes(0))throw Error(t.id+' incomplete profile');
+        row.ref=Array.from(sums,(v,i)=>Math.round(100*v/counts[i]));
+      }else{
+        const round=x=>+x.toFixed(3);
+        row[level]={lap:round(gridMode?times[0]||0:(times[1]+times[2])/2),hits:cars.reduce((n,c)=>n+c.wallHits,0),wide:round(wide/hz),boost:round(boost/hz)};
+        if(gridMode)Object.assign(row[level],{finished:times.length,spread:round(times.at(-1)-times[0]),slow:round(stuck/hz)});
+      }
+    }
+    send(row);
+  }
+}
+

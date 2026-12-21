@@ -38,6 +38,7 @@ let cars = [];
 let fieldSize = 16, difficulty = 'Medium', mode = 'race';   // mode: race, trial or test
 // Joshua 12-04: Time Trial is endless with a rolling start, like Track Test;
 // every lap pays credits + XP, and crossing the line refills the nitro
+const ROLL_DISTANCE = 250; // metres remaining at GO in either rolling mode
 const rolling = () => mode === 'test' || mode === 'trial';
 // Joshua 12-20: each Time Trial lap pays like Race finish pay: full 100 m steps of TRACK_LEN x RACE_PAY_100M
 const trialPay = () => Math.floor(TRACK_LEN / 100) * (RACE_PAY_100M[difficulty] || 90);
@@ -234,8 +235,8 @@ function gridReset() {
     car.lapStart = 0;
     car.timing = false;
     // Distance remaining under player control after the rolling countdown.
-    if (car.isPlayer && rolling()) { car.prog = -(ROLL_SPEED() * 3.2 + (mode === 'trial' ? 100 : 150)) / SEG; car.d = 0; car.rollS = car.prog * SEG; }
-    if (!car.isPlayer && mode === 'test') { car.prog = -150 / SEG; car.d = slot ? 2.5 : -2.5; }
+    if (car.isPlayer && rolling()) { car.prog = -(ROLL_SPEED() * 3.2 + ROLL_DISTANCE) / SEG; car.d = 0; car.rollS = car.prog * SEG; }
+    if (!car.isPlayer && mode === 'test') { car.prog = -ROLL_DISTANCE / SEG; car.d = slot ? 2.5 : -2.5; }
     car.lapsDone = 0; car.cpNext = 0; car.splits = [];
     const p = trackPoint(car.prog, car.d);
     car.x = p.x; car.z = p.z; car.y = p.y; car.heading = p.heading; car.tilt = -Math.atan(p.grade);
@@ -243,7 +244,7 @@ function gridReset() {
     car.idx = wrap(Math.round(car.prog));
     resetDrive(car);
     if (mode === 'test') {
-      car.speed = car.isPlayer ? ROLL_SPEED() : VMAX * car.spec.topSpeed * speedScale();
+      car.speed = ROLL_SPEED();
       car.vx = Math.sin(car.heading) * car.speed;
       car.vz = Math.cos(car.heading) * car.speed;
       car.gear = gearOf(car.speed / speedScale());

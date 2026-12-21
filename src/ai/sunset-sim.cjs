@@ -14,6 +14,8 @@ const source = [read('core/settings').split('const store =')[0],
   read('input/keyboard').match(/const NITRO_MIN = [^;]+;/)[0],
   ...['tracks/track-defs','tracks/track-helpers','tracks/track-load','tracks/baked-lines',
     'scenery/terrain','scenery/quarry','scenery/lake','scenery/volcano','scenery/gorge','scenery/hybrid','scenery/markers','scenery/peaks','scenery/classic','ai/racing-line','physics/player','ai/rivals','physics/contact'].map(read)].join('\n');
+module.exports = source;
+if (require.main !== module) return;
 const body = simulate.toString();
 new Function('THREE', 'store', 'lines', 'all', 'id', 'testing', 'compare', source + '\n' + body.slice(body.indexOf('{') + 1, -1))(
   require(path.join(root, '../assets/three.min.js')), new Map(), lines, args.includes('--all'), option('--car') || 'drifter', args.includes('--test'), args.includes('--compare'));

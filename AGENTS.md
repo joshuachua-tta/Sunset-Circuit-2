@@ -41,9 +41,6 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
-- 2026-12-22 ChatGPT: doubled live map size and zoom (60 Hz cap), added Hard/Apex ghosts, 150 m rolling run-up and R restart to Track Test. Uncommitted.
-- 2026-12-22 ChatGPT: added Offroad, rebalanced 20 cars and AI ratings, corrected sideways throttle on dirt. Uncommitted.
-- 2026-12-21 ChatGPT: eased three Night Shift bends and realigned scenery. Uncommitted. Retest Night Shift and Neon Spiral both ways.
-- 2026-12-21 ChatGPT: added menu hover and button press sounds. Uncommitted.
-- 2026-12-21 ChatGPT: removed Neon Spiral chicane and smoothed loops and hairpins. Uncommitted. Record both directions on revised layout.
-- 2026-12-21 ChatGPT: cleared Quarry Climb portals, reduced lamps and applied approved logo and moved Mirage Mile grid between bridges. Disabled Coconut Cove chase lean. Added reversible one-second menu wipes and race music preload. Uncommitted. Refresh Veil Falls preview and restore +4 m dirt widths after Track Test.
+- 2026-12-22 ChatGPT: integrated 40 lines, regenerated Hard references and checked grids and dirt clearance. Uncommitted. See src/ai/benchmark.csv for contacts.
+- 2026-12-22 ChatGPT: restored +4 m rally and hybrid dirt widths. Uncommitted. Refresh Veil Falls preview later.
+- 2026-12-22 ChatGPT: reduced map zoom 30%, 250 m run-ups at 150 km/h in Track Test and 100 km/h in Time Trial. Uncommitted.

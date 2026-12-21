@@ -72,7 +72,7 @@ function buildRacingLine() {
   try { learned = JSON.parse(store.get('line-' + TRACK.id)); } catch (err) {}
   if (!learned || !learned.d || learned.d.length !== SAMPLES) learned = null;
   // Prefer local Track Test samples. Legacy laps lack normalised speeds.
-  const hard = mode === 'race' && (difficulty === 'Hard' || TRACK.base.biome === 'Jungle') && HARD_LINES[TRACK.id];
+  const hard = mode === 'race' && HARD_LINES[TRACK.id];
   // Race with the updated technical lines unless the driver has a faster
   // local recording. Track Test keeps the original browser saves intact.
   const updated = hard && (FOREST_CORNERS[TRACK.id] || TRACK.base.id === 'ridge');

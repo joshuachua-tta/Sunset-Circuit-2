@@ -29,11 +29,11 @@ function frame(now) {
       countdown -= dt;
       const shown = Math.ceil(countdown);
       if (countdown <= 0) {
-        if (mode === 'test') {
-          // Finish the automated run-up exactly at 150 m, even after a long frame.
-          const pt = trackPoint(-150 / SEG, 0), v = ROLL_SPEED();
+        if (rolling()) {
+          // Finish the automated run-up at the same distance, even after a long frame.
+          const pt = trackPoint(-ROLL_DISTANCE / SEG, 0), v = ROLL_SPEED();
           Object.assign(player, { x: pt.x, y: pt.y, z: pt.z, heading: pt.heading,
-            prog: -150 / SEG, idx: wrap(Math.round(-150 / SEG)), speed: v,
+            prog: -ROLL_DISTANCE / SEG, idx: wrap(Math.round(-ROLL_DISTANCE / SEG)), speed: v,
             vx: Math.sin(pt.heading) * v, vz: Math.cos(pt.heading) * v });
         }
         state = 'race'; flash('Go!', 0.9); beep(1046, 0.55); restartMusic();
