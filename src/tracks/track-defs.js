@@ -156,7 +156,7 @@ const TRACKS = [
   // gently rising bridge (def.lake, the lowest part of the lap), the two spiky hairpins at the top are the
   // peaks (the highest part), and the little loop on the right comes back over the climbing road (cross).
   { id: 'frostpeak', name: 'Frostpeak Pass', biome: 'Mountain', level: 'Medium', scale: 0.985, cross: { clear: 10, ramp: 150, span: 50 }, lake: { from: [-320, 8], to: [-150, 4], ice: true },
-    aiBoost: 1.2, music: 'chipBells', laps: 3, road: 11, grip: 0.8, grade: 0.08, hills: [[1, -1.5, 1], [2, 0.6, 0.35], [4, 1.5, 0.12]],
+    aiBoost: 1.2, music: 'frostpeakLights', laps: 3, road: 11, grip: 0.8, grade: 0.08, hills: [[1, -1.5, 1], [2, 0.6, 0.35], [4, 1.5, 0.12]],
     blurb: 'Across the frozen lake, up to the twin peaks and back over the high bridge. Snow means less grip.',
     start: [0, 0],
     corners: [[149, 2, 28], [156, 384, 38], [264, 384, 43], [264, 270, 47], [-34, 270, 33], [-193, 459, 21], [-224, 248, 17],
@@ -170,7 +170,7 @@ const TRACKS = [
   // Tundra Trails (Mountain Easy, 12-13; Joshua's pick: option C 'Twin Bowls'): a sunny ski resort. Two huge
   // 30 deg bowls you can take flat out like a bobsled run, a kink through an ice cave, one tight hairpin.
   // def.steep: each corner's 4th number is its bank in degrees (Joshua 12-13: "banks as high as 30"; later 12-13: every bank halved, max 15).
-  { id: 'skibowls', name: 'Tundra Trails', biome: 'Mountain', level: 'Easy', steep: true, music: 'chipBells', laps: 3, road: 12, grip: 1, grade: 0.05,
+  { id: 'skibowls', name: 'Tundra Trails', biome: 'Mountain', level: 'Easy', steep: true, music: 'tundraTwinkle', laps: 3, road: 12, grip: 1, grade: 0.05,
     hills: [[1, 2.2, 1], [2, 0.4, 0.3]],
     blurb: 'A sunny ski resort: two giant 30 degree bowls, the ice cave and one tight hairpin under the gondola.',
     start: [0, 0], scale: 1.249,
@@ -191,7 +191,7 @@ const TRACKS = [
   // peaks (def.peaks; tunnels with peak: the road runs round inside the mountain) and come out under the road
   // they went in on, which crosses over on a wooden bridge (def.woodCross). def.bankDeg: 5 deg on most bends
   // (Joshua 12-13). def.levels: summit 62 m over the lowest point; 12 m clear at the loops.
-  { id: 'summit', name: 'Frozen Divide', biome: 'Mountain', level: 'Hard', music: 'chipBells', laps: 3, road: 11, grip: 0.9, grade: 0.05,
+  { id: 'summit', name: 'Frozen Divide', biome: 'Mountain', level: 'Hard', music: 'acrossTheDivide', laps: 3, road: 11, grip: 0.9, grade: 0.05,
     hills: [[1, 0, 1]],
     blurb: 'Over the gorge, through the ice, and twice round the spiral loops on the way down.',
     start: [-292, 3],
@@ -235,9 +235,9 @@ const TRACKS = [
   { id: 'volcano2', name: 'Volcano Ridge', biome: 'Island', level: 'Hard', music: 'islandSteel', laps: 3, road: 11, grip: 1, grade: 0.08,
     hills: [[1, 2.6, 1], [3, 0.5, 0.25]],
     blurb: 'Spiral in, fly out over the viaduct, then right through the crater above the lava.',
-    start: [-39, 212], volcano: { at: [111, 70], r: 80, rim: 95, R: 185, top: 88 },
+    start: [-39, 212], volcano: { chicane: [-287, 2], at: [111, 70], r: 80, rim: 95, R: 185, top: 88 },
     crosses: [{ at: [-82, -70], gap: 60 }, { at: [-117, -97], gap: 60 }, { at: [111, -129], gap: 60, ramp: 80, span: 30 }],
-    corners: [[-101, 212, 31], [-164, 164, 31], [-312, 158, 27], [-320, 31, 14], [-287, 2, 12], [-320, -28, 14], [-316, -97, 31], [-222, -218, 35],
+    corners: [[-101, 212, 31], [-164, 164, 31], [-312, 158, 27], [-320, 44, 32], [-287, 2, 30], [-320, -40, 32], [-316, -97, 31], [-222, -218, 35],
               [-72, -218, 66], [-72, -30, 70], [-236, -30, 70], [-236, -178, 62], [-111, -178, 43], [-111, -64, 39], [-198, -64, 35], [-198, -140, 27],
               [75, 48, 31], [76, 95, 50], [105, 124, 50], [147, 124, 50], [176, 95, 50], [176, 53, 50], [111, -12, 62], [111, -201, 25],
               [48, -193, 25], [55, -129, 25], [300, -125, 74], [310, 212, 82]],
@@ -293,7 +293,7 @@ const TRACKS = [
     corners: [[340,510,55],[285,105,55],[580,15,55],[790,120,55],[740,345,55],[485,440,55],[430,185,55],[610,130,55],[635,310,55],[20,310,55],[-85,105,49.39282],[-185,210,55],[-40,355,55],[-135,510,48.865]],
     levels: [[114.64419,510,12],[312.83951,310,25],[685,67.5,39],[456.96078,310,17],[456.96078,310,3],[312.83951,310,3],[-135,157.5,10]],
     crosses: [{ at: [312.83951,310], over: 'first', gap: 140, span: 43 }, { at: [456.96078,310], over: 'first', gap: 140, span: 43 }] },
-  { id: 'threepeaks', name: 'Three Peaks', biome: 'Mountain', level: 'Rally', music: 'chipBells', laps: 3, road: 11, grip: 0.7,
+  { id: 'threepeaks', name: 'Three Peaks', biome: 'Mountain', level: 'Rally', music: 'summitSleigh', laps: 3, road: 11, grip: 0.7,
     rally: { seed: 4130, dirt: '#b3c8d7', theme: 'frostpeak' }, shed: [[[145,250],[320,250]], [[370,250],[540,250]], [[600,250],[770,250]]], peaks: [{ at: [120,50], R: 155, top: 85 }, { at: [565,50], R: 135, top: 100 }, { at: [920,450], R: 195, top: 115 }],
     blurb: 'Cross the snowy ridge, then weave back below all three bridges.',
     start: [93.70941,580], scale: 0.73527,
@@ -336,7 +336,7 @@ const TRACKS = [
     start: [590.1826215,171.5527034], scale: 0.9810411,
     corners: [[575,280,46], [610,367,36], [715,360,51], [755,430,18.3725778], [365,365,34], [220,585,55], [127,640,39], [40,625,43.0775828], [110,175,36], [205,156,51], [275,75,20.6603094], [298,149,34], [355,190,18.9099433], [-60,365,36], [160,510,51], [375,470,41], [500,600,34], [565,511,55], [665,495,39], [723,560,46], [825,581,36], [910,540,51], [895,458,41], [975,380,34], [960,265,48.973265], [856,282,39], [790,180,46], [863,99,36], [880,0,51], [787,-50,25.3744923], [770,15,34], [708,60,55], [610,30,39]],
     crosses: [{ at: [67.3843335,448.9578562], over: 'second', gap: 150, span: 42, clear: 13 }, { at: [284.7259036,486.7951807], over: 'second', gap: 150, span: 42, clear: 13 }, { at: [90.3037249,301.6189112], over: 'second', gap: 150, span: 42, clear: 13 }] },
-  { id: 'cloudbreak', name: 'Cloudbreak', biome: 'Mountain', level: 'Hybrid', music: 'chipBells', laps: 2, road: 11, grip: 1,
+  { id: 'cloudbreak', name: 'Cloudbreak', biome: 'Mountain', level: 'Hybrid', music: 'aboveTheClouds', laps: 2, road: 11, grip: 1,
     blurb: 'Climb above the pass, then descend through rapid changes of direction.',
     hybrid: { base: 'threepeaks', length: 4970, grid: 283, changes: [501.58,1910.58,3329.58,4424.58],
       heights: [[0,50],[830,4],[1672,41],[3000,144]] },
@@ -763,6 +763,12 @@ function shapeLevels(def, T) {
   // all round; it eases back to the hills over 90 m outside (before the crossings get their clearance)
   if (def.volcano) {
     const sc = def.scale || 1, v = def.volcano, inside = new Uint8Array(n);
+    // Ease the descent where the inside edges have much less distance to drop.
+    const mid = nearSample(def, T, v.chicane);
+    for (let i = 0; i < n; i++) {
+      const distance = Math.abs(i - mid) * T.seg;
+      if (distance < 220) T.H[i] = lerp(T.H[i], T.H[mid], 0.75 * smooth01(1 - distance / 220));
+    }
     let sum = 0, cnt = 0;
     for (let i = 0; i < n; i++) if (Math.hypot(T.PX[i] - v.at[0] * sc, T.PZ[i] - v.at[1] * sc) < v.r * sc + 10) { inside[i] = 1; sum += T.H[i]; cnt++; }
     if (cnt) {

@@ -86,6 +86,22 @@ const PINE_CIRCUIT = '@asset(music/pine-circuit.mp3)';
 // its ring-out), played when you cross the line at the end of a race
 const PINE_CIRCUIT_END = '@asset(music/pine-circuit-finish.mp3)';
 SONGS.pineCircuit = { file: PINE_CIRCUIT, sting: PINE_CIRCUIT_END, bpm: 174.125, chorus: 88.505, loopStart: 0.3, loopEnd: 132.6187, gain: 0.3 };
+// Mountain race edits. The lead-in plays once, then the loop returns just before the drop.
+SONGS.tundraTwinkle = { title: 'Tundra Twinkle', genre: 'Melodic trance', bpm: 138,
+  file: '@asset(music/tundra-twinkle.mp3)', sting: '@asset(music/tundra-twinkle-finish.mp3)',
+  chorus: 9, loopStart: 8.968957, loopEnd: 106.328934, gain: 0.27 };
+SONGS.frostpeakLights = { title: 'Frostpeak Lights', genre: 'Happy hardcore', bpm: 150,
+  file: '@asset(music/frostpeak-lights.mp3)', sting: '@asset(music/frostpeak-lights-finish.mp3)',
+  chorus: 9.29, loopStart: 9.264082, loopEnd: 100.51288, gain: 0.435 };
+SONGS.acrossTheDivide = { title: 'Across the Divide', genre: 'Uplifting trance', bpm: 161,
+  file: '@asset(music/across-the-divide.mp3)', sting: '@asset(music/across-the-divide-finish.mp3)',
+  chorus: 9, loopStart: 8.967506, loopEnd: 107.257506, gain: 0.4 };
+SONGS.summitSleigh = { title: 'Summit Sleigh Ride', genre: 'Bubblegum dance', bpm: 160,
+  file: '@asset(music/summit-sleigh.mp3)', sting: '@asset(music/summit-sleigh-finish.mp3)',
+  chorus: 9, loopStart: 8.963243, loopEnd: 154.553243, gain: 0.28 };
+SONGS.aboveTheClouds = { title: 'Above the Clouds', genre: 'Liquid drum and bass', bpm: 170,
+  file: '@asset(music/above-the-clouds.mp3)', sting: '@asset(music/above-the-clouds-finish.mp3)',
+  chorus: 9, loopStart: 8.961814, loopEnd: 167.071814, gain: 0.296 };
 // Menu music (Joshua 12-14): the menus no longer preview the track's song. Set this to a SONGS id
 // once the menu theme exists and it plays on every menu screen; null = silent menus.
 const MENU_SONG = null;
@@ -94,16 +110,20 @@ const musicFile = { buf: {}, sting: {}, src: null, gain: null, id: null, chorusA
 function loadSongFile(id) {
   const song = SONGS[id];
   if (!song || !song.file || musicFile.buf[id] !== undefined) return;
-  musicFile.buf[id] = 'loading';
-  audio.ctx.decodeAudioData(songBytes(song.file)).then(b => { musicFile.buf[id] = b; }, () => { musicFile.buf[id] = null; });
-  if (song.sting) audio.ctx.decodeAudioData(songBytes(song.sting)).then(b => { musicFile.sting[id] = b; }, () => {});
+  // Keep only the current recording decoded. A single stereo race can exceed 60 MB.
+  musicFile.buf = {};
+  musicFile.sting = {};
+  const { buf, sting } = musicFile;
+  buf[id] = 'loading';
+  audio.ctx.decodeAudioData(songBytes(song.file)).then(b => { buf[id] = b; }, () => { buf[id] = null; });
+  if (song.sting) audio.ctx.decodeAudioData(songBytes(song.sting)).then(b => { sting[id] = b; }, () => {});
 }
 // start a recorded song so its chorus lands at ctx time `at` (fading in until then), or at the chorus now
 function startSongFile(id, at) {
   const song = SONGS[id], buf = musicFile.buf[id];
   if (!buf || buf === 'loading') return;
   const ctx = audio.ctx, src = ctx.createBufferSource(), g = ctx.createGain(), t0 = ctx.currentTime + 0.02;
-  const lead = at ? Math.max(0, at - t0) : 0, off = Math.max(song.loopStart, song.chorus - lead);
+  const lead = at ? Math.max(0, at - t0) : 0, off = Math.max(0, song.chorus - lead);
   src.buffer = buf; src.loop = true; src.loopStart = song.loopStart; src.loopEnd = song.loopEnd;
   if (lead > 0.1) { g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(song.gain, t0 + lead); }
   else g.gain.value = song.gain;
