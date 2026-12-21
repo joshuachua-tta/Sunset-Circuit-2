@@ -41,6 +41,8 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
+- 2026-12-22 ChatGPT: revised bends and AI lines on all 30 tracks, widened City highways and removed hover audio. Uncommitted. Refresh previews and Testca times.
+- 2026-12-22 ChatGPT: replaced Volcano Ridge double spiral with one loop. Uncommitted. Record both directions and refresh the preview.
 - 2026-12-22 ChatGPT: rebuilt Hillzone Scramble with Pine Crest. Uncommitted. Record both directions and refresh the preview.
 - 2026-12-22 ChatGPT: integrated 40 lines, regenerated Hard references and checked grids and dirt clearance. Uncommitted. See src/ai/benchmark.csv for contacts.
 - 2026-12-22 ChatGPT: restored +4 m rally and hybrid dirt widths. Uncommitted. Refresh Veil Falls preview later.

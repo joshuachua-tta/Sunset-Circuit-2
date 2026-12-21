@@ -23,7 +23,7 @@ function flash(text, seconds) { $('flash').textContent = text; flashTime = secon
 // best laps are kept per difficulty (Medium keeps the original key)
 // Separate lap records and ghosts after a redesign, keeping career wins intact.
 function timingId(id) {
-  return id.replace(/^hillzone(?=-rev$|$)/, 'pinecrest');
+  return 'r2-' + id;
 }
 function bestKey(def) {
   if (sunsetDuel?.apex) return 'best-' + timingId(def.id) + '-Apex';

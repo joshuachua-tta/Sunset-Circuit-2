@@ -27,6 +27,13 @@ if (isMainThread) {
   const setup = fs.readFileSync(path.join(__dirname,'../game/race-setup.js'),'utf8');
   const grid = ['chooseField','gridGap','gridRoll','gridReset'].map(name=>setup.match(new RegExp('function '+name+'[^]*?\\n}'))[0]).join('\n');
   let source = require('./sunset-sim.cjs');
+  // Observe the offset requested at the forward target, not the car's
+  // current position. The simulation never writes these fields in-game.
+  if(workerData.task==='--solo'){
+    const target='aimD = clamp(aimD, -edge, edge);';
+    if(!source.includes(target))throw Error('Missing steering target');
+    source=source.replace(target,target+'car.targetIndex=j;car.targetD=aimD;');
+  }
   if(workerData.task==='--references') source=source.replace('const corner = hardPack &&','const corner = false &&');
   new Function('THREE','store','job','send',source+'\n'+grid+'\n'+
     simulate.toString().slice(simulate.toString().indexOf('{')+1,-1))(
@@ -62,6 +69,8 @@ function simulate(){
         const c={...trackPoint(0,4.5),prog:0,idx:0,d:4.5,speed:0,bias:1,spread:0,pace:1,wallHits:0,spec,plan:rivalPlan(spec)};
         resetDrive(c);c.launch=gridLaunch(0,4.5);cars=[c];
       }
+      const solo = !gridMode && !refMode;
+      const requested = new Float64Array(SAMPLES), requests = new Uint32Array(SAMPLES);
       let last=0;
       for(let step=1;step<=hz*(gridMode?240:650);step++){
         raceTime=step/hz;
@@ -77,6 +86,10 @@ function simulate(){
             c.still=c.speed<2?c.still+1:0;stuck=Math.max(stuck,c.still);
             if(c.prog>=c.goal){times.push(raceTime);c.done=true;}
           }else{
+            if(solo && times.length){
+              sums[c.idx]+=c.d; counts[c.idx]++;
+              requested[c.targetIndex]+=c.targetD; requests[c.targetIndex]++;
+            }
             if(refMode && times.length){sums[c.idx]+=c.speed;counts[c.idx]++;}
             if(c.prog>=(times.length+1)*SAMPLES){times.push((step-last)/hz);last=step;}
           }
@@ -90,6 +103,30 @@ function simulate(){
       }else{
         const round=x=>+x.toFixed(3);
         row[level]={lap:round(gridMode?times[0]||0:(times[1]+times[2])/2),hits:cars.reduce((n,c)=>n+c.wallHits,0),wide:round(wide/hz),boost:round(boost/hz)};
+        if(solo){
+          if(times.length!==3 || counts.includes(0) || !requests.some(Boolean)) throw Error(t.id+' incomplete lap');
+          // Lookahead may skip samples. Interpolate between the nearest
+          // targets on the closed loop before comparing two flying laps.
+          const error = Array.from(sums,(sum,i)=>{
+            let goal = requested[i]/requests[i];
+            if(!requests[i]){
+              let l=1,r=1;
+              while(!requests[wrap(i-l)])l++;
+              while(!requests[wrap(i+r)])r++;
+              const a=wrap(i-l), b=wrap(i+r);
+              goal=lerp(requested[a]/requests[a],requested[b]/requests[b],l/(l+r));
+            }
+            return Math.abs(sum/counts[i]-goal);
+          });
+          let peak=0,start=0;
+          const w=Math.round(60/SEG);
+          for(let i=0;i<SAMPLES;i++){
+            let total=0;
+            for(let j=0;j<w;j++)total+=error[wrap(i+j)];
+            if(total/w>peak){ peak=total/w; start=i; }
+          }
+          Object.assign(row[level],{deviation:round(peak),startMetres:Math.round(start*SEG)});
+        }
         if(gridMode)Object.assign(row[level],{finished:times.length,spread:round(times.at(-1)-times[0]),slow:round(stuck/hz)});
       }
     }

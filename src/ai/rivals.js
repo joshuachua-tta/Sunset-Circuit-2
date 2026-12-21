@@ -165,7 +165,9 @@ function previewRival(c, spec, offset, hints) {
       locateVehicle(p);
       const i = p.idx, e = p.d - (p.launch ? lerp(p.launch.d, LINE[i], launchBlend(p)) : LINE[i]) - offset;
       const risk = Math.max(0, Math.abs(p.d) - Math.min(wallAt(i)-(mixed ? 4.3 : 3.8), RW[i]-(mixed ? 1.8 : 1.4)));
-      cost += looseAt(i)*.002*Math.max(0, p.speed-forecast[i]-5)**2 + .007*e*e + 8*risk*risk + (p.inWall ? 500 : 0);
+      // Penalise forecasts that stray more than 1.4 m from the intended path.
+      cost += looseAt(i)*.002*Math.max(0, p.speed-forecast[i]-5)**2 + .007*e*e
+        + .22*Math.max(0, Math.abs(e)-1.4)**2 + 8*risk*risk + (p.inWall ? 500 : 0);
       if (cost > best + 24) break;
     }
     cost -= (p.speed - c.speed)*(mixed ? .48 : .56);
@@ -291,7 +293,10 @@ function updateRival(car, dt) {
   const dist = Math.max(4, Math.hypot(ax - car.x, az - car.z));
   const rate = 2.7 / (1 + speed / (24 * spec.hiTurn));
   const demand = 2 * Math.sin(err) * Math.max(speed, 10) / dist;
-  const turn = clamp(-demand / rate / (1 + looseAt(i) * (1 - car.tyreGrip) * 2.4), -1, 1);
+  // Compensate for sideways velocity and steering lag on loose surfaces.
+  const slip = Math.atan2(car.vx*Math.cos(car.heading) - car.vz*Math.sin(car.heading), Math.max(speed,10));
+  const lead = 3 * Math.sin(err - .65*slip) * Math.max(speed,10) / dist;
+  const turn = clamp(lerp(-demand/rate, -lead/rate/(1 + (1-car.tyreGrip)*.65) - .5*car.steer, dirt), -1, 1);
   const closing = ahead1 ? Math.max(0, speed - ahead1.speed) : 0;
   if (ahead1 && ahead1Gap < 5 + closing * .25 + closing * closing / (2 * 30 * spec.brakePower)) {
     trafficLimit = Math.min(trafficLimit, Math.max(3, ahead1.speed - .5));

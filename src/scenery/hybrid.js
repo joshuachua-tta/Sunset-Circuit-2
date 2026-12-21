@@ -14,7 +14,7 @@ function islandSeaLevel() { return TRACK.base.id === 'manta' ? -4.5 : TRACK.base
 function prepareHybridSites() {
   const T = TRACK.base.data;
   hybridSites = (HYBRID_SITES[TRACK.base.id] || []).map(([kind, metres, offset, w, h]) => {
-    const i = (Math.round(metres / T.seg) + T.n - (TRACK.hybrid.gridSample || 0)) % T.n, a = T.TX[i], b = T.TZ[i];
+    const i = (T.siteIndex(metres) + T.n - T.grid) % T.n, a = T.TX[i], b = T.TZ[i];
     return { kind, w, h, a, b, x: T.PX[i]-b*offset, z: T.PZ[i]+a*offset, y: T.H[i],
       offset, water: ['ice','pond','lagoon','inlet'].includes(kind) };
   });

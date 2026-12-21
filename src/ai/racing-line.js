@@ -84,7 +84,7 @@ function buildRacingLine() {
   if (learned) {
     // Old recordings retain their original lap clock and input events. Rotate
     // only the driving samples when reading them, in the direction of travel.
-    const grid = TRACK.hybrid?.gridSample;
+    const grid = TRACK.data.grid;
     if (grid && learned.gridSample !== grid) {
       const shift = wrap((grid - (learned.gridSample || 0)) * (TRACK.reversed ? -1 : 1));
       const rotate = a => a.map((_, i) => a[(i + shift) % SAMPLES]);
@@ -168,7 +168,7 @@ function recordLap(lapTime) {
     }
   }
   const k = speedScale();      // store speeds at 1x so the line works on every difficulty
-  const saved = { gridSample: TRACK.hybrid?.gridSample, t: lapTime, m: 'test', s: 1, drift: rec.drift, events: rec.events,
+  const saved = { gridSample: TRACK.data.grid, t: lapTime, m: 'test', s: 1, drift: rec.drift, events: rec.events,
     controls: rec.controls.join(''), d: rec.d.map(x => Math.round(x * 10) / 10), v: rec.v.map(x => Math.round(x / k * 10) / 10) };
   if (!saveTestLap(TRACK, saved)) {
     toast = 'Could not save Track Test lap. Check browser storage.'; toastTime = 4;

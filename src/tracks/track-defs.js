@@ -124,10 +124,10 @@ const TRACKS = [
               [170, -330, 28], [170, -70, 28], [60, -70, 28], [60, -280, 28], [0, -280, 28]],
     theme: CITY },
   // Skyway Loop (Joshua's own layout, 12-11; City, Easy): the whole lap is an elevated highway (def.highway):
-  // the road sits on a concrete deck on piers with the city below, 10% narrower (road 9.9 = 11 x 0.9),
+  // the road sits on a concrete deck on piers with the city below, widened 0.5 m per side,
   // no grass or kerbs (the road runs to the walls, so the walls are the track limits), tall grey
   // concrete walls and the usual slight banking in the bends.
-  { id: 'skyway', name: 'Skyway Loop', biome: 'City', level: 'Easy', music: 'darkTechno', laps: 3, road: 9.9, grip: 1, grade: 0.025,
+  { id: 'skyway', name: 'Skyway Loop', biome: 'City', level: 'Easy', music: 'darkTechno', laps: 3, road: 10.4, grip: 1, grade: 0.025,
     hills: [[1, 0.5, 1], [2, 1.3, 0.4]], highway: { lift: 10 },
     blurb: 'A night run on the elevated highway, high above the city lights.',
     start: [-59, -181],
@@ -137,7 +137,7 @@ const TRACKS = [
   // Neon Spiral (Joshua's own layout, 12-13): a street circuit that climbs onto an elevated
   // highway for half the lap. def.levels sets the road height (keyframes in lap order, eased between them):
   // streets at ground level, the highway about 10 m up, the two flyovers about 18 m up. def.highway.from/to
-  // marks the highway part (concrete deck on piers, tall walls, 10% narrower, banked); the rest is street
+  // marks the highway part (concrete deck on piers, tall walls, widened 0.5 m per side, banked); the rest is street
   // with semicircular hairpins. Crossings: the highway over the start straight, the bottom
   // loop's exit over its entry, and the spiral's exit over both roads below it.
   { id: 'cityhard', name: 'Neon Spiral', biome: 'City', level: 'Hard', music: 'darkTechno', laps: 3, road: 11, grip: 1, grade: 0.04,
@@ -150,7 +150,7 @@ const TRACKS = [
   // Frostpeak Pass v2 (Joshua's own layout, 12-05): the start straight crosses a frozen lake on a long,
   // gently rising bridge (def.lake, the lowest part of the lap), the two spiky hairpins at the top are the
   // peaks (the highest part), and the little loop on the right comes back over the climbing road (cross).
-  { id: 'frostpeak', name: 'Frostpeak Pass', biome: 'Mountain', level: 'Medium', scale: 0.985, cross: { clear: 10, ramp: 150, span: 50 }, lake: { from: [-320, 8], to: [-150, 4], ice: true },
+  { id: 'frostpeak', name: 'Frostpeak Pass', biome: 'Mountain', level: 'Medium', scale: 0.985, cross: { at: [154, 270], gap: 80, clear: 10, ramp: 150, span: 50 }, lake: { from: [-320, 8], to: [-150, 4], ice: true },
     aiBoost: 1.2, music: 'frostpeakLights', laps: 3, road: 11, grip: 0.8, grade: 0.08, hills: [[1, -1.5, 1], [2, 0.6, 0.35], [4, 1.5, 0.12]],
     blurb: 'Across the frozen lake, up to the twin peaks and back over the high bridge. Snow means less grip.',
     start: [0, 0],
@@ -186,7 +186,7 @@ const TRACKS = [
   // peaks (def.peaks; tunnels with peak: the road runs round inside the mountain) and come out under the road
   // they went in on, which crosses over on a wooden bridge (def.woodCross). def.bankDeg: 5 deg on most bends
   // (Joshua 12-13). def.levels: summit 62 m over the lowest point; 12 m clear at the loops.
-  { id: 'summit', name: 'Frozen Divide', biome: 'Mountain', level: 'Hard', music: 'acrossTheDivide', laps: 3, road: 11, grip: 0.9, grade: 0.05,
+  { id: 'summit', terrainClearance: 1.45, name: 'Frozen Divide', biome: 'Mountain', level: 'Hard', music: 'acrossTheDivide', laps: 3, road: 11, grip: 0.9, grade: 0.05,
     hills: [[1, 0, 1]],
     blurb: 'Over the gorge, through the ice, and twice round the spiral loops on the way down.',
     start: [-292, 3],
@@ -222,18 +222,17 @@ const TRACKS = [
     corners: [[-268, 184, 28], [-264, 276, 36], [-120, 272, 36], [-124, 176, 32], [-308, -16, 32], [-306, -208, 40], [32, -202, 32],
               [38, 216, 36], [260, 192, 22], [320, 16, 18], [168, -126, 32]],
     theme: ISLAND },
-  // Volcano Ridge v2 (Joshua's own layout, 12-05, Hard): a chicane, a spiral that winds in twice and
-  // leaves on a long viaduct over both windings (crosses with the same span merge into one bridge),
+  // Volcano Ridge: one round loop exits across its entry on a diagonal bridge,
   // then into the volcano (def.volcano: centre, crater radius, rim radius, base radius, peak height over
   // the crater road) through a tunnel in its side (Joshua 12-08: a tall cone, in and out by tunnels),
   // a horseshoe above the lava in the crater, out by a second tunnel, and a teardrop loop under its own bridge.
   { id: 'volcano2', name: 'Volcano Ridge', biome: 'Island', level: 'Hard', music: 'islandSteel', laps: 3, road: 11, grip: 1, grade: 0.08,
     hills: [[1, 2.6, 1], [3, 0.5, 0.25]],
-    blurb: 'Spiral in, fly out over the viaduct, then right through the crater above the lava.',
+    blurb: 'Sweep around the loop, fly out over the bridge, then right through the crater above the lava.',
     start: [-39, 212], volcano: { chicane: [-287, 2], at: [111, 70], r: 80, rim: 95, R: 185, top: 88 },
-    crosses: [{ at: [-82, -70], gap: 60 }, { at: [-117, -97], gap: 60 }, { at: [111, -129], gap: 60, ramp: 80, span: 30 }],
+    crosses: [{ at: [-72, -103], gap: 60 }, { at: [111, -129], gap: 60, ramp: 80, span: 30 }],
     corners: [[-101, 212, 31], [-164, 164, 31], [-312, 158, 27], [-320, 44, 32], [-287, 2, 30], [-320, -40, 32], [-316, -97, 31], [-222, -218, 35],
-              [-72, -218, 66], [-72, -30, 70], [-236, -30, 70], [-236, -178, 62], [-111, -178, 43], [-111, -64, 39], [-198, -64, 35], [-198, -140, 27],
+              [-72, -218, 66], [-72, -33, 75], [-116, 11, 75], [-178, 11, 75], [-222, -33, 75], [-222, -94, 75], [-179, -139, 75], [-117, -139, 75],
               [75, 48, 31], [76, 95, 50], [105, 124, 50], [147, 124, 50], [176, 95, 50], [176, 53, 50], [111, -12, 62], [111, -201, 25],
               [48, -193, 25], [55, -129, 25], [300, -125, 74], [310, 212, 82]],
     theme: ISLAND },
@@ -319,7 +318,7 @@ const TRACKS = [
   // Hybrid distances are measured from the grid. The first and last stretches share the same asphalt.
   { id: 'nightshift', name: 'Night Shift', biome: 'City', level: 'Hybrid', music: 'darkTechno', laps: 2, road: 11, grip: 1,
     blurb: 'Link the depot to the expressway on a sweeping 270-degree ramp.',
-    hybrid: { base: 'switchyard', length: 4411, grid: 342, changes: [900,1720,2869,3808],
+    hybrid: { base: 'switchyard', length: 4411, grid: 342, changes: [900,1740,2869,3808],
       heights: [[0,16],[1095,2],[2141,25],[2681,9],[3539,37]] },
     start: [-80,237.4413159], scale: 0.8956717,
     corners: [[-80,30,34], [6,-38,55], [106,78,55], [183,55,48], [222,94,50], [70,249,72], [70,355,55],
@@ -508,12 +507,123 @@ function buildHills(def, T) {
 }
 
 // Sample a track into evenly spaced points with tangents and side vectors.
+// Intervals refer to the original forward spline, after timingLine but before
+// moving the hybrid grid. A pair replaces the bend. A third value of 0
+// keeps the bend and smooths its entry and exit instead.
+const BEND_EDITS = {
+  sunset: [[187,209,0],[224,271],[564,593,0]],
+  lakeside: [[106,148,0],[268,304,0],[304,339,0],[539,569,0],[603,634,0]],
+  hillzone: [[160,204,0],[476,527,0],[527,581,0],[814,859,0]],
+  canyon: [[641,692],[692,745]],
+  rattlesnake: [[350,402],[467,507,0],[527,572,0],[591,637]],
+  quarry: [[53,93],[94,126,0],[224,264],[268,299,0],[339,371],[374,403,0],[424,456,0],[459,497],[526,563,0],[662,697,0],[736,769],[770,803],[891,934],[935,969],[976,1036],[1037,1059,0],[1060,1108]],
+  docks: [[53,96],[100,143],[151,184,0],[569,607],[608,645],[667,697],[697,727]],
+  skyway: [[129,164],[164,206],[252,307],[308,361],[363,404,0],[405,440,0],[489,526,0],[554,604]],
+  cityhard: [[89,156],[227,262],[262,286],[286,321],[339,379,0],[383,432],[464,501],[501,526],[526,551],[551,577],[577,602],[602,627],[627,652],[652,689],[758,799,0],[862,912],[922,953],[953,981],[981,1010],[1010,1038],[1038,1067],[1067,1095],[1095,1124],[1124,1153]],
+  frostpeak: [[144,182],[183,214],[214,254],[378,414,0],[439,491],[519,581],[706,765]],
+  skibowls: [[140,205,0],[213,260],[261,312],[398,453]],
+  summit: [[76,145],[146,178],[280,331],[464,520],[520,575],[603,631,0],[666,719],[719,771],[788,835],[950,988],[989,1029]],
+  cove2: [[251,320],[336,394,0],[404,446,0]],
+  lagoon2: [[113,158],[161,198,0]],
+  volcano2: [[248,307]],
+  serpent: [[120,166],[168,201],[202,244,0]],
+  cascade: [[53,94],[94,130],[135,165],[165,195],[204,234],[234,264],[283,325],[504,569],[570,634],[636,662,0],[664,690],[690,732]],
+  veil: [[59,104],[146,168],[168,190],[192,214],[214,235],[250,272],[272,291],[292,311],[311,332],[352,416,0],[465,506],[506,547],[689,740],[740,791],[804,841],[841,869],[869,901],[915,938],[938,958],[959,981],[981,1006]],
+  orchid: [[66,104],[119,161],[177,219],[232,283],[310,360],[361,433],[468,515],[530,570],[583,631],[631,683],[684,772],[776,820],[827,872]],
+  ridge: [[22,71],[110,156],[186,214,0],[229,273],[280,320],[333,381],[387,427],[427,462],[463,503],[597,628,0],[633,670],[670,704],[705,782]],
+  threepeaks: [[11,58],[84,133],[304,352],[352,392],[393,440],[490,537],[539,590],[631,678],[678,729],[758,796],[796,832],[833,884]],
+  manta: [[47,90],[138,177],[178,217],[235,274],[274,356],[356,392],[471,498,0],[503,552],[553,596],[600,640],[657,696],[696,738],[759,792],[792,843]],
+  meteor: [[95,121,0],[148,192],[210,251],[290,340],[369,420],[421,460],[460,497],[576,645],[646,687],[687,761],[762,791]],
+  switchyard: [[16,42,0],[56,84,0],[89,136],[143,187],[264,299],[300,332],[332,374],[382,436],[468,524],[524,549,0],[654,699],[729,803],[803,851]],
+  nightshift: [[65,144],[144,189],[210,284],[425,458],[458,512],[512,540],[541,580],[998,1079],[1200,1273],[1273,1312],[1312,1340],[1387,1428]],
+  mirage: [[75,107],[107,139],[219,260],[312,337,0],[342,410],[509,547],[547,603],[603,618],[618,651],[736,789],[941,1013],[1013,1074],[1074,1133],[1134,1162],[1162,1193],[1193,1260],[1261,1326],[1327,1361,0],[1361,1392,0]],
+  cloudbreak: [[33,79],[79,138],[138,198],[199,232],[318,370],[371,430],[431,493],[561,608],[796,835],[836,871],[891,931],[932,962],[963,1024],[1086,1112,0],[1114,1182],[1182,1216],[1225,1256],[1256,1323],[1323,1380],[1380,1406],[1407,1438],[1439,1518],[1542,1576],[1576,1623]],
+  rainbird: [[23,70],[72,104],[104,136],[137,162],[303,328,0],[348,375],[375,407],[407,428],[429,464],[465,493],[503,539],[540,573],[574,612],[890,921],[933,965],[966,989],[990,1024],[1028,1061],[1076,1099,0],[1110,1156],[1162,1185],[1187,1219],[1220,1257],[1258,1291],[1291,1310],[1310,1345],[1345,1380,0]],
+  kiln: [[76,103,0],[104,134],[136,166,0],[171,211],[212,249],[249,277],[277,331],[335,363,0],[363,419],[420,475],[476,503],[503,528],[528,571],[630,658,0],[658,680,0],[681,708,0],[924,961],[962,990,0],[993,1052],[1053,1079,0],[1089,1116,0],[1179,1217],[1217,1266],[1267,1308]],
+  breakwater: [[104,171],[171,203],[204,256],[256,306],[307,357],[358,378],[378,435],[435,490],[490,512],[513,568],[689,730,0],[731,763],[764,810],[879,936],[1047,1086,0],[1087,1125],[1126,1154],[1154,1178],[1179,1206],[1206,1230],[1230,1257,0],[1262,1324],[1325,1360],[1366,1395,0]],
+};
+
+function reviseBends(def, T) {
+  const {n, seg, PX, PZ, TX, TZ} = T;
+  const x = PX.slice(), z = PZ.slice();
+  const wrap = i => (i + n) % n;
+  const spans = BEND_EDITS[def.id] || [];
+  for (const [a,b,replace = 1] of spans) {
+    const size = b - a;
+    const length = size * seg;
+    const chord = Math.hypot(PX[b]-PX[a], PZ[b]-PZ[a]);
+    // Tangent-matched cubic connectors. Keep a longer handle for turns
+    // doubling back on themselves and a short handle across a slalom.
+    const dot = TX[a]*TX[b] + TZ[a]*TZ[b];
+    const handle = Math.min(length * .435, 2 * chord / (3 * (1 + Math.sqrt(Math.max(0, (1+dot)/2)))));
+    for (let i = a+1; i < b; i++) {
+      const u = (i-a)/size, v = 1-u;
+      if (replace) {
+        const join = (p,t) => lerp(p[a], p[b], u*u*(3-2*u)) +
+          3*u*v*handle*(v*t[a]-u*t[b]);
+        x[i] = join(PX,TX);
+        z[i] = join(PZ,TZ);
+      } else {
+        const smooth = p => {
+          let sum = 0;
+          for (let j = -10; j <= 10; j++) sum += p[wrap(i+j)] * (11-Math.abs(j));
+          return lerp(p[i], sum/121, Math.sin(Math.PI*u)**2);
+        };
+        x[i] = smooth(PX);
+        z[i] = smooth(PZ);
+      }
+    }
+  }
+  // Blend joins before sampling the new road at equal distances. Keep
+  // elevations and surface transitions attached to their original places.
+  const edited = new Float32Array(n);
+  for (const [a,b] of spans) for (let i=a; i<=b; i++) edited[i]=1;
+  const fair = (p,i) => {
+    if (!edited[i]) return p[i];
+    let sum = 0;
+    for (let j=-6;j<=6;j++) sum += (7-Math.abs(j))*p[wrap(i+j)];
+    return lerp(p[i],sum/49,(edited[wrap(i-3)]+edited[wrap(i+3)])*.5);
+  };
+  const points = x.map((_,i)=>new THREE.Vector3(fair(x,i),0,fair(z,i)));
+  const route = new THREE.CatmullRomCurve3(points,true,'centripetal');
+  route.arcLengthDivisions = n*4;
+  const len = route.getLength();
+  // A different sample count prevents loading traces from the old layout.
+  const count = Math.round(len/3) === n ? n+1 : Math.round(len/3);
+  const next = {len, n:count, seg:len/count, PX:[], PZ:[], TX:[], TZ:[], NX:[], NZ:[], H:[]};
+  if (def.hybrid) {
+    next.loose = new Float32Array(count);
+    next.widthMix = new Float32Array(count);
+    next.dirt = new Uint8Array(count);
+    const lengths = route.getLengths();
+    next.siteIndex = metres => Math.round(lengths[4*(Math.round(metres/seg)%n)]/next.seg);
+    next.grid = def.hybrid.gridSample ? Math.round(lengths[4*def.hybrid.gridSample]/next.seg) : 0;
+  }
+  for (let i=0; i<count; i++) {
+    const u = route.getUtoTmapping(i/count);
+    const p = route.getPoint(u), t = route.getTangent(u);
+    next.PX.push(p.x); next.PZ.push(p.z);
+    next.TX.push(t.x); next.TZ.push(t.z);
+    next.NX.push(t.z); next.NZ.push(-t.x);
+    const j = Math.floor(u*n), f = u*n-j;
+    const sample = a => lerp(a[j],a[wrap(j+1)],f);
+    next.H.push(sample(T.H));
+    if (def.hybrid) {
+      next.loose[i] = sample(T.loose);
+      next.widthMix[i] = sample(T.widthMix);
+      next.dirt[i] = T.dirt[j];
+    }
+  }
+  return next;
+}
+
 function computeTrack(def) {
   const pts = def.points || roundCorners(def);
   const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], 0, p[1])), true, 'centripetal');
   curve.arcLengthDivisions = Math.max(4000, pts.length * 40);   // fine arc-length table, so samples stay evenly spaced
-  const len = curve.getLength(), n = def.n || Math.round(len / 3);   // def.n keeps baked rival lines lined up
-  const T = { len, n, seg: len / n, PX: [], PZ: [], TX: [], TZ: [], NX: [], NZ: [], H: [] };
+  const len = curve.getLength();
+  let n = def.n || Math.round(len / 3);   // Original indices for BEND_EDITS.
+  let T = { len, n, seg: len / n, PX: [], PZ: [], TX: [], TZ: [], NX: [], NZ: [], H: [] };
   for (let i = 0; i < n; i++) {
     const p = curve.getPointAt(i / n), t = curve.getTangentAt(i / n), l = Math.hypot(t.x, t.z);
     T.PX.push(p.x); T.PZ.push(p.z); T.TX.push(t.x / l); T.TZ.push(t.z / l);
@@ -531,6 +641,8 @@ function computeTrack(def) {
       T[key] = a.slice(shift).concat(a.slice(0, shift));
     }
   }
+  T = reviseBends(def, T);
+  n = T.n;
   // an elevated highway (Joshua 12-11, Skyway Loop): the whole lap is lifted onto a deck, the city ground stays at 0.
   // Part of a lap (12-13, Neon Spiral): def.levels sets the heights and highway.from/to says which part is deck.
   T.HW = new Uint8Array(n);                                   // samples on the highway deck
@@ -613,7 +725,10 @@ function computeTrack(def) {
   T.RW = new Float32Array(n).fill(def.road);    // road half-width at each sample (varies on rally stages)
   if (T.lake && T.lake.shore) plankNarrow(def, T, 9);
   if (T.viaduct) plankNarrow(def, T, 8);            // the rail viaduct is 10% narrower too
-  if (T.highway && T.highway.part) { const f = hwEase(T); for (let i = 0; i < n; i++) T.RW[i] = def.road * lerp(1, PLANK_NARROW, f[i]); }   // the highway is 10% narrower
+  if (T.highway && T.highway.part) {
+    const f = hwEase(T), deck = def.road * PLANK_NARROW + 0.5;
+    for (let i = 0; i < n; i++) T.RW[i] = lerp(def.road, deck, f[i]);
+  }
   if (def.levels || def.hybrid) findOvers(T);
   if (def.shed) {                                   // avalanche sheds (Frozen Divide, 12-13): [from, to] spans in lap order
     T.SHED = new Uint8Array(n);
@@ -631,7 +746,7 @@ function computeTrack(def) {
   }
   // Move the lap origin only after generating the surfaces, widths and bridges.
   // Mirage Mile's dirt straight passes under two decks, at samples 441 and 489.
-  const grid = def.hybrid?.gridSample;
+  const grid = T.grid;
   if (grid) {
     for (const a of Object.values(T)) {
       if ((Array.isArray(a) || ArrayBuffer.isView(a)) && a.length === n) {
