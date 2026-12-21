@@ -376,7 +376,7 @@ function showMenu(step, back) {
         (trial ? '<div id="lbsetup" class="lbsetup mside"></div>' : '') + '</div>' +
       '<aside class="flight"><span id="flightSlot"></span>' +
         '<div>' + mi('road') + base.name + (reverseOn ? ' · Reverse' : '') + '</div><button type="button" id="flightToggle"></button></aside>' + courseBrief(base, best) +
-      (test ? '<p class="mnote">Testca · Hard · No nitro. One clean lap is enough. Drifting is optional. Going off track or pressing R invalidates the lap.</p>' : '') +
+      (test ? '<p class="mnote">Testca · Hard and Apex ghosts · No nitro. 150 m rolling start. R restarts the test and keeps your best clean lap.</p>' : '') +
       (devTools ? '<p class="mnote">' + lineText + (line ? ' <button type="button" class="link" id="forget">Forget saved lines</button>' : '') + '</p>' : '') +
       '<div class="mbar">' +
         (test ? '<div class="testRanks"><b>Best clean lap</b><span>' + testBest + '</span></div>' : '<div><div class="mlab">Difficulty</div>' + seg(diffs, sunsetDuel?.apex ? 'Apex' : difficulty, 'diff') + '</div>') +
@@ -558,7 +558,7 @@ function showLoading() {
   const el = $('loading');
   el.innerHTML =
     '<h2>' + TRACK.name + '</h2>' +
-    '<div class="sub">' + (sunsetDuel ? 'Duel vs Apex · ' + lapText(TRACK) + ' · 50% starting nitro' : mode === 'test' ? 'Track Test · Hard · No nitro' : mode === 'trial' ? 'Time Trial · endless laps · ' + difficulty : 'Race · ' + lapText(TRACK) + ' · ' + fieldSize + ' drivers · ' + difficulty) +
+    '<div class="sub">' + (sunsetDuel ? 'Duel vs Apex · ' + lapText(TRACK) + ' · 50% starting nitro' : mode === 'test' ? 'Track Test · Hard and Apex ghosts · No nitro' : mode === 'trial' ? 'Time Trial · endless laps · ' + difficulty : 'Race · ' + lapText(TRACK) + ' · ' + fieldSize + ' drivers · ' + difficulty) +
     ' · ' + carType.makeName + ' ' + carType.name + '</div>' +
     (touch.on ? touchHelp() :
     '<div class="ctrl">' +
@@ -572,7 +572,7 @@ function showLoading() {
       '<div class="tile nitrotile"><h3>Nitro</h3><div class="keys">' + key('Shift', 'mid cool') + '</div>' +
         '<p>Hold with the throttle for a burst of speed. Watch the blue bar.</p></div>' +
       '<div class="tile"><h3>More</h3><div class="minis">' +
-        mini('C', 'Change camera') + mini('V', 'Rear-view mirror') + mini('R', 'Back to the track') +
+        mini('C', 'Change camera') + mini('V', 'Rear-view mirror') + mini('R', mode === 'test' ? 'Restart Track Test' : 'Back to the track') +
         mini('P', 'Pause') + mini('Esc', 'Pause menu') + mini('M', 'Mute') + '</div></div>' +
     '</div>') +
     (pad.on ? '<p class="padhelp"><b>Gamepad:</b> left stick steer · RT throttle · LT brake · A drift · X or RB nitro · Y camera · LB back to track · View mirror · Start pause</p>' : '') +

@@ -40,9 +40,15 @@ const RIVAL_STATS = {
   Hard:   { top: 7, accel: 7, handle: 8, drift: 7, nitro: 7, brake: 8, offroad: 8 },  // 88 PI
   Apex:   { top: 9, accel: 9, handle: 9, drift: 9, nitro: 9, brake: 10, offroad: 10 }  // 110 PI
 };
-function rivalSpec(type) {
+function rivalSpec(type, testLevel = null) {
   const spec = { ...type };
-  // Track Test and the developer Sunset Duel keep their selected test build.
+  if (testLevel) {
+    spec.testLevel = testLevel;
+    spec.stats = { ...RIVAL_STATS[testLevel] };
+    deriveCar(spec, spec.stats);
+    if (testLevel === 'Hard') spec.nitroTank *= .5;
+    return spec;
+  }
   if (mode === 'race' && (!sunsetDuel || sunsetDuel.apex)) {
     spec.stats = { ...RIVAL_STATS[sunsetDuel?.apex ? 'Apex' : difficulty] };
     deriveCar(spec, spec.stats);
@@ -66,7 +72,7 @@ function rivalPlan(spec, recorded = false) {
   const plans = planCache.get(LIMIT);
   // On untaught layouts Apex carries more speed into bends. Apply this
   // before the braking pass so it still has to stop with the same brakes.
-  const attack = sunsetDuel?.apex && !learned?.s;
+  const attack = (sunsetDuel?.apex || spec.testLevel === 'Apex') && !learned?.s;
   const key = recorded + "/" + !!attack + "/" + spec.hiTurn + '/' + spec.brakePower;
   if (plans.has(key)) return plans.get(key);
   // A clean Track Test trace includes normalised speed. Use it to forecast
@@ -138,7 +144,7 @@ function previewRival(c, spec, offset, hints) {
   const mixed = RALLY || TRACK.hybrid;
   const forecast = rivalPlan(spec, true);
   // On flowing medium circuits forecast partial throttle through linked bends.
-  const gas = mode === 'race' && !sunsetDuel && TRACK.base.level === 'Medium' ? .67 : 1;
+  const gas = ((mode === 'race' && !sunsetDuel) || spec.testLevel === 'Hard') && TRACK.base.level === 'Medium' ? .67 : 1;
   const step = mixed ? .04 : .05;
   let best = Infinity, choice;
   const steer = previewTurn(c, spec, offset);
@@ -169,7 +175,7 @@ function previewRival(c, spec, offset, hints) {
 }
 
 function updateRival(car, dt) {
-  const apex = sunsetDuel?.apex;
+  const apex = sunsetDuel?.apex || car.spec.testLevel === 'Apex';
   const classic = sunsetDuel && !apex;
   if (state !== 'race' && state !== 'finished') return;
   locateVehicle(car);
@@ -178,14 +184,14 @@ function updateRival(car, dt) {
   const cooling = car.finish != null || state === 'finished';
   const style = RIVAL_STYLE[mode === 'race' && !sunsetDuel ? difficulty : 'Hard'];
   const at = wrap(i + Math.round((2 + speed * .1) / SEG));
-  const pack = mode === 'race' && !sunsetDuel && !cooling;
+  const pack = ((mode === 'race' && !sunsetDuel) || spec.testLevel === 'Hard') && !cooling;
   // Match Apex on open straights. Driver variation and the Hard handicap
   // fade in as the braking plan drops below cruising speed.
   const bend = pack && difficulty === 'Hard' ? smooth01((1 - plan[at] / (AI_VMAX * speedScale())) * 10) : 1;
   // Keep at least 35% of the driver's pace difference even at full recovery.
   const chase = pack ? .65 * smooth01((car.recovery || 0) * .5) : 0;
   const pace = lerp(car.pace, 1, chase);
-  const push = sunsetDuel || mode === 'test' ? 1 :
+  const push = sunsetDuel || (mode === 'test' && !pack) ? 1 :
     lerp(1, pace * backmarker * AI_SPEED[difficulty], bend);
   const cornerPace = pack && car.pace < 1 ? lerp(car.bias, 1, smooth01(plan[at] / (AI_VMAX * speedScale()))) : 1;
   let target = cooling ? Math.min(CRUISE_SPEED, plan[at]) : plan[at] * push * cornerPace;
@@ -320,7 +326,7 @@ function updateRival(car, dt) {
   const preview = !classic && difficulty === 'Hard' && learned && learned.s &&
     !cooling && !(car.dodgeT > 0) && push >= .80;
   if (preview) {
-    const tuning = mode === 'race' && learned.t === HARD_LINES[TRACK.id]?.t ? FOREST_CORNERS[TRACK.id] : null;
+    const tuning = (mode === 'race' || spec.testLevel) && learned.t === HARD_LINES[TRACK.id]?.t ? FOREST_CORNERS[TRACK.id] : null;
     const base = car.launch ? lerp(car.launch.d, LINE[j], blend) : LINE[j];
     const offset = pack && (ahead1 || closeSide) ? aimD - base : 0;
     if (!car.preview || raceTime >= car.preview.until || car.preview.plan !== plan ||
@@ -355,7 +361,7 @@ function updateRival(car, dt) {
     m.chassis.rotation.z = cornerRoll(car.latA);
     m.chassis.rotation.x = -car.pitch;
     placeModel(car);
-    skidMarks(car, car.drifting);
+    if (!spec.testLevel) skidMarks(car, car.drifting);
   }
   countLaps(car);
 }

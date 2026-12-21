@@ -391,15 +391,16 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
   // Time Trial rolling start: during the countdown the car cruises along the
   // middle of the road towards the line, then you take over at GO
   if (state === 'countdown' && rolling()) {
-    p.rollS += ROLL_SPEED() * dt;
+    if (mode === 'test') p.rollS = -150 - ROLL_SPEED() * countdown;
+    else p.rollS += ROLL_SPEED() * dt;
     const pt = trackPoint(p.rollS / SEG, 0), v = ROLL_SPEED();
     p.x = pt.x; p.z = pt.z; p.y = pt.y; p.heading = pt.heading;
-    if (mode === 'trial') p.speed = v;
+    p.speed = v;
     p.vx = Math.sin(pt.heading) * v; p.vz = Math.cos(pt.heading) * v; p.steer = 0;
     if (loose) { p.rallyGrip = p.tyreGrip = 1; p.rallyBank = p.slideV = 0; }
     p.prog = p.rollS / SEG; p.idx = wrap(Math.round(p.prog));
   }
   if (state !== 'finished') countLaps(p);      // cool-down laps don't count (no Time Trial pay or records)
 }
-function ROLL_SPEED() { return mode === 'trial' ? 150 / 3.6 : 0.6 * VMAX * carType.topSpeed * speedScale(); }   // rolling-start speed, m/s
+function ROLL_SPEED() { return mode === 'trial' ? 150 / 3.6 : 0.98 * VMAX * carType.topSpeed * speedScale(); }   // rolling-start speed, m/s
 

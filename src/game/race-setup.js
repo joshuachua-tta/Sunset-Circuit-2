@@ -46,8 +46,8 @@ function raceLaps(def) { return RACE_LAPS[difficulty] - (def.hybrid ? 1 : 0); }
 function lapText(def) { const n = raceLaps(def); return n + (n === 1 ? ' lap' : ' laps'); }
 // Time Trial: alone, any car, any difficulty, nitro on, standing start, 3 laps.
 // Track Test: the Pegasus (best top speed and launch, worst handling) at Hard speed, no nitro, rolling start, lap until you
-// quit. Your fastest clean lap becomes the rivals' line, and one AI car drives
-// that line beside you (it can't hit you) so you can see it copes.
+// quit. Your fastest clean lap becomes the rivals' line, and Hard and Apex drive
+// that line beside you (they cannot hit you) so you can see it copes.
 // A private challenge uses race controls and a separate two-car field.
 let sunsetDuel = null;
 // Apex is a race selection. Both duels retain Hard's player physics and lap counts.
@@ -99,19 +99,47 @@ function setMode(m) {
   if (m === 'test') { savedCar = carType; raceDifficulty = difficulty; difficulty = 'Hard'; setCarType(testCar(), true); }
   else if (mode === 'test') { if (savedCar) setCarType(savedCar, true); if (raceDifficulty) difficulty = raceDifficulty; }
   mode = m;
+  $('resetHint').textContent = m === 'test' ? 'restart test' : 'back to track';
   document.body.classList.toggle('test', m === 'test');
   refreshBest();
 }
 function refreshBest() { const v = parseFloat(store.get(bestKey(TRACK))); bestLap = v > 0 ? v : null; }
 
+// Test ghosts borrow the two grid models. Never mutate shared paint or glass.
+function testGhostLook(car, level) {
+  if (car.undoGhost) { car.undoGhost(); car.undoGhost = null; }
+  if (!level) return;
+  const originals = new Map(), copies = new Map();
+  function tint(mat) {
+    if (!copies.has(mat)) {
+      const copy = mat.clone();
+      copy.transparent = true; copy.depthWrite = false; copy.opacity *= .32;
+      if (copy.color) copy.color.lerp(new THREE.Color(level === 'Hard' ? 0x54e0e8 : 0xff68af), .65);
+      copies.set(mat, copy);
+    }
+    return copies.get(mat);
+  }
+  car.model.group.traverse(o => {
+    if (!o.material) return;
+    originals.set(o, o.material);
+    o.material = Array.isArray(o.material) ? o.material.map(tint) : tint(o.material);
+  });
+  car.undoGhost = () => {
+    originals.forEach((mat, obj) => { obj.material = mat; });
+    copies.forEach(mat => mat.dispose());
+  };
+}
+
 function chooseField() {
   const racing = mode === 'race';
-  fieldSize = sunsetDuel ? 2 : racing ? FIELD_BY_DIFF[difficulty] || 16 : mode === 'test' ? 2 : 1;
+  fieldSize = sunsetDuel ? 2 : racing ? FIELD_BY_DIFF[difficulty] || 16 : mode === 'test' ? 3 : 1;
   if (sunsetDuel) {
     const match = allRivals.findIndex(c => c.model.design === carType.design);
     if (match > 0) [allRivals[0], allRivals[match]] = [allRivals[match], allRivals[0]];
   }
-  allRivals.forEach((car, i) => { car.model.group.visible = i < fieldSize - 1; });
+  allRivals.forEach((car, i) => {
+    testGhostLook(car, mode === 'test' && i < 2 ? (i ? 'Apex' : 'Hard') : null);
+    car.model.group.visible = i < fieldSize - 1; });
   const rivals = allRivals.slice(0, fieldSize - 1);
   // Vary driver targets across the grid without changing the underlying car.
   rivals.forEach((car, i) => {
@@ -192,7 +220,9 @@ function gridReset() {
       const type = sunsetDuel || mode === 'test' ? carType : BUILT_CARS.find(c => c.design === car.model.design);
       car.tap = 0; car.preview = null;
       car.launch = mode === 'race' ? gridLaunch(car.prog, car.d) : null;
-      car.spec = rivalSpec(type);
+      const level = mode === 'test' ? (slot ? 'Apex' : 'Hard') : null;
+      car.spec = rivalSpec(type, level);
+      if (level) { car.name = level; car.lastTestLap = null; }
       car.plan = rivalPlan(car.spec);
       for (const f of car.model.flames) f.visible = false;
       if (sunsetDuel) car.name = 'Apex';
@@ -203,15 +233,21 @@ function gridReset() {
     car.best = null;
     car.lapStart = 0;
     car.timing = false;
-    // Leave a longer run-up after GO for Time Trial. Keep Track Test at 60 m.
-    if (car.isPlayer && rolling()) { car.prog = -(ROLL_SPEED() * 3.2 + (mode === 'trial' ? 100 : 60)) / SEG; car.d = 0; car.rollS = car.prog * SEG; }
-    if (!car.isPlayer && mode === 'test') { car.prog = SAMPLES * 0.5; car.d = LINE ? LINE[wrap(Math.round(car.prog))] : 0; }   // the test car starts half a lap ahead
+    // Distance remaining under player control after the rolling countdown.
+    if (car.isPlayer && rolling()) { car.prog = -(ROLL_SPEED() * 3.2 + (mode === 'trial' ? 100 : 150)) / SEG; car.d = 0; car.rollS = car.prog * SEG; }
+    if (!car.isPlayer && mode === 'test') { car.prog = -150 / SEG; car.d = slot ? 2.5 : -2.5; }
     car.lapsDone = 0; car.cpNext = 0; car.splits = [];
     const p = trackPoint(car.prog, car.d);
     car.x = p.x; car.z = p.z; car.y = p.y; car.heading = p.heading; car.tilt = -Math.atan(p.grade);
     car.bankRoll = gridRoll(car.prog, car.heading, car.d);   // sit tipped with the road's bank (was left flat on banked grids)
     car.idx = wrap(Math.round(car.prog));
     resetDrive(car);
+    if (mode === 'test') {
+      car.speed = car.isPlayer ? ROLL_SPEED() : VMAX * car.spec.topSpeed * speedScale();
+      car.vx = Math.sin(car.heading) * car.speed;
+      car.vz = Math.cos(car.heading) * car.speed;
+      car.gear = gearOf(car.speed / speedScale());
+    }
     car.yawRate = 0; car.steerAngle = 0; car.roll = 0; car.slip = 0; car.aimOff = undefined; car.dodgeT = 0; car.dodge = 0; car.wobble = 0; car.wob = 0;
   });
   if (mode === 'trial') {

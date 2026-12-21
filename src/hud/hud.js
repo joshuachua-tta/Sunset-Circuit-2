@@ -28,8 +28,8 @@ function drawHybridRoad(g, T, point, width, visible) {
   g.restore();
 }
 // The race map turns with you: you sit near the bottom middle pointing up, and
-// the track ahead fills the circle (about 230 m ahead, 90 m behind).
-const MAP_RANGE = 230, MAP_CX = 150, MAP_CY = 205;
+// the track ahead fills the circle (about 115 m ahead, 45 m behind).
+const MAP_RANGE = 115, MAP_CX = 150, MAP_CY = 205;
 function drawMap() {
   const g = mapCtx, s = (MAP_CY - 12) / MAP_RANGE;
   const h = camHeading, sh = Math.sin(h), ch = Math.cos(h), px = player.x, pz = player.z;
@@ -85,7 +85,7 @@ function drawMap() {
     const [x, y] = pt(car.x, car.z);
     if ((x - 150) ** 2 + (y - 150) ** 2 > 150 * 150) continue;
     g.beginPath(); g.arc(x, y, 7, 0, Math.PI * 2);
-    g.fillStyle = hex(car.colour); g.fill();
+    g.fillStyle = car.spec?.testLevel ? (car.spec.testLevel === 'Hard' ? '#54e0e8' : '#ff68af') : hex(car.colour); g.fill();
     g.lineWidth = 2; g.strokeStyle = '#1a0e2c'; g.stroke();
   }
   // you: an arrow pointing the way you face (your car can turn a little from the map's up)
@@ -96,9 +96,16 @@ function drawMap() {
 }
 
 let hudTick = 0, toast = '', toastTime = 0;
-function updateHud(dt) {
+let nextMapFrame = 0;
+function updateHud(dt, now) {
   if (flashTime > 0) { flashTime -= dt; if (flashTime <= 0) $('flash').textContent = ''; }
   if (toastTime > 0) toastTime -= dt;
+  // Use the render timestamp so physics substeps and the 20 Hz text HUD cannot affect map cadence.
+  if (state !== 'menu' && state !== 'loading' && !paused && now >= nextMapFrame) {
+    drawMap();
+    const period = 1000 / 60;
+    nextMapFrame = now - nextMapFrame >= period ? now + period : nextMapFrame + period;
+  }
   hudTick -= dt;
   if (hudTick > 0) return;
   hudTick = 0.05;
@@ -111,6 +118,7 @@ function updateHud(dt) {
   $('t_race').textContent = fmt(player.finish != null ? player.finish : raceTime);
   $('t_lap').textContent = fmt(player.finish != null || (rolling() && !player.timing) ? null : raceTime - player.lapStart);
   if (mode === 'test' && player.rec) {
+    $('testTimes').textContent = cars.filter(c => !c.isPlayer).map(c => c.name + ' ' + fmt(c.lastTestLap)).join(' · ');
     $('laps').textContent = player.rec.clean ? ' · Clean' : ' · Invalid';
     $('t_best').textContent = fmt(learned?.m === 'test' ? learned.t : null);
   } else $('t_best').textContent = fmt(bestLap);
@@ -123,6 +131,6 @@ function updateHud(dt) {
     if (left <= IDLE_WARNING) notice = 'Make progress or DNF in ' + left + 's';
   }
   if ($('notice').textContent !== notice) $('notice').textContent = notice;
-  drawMap();
+
 }
 

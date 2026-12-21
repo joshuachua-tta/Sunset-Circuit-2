@@ -29,6 +29,13 @@ function frame(now) {
       countdown -= dt;
       const shown = Math.ceil(countdown);
       if (countdown <= 0) {
+        if (mode === 'test') {
+          // Finish the automated run-up exactly at 150 m, even after a long frame.
+          const pt = trackPoint(-150 / SEG, 0), v = ROLL_SPEED();
+          Object.assign(player, { x: pt.x, y: pt.y, z: pt.z, heading: pt.heading,
+            prog: -150 / SEG, idx: wrap(Math.round(-150 / SEG)), speed: v,
+            vx: Math.sin(pt.heading) * v, vz: Math.cos(pt.heading) * v });
+        }
         state = 'race'; flash('Go!', 0.9); beep(1046, 0.55); restartMusic();
         if (cineOn) { setCine(false); const wf = $('whiteflash'); wf.classList.remove('go'); void wf.offsetWidth; wf.classList.add('go'); }
       }
@@ -68,8 +75,8 @@ function frame(now) {
   const cx = camera.position.x, cz = camera.position.z;
   // menus show your car alone on the start line (Joshua 12-13, menuGrid)
   const grid = state !== 'menu' && state !== 'loading';
-  for (const car of cars) if (!car.isPlayer) car.model.group.visible = grid && (car.x - cx) ** 2 + (car.z - cz) ** 2 < 450 * 450;
-  updateHud(dt);
+  for (const car of cars) if (!car.isPlayer) car.model.group.visible = grid && !(mode === 'test' && state === 'countdown') && (car.x - cx) ** 2 + (car.z - cz) ** 2 < 450 * 450;
+  updateHud(dt, now);
   updateCineBars();
   updateAudio();
   if (skidDirty) { skidGeo.attributes.position.needsUpdate = true; skidDirty = false; }

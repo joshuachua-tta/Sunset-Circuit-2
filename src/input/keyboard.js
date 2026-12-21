@@ -60,7 +60,10 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyC') { camMode = (camMode + 1) % CAMS.length; store.set('camera', camMode); toast = CAMS[camMode].name + ' camera'; toastTime = 1.2; }
   if (e.code === 'KeyV') { mirrorOn = !mirrorOn; store.set('mirror', mirrorOn ? 1 : 0); toast = 'Mirror ' + (mirrorOn ? 'on' : 'off'); toastTime = 1.2; }
   if (e.code === 'KeyM') { muted = !muted; setMusicVolume(music.volume); setSfxVolume(sfxVolume); }
-  if (e.code === 'KeyR' && state === 'race') backToTrack();
+  if (e.code === 'KeyR' && state === 'race' && !e.repeat) {
+    if (mode === 'test') { toastTime = 0; startRace(true); }
+    else backToTrack();
+  }
 });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
 window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (state === 'race' || state === 'countdown') openPause(); });

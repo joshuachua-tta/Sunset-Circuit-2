@@ -45,7 +45,9 @@ body.fx-grade #view { filter: saturate(1.2) contrast(1.1) brightness(0.97); }
 #topleft .value.pos { font-size: 42px; line-height: 0.95; font-weight: 900; }
 #topleft .value.pos small { font-size: 22px; color: var(--ink); font-weight: 700; margin-left: 1px; }
 #times { top: 84px; left: 18px; font-size: 16px; display: grid; grid-template-columns: auto auto; gap: 2px 12px; }
-#map { top: 16px; right: 18px; width: 150px; height: 150px; border-radius: 50%; border: 2px solid rgba(255, 246, 233, 0.35); }
+#testTimes { display: none; right: 18px; top: calc(min(300px, 38vw, 42vh) + 26px); font-size: 13px; background: #160e29ba; padding: 4px 8px; border-radius: 6px; }
+body.test:not(.inmenu) #testTimes { display: block; }
+#map { top: 16px; right: 18px; width: min(300px, 38vw, 42vh); height: min(300px, 38vw, 42vh); border-radius: 50%; border: 2px solid rgba(255, 246, 233, 0.35); }
 #speedo { right: 22px; bottom: 18px; text-align: right; }
 #speed { font-size: 68px; font-weight: 900; line-height: 0.95; }
 #nitrobar { width: 380px; height: 20px; margin: 8px 0 0 auto; border-radius: 10px;   /* 2x wider + 2x thicker (Joshua 12-12) */

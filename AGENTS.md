@@ -41,6 +41,7 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
+- 2026-12-22 ChatGPT: doubled live map size and zoom (60 Hz cap), added Hard/Apex ghosts, 150 m rolling run-up and R restart to Track Test. Uncommitted.
 - 2026-12-22 ChatGPT: added Offroad, rebalanced 20 cars and AI ratings, corrected sideways throttle on dirt. Uncommitted.
 - 2026-12-21 ChatGPT: eased three Night Shift bends and realigned scenery. Uncommitted. Retest Night Shift and Neon Spiral both ways.
 - 2026-12-21 ChatGPT: added menu hover and button press sounds. Uncommitted.

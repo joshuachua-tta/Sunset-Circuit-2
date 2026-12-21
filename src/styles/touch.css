@@ -84,7 +84,7 @@ body.touch #keys { display: none; }
   #topleft .value.pos small { font-size: 16px; }
   #times { top: 52px; left: calc(12px + env(safe-area-inset-left)); font-size: 12px; }
   #times .label { font-size: 10px; }
-  #map { top: 8px; right: calc(10px + env(safe-area-inset-right)); width: 96px; height: 96px; }
+  #map { top: 8px; right: calc(10px + env(safe-area-inset-right)); width: min(192px, 38vw, 42vh); height: min(192px, 38vw, 42vh); }
   #tpause { right: calc(118px + env(safe-area-inset-right)); top: 10px; }
   #speed { font-size: 40px; }
   #speedo .label { font-size: 10px; }

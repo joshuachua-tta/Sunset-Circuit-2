@@ -123,14 +123,18 @@ function countLaps(car) {
     if (mode === 'trial') car.nitro = 1;           // full nitro every time you cross the line
     ghostRecStart(car);                            // record this lap for the leaderboard ghost
   }
+  if (!car.isPlayer && mode === 'test' && !car.timing && car.prog >= 0) {
+    car.timing = true; car.lapStart = raceTime; car.wallHits = 0;
+  }
   const done = Math.floor(car.prog / SAMPLES);
   if (done <= car.lapsDone) return;
   car.lapsDone = done;
   if (!car.isPlayer && mode === 'test') {          // the test car: report each flying lap
     if (car.timing) {
       const t = raceTime - car.lapStart, h = car.wallHits;
-      toast = 'AI lap ' + fmt(t) + ' · ' + (h ? h + ' wall hit' + (h > 1 ? 's' : '') : 'no wall hits'); toastTime = 3.5;
-      player.aiLaps.push({ t, hits: h });
+      car.lastTestLap = t;
+      toast = car.name + ' lap ' + fmt(t) + ' · ' + (h ? h + ' wall hit' + (h > 1 ? 's' : '') : 'no wall hits'); toastTime = 3.5;
+      player.aiLaps.push({ name: car.name, t, hits: h });
     }
     car.timing = true; car.lapStart = raceTime; car.wallHits = 0;
     return;
