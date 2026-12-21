@@ -1,7 +1,7 @@
 // Hybrid landmarks: [kind, forward lap metres, signed roadside offset, half length, half depth].
 // Use the forward spline even in reverse, so each building stays on the same bank.
 const HYBRID_SITES = {
-  nightshift: [['freight',125,-67,57,26], ['freight',1474,-67,48,26], ['depot',3200,67,48,26], ['freight',4100,-67,48,26]],
+  nightshift: [['freight',125,-67,57,26], ['freight',1367,-67,48,26], ['depot',3018,67,48,26], ['freight',3921,-67,48,26]],
   mirage: [['solar',90,67,48,26], ['salt',1160,-95,78,54], ['solar',2280,67,48,26], ['dunes',3376,67,48,26]],
   cloudbreak: [['ice',150,-85,75,44], ['summit',1194,166,90,80], ['station',2492,-67,48,26], ['summit',3574,-121,95,80], ['ice',4270,-67,48,26]],
   rainbird: [['nursery',115,-67,48,26], ['lagoon',1350,-67,48,26], ['station',2220,67,48,26], ['lagoon',3402,83,80,42], ['nursery',4062,-67,48,26]],

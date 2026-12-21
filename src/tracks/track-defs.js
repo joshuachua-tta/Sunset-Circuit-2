@@ -139,18 +139,14 @@ const TRACKS = [
   // highway for half the lap. def.levels sets the road height (keyframes in lap order, eased between them):
   // streets at ground level, the highway about 10 m up, the two flyovers about 18 m up. def.highway.from/to
   // marks the highway part (concrete deck on piers, tall walls, 10% narrower, banked); the rest is street
-  // with Midnight Docks' square 28 m corners. Crossings: the highway over the start straight, the bottom
+  // with semicircular hairpins. Crossings: the highway over the start straight, the bottom
   // loop's exit over its entry, and the spiral's exit over both roads below it.
   { id: 'cityhard', name: 'Neon Spiral', biome: 'City', level: 'Hard', music: 'darkTechno', laps: 3, road: 11, grip: 1, grade: 0.04,
     hills: [[1, 0, 1]], highway: { from: [-25, -8], to: [238, -45] },
-    levels: [[-25, -8, 0.5], [-319, -102, 9.5], [-168, -219, 9.5], [-168, -219, 18.5], [-7, -8, 9.5], [-7, 89, 9.5], [-38, 89, 9.5],
-             [-38, 89, 18.5], [-7, 89, 18.5], [238, -45, 0.5]],
+    levels: [[-25, -8, 0.5], [-309, -102, 9.5], [-168, -219, 9.5], [-168, -219, 18.5], [-7, -8, 9.5], [-7, 89, 9.5], [-40, 89, 9.5],
+             [-40, 89, 18.5], [-7, 89, 18.5], [238, -45, 0.5]],
     blurb: 'Off the streets, up onto the highway, round the climbing spiral and back down into the hairpins.',
-    start: [77, -8],
-    corners: [[-319, -8, 85], [-321, -217, 47], [-81, -219, 26], [-81, -282, 26], [-168, -282, 26], [-168, -98, 34], [-7, -98, 47],
-              [-7, 191, 68], [-149, 191, 68], [-149, 51, 68], [-38, 51, 36], [-38, 157, 36], [-115, 157, 36], [-115, 89, 36],
-              [238, 88, 28], [238, -256, 28], [51, -256, 28],
-              [51, -194, 28], [187, -194, 28], [187, -132, 28], [51, -132, 28], [51, -70, 28], [187, -70, 28], [187, -8, 28]],
+    points: neonSpiralPoints(),
     theme: CITY },
   // Frostpeak Pass v2 (Joshua's own layout, 12-05): the start straight crosses a frozen lake on a long,
   // gently rising bridge (def.lake, the lowest part of the lap), the two spiky hairpins at the top are the
@@ -324,10 +320,13 @@ const TRACKS = [
   // Hybrid distances are measured from the grid. The first and last stretches share the same asphalt.
   { id: 'nightshift', name: 'Night Shift', biome: 'City', level: 'Hybrid', music: 'darkTechno', laps: 2, road: 11, grip: 1,
     blurb: 'Link the depot to the expressway on a sweeping 270-degree ramp.',
-    hybrid: { base: 'switchyard', length: 4590, grid: 342, changes: [1003.76,1824.76,3063.76,3986.76],
-      heights: [[0,16],[1200,2],[2335,25],[2876,9],[3721,37]] },
+    hybrid: { base: 'switchyard', length: 4411, grid: 342, changes: [900,1720,2869,3808],
+      heights: [[0,16],[1095,2],[2141,25],[2681,9],[3539,37]] },
     start: [-80,237.4413159], scale: 0.8956717,
-    corners: [[-80,30,34], [6,-38,55], [107,72,39], [230,30,21.9357426], [170,135,36], [235,220,40.1965003], [150,267,41], [70,215,24.8545563], [70,355,55], [710,355,39], [746,424,46], [735,520,36], [843,543,51], [945,490,41], [959,388,34], [864,333,55], [897,240,39], [991,220,40.9528025], [945,85,36], [640,85,90], [640,265,90], [820,265,90], [820,-60,55], [657,-108,39], [573,-68,46], [547,9,30.3912958], [440,-60,33.3085172], [440,530,35.8533439], [330,471,34], [241,592,48.0348258], [160,530,39], [140,455,31.777228], [71,482,36], [-18,438,51], [-80,460,22.3019937]],
+    corners: [[-80,30,34], [6,-38,55], [106,78,55], [183,55,48], [222,94,50], [70,249,72], [70,355,55],
+              [710,355,39], [746,424,46], [735,520,36], [843,543,51], [945,490,58], [972,220,65], [945,85,46],
+              [640,85,90], [640,265,90], [820,265,90], [820,-60,55], [440,-164,110], [440,530,35.8533439],
+              [330,471,34], [241,592,48.0348258], [160,530,39], [140,455,31.777228], [71,482,36], [-18,438,51], [-80,460,22.3019937]],
     crosses: [{ at: [440,355], over: 'second', gap: 150, span: 42, clear: 13 }, { at: [820,85], over: 'first', gap: 150, span: 42, clear: 13 }] },
   { id: 'mirage', name: 'Mirage Mile', biome: 'Desert', level: 'Hybrid', music: 'desertRock', laps: 2, road: 11, grip: 1,
     blurb: 'Three crossings and a long loose run through the salt flats.',
@@ -393,6 +392,43 @@ function veilRoute(scale) {
     }
     x = e; z = f;
   }
+  return pts;
+}
+
+// Neon Spiral uses tangent arcs so there are no straight seams within a loop.
+function neonSpiralPoints() {
+  const pts = [[77, -8]];
+  function line(x, z) {
+    const [u, v] = pts[pts.length - 1];
+    const steps = Math.ceil(Math.hypot(x - u, z - v) / 5);
+    for (let i = 1; i <= steps; i++) pts.push([lerp(u, x, i / steps), lerp(v, z, i / steps)]);
+  }
+  function arc(cx, cz, radius, start, sweep, endRadius = radius) {
+    const steps = Math.ceil(Math.abs(sweep) / 5);
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps, angle = (start + sweep * t) * Math.PI / 180;
+      // Ease the radial change over the first and last 10% for tangent entry and exit.
+      const f = t < 0.1 ? 5*t*t : t > 0.9 ? 0.9 - 5*(1-t)*(1-t) : t - 0.05;
+      const r = lerp(radius, endRadius, f / 0.9);
+      const x = cx + r * Math.cos(angle), z = cz + r * Math.sin(angle);
+      if (!i) line(x, z);
+      else pts.push([x, z]);
+    }
+  }
+  arc(-224, -93, 85, 90, 90);
+  arc(-254, -164, 55, 180, 90);
+  arc(-125, -262, 43, 90, -270); // flyover returns across the approach
+  arc(-124, -142, 44, 180, -90);
+  arc(-54, -51, 47, -90, 90);
+  arc(-83, 121, 76, 0, 630, 32); // climbing spiral, 1¾ turns
+  arc(193, 44, 45, 90, -90);
+  arc(193, -211, 45, 0, -90);
+  arc(82, -225, 31, -90, -180);
+  arc(156, -163, 31, -90, 180);
+  arc(82, -101, 31, -90, -180);
+  arc(156, -39, 31, -90, 180);
+  line(77, -8);
+  pts.pop(); // closed spline already joins the grid
   return pts;
 }
 

@@ -48,7 +48,10 @@ function pauseMix(muffled) {
   softOut.gain.setTargetAtTime(muffled ? 0.5 : 0, ctx.currentTime, 0.025);
 }
 function startAudio() {
-  if (audio) return;
+  if (audio) {
+    if (audio.ctx.state === "suspended") audio.ctx.resume().catch(() => {});
+    return;
+  }
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     const ctx = new Ctx();
@@ -134,12 +137,44 @@ function startAudio() {
     echo.gain.value = 0; eDelay.delayTime.value = 0.11; eFb.gain.value = 0.38; eLow.type = 'lowpass'; eLow.frequency.value = 2400;
     sfx.connect(echo); echo.connect(eDelay); eDelay.connect(eLow); eLow.connect(eFb); eFb.connect(eDelay); eLow.connect(master);
     audio = { ctx, master, clearOut, softOut, sfx, me, pack, noise, nitro, screech, road, echo, speedSound: speedSound(ctx,sfx,hiss) };
+    // Decode once. The first click can arrive before its sample is ready.
+    const decodeButton = data => ctx.decodeAudioData(b64buf(data)).catch(() => null);
+    audio.hover = decodeButton('@asset(sounds/menu-hover.mp3)');
+    audio.press = decodeButton('@asset(sounds/menu-press.mp3)');
     if (paused) pauseMix($('tmenu').dataset.page !== 'settings');
     startMusicBus();
     if (TRACK) { music.song = null; playSongFor(TRACK); }
     setInterval(musicTick, 25);
   } catch (err) { audio = null; }
 }
+function buttonSound(kind) {
+  if (muted || !sfxVolume) return;
+  if (!audio) startAudio();
+  if (!audio) return;
+  const bus = audio, ctx = bus.ctx;
+  if (ctx.state === 'suspended') {
+    if (kind === 'hover') return; // never queue pre-interaction hovers
+    ctx.resume().catch(() => {});
+  }
+  bus[kind].then(buffer => {
+    if (!buffer || muted || !sfxVolume || audio !== bus) return;
+    const source = ctx.createBufferSource(), gain = ctx.createGain();
+    source.buffer = buffer;
+    gain.gain.value = kind === 'hover' ? 0.22 : 0.35;
+    source.connect(gain); gain.connect(bus.sfx); source.start();
+  });
+}
+// Delegate across menu rebuilds. Capture clicks before navigation removes the button.
+document.addEventListener('pointerover', e => {
+  if (e.pointerType === 'touch' || menuWiping) return;
+  const b = e.target.closest('button:enabled');
+  if (!b || b.contains(e.relatedTarget)) return;
+  if ((menuStep === 'title' && $('panel').contains(b)) ||
+      b.matches('[data-folder], [data-course], [data-cycle], #go.mbtn')) buttonSound('hover');
+});
+document.addEventListener('click', e => {
+  if (e.target.closest('button:enabled')) buttonSound('press');
+}, true);
 // Start lights: a short low beep for 3, 2, 1 and a longer high one for GO
 let lastBeep = 0;
 function beep(freq, length) {

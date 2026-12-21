@@ -41,5 +41,7 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
-- 2026-12-21 ChatGPT: removed Neon Spiral highway exit chicane. Uncommitted. Record both directions on revised layout.
+- 2026-12-21 ChatGPT: eased three Night Shift bends and realigned scenery. Uncommitted. Retest Night Shift and Neon Spiral both ways.
+- 2026-12-21 ChatGPT: added menu hover and button press sounds. Uncommitted.
+- 2026-12-21 ChatGPT: removed Neon Spiral chicane and smoothed loops and hairpins. Uncommitted. Record both directions on revised layout.
 - 2026-12-21 ChatGPT: cleared Quarry Climb portals, reduced lamps and applied approved logo and moved Mirage Mile grid between bridges. Disabled Coconut Cove chase lean. Added reversible one-second menu wipes and race music preload. Uncommitted. Refresh Veil Falls preview and restore +4 m dirt widths after Track Test.
