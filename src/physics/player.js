@@ -401,5 +401,5 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
   }
   if (state !== 'finished') countLaps(p);      // cool-down laps don't count (no Time Trial pay or records)
 }
-function ROLL_SPEED() { return (mode === 'test' ? 150 : 100) / 3.6; }   // rolling-start speed, m/s
+function ROLL_SPEED() { return (mode === 'test' ? 180 : 100) / 3.6; }   // rolling-start speed, m/s
 

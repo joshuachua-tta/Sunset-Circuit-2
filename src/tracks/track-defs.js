@@ -282,7 +282,7 @@ const TRACKS = [
     levels: [[102.33675,490,13],[485,447.5,21],[598.28125,130,18],[598.28125,130,3],[310,-10,12],[210,255,5],[-40,232.5,10]],
     crosses: [{ at: [598.28125,130], over: 'first', gap: 140, span: 48 }] },
   { id: 'ridge', name: 'Corkscrew Ridge', biome: 'Forest', level: 'Rally', music: 'synthwave', laps: 3, road: 11, grip: 0.7,
-    rally: { seed: 4101, dirt: '#996641', theme: 'sunset' }, woodCross: true,
+    rally: { seed: 4101, dirt: '#996641', theme: 'sunset' }, woodCross: true, flatDecks: 60,   // no banking on the bridges (Joshua 12-22), easing over 60 m
     blurb: 'Climb to the fire lookout, spiral down and pass under both timber trestles.',
     start: [114.64419,510], scale: 0.67112,
     corners: [[340,510,55],[285,105,55],[580,15,55],[790,120,55],[740,345,55],[485,440,55],[430,185,55],[610,130,55],[635,310,55],[20,310,55],[-85,105,49.39282],[-185,210,55],[-40,355,55],[-135,510,48.865]],
@@ -735,6 +735,7 @@ function computeTrack(def) {
     for (const [a, b] of def.shed) { const t0 = nearSample(def, T, a), L = ((nearSample(def, T, b) - t0) % n + n) % n; for (let s = 0; s <= L; s++) T.SHED[(t0 + s) % n] = 1; }
   }
   if (def.rally || def.hybrid) rallyShape(def, T);
+  if (def.flatDecks) levelDecks(def, T);
   if (def.peaks) {                                  // mountain peaks (Frozen Divide, 12-13): top = metres over the roads near the middle
     const sc = def.scale || 1;
     T.peaks = def.peaks.map(p => {
@@ -914,6 +915,16 @@ function rallyShape(def, T) {
     // Add 2 m per side, including fixed-width dirt decks. Taper inside hybrid dirt only.
     T.RW[k] = def.road * lerp(1, factor[k], mix) + 2 * dirt;
   }
+}
+// def.flatDecks: no banking on any bridge. The bank eases out and back in over that many metres
+// of road either side. Runs after rallyShape, whose smoothing would tilt the deck ends again.
+function levelDecks(def, T) {
+  const n = T.n, reach = Math.ceil(def.flatDecks / T.seg), keep = new Float32Array(n).fill(1);
+  for (let i = 0; i < n; i++) if (T.BR[i]) for (let d = -reach; d <= reach; d++) {
+    const k = (i + d + n) % n;
+    keep[k] = Math.min(keep[k], smooth01(Math.abs(d) * T.seg / def.flatDecks));
+  }
+  for (let i = 0; i < n; i++) T.BANK[i] *= keep[i];
 }
 // Over and under (12-01). A track that crosses itself (def.cross) finds where, then lifts
 // the later pass and lowers the earlier one with smooth ramps until there is
