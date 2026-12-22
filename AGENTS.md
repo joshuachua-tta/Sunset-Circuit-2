@@ -41,7 +41,7 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
-- 2026-12-22 Claude: Hillzone, Corkscrew Ridge and Kiln Creek AI (both ways) now drive Joshua's 12-22 Track Test laps, with pace in FOREST_CORNERS; benchmark rows refreshed. Data only. Only Hillzone reverse is within 2 s on Hard; the rest are held back by the shared .95 corner easing in rivals.js (waiting on Joshua). Uncommitted.
+- 2026-12-22 Claude: Hillzone, Corkscrew Ridge and Kiln Creek AI (both ways) now drive Joshua's 12-22 Track Test laps, with pace in FOREST_CORNERS; benchmark rows refreshed. Committed 12-22. Then the Hard corner easing became per track (FOREST_CORNERS ease, default .95; .97 ridge, .99 hillzone and kiln): all six are within 2 s on Hard, other tracks identical. Uncommitted.
 - 2026-12-22 Claude: Corkscrew Ridge bridges are level both ways (def.flatDecks, levelDecks in track-defs.js). AI laps within 0.3 s of before, Apex reverse 0.7 s faster; benchmark.csv rows not refreshed. Uncommitted.
 - 2026-12-22 Claude: Track Test rolling start raised from 150 to 180 km/h (ROLL_SPEED in player.js, note in menus.js). Time Trial stays at 100. Uncommitted.
 - 2026-12-22 Claude: Sunset and Lakeside AI (both ways) now drive Joshua's 12-22 Track Test laps, with Hard pace set in FOREST_CORNERS. Committed 12-22. Easy, Medium and Apex got faster there too.

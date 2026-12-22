@@ -305,7 +305,7 @@ function updateRival(car, dt) {
   // available, otherwise use the current plan until Track Test is recorded.
   const corner = hardPack && Math.abs(BEND[i]) > .003;
   const reference = corner && HARD_CORNER_SPEED[TRACK.id];
-  const limit = corner ? .95 * (reference?.length === SAMPLES ? reference[i] / 100 : target) : Infinity;
+  const limit = corner ? (FOREST_CORNERS[TRACK.id]?.ease ?? .95) * (reference?.length === SAMPLES ? reference[i] / 100 : target) : Infinity;
   target = Math.min(target, trafficLimit);
   // A distant car should not suppress nitro all the way to the next corner.
   const openLane = !ahead1 || (pack && ahead1Gap > (hardPack ? 12 + speed * .1 : gapNeeded + 10) + closing * 1.5);
