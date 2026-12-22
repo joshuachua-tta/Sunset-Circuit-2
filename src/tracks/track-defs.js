@@ -55,17 +55,18 @@ const TRACKS = [
       sun: [0xfff0b8, 110, -1200, 230, 2000], ground: ['#4c8a55', 'rgba(30,70,40,0.22)', 'rgba(150,200,120,0.16)'],
       road: '#3a3742', walls: [[0.85, 0.16, 0.2], [0.95, 0.93, 0.88]], scenery: 'pines', far: 'mountains', farColour: 0x8b4f8c
     } },
-  // Pine Crest layout. The downhill return bridges the grid straight.
+  // Hillzone drift layout (Joshua picked it 12-22): six sharp turns to drift (the 29s below, about 24 m radius
+  // on the road), at least 340 m apart, with open bends between them so the rivals can hold their line.
+  // The downhill return bridges the grid straight.
   { id: 'hillzone', name: 'Hillzone Scramble', biome: 'Forest', level: 'Hard', music: 'synthwave', laps: 3, road: 11, grip: 1, grade: 0.08,
     hills: [[1, -0.2, 1], [2, 1, 0.4]],
-    blurb: 'Climb through the pines, link the ridge bends and dive over the bridge into the lower loop.',
+    blurb: 'Six sharp turns to drift, with fast sweepers between them. Up through the pines, then down over the bridge.',
     terrainClearance: 1.15, // Keep terrain below the descending bridge deck.
-    start: [0, 0], scale: 0.89696844, cross: { at: [-190, 0], clear: 10, ramp: 185, span: 50, over: 'first' },
-    corners: [[180,0,80], [300,-95,100], [450,-55,85], [550,-160,100], [505,-310,90],
-              [360,-325,85], [270,-450,90], [110,-385,95], [85,-225,90], [-45,-185,78],
-              [-180,-385,105], [-365,-320,105], [-330,-130,95], [-190,-95,60], [-190,140,85],
-              [-65,240,95], [-130,380,95], [-285,365,100], [-355,200,85], [-505,240,85],
-              [-590,100,90], [-475,0,80]],
+    start: [0, 0], scale: 0.82, cross: { at: [-190, 0], clear: 10, ramp: 185, span: 50, over: 'first' },
+    corners: [[180, 0, 88], [300, -95, 105], [565, -35, 29], [530, -300, 90], [400, -330, 95],
+              [255, -480, 29], [150, -290, 85], [-45, -185, 86], [-185, -395, 29], [-385, -255, 80],
+              [-385, -62, 29], [-190, -85, 62], [-190, 140, 92], [-55, 225, 92], [-60, 425, 29],
+              [-290, 325, 95], [-370, 190, 85], [-500, 230, 80], [-630, 0, 29]],
     // golden hour like the other Forest tracks (Joshua 12-11)
     theme: {
       sky: [['#2b1b5e', 0], ['#7a3f86', 0.3], ['#ff8a6a', 0.47], ['#ffb38a', 0.56], ['#ffb38a', 1]],
@@ -513,7 +514,6 @@ function buildHills(def, T) {
 const BEND_EDITS = {
   sunset: [[187,209,0],[224,271],[564,593,0]],
   lakeside: [[106,148,0],[268,304,0],[304,339,0],[539,569,0],[603,634,0]],
-  hillzone: [[160,204,0],[476,527,0],[527,581,0],[814,859,0]],
   canyon: [[641,692],[692,745]],
   rattlesnake: [[350,402],[467,507,0],[527,572,0],[591,637]],
   quarry: [[53,93],[94,126,0],[224,264],[268,299,0],[339,371],[374,403,0],[424,456,0],[459,497],[526,563,0],[662,697,0],[736,769],[770,803],[891,934],[935,969],[976,1036],[1037,1059,0],[1060,1108]],
