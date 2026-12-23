@@ -41,6 +41,7 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
+- 2026-12-23 Claude: City and Mirage Mile AI (both ways) now drive Joshua's 12-23 laps, so all 30 tracks do; Mirage Mile is a blend with the fitted line (see baked-lines.js). Nine more hairpin drifts. Fixed planned drifts in rivals.js: a slow car in a drift corner coasted to a stop and could block the road; driftZone now needs entry speed. Hard is in band on all 60 layouts, benchmark rows refreshed. Uncommitted.
 - 2026-12-23 Claude: rounded Mirage Mile's asphalt hairpin from a 14 m to a 32 m radius (def.hybrid.widen, widenTurn in track-defs.js); everything else on the track stays put. Rival lines and Hard speeds refitted both ways, benchmark rows refreshed, times start afresh (r3). Joshua still to record both directions. Uncommitted.
 - 2026-12-23 Claude: Desert AI (both ways, all but Mirage Mile, whose layout is changing in another thread) now drives Joshua's 12-23 laps unedited; Hard is in band, benchmark rows refreshed. Mirage Mile and City still to do. Uncommitted.
 - 2026-12-23 Claude: Hard rivals take 11 tight hairpins (Veil Falls both ways, one on Frozen Divide) with Joshua's delayed-throttle drift: `drifts` in FOREST_CORNERS, driftPedals in rivals.js. Only worth it under about 26 m/s; wider corners got no faster. Apex, Easy and Medium never use it. Uncommitted.
