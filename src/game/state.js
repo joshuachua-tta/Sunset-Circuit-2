@@ -27,10 +27,17 @@ function timingId(id) {
   // So do Mirage Mile's, whose hairpin was rounded on 12-23.
   return (/^(hillzone|mirage)/.test(id) ? 'r3-' : 'r2-') + id;
 }
+// Time Trial best laps and leaderboards. Rally and hybrid start afresh (r4): their
+// older laps used the stronger off-road nitro of before 12-23 (Joshua). Track Test,
+// race and Apex records keep timingId.
+function trialId(id) {
+  const t = ALL_TRACKS.find(t => t.id === id);
+  return t?.rally || t?.hybrid ? 'r4-' + id : timingId(id);
+}
 function bestKey(def) {
   if (sunsetDuel?.apex) return 'best-' + timingId(def.id) + '-Apex';
   if (mode === 'test') return 'best-' + timingId(def.id) + '-test';
-  if (mode === 'trial') return 'best-' + timingId(def.id) + '-trial-' + difficulty + '-' + carType.id;   // Time Trial: per difficulty and car
+  if (mode === 'trial') return 'best-' + trialId(def.id) + '-trial-' + difficulty + '-' + carType.id;   // Time Trial: per difficulty and car
   return 'best-' + timingId(def.id) + (difficulty === 'Medium' ? '' : '-' + difficulty);
 }
 function loadTrack(def) {
@@ -43,7 +50,7 @@ function loadTrack(def) {
   const saved = parseFloat(store.get(bestKey(def)));
   bestLap = (!sunsetDuel || sunsetDuel.apex) && saved > 0 ? saved : null;
   $('laps').textContent = ' / ' + LAPS;
-  if (!sunsetDuel || sunsetDuel.apex) store.set('track', def.id);
+  if (!cupOn && (!sunsetDuel || sunsetDuel.apex)) store.set('track', def.id);   // a championship leaves your own pick alone
   playSongFor(def);
   buildRacingLine();
   gridReset();

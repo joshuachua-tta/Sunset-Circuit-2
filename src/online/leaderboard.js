@@ -10,7 +10,7 @@ const LB = {
   top: 10
 };
 LB.docs = 'https://firestore.googleapis.com/v1/projects/' + LB.project + '/databases/(default)/documents';
-const lbBoard = (def, diff) => timingId((def || TRACK).id) + '_' + (diff || difficulty);
+const lbBoard = (def, diff) => trialId((def || TRACK).id) + '_' + (diff || difficulty);
 const lbEsc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const lbJSON = k => { try { return JSON.parse(store.get(k) || 'null'); } catch (err) { return null; } };
 function lbName() { return store.get('lbName') || ''; }
@@ -238,9 +238,10 @@ function rivalStatus() {
   return '<span class="rivalStatus">' + (ghostPick.status === 'loading' ? 'Loading rival…' : 'Ghost unavailable. Choose another lap.') + '</span>';
 }
 async function trialSummary(box, board) {
-  box.innerHTML = '<div class="trialHead">TOP 3 <button type="button" id="expandBoard">Leaderboard ' + mi('full') + '</button></div>' +
+  box.innerHTML = '<div id="setupMedals">' + medalRow() + '</div><div class="trialHead">TOP 3 <button type="button" id="expandBoard">Leaderboard ' + mi('full') + '</button></div>' +
     '<div class="quickTimes">Loading…</div><div id="pickedRival">' + rivalStatus() + '</div>';
   box.querySelector('#expandBoard').onclick = lbOpen;
+  bindMedalRow(box);
   const times = box.querySelector('.quickTimes');
   try {
     const res = await lbLoadCached(board);
@@ -250,6 +251,7 @@ async function trialSummary(box, board) {
 
 // Take one transparent snapshot using the podium renderer, then resume its animation.
 function rivalPreview(row) {
+  lbPodInit();
   const r = lbPod.r, stage = new THREE.Scene(), cam = new THREE.PerspectiveCamera(25, 2, 0.1, 50);
   const m = makeCarModel(0xffffff, lbCarId(row.cid, row.car), lbLookIn(row.look));
   stage.add(m.group); m.beam.visible = false;
@@ -270,6 +272,8 @@ function refreshRival() {
   if (p && !p.preview) p.preview = rivalPreview(p);
   const mini = $('pickedRival');
   if (mini) mini.innerHTML = rivalStatus();
+  const medals = $('setupMedals');
+  if (medals) { medals.innerHTML = medalRow(); bindMedalRow(medals); }
   const picker = $('trialPicker');
   if (!picker) return;
   picker.querySelectorAll('[data-ghost]').forEach(b => {
@@ -359,7 +363,8 @@ function lbPodFit() {
   const half = 7.8, z = Math.max(12, half / (Math.tan(THREE.MathUtils.degToRad(lbPod.cam.fov / 2)) * lbPod.cam.aspect));
   lbPod.cam.position.set(0, 3.6 * z / 12, z); lbPod.cam.lookAt(0, 1.1, 0);
 }
-function lbPodium(host, top3) {
+// the podium renderer, made on first use (also takes the rival snapshots)
+function lbPodInit() {
   if (!lbPod.r) {
     lbPod.r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     lbPod.r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
@@ -383,6 +388,9 @@ function lbPodium(host, top3) {
     };
     lbPod.tick = tick;
   }
+}
+function lbPodium(host, top3) {
+  lbPodInit();
   for (const m of lbPod.cars) lbPod.scene.remove(m.group);
   lbPod.cars = top3.map((row, k) => {
     const m = makeCarModel(0xffffff, lbCarId(row.cid, row.car), lbLookIn(row.look));

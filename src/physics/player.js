@@ -70,6 +70,15 @@ function locateVehicle(p) {
   p.d = (p.x - PX[bestI]) * NX[bestI] + (p.z - PZ[bestI]) * NZ[bestI];
 }
 
+// Off-road nitro refill (Joshua 12-23): only the slide angle counts, not steering lock or the
+// handbrake. The full-lock rate at 10 degrees, rising evenly to 3x that at 60. It always stays
+// under the .3 burn, so a boost can no longer pay for itself.
+function dirtNitro(forward, sideways) {
+  if (forward <= 0 || Math.hypot(forward, sideways) < 8) return 0;
+  const angle = Math.atan2(Math.abs(sideways), forward) * 57.3;
+  return angle < 10 ? 0 : .055 * lerp(1, 3, Math.min(1, (angle - 10) / 50));
+}
+
 // Both human and AI drivers supply pedal and steering inputs to this same integrator.
 function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
   const racing = state === 'race';
@@ -103,11 +112,10 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
   let gain = 0;
   if (state !== 'countdown' && (!p.nitroOn || p.isPlayer)) {
     const realSlide = p.drifting && (p.tyreGrip ?? 1) < .9;
-    const rallySlide = loose ? .3 * clamp(((p.slideV || 0) - 1.5) / 11, 0, 1) ** 2 : 0;
-    const slideGain = lerp(realSlide ? .22 : p.drifting ? .055 : 0, rallySlide, loose);
     // Full lock at speed earns the corner bonus even before the tyres slide.
     const fullLock = p.isPlayer && vf > 12 && Math.abs(p.steer) >= .95;
-    const active = Math.max(slideGain, fullLock ? .055 : 0) + (p.inTow ? .055 : 0);
+    const roadGain = Math.max(realSlide ? .22 : p.drifting ? .055 : 0, fullLock ? .055 : 0);
+    const active = (loose ? lerp(roadGain, dirtNitro(vf, p.vx * fz - p.vz * fx), loose) : roadGain) + (p.inTow ? .055 : 0);
     gain = ((p.nitroOn ? 0 : .05) + active) * carType.nitroGain;
   }
   p.nitro = clamp(p.nitro + (gain - (p.nitroOn ? .3 : 0)) / carType.nitroTank * dt, 0, 1);
@@ -286,7 +294,6 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
     vf = spd * Math.cos(a2); vr = spd * Math.sin(a2);
   }
   p.drifting = Math.abs(vr) > 4.5 && sp > 12;
-  p.slideV = sp > 8 ? Math.abs(vr) : 0;     // sideways speed, for the rally nitro refill
   if (held) { vf = 0; vr = 0; }
 
   fx = Math.sin(p.heading); fz = Math.cos(p.heading);
@@ -396,7 +403,7 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
     p.x = pt.x; p.z = pt.z; p.y = pt.y; p.heading = pt.heading;
     p.speed = v;
     p.vx = Math.sin(pt.heading) * v; p.vz = Math.cos(pt.heading) * v; p.steer = 0;
-    if (loose) { p.rallyGrip = p.tyreGrip = 1; p.rallyBank = p.slideV = 0; }
+    if (loose) { p.rallyGrip = p.tyreGrip = 1; p.rallyBank = 0; }
     p.prog = p.rollS / SEG; p.idx = wrap(Math.round(p.prog));
   }
   if (state !== 'finished') countLaps(p);      // cool-down laps don't count (no Time Trial pay or records)

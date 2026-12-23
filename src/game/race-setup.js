@@ -2,10 +2,10 @@
 // it takes the text colour). A track's folder comes from FOLDER_OF by id; reverse tracks share their base's.
 const FOLDERS = [
   ['forest', 'Forest', 'data:image/png;base64,@asset(icons/biome-forest.png)'],
-  ['jungle', 'Jungle', 'data:image/png;base64,@asset(icons/biome-jungle.png)'],
-  ['mountain', 'Mountain', 'data:image/png;base64,@asset(icons/biome-mountain.png)'],
-  ['island', 'Island', 'data:image/png;base64,@asset(icons/biome-island.png)'],
   ['desert', 'Desert', 'data:image/png;base64,@asset(icons/biome-desert.png)'],
+  ['mountain', 'Mountain', 'data:image/png;base64,@asset(icons/biome-mountain.png)'],
+  ['jungle', 'Jungle', 'data:image/png;base64,@asset(icons/biome-jungle.png)'],
+  ['island', 'Island', 'data:image/png;base64,@asset(icons/biome-island.png)'],
   ['city', 'City', 'data:image/png;base64,@asset(icons/biome-city.png)']
 ];
 const FOLDER_OF = { sunset: 'forest', lakeside: 'forest', hillzone: 'forest', rattlesnake: 'desert', quarry: 'desert', skyway: 'city', cityhard: 'city', serpent: 'jungle', cascade: 'jungle', veil: 'jungle', ridge: 'forest', threepeaks: 'mountain', manta: 'island', meteor: 'desert', orchid: 'jungle', switchyard: 'city', frostpeak: 'mountain', skibowls: 'mountain', summit: 'mountain', cove2: 'island', lagoon2: 'island', volcano2: 'island',
@@ -13,6 +13,9 @@ const FOLDER_OF = { sunset: 'forest', lakeside: 'forest', hillzone: 'forest', ra
   nightshift: 'city', mirage: 'desert', cloudbreak: 'mountain', rainbird: 'jungle', kiln: 'forest', breakwater: 'island' };
 const folderOf = def => FOLDER_OF[(def.base || def).id] || 'forest';
 const courseOrder = ['Easy', 'Medium', 'Hard', 'Rally', 'Hybrid'];
+// What players see (Joshua 12-23). The code and saves keep the old words, which are also the race difficulties.
+const levelName = def => ({ Easy: 'Beginner', Medium: 'Advanced', Hard: 'Expert' }[def.level] || def.level);
+const dirTag = rev => rev ? ' (R)' : ' (F)';             // short form of Forward / Reverse (Joshua 12-23)
 function coursesIn(folder) {
   return TRACKS.filter(t => folderOf(t) === folder).sort((a, b) => courseOrder.indexOf(a.level) - courseOrder.indexOf(b.level));
 }
@@ -159,6 +162,8 @@ function chooseField() {
     if (sunsetDuel || mode === 'test') { car.pace = 1; car.spread = 0; car.wander.a = 0; car.bias = 1; }   // the test car drives the pure line
   });
   cars = rivals.concat([player]);
+  if (cupOn && cupSlot != null) { cars.pop(); cars.splice(cupSlot, 0, player); }   // championship grid slot
+  player.startSlot = cars.indexOf(player) + 1;
   if (TRACK) buildRacingLine();
 }
 
@@ -202,7 +207,7 @@ function gridGap(middle) {
 }
 
 function resetDrive(car) {
-  Object.assign(car, { vx: 0, vz: 0, gear: 0, shiftLeft: 0, steer: 0, nitro: mode === 'race' ? 0.5 : 1, nitroLock: false, nitroBeep: 0, tyreGrip: 1, rallyGrip: 1, rallyBank: 0, slideV: 0, liftTurn: 0, latA: 0, slideOpened: false,
+  Object.assign(car, { vx: 0, vz: 0, gear: 0, shiftLeft: 0, steer: 0, nitro: mode === 'race' ? 0.5 : 1, nitroLock: false, nitroBeep: 0, tyreGrip: 1, rallyGrip: 1, rallyBank: 0, liftTurn: 0, latA: 0, slideOpened: false,
                           pitch: 0, grade: 0, drifting: false, nitroOn: false, tow: 0, inTow: false, driftHold: 0, counterT: 0, driftMult: 1, handWas: false, nitroFov: 0 });
 }
 

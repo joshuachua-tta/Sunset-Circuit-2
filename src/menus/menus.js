@@ -184,6 +184,7 @@ function returnToMenu() {
   if (step === 'garage') { showMenu(garageFrom, true); focusSel(garageFrom === 'car' ? (garageTab === 'perf' ? '#togarage' : '#topaint') : '#garage'); return; }
   if (step === 'miles') { showMenu('profile', true); focusSel('#milesbtn'); return; }
   if (step === 'car') { showMenu(carFrom, true); focusSel(carFrom === 'title' ? '#garage' : '#go'); return; }
+  if (step === 'cups') { showMenu('title', true); focusSel('#cupsbtn'); return; }
   showMenu('title', true);
   focusSel(step === 'settings' ? '#settings' : step === 'profile' ? '#profilebtn' : '[data-mode="' + (mode === 'trial' ? 'trial' : 'race') + '"]');
 }
@@ -198,7 +199,7 @@ function ranksOpen() {
     '<img src="' + MINI[ranks.i] + '" alt=""><div><b>' + lbEsc(def.name) + '</b><small>' + def.biome + ' · Time Trial best laps</small></div>' +
     '<button type="button" class="mround" id="rknext" aria-label="Next track">' + mi('next') + '</button></div>' +
     '<div class="mrrow">' + seg(TRIAL_DIFFS.map(d => [d, d.toUpperCase()]), ranks.diff, 'rkdiff') +
-    seg([['fwd', mi(nightOf(def, false) ? 'moon' : 'sun') + 'NORMAL'], ['rev', mi(nightOf(def, true) ? 'moon' : 'sun') + 'REVERSE']], ranks.rev ? 'rev' : 'fwd', 'rkdir') + '</div>' +
+    seg([['fwd', mi(nightOf(def, false) ? 'moon' : 'sun') + 'FORWARD'], ['rev', mi(nightOf(def, true) ? 'moon' : 'sun') + 'REVERSE']], ranks.rev ? 'rev' : 'fwd', 'rkdir') + '</div>' +
     '<div id="lbbox"></div></div>';
   el.classList.remove('hidden');
   const re = (fn, sel) => () => { fn(); ranksOpen(); const b = $(sel) || el.querySelector(sel); if (b) b.focus(); };
@@ -208,7 +209,7 @@ function ranksOpen() {
   el.querySelectorAll('[data-rkdiff]').forEach(b => b.addEventListener('click', re(() => { ranks.diff = b.dataset.rkdiff; }, '[data-rkdiff="' + b.dataset.rkdiff + '"]')));
   el.querySelectorAll('[data-rkdir]').forEach(b => b.addEventListener('click', re(() => { ranks.rev = b.dataset.rkdir === 'rev'; }, '[data-rkdir="' + b.dataset.rkdir + '"]')));
   if (!el.contains(document.activeElement)) $('lbclose').focus();
-  lbFill($('lbbox'), lbBoard({ id }, ranks.diff), 'Top ' + LB.top + ' · ' + ranks.diff + (ranks.rev ? ' · reverse' : ''));
+  lbFill($('lbbox'), lbBoard({ id }, ranks.diff), 'Top ' + LB.top + ' · ' + ranks.diff + (ranks.rev ? ' · Reverse' : ' · Forward'));
 }
 // the line under a car's name on the car screen: its tier, or what a second tap does while it is previewed
 function peekHint(c, own) {
@@ -269,6 +270,9 @@ function settingsSheet(moved) {
     (uiRoom() > 1 ? '<div class="mlab">Screen</div>' +
     '<div class="mrow">' + mi('eye') + '<div class="mgrow"><b>Menu size</b><small>Bigger menus and HUD for TVs and big screens. Now ' + Math.round(uiS * 100) + '%.</small></div>' +
       seg(UI_SCALES.map(v => [v, v === 'auto' ? 'AUTO' : v + '%']), uiPick, 'uiscale') + '</div>' : '') +
+    '<div class="mlab">Tracks</div>' +
+    '<div class="mrow">' + mi(profile.allTracks ? 'check' : 'lock') + '<div class="mgrow"><b>Teacher code</b><small>' + (profile.allTracks ? 'Every track is open.' : 'Opens every track.') + '</small></div>' +
+      (profile.allTracks ? '' : '<div class="mname"><input id="tcode" maxlength="16" placeholder="Code" aria-label="Teacher code" autocomplete="off"><button type="button" class="mbtn small" id="tcodego">OPEN</button></div>') + '</div>' +
     '<div class="mlab">Graphics</div>' +
     // Frame rate (Joshua 12-16): every refresh, or every 2nd/3rd/4th one, shown as the fps it gives on this screen
     (() => { const hz = refreshHz(), opts = [1, 2, 3, 4].filter(n => n <= Math.max(2, fpsDiv) || hz / n >= 28);
@@ -282,6 +286,11 @@ function settingsSheet(moved) {
 }
 
 function bindSettings(on, refresh) {
+  on('#tcodego', () => {
+    if ($('tcode').value.toLowerCase().replace(/[^a-z]/g, '') === TEACHER_CODE) { openAllTracks(); refresh('.vol'); }
+    else { $('tcode').value = ''; $('tcode').placeholder = 'Try again'; $('tcode').focus(); }
+  });
+  if ($('tcode')) $('tcode').addEventListener('keydown', e => { if (e.code === 'Enter') $('tcodego').click(); });
   on('[data-crowd]', b => { crowdOn = b.dataset.crowd === 'on'; store.set('crowd', crowdOn ? 1 : 0); buildWorld(); fitMap(); refresh('[data-crowd]'); });
   if ($('musicvol')) $('musicvol').addEventListener('input', e => { startAudio(); setMusicVolume(e.target.value / 100); });
   if ($('sfxvol')) $('sfxvol').addEventListener('input', e => { startAudio(); setSfxVolume(e.target.value / 100); });
@@ -295,6 +304,9 @@ function bindSettings(on, refresh) {
 
 function showMenu(step, back) {
   step = step || 'title';
+  leaveCup();
+  if (step !== 'cups') cupSure = false;
+  if (step !== 'setup') toOpenTrack();      // a locked track can be looked at on the track screen only
   if (sunsetDuel && step === 'title') leaveSunsetDuel();
   const moved = step !== menuStep || state !== 'menu' || back !== undefined;
   if (step !== 'car' && !(step === 'garage' && garageTab === 'cars')) peekCar(null);
@@ -323,44 +335,46 @@ function showMenu(step, back) {
       '<div class="driverCard"><section><small>' + carType.makeName + ' &nbsp; / &nbsp; TIER ' + carType.tier + '</small><b>' + carType.name + '</b></section>' +
         '<div>' + STAT_KEYS.slice(0, 4).map(([key, label]) => statRow(carType, key, label)).join('') + '</div></div>' +
       '<div class="mdock"><div class="raceCard">' +
-        '<img src="' + MINI[TRACKS.indexOf(base)] + '" alt=""><small>' + mi('flag') + ' RACE</small>' +
-        '<b>' + base.name + '</b><span>' + base.biome + ' &nbsp; / &nbsp; ' + (base.data.len / 1000).toFixed(1) + ' km' + (reverseOn ? ' &nbsp; / &nbsp; Reverse' : '') + '</span>' +
+        '<img src="' + MINI[TRACKS.indexOf(base)] + '" alt=""><small>' + mi('flag') + ' SINGLE RACE</small>' +
+        '<b>' + base.name + '</b><span>' + base.biome + ' &nbsp; / &nbsp; ' + (base.data.len / 1000).toFixed(1) + ' km' + ' &nbsp; / &nbsp; ' + (reverseOn ? 'Reverse' : 'Forward') + '</span>' +
         '<button type="button" class="mbtn mplay" data-mode="race">PLAY' + mi('next') + '</button></div>' +
+        '<button type="button" class="mtile" id="cupsbtn">' + mi('trophy') + 'Championships' + mi('next') + '</button>' +
         '<button type="button" class="mtile" data-mode="trial">' + mi('watch') + 'Time Trial' + mi('next') + '</button>' +
         '<button type="button" class="mtile" id="garage">' + mi('wrench') + 'Garage' + mi('next') + '</button></div>' +
       '<span class="mver">v' + SC2_VERSION.num + ' ' + SC2_VERSION.name + '</span>' +
       (devTools ? '<div class="mfiles"><button id="sunsetDuel" type="button" class="ghost small">Sunset Duel</button>' + (anyLine ? '<button id="export" class="ghost small" type="button">Save my lines (.json)</button>' : '') +
         '<button id="import" class="ghost small" type="button">Load lines (.json)</button></div>' : '');
   } else if (step === 'setup') {
-    const openF = folderOf(TRACK), courses = coursesIn(openF), base = TRACK.base || TRACK;
+    const openF = folderOf(TRACK), courses = test ? coursesIn(openF) : shownIn(openF), base = TRACK.base || TRACK;
     const tabs = FOLDERS.map(([id, name, icon]) => {
-      const count = TRACKS.filter(d => folderOf(d) === id).length, on = id === openF;
+      const all = coursesIn(id), open = all.filter(t => trackOpen(t)).length, on = id === openF;
       return '<button type="button" class="mtab' + (on ? ' on' : '') + '" data-folder="' + id + '" aria-pressed="' + on + '">' +
-        '<i style="--icon:url(' + icon + ')"></i>' + name.toUpperCase() + '<small>' + count + '</small></button>';
+        '<i style="--icon:url(' + icon + ')"></i>' + name.toUpperCase() + '<small>' + (open < all.length ? open + '/' : '') + all.length + '</small></button>';
     }).join('');
     const laps = def => test ? 'endless laps' : trial ? 'endless laps' : lapText(def);
-    const i = TRACKS.indexOf(base), lv = base.level, best = parseFloat(store.get(bestKey(TRACK)));
-    const dots = courses.map((def, k) => '<button type="button" data-course="' + k + '" aria-label="' + def.level + ' · ' + def.name +
+    const i = TRACKS.indexOf(base), best = parseFloat(store.get(bestKey(TRACK)));
+    const goal = trackGoal(base), revLocked = !trackOpen(base, true);
+    const dots = courses.map((def, k) => '<button type="button" class="' + (trackOpen(def) ? '' : 'locked') + '" data-course="' + k + '" aria-label="' + levelName(def) + ' · ' + def.name +
       '" aria-pressed="' + (base === def) + '"></button>').join('');
     const adjacent = dir => {
       const def = courses[(courses.indexOf(base) + dir + courses.length) % courses.length];
       const arrow = mi(dir < 0 ? 'back' : 'next');
       return '<button class="courseSide" type="button" data-cycle="' + dir + '" aria-label="' +
-        (dir < 0 ? 'Previous' : 'Next') + ' track · ' + def.level + ' · ' + def.name + '">' +
+        (dir < 0 ? 'Previous' : 'Next') + ' track · ' + levelName(def) + ' · ' + def.name + (trackOpen(def) ? '' : ' (locked)') + '">' +
         '<span class="art" style="background:linear-gradient(160deg,' + BIOME_ART[openF] + ')">' +
-        '<span class="mlv ' + def.level + '">' + def.level.toUpperCase() + '</span>' +
+        '<span class="mlv ' + def.level + '">' + levelName(def).toUpperCase() + '</span>' + (trackOpen(def) ? '' : mi('lock', 'lk')) +
         '<img src="' + MINI[TRACKS.indexOf(def)] + '" alt=""></span>' +
         '<span class="sideName">' + (dir < 0 ? arrow : '') + '<b>' + def.name + '</b>' + (dir > 0 ? arrow : '') + '</span></button>';
     };
     const cards = '<div class="courseDots">' + dots + '</div>' +
-      adjacent(-1) +
-      '<div class="mtc on" aria-live="polite"><span class="art" style="background:linear-gradient(160deg,' + BIOME_ART[openF] + ')">' +
-        '<span class="mlv ' + lv + '">' + lv.toUpperCase() + '</span>' +
+      (courses.length > 2 ? adjacent(-1) : '<span></span>') +
+      '<div class="mtc on' + (goal ? ' locked' : '') + '" aria-live="polite"><span class="art" style="background:linear-gradient(160deg,' + BIOME_ART[openF] + ')">' +
+        '<span class="mlv ' + base.level + '">' + levelName(base).toUpperCase() + '</span>' +
         (best > 0 ? '<span class="mbest">' + mi('watch') + fmt(best) + '</span>' : '') +
-        '<img src="' + MINI[i] + '" alt="">' + (mode === 'race' ? medalBoard(base) : '') + '</span>' +
+        '<img src="' + MINI[i] + '" alt="">' + (goal ? '<span class="lockgoal">' + mi('lock') + '<b>' + goal + '</b></span>' : mode === 'race' ? medalBoard(base) : trial ? trialMedalBoard(base) : '') + '</span>' +
         '<span class="meta"><b>' + base.name + '</b><small>' + (base.data.len / 1000).toFixed(1) + ' km · ' + laps(base) +
         (base.grip < 1 ? ' · low grip' : '') + '</small></span></div>' +
-      adjacent(1);
+      (courses.length > 1 ? adjacent(1) : '<span></span>');
     const line = savedLine(TRACK);
     const testBest = line?.m === 'test' ? fmt(line.t) : '—';
     const lineText = line
@@ -370,19 +384,21 @@ function showMenu(step, back) {
         : 'Rivals use the built-in racing line. Drive a clean lap in Track Test and they copy yours.';
     const diffs = (trial ? TRIAL_DIFFS : Object.keys(DIFFICULTY)).map(d => [d, '<i class="mdot ' + d + '"></i>' + d.toUpperCase()]);
     if (mode === 'race' && apexUnlocked(base)) diffs.push(['Apex', '<i class="mdot Apex"></i>APEX']);
-    html = topBar('setup', test ? 'TRACK TEST' : trial ? 'TIME TRIAL' : 'RACE', crumbs('setup')) +
+    html = topBar('setup', test ? 'TRACK TEST' : trial ? 'TIME TRIAL' : 'SINGLE RACE', crumbs('setup')) +
       '<div class="mtabs">' + tabs + '</div>' +
       '<div class="mbody' + (trial ? ' withlb' : '') + '"><div class="coursePicker">' + cards + '</div>' +
         (trial ? '<div id="lbsetup" class="lbsetup mside"></div>' : '') + '</div>' +
       '<aside class="flight"><span id="flightSlot"></span>' +
-        '<div>' + mi('road') + base.name + (reverseOn ? ' · Reverse' : '') + '</div><button type="button" id="flightToggle"></button></aside>' + courseBrief(base, best) +
+        '<div>' + mi('road') + base.name + dirTag(reverseOn) + '</div><button type="button" id="flightToggle"></button></aside>' + courseBrief(base, best) +
       (test ? '<p class="mnote">Testca · Hard and Apex ghosts · No nitro. 250 m rolling start at 180 km/h. R restarts the test and keeps your best clean lap.</p>' : '') +
       (devTools ? '<p class="mnote">' + lineText + (line ? ' <button type="button" class="link" id="forget">Forget saved lines</button>' : '') + '</p>' : '') +
       '<div class="mbar">' +
         (test ? '<div class="testRanks"><b>Best clean lap</b><span>' + testBest + '</span></div>' : '<div><div class="mlab">Difficulty</div>' + seg(diffs, sunsetDuel?.apex ? 'Apex' : difficulty, 'diff') + '</div>') +
-        '<div><div class="mlab">Time of day</div>' + seg([['fwd', mi(nightOf(base, false) ? 'moon' : 'sun') + 'NORMAL'], ['rev', mi(nightOf(base, true) ? 'moon' : 'sun') + 'REVERSE']], reverseOn ? 'rev' : 'fwd', 'dir') + '</div>' +
-        '<button id="go" type="button" class="mbtn">' + (test ? 'START' : 'NEXT') + mi('next') + '</button>' +
+        '<div><div class="mlab">Direction</div>' + seg([['fwd', mi(nightOf(base, false) ? 'moon' : 'sun') + 'FORWARD'], ['rev', mi(revLocked ? 'lock' : nightOf(base, true) ? 'moon' : 'sun') + 'REVERSE']], reverseOn ? 'rev' : 'fwd', 'dir') + '</div>' +
+        '<button id="go" type="button" class="mbtn"' + (goal ? ' disabled' : '') + '>' + (goal ? 'LOCKED' + mi('lock') : (test ? 'START' : 'NEXT') + mi('next')) + '</button>' +
       '</div>';
+  } else if (step === 'cups') {
+    html = cupsHTML();
   } else if (step === 'car') {
     const list = CAR_TYPES.filter(c => c.make === menuMake);
     const show = carPeek && carPeek.make === menuMake ? carPeek : carType.make === menuMake ? carType : list.find(owns) || list[0];
@@ -393,7 +409,7 @@ function showMenu(step, back) {
       buy = '<div class="mbuy"><span class="mprice">' + coin + priceHTML(show) + '</span>' +
         (b.ok ? '<button type="button" class="mbtn small" data-buy="' + show.id + '">BUY</button>' : '<span class="mwhy">' + mi('lock') + b.why + '</span>') + '</div>';
     }
-    html = topBar('car', sunsetDuel?.apex ? 'APEX DUEL' : sunsetDuel ? 'SUNSET DUEL' : 'YOUR CAR', carFrom === 'title' ? '' : crumbs('car')) +
+    html = topBar('car', sunsetDuel?.apex ? 'APEX DUEL' : sunsetDuel ? 'SUNSET DUEL' : 'YOUR CAR', carFrom === 'title' ? '' : carFrom === 'cups' ? '<div class="mcrumbs"><span class="on">' + cupPick.name.toUpperCase() + ' · TIER ' + cupPick.tier + ' RECOMMENDED</span></div>' : crumbs('car')) +
       '<div class="mmakes">' + MAKES.map(m => '<button type="button" class="mmake' + (m.id === menuMake ? ' on' : '') + '" data-make="' + m.id + '" aria-pressed="' + (m.id === menuMake) + '" aria-label="' + m.name + '">' +
         '<svg viewBox="0 0 260 150" aria-hidden="true"><use href="#logo-' + m.id + '"/></svg></button>').join('') + '</div>' +
       '<div class="mstats mpop"><h2>' + show.name + '<span class="mtier">TIER ' + show.tier + '</span><span class="mtier mpi">PI ' + piOf(show.stats) + '</span>' + (show === carPeek ? '<span class="mtier mprev">PREVIEW</span>' : '') + '</h2>' +
@@ -471,18 +487,19 @@ function showMenu(step, back) {
   function selectCourse(def, selector) {
     if (def !== TRACK.base) {
       if (sunsetDuel?.apex && !apexUnlocked(def)) leaveSunsetDuel();
+      if (reverseOn && !trackOpen(def, true)) { reverseOn = false; store.set('reverse', 0); }
       loadTrack(def);
       showMenu('setup');
     }
     focusSel(selector);
   }
   on('[data-folder]', b => {
-    const list = coursesIn(b.dataset.folder);
-    selectCourse(list.find(t => t.level === TRACK.base.level) || list[0], '[data-folder="' + b.dataset.folder + '"]');
+    const list = shownIn(b.dataset.folder), open = list.filter(t => trackOpen(t));
+    selectCourse(open.find(t => t.level === TRACK.base.level) || open.at(-1) || list[0], '[data-folder="' + b.dataset.folder + '"]');
   });
-  on('[data-course]', b => selectCourse(coursesIn(folderOf(TRACK))[+b.dataset.course], '[data-course="' + b.dataset.course + '"]'));
+  on('[data-course]', b => selectCourse(shownIn(folderOf(TRACK))[+b.dataset.course], '[data-course="' + b.dataset.course + '"]'));
   on('[data-cycle]', b => {
-    const list = coursesIn(folderOf(TRACK)), next = (list.indexOf(TRACK.base) + +b.dataset.cycle + list.length) % list.length;
+    const list = shownIn(folderOf(TRACK)), next = (list.indexOf(TRACK.base) + +b.dataset.cycle + list.length) % list.length;
     const from = b.getBoundingClientRect();
     selectCourse(list[next], '[data-cycle="' + b.dataset.cycle + '"]');
     if (quietMenus.matches) return;
@@ -499,7 +516,9 @@ function showMenu(step, back) {
         opacity:entering ? 0 : 1 }, { transform:'none', opacity:.5 }], motion);
     }
   });
-  on('[data-dir]', b => { reverseOn = b.dataset.dir === 'rev'; store.set('reverse', reverseOn ? 1 : 0); loadTrack(TRACK); showMenu('setup'); focusSel('[data-dir="' + b.dataset.dir + '"]'); });
+  on('[data-dir]', b => {
+    if (b.dataset.dir === 'rev' && !trackOpen(TRACK.base, true)) { toast = trackGoal(TRACK.base, true) + ' to open Reverse'; toastTime = 2.5; beep(330, 0.08); return; }
+    reverseOn = b.dataset.dir === 'rev'; store.set('reverse', reverseOn ? 1 : 0); loadTrack(TRACK); showMenu('setup'); focusSel('[data-dir="' + b.dataset.dir + '"]'); });
   on('[data-diff]', b => { selectRaceDifficulty(b.dataset.diff); showMenu('setup'); focusSel('[data-diff="' + b.dataset.diff + '"]'); });
   on('[data-car]', b => { peekCar(null); setCarType(CAR_TYPES.find(c => c.id === b.dataset.car)); rememberTier(carType); refreshBest(); showMenu('car'); focusSel('[data-car="' + carType.id + '"]'); });
   on('[data-peek]', b => {
@@ -512,6 +531,8 @@ function showMenu(step, back) {
   on('#export', exportLines);
   on('#import', importLines);
   on('#back', menuBack);
+  on('#cupsbtn', () => { startAudio(); menuWipe(() => { if (mode !== 'race') setMode('race'); showMenu('cups'); focusSel('#go'); }); });
+  if (step === 'cups') setupCups(on);
   if (step === 'garage') setupGarage();
   on('#garage', () => menuWipe(() => openGarage('title')));
   on('#fullbtn', toggleFull);
@@ -541,7 +562,15 @@ function showMenu(step, back) {
   on('[data-buy]', b => {
     askCar(CAR_TYPES.find(t => t.id === b.dataset.buy), '[data-buy]');
   });
-  on('#go', () => { startAudio(); if (mode === 'trial' && ghostBoardOk() && ghostPick.status === 'loading') { toast = 'Loading rival…'; toastTime = 2; return; } if (step === 'setup' && !test) { menuWipe(() => { carFrom = 'setup'; menuMake = carType.make; showMenu('car'); focusSel('#go'); }, false, true); } else showLoading(); });
+  on('#go', () => {
+    startAudio();
+    if (step === 'cups') {
+      if (profile.cup) driveCup();
+      else menuWipe(() => { carFrom = 'cups'; menuMake = carType.make; showMenu('car'); focusSel('#go'); }, false, true);
+      return;
+    }
+    if (step === 'car' && carFrom === 'cups') { startCup(cupPick, cupDiff); return; }
+    if (mode === 'trial' && ghostBoardOk() && ghostPick.status === 'loading') { toast = 'Loading rival…'; toastTime = 2; return; } if (step === 'setup' && !test) { menuWipe(() => { carFrom = 'setup'; menuMake = carType.make; showMenu('car'); focusSel('#go'); }, false, true); } else showLoading(); });
   if (step === 'setup') $('panel').querySelector('.mtab.on').scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
@@ -553,12 +582,13 @@ function showLoading() {
   if (world?.userData.trackId !== TRACK.id) buildWorld();
   state = 'loading';
   $('panel').classList.add('hidden');
+  const cup = cupOn ? cupOf(profile.cup.id) : null;
   const key = (k, cls) => '<span class="key' + (cls ? ' ' + cls : '') + '">' + k + '</span>';
   const mini = (k, label) => key(k, 'sm') + '<span>' + label + '</span>';
   const el = $('loading');
   el.innerHTML =
     '<h2>' + TRACK.name + '</h2>' +
-    '<div class="sub">' + (sunsetDuel ? 'Duel vs Apex · ' + lapText(TRACK) + ' · 50% starting nitro' : mode === 'test' ? 'Track Test · Hard and Apex ghosts · No nitro' : mode === 'trial' ? 'Time Trial · endless laps · ' + difficulty : 'Race · ' + lapText(TRACK) + ' · ' + fieldSize + ' drivers · ' + difficulty) +
+    '<div class="sub">' + (sunsetDuel ? 'Duel vs Apex · ' + lapText(TRACK) + ' · 50% starting nitro' : mode === 'test' ? 'Track Test · Hard and Apex ghosts · No nitro' : mode === 'trial' ? 'Time Trial · endless laps · ' + difficulty : (cup ? cup.name + ' · Race ' + (profile.cup.race + 1) + ' of ' + CUP_RACES + ' · Start ' + ordinal(cupStart(profile.cup)) : 'Single Race') + ' · ' + lapText(TRACK) + ' · ' + fieldSize + ' drivers · ' + difficulty) +
     ' · ' + carType.makeName + ' ' + carType.name + '</div>' +
     (touch.on ? touchHelp() :
     '<div class="ctrl">' +
@@ -637,7 +667,7 @@ function pausePage(page, focus, scroll = 0) {
   const box = $('tmenu');
   box.dataset.page = page;
   const ending = mode === 'trial' && player.laps.length > 0 && state === 'race';
-  const label = mode === 'test' ? 'Track Test' : mode === 'trial' ? 'Time Trial' : sunsetDuel?.apex ? 'Apex duel' : sunsetDuel ? 'Sunset Duel' : difficulty + ' race';
+  const label = mode === 'test' ? 'Track Test' : mode === 'trial' ? 'Time Trial' : sunsetDuel?.apex ? 'Apex duel' : sunsetDuel ? 'Sunset Duel' : (cupOn ? 'Championship race ' + (profile.cup.race + 1) : 'Single Race') + ' · ' + difficulty;
   const lap = 'Lap ' + (player.lapsDone + 1) + (rolling() ? '' : ' / ' + LAPS);
   const action = (id, icon, text) => '<button type="button" id="' + id + '">' + mi(icon) + text + '</button>';
   const header = title => '<small>' + label + ' &nbsp; / &nbsp; ' + lap + '</small><h2 id="pauseTitle">' + title + '</h2>';
@@ -655,14 +685,14 @@ function pausePage(page, focus, scroll = 0) {
     on('#tmConfirmRestart', () => { resumeRace(); startRace(true); });
   } else if (page === 'exit') {
     box.innerHTML = header(ending ? 'Finish session?' : 'Return to menu?') +
-      '<p>' + (rolling() ? 'Completed laps are saved. Your current lap will end.' : 'You’ll lose progress in this race.') + '</p>' +
+      '<p>' + (rolling() ? 'Completed laps are saved. Your current lap will end.' : cupOn ? 'This race will count as last place. Your championship is saved.' : 'You’ll lose progress in this race.') + '</p>' +
       action('tmBack', 'back', 'Stay here') + action('tmLeave', 'next', ending ? 'View results' : 'Return to menu');
     on('#tmBack', pauseBack);
     on('#tmLeave', () => { resumeRace(); quitRace(); });
   } else {
-    box.innerHTML = header('Paused') + '<p>' + lbEsc((TRACK.base || TRACK).name) + (reverseOn ? ' · Reverse' : '') + '</p>' +
+    box.innerHTML = header('Paused') + '<p>' + lbEsc((TRACK.base || TRACK).name) + dirTag(reverseOn) + '</p>' +
       action('tmResume', 'play', 'Continue') +
-      (mode === 'race' ? action('tmRestart', 'restart', 'Restart race') : '') +
+      (mode === 'race' && !cupOn ? action('tmRestart', 'restart', 'Restart race') : '') +
       action('tmSettings', 'gear', 'Settings') +
       action('tmQuit', 'back', ending ? 'Finish time trial' : 'Return to menu') +
       '<footer>' + action('tmCam', 'eye', CAMS[camMode].name) +

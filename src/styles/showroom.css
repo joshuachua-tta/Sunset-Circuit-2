@@ -288,3 +288,80 @@ body.inmenu #rush { display:none; }
 .menuWipe { position:fixed; inset:0; z-index:100001; overflow:hidden; touch-action:none; }
 .menuWipe canvas { position:absolute; inset:0; width:100%; height:100%; }
 .menuWipe svg { position:absolute; left:50%; top:50%; width:min(50vw, 110vh); height:auto; }
+
+/* Track unlocks (12-23) */
+.mtc.locked .art img, .courseSide:has(.lk) img { opacity:.35; }
+.courseSide .lk { color:var(--accent); font-size:22px; }
+.lockgoal { position:absolute; inset:auto 6px 8px; display:flex; align-items:center; justify-content:center; gap:7px; padding:7px 9px; border-radius:10px; background:#0d1026e0; color:#ffe0a3; font:700 clamp(11px,1vw,15px)/1.2 var(--body); }
+.lockgoal .mi { flex:none; font-size:16px; color:var(--accent); }
+.courseDots button.locked::before { background:none; box-shadow:inset 0 0 0 1.5px #ffffff80; }
+.s-setup .mbtn:disabled { filter:grayscale(.7); opacity:.65; cursor:default; }
+.opened { margin:4px 0 10px; padding:9px 14px; border-radius:12px; background:rgba(104,238,227,.13); border:1px solid rgba(104,238,227,.5); }
+.opened small { display:flex; align-items:center; justify-content:center; gap:6px; color:var(--cool); font:900 12px var(--display); letter-spacing:.12em; }
+.opened b { display:block; margin-top:4px; font:800 16px var(--display); }
+.opened .mlv { position:static; display:inline-block; vertical-align:2px; font-size:10px; font-style:normal; padding:3px 7px; }
+.msheet .mname input { width:110px; }
+
+/* Championships (12-23) */
+#panel.scr.s-cups { background:linear-gradient(#090a22c4,#0c0f28b8 50%,#0a0c22d9); }
+.s-cups .mbar { background:#12142bd9; padding:12px 16px; border-radius:18px; }
+.cuplist { position:absolute; z-index:1; left:2%; right:2%; top:100px; bottom:124px; overflow:auto; display:grid; gap:14px; grid-template-columns:repeat(auto-fill,minmax(min(330px,46%),1fr)); align-content:start; padding:4px; }
+.cupcard { position:relative; display:grid; gap:7px; justify-items:start; text-align:left; padding:14px 16px; border-radius:18px; border:2px solid #ffffff26; background:#17182ff2; color:var(--ink); cursor:pointer; }
+.cupcard.on { border-color:var(--accent); }
+.cupcard:disabled { opacity:.55; cursor:default; }
+.cupcard .mlv { left:auto; right:12px; top:12px; }
+.cupcard>b { font:900 clamp(14px,1.3vw,20px) var(--display); padding-right:90px; }
+.cupcard small { color:var(--dim); font:600 14px var(--body); }
+.cupcard .cuprule { color:var(--accent); font:700 14px var(--body); }
+.cupmaps { display:flex; gap:10px; width:100%; }
+.cupmaps img { width:30%; max-height:92px; object-fit:contain; }
+.cupbest { display:flex; gap:7px; }
+.cupcard .cuplock { display:flex; align-items:center; gap:6px; color:#ffe0a3; }
+.cupnote { margin:0; color:var(--dim); font:600 15px var(--body); }
+.cupnow { position:absolute; z-index:1; left:2%; right:2%; top:100px; bottom:124px; display:grid; grid-template-columns:1.5fr 1fr; gap:16px; }
+.cupnow>section,.cupscroll { position:relative; background:#17182ff2; border:1px solid #ffffff26; border-radius:18px; padding:16px 20px; overflow:auto; min-height:0; }
+.cupnow>section:only-child { grid-column:1/-1; }
+.cupnow .mlv { position:static; }
+.cupnow h2 { margin:10px 0 2px; font:900 clamp(18px,2vw,30px) var(--display); }
+.cupnow p { margin:0 0 12px; color:var(--dim); font:600 16px var(--body); }
+.cuplegs { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+.cuplegs li { display:grid; justify-items:center; text-align:center; gap:4px; padding:10px; border-radius:14px; background:#ffffff0d; border:2px solid transparent; }
+.cuplegs li.on { border-color:var(--accent); }
+.cuplegs li.done { opacity:.55; }
+.cuplegs img { width:100%; max-height:150px; object-fit:contain; }
+.cuplegs b { font:800 clamp(11px,1.1vw,16px) var(--display); }
+.cuplegs small { color:var(--dim); font:600 13px var(--body); }
+.cupscroll table { width:100%; margin:0; }
+#panel table.cuptab td:nth-child(3) { color:var(--cool); text-align:right; }
+#panel table.standings td:last-child:not(:nth-child(2)) { text-align:right; }
+#panel .cuprace { font:800 17px var(--display); margin:8px 0; }
+#panel.cupend.final .placed b { font-size:58px; }
+@media(max-height:610px),(max-width:970px) {
+  .cuplist,.cupnow { top:66px; bottom:80px; gap:9px; }
+  .cupcard { padding:9px 12px; gap:4px; }
+  .cupmaps img { max-height:50px; }
+  .cupcard small,.cupcard .cuprule { font-size:12px; }
+  .cupnote { font-size:12px; }
+  .cuplegs img { max-height:70px; }
+  .cupnow>section,.cupscroll { padding:9px 12px; }
+  .cupnow h2 { margin:5px 0 0; }
+  .cupnow p { margin:0 0 6px; font-size:13px; }
+}
+@media(max-height:500px) {
+  #panel.cupend .placed b { font-size:40px; }
+  #panel.cupend .lbpod canvas { max-height:88px; }
+  #panel.cupend table.standings td { padding:1px 4px; font-size:12px; }
+  .s-title .mdock { gap:5px; }
+  .s-title .mtile { padding:5px 14px; font-size:15px; }
+}
+@media(max-width:650px) and (orientation:portrait) {
+  .cuplist { grid-template-columns:1fr; bottom:150px; }
+  .cupnow { grid-template-columns:1fr; bottom:150px; overflow:auto; }
+  .s-cups .mbar { flex-wrap:wrap; }
+}
+@media(min-width:760px) {
+  #panel.cupend.final { width:min(820px, calc(100% - 32px)); }
+  .cupcols { display:grid; grid-template-columns:1fr 1fr; gap:22px; align-items:center; }
+}
+.mrow .mname { width:auto; flex:none; }
+.mrow .mname input { flex:none; width:130px; }

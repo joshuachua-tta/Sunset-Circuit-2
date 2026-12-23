@@ -3,9 +3,9 @@ let resultStep = 0, resultNext = null, xpAnim = 0;
 function finishedEnter() {             // Enter / Start on the results screens
   if (resultStep === 1 && resultNext) resultNext();
   else if (resultStep === 2 && xpAnim) return;            // the bar plays out before you can go on
-  else { startAudio(); startRace(); }
+  else { startAudio(); $('go').click(); }
 }
-function showPlacement(order, place, next, apexJustUnlocked) {
+function showPlacement(order, place, next, apexJustUnlocked, note = '') {
   resultStep = 1;
   const show = new Set([0, 1, 2, place - 2, place - 1, place].filter(i => i >= 0 && i < order.length));
   let rows = '', last = -1;
@@ -17,7 +17,7 @@ function showPlacement(order, place, next, apexJustUnlocked) {
   });
   $('panel').className = 'endscreen';
   $('panel').innerHTML = '<div class="placed"><span>You placed</span><b' + (place <= 3 ? ' class="podium"' : '') + '>' + ordinal(place) + '</b></div>' +
-    (apexJustUnlocked ? '<p class="lineinfo">Apex unlocked · ' + TRACK.base.biome + '</p>' : '') +
+    (apexJustUnlocked ? '<p class="lineinfo">Apex unlocked · ' + TRACK.base.biome + '</p>' : '') + note +
     '<p class="where">' + TRACK.name + ' · ' + difficulty + '</p>' +
     '<table class="standings">' + rows + '</table>' +
     '<button id="cont" type="button">Click to continue</button>';
@@ -28,17 +28,17 @@ function showPlacement(order, place, next, apexJustUnlocked) {
   panel.addEventListener('click', resultNext0);
   $('cont').focus();
 }
-function showXpScreen(before, r, up, newAch, miles) {
+function showXpScreen(before, r, up, newAch, miles, cup) {
   resultStep = 2;
   const gained = Math.round(r.total / 5);
   $('panel').className = 'endscreen';
   $('panel').innerHTML = '<p class="kicker">Driver level</p>' +
     '<div class="lvl"><b id="lvlNum">' + before.level + '</b><span id="xpGain">+0 XP</span></div>' +
     '<div class="xpbar"><u id="xpFill"></u></div>' +
-    '<p class="xpline"><span id="xpText"></span><span class="cr">' + (r.km != null ? r.km.toFixed(1) + ' km · +' + money(r.finish) + ' &nbsp;·&nbsp; ' : '') + '+' + money(r.total) + ' &nbsp;·&nbsp; Bank ' + money(profile.credits) + '</span></p>' +
+    '<p class="xpline"><span id="xpText"></span><span class="cr">' + (r.km != null ? r.km.toFixed(1) + ' km · +' + money(r.finish) + ' &nbsp;·&nbsp; ' : '') + (r.cup ? 'Cup +' + money(r.cup) + ' &nbsp;·&nbsp; ' : '') + '+' + money(r.total) + ' &nbsp;·&nbsp; Bank ' + money(profile.credits) + '</span></p>' +
     '<p class="levelup" id="unlockLine"></p>' +
-    '<div class="endbtns" id="endBtns"><button id="go" type="button">Race again</button> <button id="menu" class="ghost" type="button">Main menu</button></div>';
-  $('go').addEventListener('click', () => { startRace(); canvas.focus(); });
+    '<div class="endbtns" id="endBtns"><button id="go" type="button">' + (!cup ? 'Race again' : cup.done ? 'Championships' : 'Next race') + '</button> <button id="menu" class="ghost" type="button">Main menu</button></div>';
+  $('go').addEventListener('click', () => { if (!cup) { startRace(); canvas.focus(); } else if (cup.done) showMenu('cups'); else driveCup(); });
   $('menu').addEventListener('click', () => showMenu('title'));
   const fill = $('xpFill'), num = $('lvlNum'), text = $('xpText'), gain = $('xpGain');
   const draw = g => {                  // the bar after g of the gained XP
@@ -161,9 +161,11 @@ function countLaps(car) {
       const cr = trialPay(), up = earn(cr);
       player.trialCr += cr; player.trialLaps++;
       profile.stats.trialLaps++; saveProfile();
+      const medal = clean ? awardMedal(lapTime) : 0;
       const na = checkAch(), ml = checkMiles();
-      toast = '+' + cr.toLocaleString('en-US') + ' cr · +' + Math.round(cr / 5) + ' XP' + (up.levels ? ' · Driver level ' + profile.level + '!' : '') + (na.length ? ' · Achievement: ' + na[0].name + '!' : '') +
-        (ml.length ? ' · ' + milesText(ml) + ' +' + money(milesCr(ml)) : ''); toastTime = na.length || ml.length ? 4 : 2.5;
+      toast = (medal ? TRIAL_MEDAL_NAMES[medal - 1] + ' medal! · ' : '') + '+' + cr.toLocaleString('en-US') + ' cr · +' + Math.round(cr / 5) + ' XP' + (up.levels ? ' · Driver level ' + profile.level + '!' : '') + (na.length ? ' · Achievement: ' + na[0].name + '!' : '') +
+        (ml.length ? ' · ' + milesText(ml) + ' +' + money(milesCr(ml)) : ''); toastTime = medal || na.length || ml.length ? 4 : 2.5;
+      if (medal) levelChime();
       if (up.levels) beep(1560, 0.12);
       const okLaps = player.laps.filter(l => l.clean);
       if (clean && okLaps.length && lapTime <= Math.min(...okLaps.map(l => l.t))) {   // a new best this session: post it straight away, with its ghost

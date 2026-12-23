@@ -13,6 +13,7 @@ window.addEventListener('keydown', e => {
 });
 // Cheat codes (Joshua 12-11): type one in the menus. They only give credits, so leaderboard laps are untouched.
 const CHEATS = { riffraff: () => { profile.credits += 1000000; saveProfile(); return '+1,000,000 cr'; } };
+CHEATS[TEACHER_CODE] = () => { openAllTracks(); return 'every track is open'; };
 let cheatTyped = '';
 window.addEventListener('keydown', e => {
   if (state !== 'menu' || !/^Key[A-Z]$/.test(e.code) || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) return;
@@ -54,7 +55,7 @@ window.addEventListener('keydown', e => {
   keys[e.code] = true;
   if (e.code === 'Enter' && !onButton && state === 'finished') finishedEnter();
   if (e.code === 'Space' && state === 'loading') { e.preventDefault(); beginRace(); }
-  if (e.code === 'Escape' && state === 'loading') showMenu(mode === 'test' ? 'setup' : 'car', true);
+  if (e.code === 'Escape' && state === 'loading') showMenu(cupOn ? 'cups' : mode === 'test' ? 'setup' : 'car', true);
   if (e.code === 'Escape' && buyAsk) closeBuy(true);              // the purchase card: Esc / gamepad B = Cancel
   else if (e.code === 'Escape' && state === 'menu' && menuStep !== 'title') menuBack();
   if (e.code === 'KeyC') { camMode = (camMode + 1) % CAMS.length; store.set('camera', camMode); toast = CAMS[camMode].name + ' camera'; toastTime = 1.2; }

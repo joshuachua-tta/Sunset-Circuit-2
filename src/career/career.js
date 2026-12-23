@@ -37,18 +37,18 @@ const cosPrice = lv => 1000 + lv * 200;
 // Achievement looks (Joshua 12-11): 4 vinyls, 4 finishes, 4 underglows, 4 decals.
 // Biome sweeps count every track in that folder (new tracks join automatically), both directions, on Hard.
 const ACHIEVEMENTS = [
-  { id: 'island',    name: 'Island Champion', desc: 'Win a Hard race on every Island track, normal and reverse', kind: 'vinyl'  , item: 'waves',     sweep: 'island' },
+  { id: 'island',    name: 'Island Champion', desc: 'Win a Hard race on every Island track, forward and reverse', kind: 'vinyl'  , item: 'waves',     sweep: 'island' },
   { id: 'night',     name: 'Night Rider',     desc: 'Win a Hard race on every track in reverse (night)',         kind: 'vinyl'  , item: 'galaxy',    sweep: 'rev' },
   { id: 'streak',    name: 'Hot Streak',      desc: 'Win 5 Hard races in a row',                                 kind: 'vinyl'  , item: 'inferno',   count: () => profile.stats.bestStreak, goal: 5 },
-  { id: 'legend',    name: 'Sunset Legend',   desc: 'Win a Hard race on every track, normal and reverse',        kind: 'vinyl'  , item: 'sundown',   sweep: 'all' },
+  { id: 'legend',    name: 'Sunset Legend',   desc: 'Win a Hard race on every track, forward and reverse',        kind: 'vinyl'  , item: 'sundown',   sweep: 'all' },
   { id: 'collector', name: 'Collector',       desc: 'Own every car',                                             kind: 'finish',  item: 'holo',      own: null },
   { id: 'veteran',   name: 'Veteran',         desc: 'Finish 50 races',                                           kind: 'finish',  item: 'magma',     count: () => profile.stats.races, goal: 50 },
-  { id: 'jungle',    name: 'Jungle Master',   desc: 'Win a Hard race on every Jungle track, normal and reverse', kind: 'finish',  item: 'chameleon', sweep: 'jungle' },
+  { id: 'jungle',    name: 'Jungle Master',   desc: 'Win a Hard race on every Jungle track, forward and reverse', kind: 'finish',  item: 'chameleon', sweep: 'jungle' },
   { id: 'laps',      name: 'Lap Machine',     desc: 'Drive 200 Time Trial laps',                                 kind: 'finish',  item: 'carbon',    count: () => profile.stats.trialLaps, goal: 200 },
-  { id: 'city',      name: 'Street King',     desc: 'Win a Hard race on every City track, normal and reverse',   kind: 'glow',    item: 'police',    sweep: 'city' },
-  { id: 'mountain',  name: 'Peak Performer',  desc: 'Win a Hard race on every Mountain track, normal and reverse', kind: 'glow',   item: 'aurora',    sweep: 'mountain' },
-  { id: 'desert',    name: 'Desert Storm',    desc: 'Win a Hard race on every Desert track, normal and reverse', kind: 'glow',    item: 'fire',      sweep: 'desert' },
-  { id: 'forest',    name: 'Forest Ranger',   desc: 'Win a Hard race on every Forest track, normal and reverse', kind: 'glow',    item: 'ocean',     sweep: 'forest' },
+  { id: 'city',      name: 'Street King',     desc: 'Win a Hard race on every City track, forward and reverse',   kind: 'glow',    item: 'police',    sweep: 'city' },
+  { id: 'mountain',  name: 'Peak Performer',  desc: 'Win a Hard race on every Mountain track, forward and reverse', kind: 'glow',   item: 'aurora',    sweep: 'mountain' },
+  { id: 'desert',    name: 'Desert Storm',    desc: 'Win a Hard race on every Desert track, forward and reverse', kind: 'glow',    item: 'fire',      sweep: 'desert' },
+  { id: 'forest',    name: 'Forest Ranger',   desc: 'Win a Hard race on every Forest track, forward and reverse', kind: 'glow',    item: 'ocean',     sweep: 'forest' },
   { id: 'patriot',   name: 'Patriot Garage',  desc: 'Own every Patriot car',                                     kind: 'decal',   item: 'shield',    own: 'patriot' },
   { id: 'shinobi',   name: 'Shinobi Garage',  desc: 'Own every Shinobi car',                                     kind: 'decal',   item: 'hex',       own: 'shinobi' },
   { id: 'tempo',     name: 'Tempo Garage',    desc: 'Own every Tempo car',                                       kind: 'decal',   item: 'bolt',      own: 'tempo' },
@@ -113,8 +113,8 @@ profile.ach = profile.ach || {};
 if (!profile.stats.best) { profile.stats.best = {}; for (const id in profile.stats.hardWins) profile.stats.best[id + '|Hard'] = 1; }
 const MEDAL_DIFFS = ['Easy', 'Medium', 'Hard'];
 // the place to show: your own best, lifted by any podium on a harder difficulty of the same layout
-function medalPos(id, diff) {
-  const b = profile.stats.best;
+// (b = where to look: track medals, or championship trophies in profile.cups)
+function medalPos(id, diff, b = profile.stats.best) {
   let p = b[id + '|' + diff];
   for (const d of MEDAL_DIFFS.slice(MEDAL_DIFFS.indexOf(diff) + 1)) { const q = b[id + '|' + d]; if (q <= 3 && (p == null || q < p)) p = q; }
   return p;
@@ -263,8 +263,8 @@ function earn(credits) {
 }
 // Joshua 12-13: finishing pays by distance driven, per full 100 m (Easy pays more per metre: its laps are slower)
 const RACE_PAY_100M = { Easy: 100, Medium: 90, Hard: 80 };
-function raceReward(place, field, diff, metres) {
-  const km = Math.floor(Math.max(0, metres || 0) / 100) / 10, finish = Math.round(km * 10) * (RACE_PAY_100M[diff] || 90), overtakes = Math.max(0, field - place) * 100;
+function raceReward(place, start, diff, metres) {       // start = your grid slot (last in a Single Race)
+  const km = Math.floor(Math.max(0, metres || 0) / 100) / 10, finish = Math.round(km * 10) * (RACE_PAY_100M[diff] || 90), overtakes = Math.max(0, start - place) * 100;
   let bonus = 0;
   if (diff === 'Easy') bonus = [3000, 2000, 1000][place - 1] || 0;
   else if (diff === 'Hard') bonus = Math.max(0, 6000 - 300 * (place - 1));

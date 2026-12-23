@@ -68,7 +68,7 @@ async function menuWipe(change, back = false, preload = false) {
 function wipeBack() {
   const home = menuStep === 'setup' && mode !== 'test' ||
     menuStep === 'garage' && garageFrom === 'title' && !garageView && !(garageTab === 'look' && garageSub);
-  return home || (menuStep === 'car' && carFrom === 'setup');
+  return home || menuStep === 'cups' || (menuStep === 'car' && carFrom !== 'title');
 }
 
 // Ignore repeated menu actions, including synthetic gamepad clicks, during the wipe.

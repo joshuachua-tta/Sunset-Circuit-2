@@ -50,6 +50,8 @@ try {
   } else {
     fs.writeFileSync(path.join(ROOT, OUT), html);
     console.log('Built ' + OUT + ' from ' + used.length + ' files (' + kb(Buffer.byteLength(html)) + ').');
+    // Time Trial medals: warn when a track or the physics changed after its times were made.
+    require('child_process').spawnSync(process.execPath, [path.join(ROOT, 'src/ai/medal-runs.cjs'), '--check'], { stdio: 'inherit' });
   }
 } catch (e) {
   console.error('Build failed: ' + e.message);

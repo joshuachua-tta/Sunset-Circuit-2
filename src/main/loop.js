@@ -96,8 +96,10 @@ function frame(now) {
 // restore the last choices
 if (store.get('difficulty') === 'Normal') store.set('difficulty', 'Medium');
 if (DIFFICULTY[store.get('difficulty')]) difficulty = store.get('difficulty');
+else if (!profile.allTracks) difficulty = 'Easy';        // a first visit starts on Easy (Joshua 12-23)
 chooseField();
 loadTrack(ALL_TRACKS.find(t => t.id === store.get('track')) || TRACKS[0]);
+toOpenTrack();
 buildSmoke();
 showMenu();
 resize();
