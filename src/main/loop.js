@@ -21,8 +21,9 @@ function frame(now) {
   // The first animation timestamp can predate startup work on slower devices.
   const dt = clamp((now - last) / 1000, 0, 0.05);
   last = now;
+  const pace = finishPace();                    // slow motion after the finish line (finish-show.js)
   if (!paused) {
-    clock += dt;
+    clock += dt * pace;
     if (state === 'countdown' && intro > 0) intro -= dt;
     else if (state === 'countdown') {
       const before = Math.ceil(countdown);
@@ -36,25 +37,17 @@ function frame(now) {
             prog: -ROLL_DISTANCE / SEG, idx: wrap(Math.round(-ROLL_DISTANCE / SEG)), speed: v,
             vx: Math.sin(pt.heading) * v, vz: Math.cos(pt.heading) * v });
         }
-        state = 'race'; flash('Go!', 0.9); beep(1046, 0.55); restartMusic();
-        if (cineOn) { setCine(false); const wf = $('whiteflash'); wf.classList.remove('go'); void wf.offsetWidth; wf.classList.add('go'); }
+        state = 'race'; startGo(); restartMusic();
       }
-      else if (shown !== before || !$('flash').textContent) {
-        const n = Math.min(3, shown);
-        flash(String(n), 1.2);
-        if (n !== lastBeep) {
-          lastBeep = n; beep(523, 0.2);
-          if (cineOn) $('flash').animate?.([{ scale:'1.42', opacity:.3 }, { scale:'1', opacity:1 }],
-            { duration:170, easing:'ease-out' });
-        }
-      }
+      else if (shown !== before || !$('flash').textContent) startBeat(Math.min(3, shown));
     }
-    const gdt = dt;
+    const gdt = dt * pace;
     if (state === 'race') raceTime += gdt;
-    if (state !== 'menu' && state !== 'loading') {
+    if (state !== 'menu' && state !== 'loading' && !rewardOn && !pod?.on) {
       // two smaller steps per frame keep fast collisions reliable
       for (let step = 0; step < 2; step++) {
         updatePlayer(gdt / 2);
+        listenWalls();
         backmarker = backmarkerFactor();
         updatePackGaps();
         for (const car of cars) if (!car.isPlayer) updateRival(car, gdt / 2);
@@ -63,14 +56,17 @@ function frame(now) {
     }
     checkRaceProgress();
     ghostUpdate(dt);
-    updateSmoke(dt);
-    updateSparks(dt);
-    updateFlashes(dt);
+    updateSmoke(gdt);
+    updateSparks(gdt);
+    updateFlashes(gdt);
+    if (raceConfetti) raceConfetti.update(gdt);
   }
+  updateStartShow(dt);
   for (const car of cars) blurWheels(car);
   updateTrails();
   updateCamera(dt);
   updateBackdrop();
+  updateSkyLife();
   // rivals far down the road are only a few pixels in the fog: skip drawing them
   const cx = camera.position.x, cz = camera.position.z;
   // menus show your car alone on the start line (Joshua 12-13, menuGrid)
@@ -83,9 +79,12 @@ function frame(now) {
   followSunShadow(player);
   animDecals(clock);                    // moving number decals (12-13)
   if (state === 'menu') {
-    drawShowroom(dt); renderMirror(); updatePlates(dt);
+    drawLookPics(); drawShowroom(dt); renderMirror(); updatePlates(dt);
     return;
   }
+  if (rewardOn) { drawRewards(dt); renderMirror(); updatePlates(dt); return; }
+  if (pod && drawPodium(dt)) { renderMirror(); updatePlates(dt); return; }
+  updateWeather(dt * pace);
   renderer.render(scene, camera);
   renderMirror();
   updateBloom(dt);

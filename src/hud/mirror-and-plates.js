@@ -1,12 +1,30 @@
+// While the race display fades in, the mirror is drawn see-through: the road picture behind it is
+// copied first and laid back over it, a little less each frame.
+let mirrorFade = null;
+function mirrorUnder(x, y, w, h) {
+  const r = renderer.getPixelRatio(), W = Math.floor(w * r), H = Math.floor(h * r);
+  if (!mirrorFade || mirrorFade.w !== W || mirrorFade.h !== H) {
+    if (mirrorFade) { mirrorFade.tex.dispose(); mirrorFade.mat.dispose(); mirrorFade.geo.dispose(); }
+    const tex = new THREE.DataTexture(new Uint8Array(W * H * 3), W, H, THREE.RGBFormat), sc = new THREE.Scene();
+    tex.unpackAlignment = 1; tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+    const mat = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { t: { value: tex }, a: { value: 1 } },
+      vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+      fragmentShader: 'uniform sampler2D t; uniform float a; varying vec2 u; void main() { gl_FragColor = vec4(texture2D(t, u).rgb, a); }' });
+    const geo = new THREE.PlaneGeometry(2, 2), quad = new THREE.Mesh(geo, mat); quad.frustumCulled = false; sc.add(quad);
+    mirrorFade = { w: W, h: H, tex, mat, geo, sc, cam: new THREE.Camera() };
+  }
+  renderer.copyFramebufferToTexture(new THREE.Vector2(Math.floor(x * r), Math.floor(y * r)), mirrorFade.tex);
+}
 function renderMirror() {
   const box = $('mirror');
-  const show = mirrorOn && !cineOn && (state === 'countdown' || state === 'race');   // no mirror on the cool-down lap (Joshua 12-11)
+  const show = mirrorOn && (state === 'countdown' || state === 'race');   // no mirror on the cool-down lap (Joshua 12-11)
   box.style.display = show ? 'block' : 'none';
   $('notice').style.top = show ? 'calc(15% + 70px)' : '';
   const cw = canvas.clientWidth || window.innerWidth, ch = canvas.clientHeight || window.innerHeight;
   const w = Math.round(Math.min(360 * uiS, cw * 0.3)), h = Math.round(w * 0.29), top = 13;   // bigger on big screens (uiS)
   $('slipTag').style.top = show ? ((10 + h + 6 + 6) / uiS) + 'px' : '';   // just below the mirror (the tag is zoomed by --ui)
-  if (!show) return;
+  const alpha = hudAlpha();
+  if (!show || alpha <= 0) return;
   box.style.width = (w + 6) + 'px'; box.style.height = (h + 6) + 'px';
   const p = player, fx = Math.sin(p.heading), fz = Math.cos(p.heading);
   mirrorCam.aspect = w / h;
@@ -16,12 +34,20 @@ function renderMirror() {
   // from just behind the rear bumper, so your own car never blocks the view
   mirrorCam.position.set(-(p.x - fx * 2.6), p.y + 1.05, p.z - fz * 2.6);
   mirrorCam.lookAt(-(p.x - fx * 32), p.y + 0.8 - p.grade * 30, p.z - fz * 32);
+  const mx = Math.round((cw - w) / 2), my = ch - top - h;
+  if (alpha < 1) mirrorUnder(mx, my, w, h);
   scene.scale.x = -1;
   scene.updateMatrixWorld();
   renderer.setScissorTest(true);
   renderer.setViewport(Math.round((cw - w) / 2), ch - top - h, w, h);
   renderer.setScissor(Math.round((cw - w) / 2), ch - top - h, w, h);
   renderer.render(scene, mirrorCam);
+  if (alpha < 1) {
+    const clear = renderer.autoClear;
+    mirrorFade.mat.uniforms.a.value = 1 - alpha; renderer.autoClear = false;
+    renderer.render(mirrorFade.sc, mirrorFade.cam);
+    renderer.autoClear = clear;
+  } else if (mirrorFade) { mirrorFade.tex.dispose(); mirrorFade.mat.dispose(); mirrorFade.geo.dispose(); mirrorFade = null; }
   renderer.setScissorTest(false);
   renderer.setViewport(0, 0, cw, ch);
   scene.scale.x = 1;

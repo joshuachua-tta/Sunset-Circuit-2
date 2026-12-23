@@ -54,12 +54,12 @@ function peekCar(c, armed) {
 function askCar(c, sel) {
   const b = canBuy(c);
   const st = menuStep === 'garage' ? 'garage' : 'car', att = st === 'garage' ? 'data-gcar' : 'data-car';   // the car screen or the Garage's Cars tab
-  if (!b.ok) { toast = b.why || 'You can\'t buy this car yet'; toastTime = 2.5; beep(330, 0.08); showMenu(st); focusSel(sel); return; }
+  if (!b.ok) { toast = b.why || 'You can\'t buy this car yet'; toastTime = 2.5; menuTap('no'); showMenu(st); focusSel(sel); return; }
   askBuy(c.makeName + ' ' + c.name, 'Tier ' + c.tier + ' car', carPrice(c), () => { if (buyCar(c)) { showMenu(st); focusSel('[' + att + '="' + c.id + '"]'); } }, () => focusSel(sel));
 }
 function buyCar(c) {
   const b = canBuy(c);
-  if (!b.ok) { toast = b.why || 'You can\'t buy this car yet'; toastTime = 2.5; beep(330, 0.08); return false; }
+  if (!b.ok) { toast = b.why || 'You can\'t buy this car yet'; toastTime = 2.5; menuTap('no'); return false; }
   peekCar(null);
   profile.credits -= carPrice(c); profile.owned.push(c.id); saveProfile();
   const na = checkAch(), ml = checkMiles();
@@ -545,7 +545,7 @@ function showMenu(step, back) {
     }
   });
   on('[data-dir]', b => {
-    if (b.dataset.dir === 'rev' && !trackOpen(TRACK.base, true)) { toast = trackGoal(TRACK.base, true) + ' to open Reverse'; toastTime = 2.5; beep(330, 0.08); return; }
+    if (b.dataset.dir === 'rev' && !trackOpen(TRACK.base, true)) { toast = trackGoal(TRACK.base, true) + ' to open Reverse'; toastTime = 2.5; menuTap('no'); return; }
     reverseOn = b.dataset.dir === 'rev'; store.set('reverse', reverseOn ? 1 : 0); loadTrack(TRACK); showMenu('setup'); focusSel('[data-dir="' + b.dataset.dir + '"]'); });
   on('[data-diff]', b => { selectRaceDifficulty(b.dataset.diff); showMenu('setup'); focusSel('[data-diff="' + b.dataset.diff + '"]'); });
   on('[data-car]', b => { peekCar(null); setCarType(CAR_TYPES.find(c => c.id === b.dataset.car)); rememberTier(carType); refreshBest(); showMenu('car'); focusSel('[data-car="' + carType.id + '"]'); });
@@ -661,7 +661,7 @@ function beginRace() {
 }
 // play the track's song again from its first bar
 function restartMusic() {
-  music.hold = false; music.menu = false;
+  music.hold = false; music.menu = music.intro = false;
   if (music.lead) music.go = true;         // recorded song already fading in: musicTick checks it is on the beat
   else music.restart = true;               // otherwise recorded songs start at the chorus
   music.step = 0;
@@ -673,6 +673,7 @@ function restartMusic() {
 function openPause() {
   if (paused || (state !== 'race' && state !== 'countdown')) return;
   paused = true;
+  if (music.lead) music.lead.paused = true;      // before GO: the song plays on and is not lined up with GO again
   touch.release();
   for (const k in keys) keys[k] = false;
   pausePage('main');

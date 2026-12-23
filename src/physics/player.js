@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------- player physics
 // Cool-down autopilot (Joshua 12-11): steer toward a point on the racing line a little
 // ahead (the rivals' pure-pursuit aim) and hold CRUISE_SPEED, 80 km/h (Joshua 12-14, was 50),
-// easing off for corners the same way the rivals do. Rivals cruise at it too (ai/rivals.js).
+// easing off for corners the same way the rivals do. The rivals race on past you (ai/rivals.js).
 const CRUISE_SPEED = 80 / 3.6;
 function cruiseInput(p) {
   const look = 7 + Math.abs(p.speed || 0) * 0.32, j = wrap(p.idx + Math.round(look / SEG));
@@ -46,7 +46,7 @@ function updatePlayer(dt) {
   }
   // keyboard is on/off; a gamepad's triggers and stick are analog (0..1, -1..1)
   // After the flag (Joshua 12-11) the car drives itself round the racing line at
-  // cool-down pace, like the rivals, while the camera circles it (cruiseInput).
+  // cool-down pace, while the camera circles it (cruiseInput).
   const auto = state === 'finished' ? cruiseInput(p) : null;
   const gas = auto ? auto.gas : racing ? Math.max((keys.KeyW || keys.ArrowUp) ? 1 : 0, pad.gas, touch.gas) : 0;
   const brake = auto ? auto.brake : racing ? Math.max((keys.KeyS || keys.ArrowDown) ? 1 : 0, pad.brake, touch.brake) : 0;

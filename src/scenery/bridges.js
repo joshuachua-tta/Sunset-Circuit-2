@@ -137,22 +137,27 @@ function sandstoneTexture() {
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   return tex;
 }
+// Mountain bridges are frozen instead of overgrown (Joshua 12-23): frost and ice on the blocks,
+// snow along the parapets and icicles under the deck (frostDeck).
+const icy = () => TRACK.theme.scenery === 'snowpines';
 function stoneTexture(th) {
+  const ice = th.scenery === 'snowpines';
   const tex = canvasTexture(256, 256, (g, w, h) => {
     let s = 777; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    g.fillStyle = '#7d7868'; g.fillRect(0, 0, w, h);
+    g.fillStyle = ice ? '#7f93a6' : '#7d7868'; g.fillRect(0, 0, w, h);
     const rows = 8, bh = h / rows;
     for (let r = 0; r < rows; r++) {
       let x = r % 2 ? -32 : 0;
       while (x < w) {
         const bw = 48 + R() * 40, l = 38 + R() * 16;
-        g.fillStyle = 'hsl(48,' + (8 + R() * 8) + '%,' + l + '%)'; g.fillRect(x + 2, r * bh + 2, bw - 4, bh - 4);
+        g.fillStyle = ice ? 'hsl(208,' + (12 + R() * 10) + '%,' + (l + 14) + '%)' : 'hsl(48,' + (8 + R() * 8) + '%,' + l + '%)'; g.fillRect(x + 2, r * bh + 2, bw - 4, bh - 4);
         x += bw;
       }
     }
-    for (let i = 0; i < 26; i++) {                     // moss
+    for (let i = 0; i < 26; i++) {                     // moss, or patches of ice
       const x = R() * w, y = R() * h, rr = 10 + R() * 34, gr = g.createRadialGradient(x, y, 0, x, y, rr);
-      gr.addColorStop(0, 'rgba(70,110,40,0.75)'); gr.addColorStop(1, 'rgba(70,110,40,0)');
+      const tint = ice ? (i % 3 ? '226,243,252' : '140,200,232') : '70,110,40';
+      gr.addColorStop(0, 'rgba(' + tint + ',0.75)'); gr.addColorStop(1, 'rgba(' + tint + ',0)');
       g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2);
     }
     for (let i = 0; i < 4000; i++) { g.fillStyle = R() < 0.5 ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.07)'; g.fillRect(R() * w, R() * h, 2, 2); }
@@ -266,6 +271,46 @@ function buildHighway(th) {
   heads.forEach((M, k) => hi.setMatrixAt(k, M));
   world.add(hi);
 }
+// Bridges carry their own parapets or railings on the barrier line, so the striped barriers stop at
+// their ends (Joshua 12-23: the red and white wall showed through the stone). `k` is the stretch from sample k to k + 1.
+const ownWalls = k => (!!BR[k] && BR[wrap(k + 1)] === BR[k]) || onHw(k) || (MINE && TUN[k] === 1);
+// the avalanche shed's concrete wall stands on the barrier line too, on side sd
+const shedWall = (k, sd) => { const S = TRACK.data.SHED; return !!S && !!S[k] && !!S[wrap(k + 1)] && sd === shedSide(); };
+// solid stone parapets from the deck up, with a post at each end where the striped barrier takes over
+function stoneParapets(span, WB, mat) {
+  const W = WB + 0.9, posts = [];
+  for (const sd of [1, -1]) {
+    sweep([[sd * WB, -0.1], [sd * WB, 1.35], [sd * W, 1.35]], k => span(k) && !shedWall(k, sd), mat, null, 6);
+    for (let i = 0; i < SAMPLES; i++) if (span(i) !== span(wrap(i - 1)) && !shedWall(i, sd) && !shedWall(wrap(i - 1), sd)) {
+      const o = sd * (WB + 0.5);
+      posts.push([PX[i] + NX[i] * o, H[i] + BANK[i] * o - 1, PZ[i] + NZ[i] * o, Math.atan2(TX[i], TZ[i])]);
+    }
+  }
+  if (!posts.length) return;
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3(), upv = new THREE.Vector3(0, 1, 0);
+  const box = (w, h, y, material) => {
+    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(w, h, w).translate(0, y, 0), material, posts.length);
+    posts.forEach(([x, py, z, a], k) => { q.setFromAxisAngle(upv, a); m.compose(v.set(x, py, z), q, one); im.setMatrixAt(k, m); });
+    world.add(im);
+  };
+  box(1.1, 2.7, 1.35, mat);
+  box(1.2, 0.18, 2.79, icy() ? lambert(0xf6fbff) : mat);   // cap stone, or snow
+}
+// snow lying on the parapets and icicles along both edges of the deck
+function frostDeck(span, WB) {
+  const W = WB + 0.9, list = [], R = seededRng(5113);
+  for (const sd of [1, -1]) sweep([[sd * WB, 1.34], [sd * (WB + 0.12), 1.5], [sd * (W - 0.12), 1.52], [sd * W, 1.34]],
+    k => span(k) && !shedWall(k, sd), lambert(0xf6fbff, { side: THREE.DoubleSide }), null, 6);
+  for (let i = 0; i < SAMPLES; i++) if (span(i)) for (const sd of [1, -1]) for (let n = 0; n < 3; n++) {
+    const f = (n + R()) / 3, j = wrap(i + 1), o = sd * (W - 0.1);
+    const at = k => [PX[k] + NX[k] * o, H[k] + BANK[k] * o - 1.75, PZ[k] + NZ[k] * o], a = at(i), b = at(j);
+    list.push([lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f), 0.4 + R() * R() * 1.9]);
+  }
+  const im = new THREE.InstancedMesh(new THREE.ConeGeometry(0.17, 1, 5).rotateX(Math.PI).translate(0, -0.5, 0), lambert(0xdff4ff, { emissive: 0x1c4058 }), list.length);
+  const m = new THREE.Matrix4();
+  list.forEach(([x, y, z, L], k) => { m.makeScale(1, L, 1).setPosition(x, y, z); im.setMatrixAt(k, m); });
+  world.add(im);
+}
 // The stone bridge where the figure eight crosses itself: a deck with parapets,
 // pillars standing clear of the road below, solid ends, and a shadow on the road under it.
 function buildBridge(stone, c) {
@@ -286,7 +331,8 @@ function buildBridge(stone, c) {
     for (const sd of [1, -1]) {
       sweep([[sd * WB, 0], [sd * WB, 1.25]], span, latMat, null, 4);                         // open truss railing on the barrier line
       sweep([[sd * WB, 0], [sd * WB, 0.3], [sd * W, 0.3], [sd * W, 0.02]], span, dark, null, 4);   // kick plate + deck edge
-      sweep([[sd * (WB - 0.08), 1.2], [sd * (WB - 0.08), 1.34], [sd * (WB + 0.14), 1.34], [sd * (WB + 0.14), 1.2]], span, steel, null, 4);   // top rail
+      sweep([[sd * (WB - 0.08), 1.2], [sd * (WB - 0.08), 1.34], [sd * (WB + 0.14), 1.34], [sd * (WB + 0.14), 1.2]], span,
+        NEON(TRACK.theme) ? new THREE.MeshBasicMaterial({ color: sd > 0 ? 0x4de1ff : 0xff4d6d, side: THREE.DoubleSide }) : steel, null, 4);   // top rail (city at night: glowing, like the neon barriers)
     }
   } else if (wood) {
     // a timber bridge (Mountain Hard, Joshua 12-13): plank deck (onPlanks), heavy edge beams, open wooden railings
@@ -307,7 +353,8 @@ function buildBridge(stone, c) {
     }
   } else {
   sweep([[W, 1.35], [W, -1.8], [-W, -1.8], [-W, 1.35]], span, mat, null, 6);
-  for (const sd of [1, -1]) sweep([[sd * WB, 0.95], [sd * WB, 1.35], [sd * W, 1.35]], span, mat, null, 6);
+  stoneParapets(span, WB, mat);
+  if (icy()) frostDeck(span, WB);
   }
   // the lower road, to keep pillars off it
   const lowerDist = (x, z) => { let b = 1e9; for (const L of lows) for (let m = -40; m <= 40; m++) { const k = wrap(L + m); b = Math.min(b, Math.hypot(x - PX[k], z - PZ[k])); } return b; };
@@ -376,10 +423,17 @@ function buildBridge(stone, c) {
     let near = false;
     for (let o = -W; o <= W; o += 1) for (const a of [-2, 0, 2]) if (lowerDist(PX[i] + NX[i] * o + TX[i] * a, PZ[i] + NZ[i] * o + TZ[i] * a) < WALL + 2.5) near = true;
     if (near) continue;
-    const blk = new THREE.Mesh(new THREE.BoxGeometry(W * 2 + 0.4, H[i] - 1.6 - lowY, 4), mat);
-    blk.position.set(PX[i], (H[i] - 1.6 + lowY) / 2, PZ[i]);
-    blk.rotation.y = Math.atan2(TX[i], TZ[i]);
-    world.add(blk);
+    // The top follows the road's slope and banking, 1.6 m under the surface
+    // (12-23: a level top came through the low side of banked decks).
+    const g = new THREE.BoxGeometry(W * 2 + 0.4, 2, 4, 8, 1, 2), p = g.attributes.position, uv = g.attributes.uv;
+    for (let v = 0; v < p.count; v++) {
+      const o = -p.getX(v), a = p.getZ(v), k = wrap(i + Math.sign(a)), f = Math.abs(a) / SEG;
+      const y = p.getY(v) < 0 ? lowY : lerp(H[i] + BANK[i] * o, H[k] + BANK[k] * o, f) - 1.6;
+      p.setXYZ(v, PX[i] + NX[i] * o + TX[i] * a, y, PZ[i] + NZ[i] * o + TZ[i] * a);
+      uv.setXY(v, (o + a) / 6, y / 6);
+    }
+    g.computeVertexNormals();
+    world.add(new THREE.Mesh(g, mat));
   }
   // shadow on the road below: the deck's outline draped over the lower road
   const pos = [], idx = [], cols = 9;

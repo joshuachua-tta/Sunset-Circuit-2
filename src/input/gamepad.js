@@ -13,6 +13,7 @@ function tapKey(code) {
 function padContainer() {
   if (paused) return $('tmenu');
   if (buyAsk) return $('buyask');
+  if (rewardOn) return $('rewards');
   if (state === 'loading') return $('loading');
   if (!$('lbview').classList.contains('hidden')) return $('lbview');
   if (state === 'menu' || state === 'finished') return $('panel');
@@ -58,6 +59,8 @@ function pollPad() {
   const dl = down(14), dr = down(15), du = down(12), dd = down(13);
   const any = gp.buttons.some(b => b && b.pressed) || Math.abs(sx) > 0 || Math.abs(sy) > 0;
   if (any && !pad.on) { pad.on = true; document.body.classList.add('pad'); startAudio(); }
+
+  if (hit(0) && showSkip()) { pad.prev = gp.buttons.map(b => b && (b.pressed || b.value > 0.5)); return; }   // intro, finish and reward shows
 
   // driving
   pad.steer = (dr ? 1 : 0) - (dl ? 1 : 0) || Math.sign(sx) * Math.pow(Math.abs(sx), 1.4);

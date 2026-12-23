@@ -22,7 +22,7 @@ node build.js --check   # fails if index.html is stale or was hand-edited
   order.
 - `@asset(path)` inside any file becomes the base64 of `assets/<path>`
   (fonts in `styles/fonts.css`, biome icons in `game/race-setup.js`,
-  screech sounds in `audio/sound.js`). To swap a sound or icon, replace the
+  tyre recordings in `audio/sound.js`). To swap a sound or icon, replace the
   file in `assets/` and rebuild.
 - **All `src/**/*.js` files are pieces of ONE script**: they are pasted, in
   order, inside a single `(() => { 'use strict'; ... })();` in the skeleton.
@@ -39,25 +39,25 @@ node build.js --check   # fails if index.html is stale or was hand-edited
 | Area | Files |
 |---|---|
 | Skeleton + HTML markup | `src/index.html` |
-| CSS | `styles/fonts.css` (@font-face, base64 via @asset), `base.css` (layout, HUD, plates, TV start), `menus.css` (biome folders, step menus, loading), `touch.css` (phone controls, portrait, short screens), `extras.css` (version tag, garage preview, leaderboard, podium, checkpoint split), `home.css` (12-11 mobile-style menus: top bar, PLAY, track cards, car screen, settings sheet, profile; all classes start with `m`) |
+| CSS | `styles/fonts.css` (@font-face, base64 via @asset), `base.css` (layout, HUD, plates, TV start), `menus.css` (biome folders, step menus, loading), `touch.css` (phone controls, portrait, short screens), `extras.css` (version tag, garage preview, leaderboard, podium, checkpoint split), `cinema.css` (race start, finish and rewards shows), `home.css` (12-11 mobile-style menus: top bar, PLAY, track cards, car screen, settings sheet, profile; all classes start with `m`) |
 | Settings / tuning constants | `core/settings.js` (VMAX, physics constants), `core/version.js` (SC2_VERSION) |
 | Tracks | `tracks/track-defs.js` (themes ISLAND/JUNGLE..., TRACKS list, rally stages, computeTrack), `tracks/track-helpers.js` (reverseData, safeOff), `tracks/baked-lines.js` (BAKED_LINES: Joshua's recorded lines, one long line), `tracks/track-load.js` (useTrackData) |
 | AI | `ai/racing-line.js` (built-in line), `ai/rivals.js` (rival driving, pace, rubberband) |
-| Rendering core | `render/renderer.js`, `render/world.js` (per-track rebuild), `render/effects.js` (tyre smoke, skid marks, sparks), `render/post-fx.js` (bloom, lens flare, setGfx) |
-| Scenery | `scenery/crowd.js`, `terrain.js`, `bridges.js`, `lake.js` (+ Mountain Hard canyon, def.lake.canyon), `volcano.js` (+ lighthouse), `tunnels.js` (hills, ice/temple caves; several per track via def.tunnels), `gorge.js` (Cascade Gorge: river gorge + rope suspension road bridges (BR 6), head waterfall, gallery behind a waterfall, step-pyramid tunnel, far rope bridges/waterfalls), `quarry.js` (Quarry Climb: pit terrain, cliff faces, mine shaft), `railway.js` (canyon train), `ski-resort.js` (Tundra Trails: chalets, gondola, ski hills + pistes, skiers), `avalanche-shed.js` (Mountain Hard: concrete gallery over the bridge, roof hidden during the TV start), `peaks.js` (Mountain Hard: tall snowy peaks over the tunnels, def.peaks), `backdrops.js`, `props-and-ads.js` (props, ADS_LIB, banners, billboards, chevrons) |
+| Rendering core | `render/renderer.js`, `render/world.js` (per-track rebuild), `render/effects.js` (tyre smoke, skid marks, sparks), `render/weather.js` (WEATHER per biome: rain, snow, sand, leaves; dry under cover), `render/post-fx.js` (bloom, lens flare, setGfx) |
+| Scenery | `scenery/crowd.js`, `terrain.js`, `bridges.js`, `lake.js` (+ Mountain Hard canyon, def.lake.canyon), `volcano.js` (+ lighthouse), `tunnels.js` (hills, ice/temple caves; several per track via def.tunnels), `gorge.js` (Cascade Gorge: river gorge + rope suspension road bridges (BR 6), head waterfall, gallery behind a waterfall, step-pyramid tunnel, far rope bridges/waterfalls), `quarry.js` (Quarry Climb: pit terrain, cliff faces, mine shaft), `railway.js` (canyon train), `ski-resort.js` (Tundra Trails: chalets, gondola, ski hills + pistes, skiers), `avalanche-shed.js` (Mountain Hard: concrete gallery over the bridge, roof hidden during the TV start), `peaks.js` (Mountain Hard: tall snowy peaks over the tunnels, def.peaks), `backdrops.js`, `sky-life.js` (clouds, blimps, balloons, birds and more by biome: SKY_LIFE; two draw calls, looks only, switch gfx.sky in every preset), `props-and-ads.js` (props, ADS_LIB, banners, billboards, chevrons) |
 | Cars | `cars/car-types.js` (MAKES, CAR_TYPES stats, tiers, drift constants), `cars/car-parts.js` (materials, geometry helpers, rims), `cars/car-designs.js` (DESIGNS: every car's body), `cars/car-build.js` (flames, brake lights, stripes) |
-| Garage | `garage/vinyls.js` (vinyl atlas), `garage/looks.js` (finishes, underglow, applyCustom), `garage/garage-menu.js` |
+| Garage | `garage/vinyls.js` (vinyl atlas), `garage/looks.js` (finishes, underglow, applyCustom), `garage/garage-menu.js`, `garage/look-pics.js` (a picture of the look on every Garage option, taken on the player's own car; moving looks move) |
 | Career | `career/career.js` (prices, UNLOCK_ORDER, achievements, earn, rewards), `career/unlocks.js` (track locks, teacher code), `career/cups.js` (championships: CUPS, grid, points, standings and cup screens), `career/trial-medals.js` (Time Trial medals: awards, icons, setup and results rows), `career/medal-times.js` + `career/medal-ghosts.js` (generated by `ai/medal-runs.cjs`, never edit by hand) |
 | Race setup | `game/race-setup.js` (biome FOLDERS, setCarType, setMode, chooseField, gridReset, placeModel), `game/state.js` |
 | Input | `input/keyboard.js`, `input/gamepad.js`, `input/touch.js` |
 | Online | `online/leaderboard.js` (Firestore REST, name filter, podium), `online/ghost.js` (Time Trial lap recording, ghost encode/decode, setup-screen ghost pick, see-through ghost car + HUD gap) |
-| Audio | `audio/sound.js` (engine, screech, beeps), `audio/music.js` (step-sequencer songs + recorded loops, SONGS.pineCircuit) |
-| Menus | `menus/menus.js` (showMenu, menuBack, topBar, ranksOpen leaderboard card, profile screen, minimap previews), `ui/sc2-logo.html` (Sundown logo symbols `#sc2-logo`, `#sc2-icon`), `ui/favicon.html` (tab icon from `assets/icons/sc2-icon.png`), `menus/paint-picker.js`, `menus/results.js` (placement + XP screens) |
+| Audio | `audio/engines.js` (engine and gear shift sounds: ENGINE_VOICES per make, ENGINE_TUNES pitch per car, picked by Joshua on `sound-test/index.html`), `audio/drift.js` (DRIFT_VOICES: the squeal per make, picked on the same page), `audio/effects.js` (nitro fire and rush, crashes with rivals and walls, wall scrape, transition whoosh, menu and garage taps, same page), `audio/sound.js` (mix, wind and tyre noise, nitro run-out, beeps), `audio/music.js` (step-sequencer songs + recorded loops, SONGS.pineCircuit), `audio/grid-sounds.js` (every car idling and revving on the grid in the opening shots, heard from the camera) |
+| Menus | `menus/menus.js` (showMenu, menuBack, topBar, ranksOpen leaderboard card, profile screen, minimap previews), `ui/sc2-logo.html` (Sundown logo symbols `#sc2-logo`, `#sc2-icon`), `ui/favicon.html` (tab icon from `assets/icons/sc2-icon.png`), `menus/paint-picker.js`, `menus/results.js` (placement, then the rewards one by one with credits and driver gauge), `menus/rewards.js` (level-up and achievement showcase on a stage with the player's car, parts to hover or tap), `menus/podium.js` (fade to blue, the car drives onto a podium and turns beside the results) |
 | Physics | `physics/player.js` (updatePlayer: grip, drift, nitro, rally), `physics/contact.js` (car hitboxes, bumps) |
-| Camera | `camera/camera.js` (CAMS), `camera/race-start.js` (TV grid pan + countdown) |
+| Camera | `camera/camera.js` (CAMS), `camera/race-start.js` (START_SHOTS before the race, 3-2-1-GO: startBeat / startGo, flight into the driving view, chase camera), `camera/finish-show.js` (the 5 s after the line: 1/50 speed, still camera, place titles, confetti) |
 | HUD | `hud/hud.js` (minimap, speed, position), `hud/mirror-and-plates.js` |
 | Main loop | `main/resize.js`, `main/loop.js` (frame(), boot, window.SunsetCircuit test hooks) |
-| Assets | `assets/three.min.js` (Three.js, MIT, kept verbatim), `assets/fonts/*.woff2` (OFL), `assets/icons/biome-*.png`, `assets/sounds/screech-*.mp3` (Joshua's royalty-free recordings), `assets/music/pine-circuit.mp3` (Sunset Circuit song, pre-cut loop, 96 kbps) |
+| Assets | `assets/three.min.js` (Three.js, MIT, kept verbatim), `assets/fonts/*.woff2` (OFL), `assets/icons/biome-*.png`, `assets/sounds/screech-*.mp3` (Joshua's royalty-free recordings), `assets/music/pine-circuit.mp3` (Sunset Circuit song from its real intro to the loop end, 128 kbps; cut points in `audio/music.js`) |
 
 ## Joshua's standing rules
 
@@ -75,7 +75,21 @@ Gameplay and scope
   its own pace.
 - Rivals keep open gaps, so players overtake one car at a time (Joshua 12-23):
   SPACING in ai/rivals.js. The AI is there for the feel of racing, not to block.
+- The race display (HUD, mirror, name plates) stays hidden until 1 s after GO, then fades in over 1 s (Joshua 12-23): hudAlpha in race-start.js. Phone driving buttons are there at GO.
+- Rivals keep racing after the finish line, theirs or the player's (Joshua 12-23). Only the player's car cools down, and they drive round it, until the podium.
+- After the finish line (Joshua 12-24), in real seconds: cut on the finish frame to a trackside camera just past the line that never moves, 0-3 s at 1/50 speed, 3-5 s at normal
+  speed. The song's ending (sting) plays from the line. At 5 s the song starts from its beginning and loops on, with a fade to the blue podium and the race muted.
+  Results, rewards, Restart race and Menu are there; Menu returns to the mode played, with its transition. Rewards count up one at
+  a time and can be skipped; the unlock screen stays until Continue.
 - Road circuits stay forgiving (no oversteer); rally stages are the drift sim.
+- Bridges on Corkscrew Ridge and Manta Ray are tarmac (look and grip); the tracks stay Rally
+  (Joshua 12-23): `tarmacDecks: true` in track-defs.js.
+- Start lines above Beginner sit in the middle of the longest straight, off
+  bridges and out of tunnels (Joshua 12-23): `startMove` (metres) in
+  track-defs.js shifts the line without touching the road. HARD_LINES follow by
+  themselves; HARD_CORNER_SPEED and `drifts` in baked-lines.js are numbered from
+  the line, so shift them too, then redo the medal runs. Saved laps carry their
+  gridSample, so old and new ones both fit.
 - Every car under 4.5 m long, boxy; tyres tucked under the body, nothing
   floating off the body. Universal 4 m x 2 m hitbox.
 - Reverse tracks = flipped time of day (night, except Midnight Docks reverse
@@ -99,13 +113,19 @@ Look and feel
   "16th" only (no "/16"). Plain UI, few buttons, mobile-friendly.
 - Graphics effects each have a Settings switch. Heat haze was removed: don't
   re-add it.
+- Mountain stone bridges are icy, never green (Joshua 12-23). Tarmac fades into dirt at every
+  surface change and bridge end (blendSeams in terrain.js).
+- Weather (Joshua 12-23) is light and only for looks: never let it change grip, speed
+  or the AI, and keep the road, rivals and signs easy to see. Off in Low and Medium.
 - Music: leave it until the game is mostly done; Joshua composes his own
   soundtrack (no AI/generated music). It will be embedded as an asset.
   Exception (Joshua 12-14): his MusicGPT demo "Pine Circuit v2" plays on
   Sunset Circuit (`music: 'pineCircuit'`): fades in over the race intro so the
-  chorus hits on GO; its ending plays as a sting at the finish line. Menus no
+  chorus hits on GO; its ending plays as a sting at the finish line, and since 12-24 the song starts again from its beginning 5 s later. Menus no
   longer preview track songs: set MENU_SONG in music.js once the menu theme exists.
-- Tyre screech sounds are final; don't change them.
+- Pausing never stops or resets the race music (Joshua 12-23): it plays on through the pause, and GO does not jump
+  back to the chorus.
+- Drift sounds are Joshua's picks per make (12-24, `audio/drift.js`), made from Joshua's two screech recordings; don't change them unless asked.
 
 Safety and students
 - Leaderboard names go through the blocklist (lbBad); keep it.

@@ -42,7 +42,7 @@ const TRACKS = [
     } },
   // Lakeside Sprint (Joshua's own layout, 12-05; Forest, Medium): the lake follows Joshua's shoreline
   // (lake.shore, before scale), and wherever the road is over the water it runs low on a stone bridge.
-  { id: 'lakeside', name: 'Lakeside Sprint', biome: 'Forest', level: 'Medium', music: 'synthwave', laps: 3, road: 12, grip: 1, grade: 0.06,
+  { id: 'lakeside', startMove: 621, name: 'Lakeside Sprint', biome: 'Forest', level: 'Medium', music: 'synthwave', laps: 3, road: 12, grip: 1, grade: 0.06,
     hills: [[2, 0.4, 1], [3, 2.1, 0.6], [5, 0.9, 0.25]],
     blurb: 'Over the lake on the long bridge, round the pines and back across the water through the S-bends.',
     start: [-168, 56],
@@ -58,7 +58,7 @@ const TRACKS = [
   // Hillzone drift layout (Joshua picked it 12-22): six sharp turns to drift (the 29s below, about 24 m radius
   // on the road), at least 340 m apart, with open bends between them so the rivals can hold their line.
   // The downhill return bridges the grid straight.
-  { id: 'hillzone', name: 'Hillzone Scramble', biome: 'Forest', level: 'Hard', music: 'synthwave', laps: 3, road: 11, grip: 1, grade: 0.08,
+  { id: 'hillzone', startMove: -189, name: 'Hillzone Scramble', biome: 'Forest', level: 'Hard', music: 'synthwave', laps: 3, road: 11, grip: 1, grade: 0.08,
     hills: [[1, -0.2, 1], [2, 1, 0.4]],
     blurb: 'Six sharp turns to drift, with fast sweepers between them. Up through the pines, then down over the bridge.',
     terrainClearance: 1.15, // Keep terrain below the descending bridge deck.
@@ -74,7 +74,7 @@ const TRACKS = [
       sun: [0xfff0b8, 110, -1200, 230, 2000], ground: ['#4c8a55', 'rgba(30,70,40,0.22)', 'rgba(150,200,120,0.16)'],
       road: '#3a3742', walls: [[0.85, 0.16, 0.2], [0.95, 0.93, 0.88]], scenery: 'pines', far: 'mountains', farColour: 0x8b4f8c
     } },
-  { id: 'canyon', n: 810, name: 'Red Rock Canyon', biome: 'Desert', level: 'Medium', rail: { at: [555, -190] }, music: 'desertRock', laps: 3, road: 12.5, grip: 1, grade: 0.06, hills: [[3, 1.3, 1], [4, 0.2, 0.5], [7, 2.5, 0.2]],
+  { id: 'canyon', startMove: 48, n: 810, name: 'Red Rock Canyon', biome: 'Desert', level: 'Medium', rail: { at: [555, -190] }, music: 'desertRock', laps: 3, road: 12.5, grip: 1, grade: 0.06, hills: [[3, 1.3, 1], [4, 0.2, 0.5], [7, 2.5, 0.2]],
     blurb: 'Huge desert straights and wide, fast bends. Save nitro for the long run home.',
     start: [0, 0],
     corners: [[0, 330, 80], [210, 450, 70], [430, 340, 70], [370, 130, 60], [570, -40, 70],
@@ -118,7 +118,7 @@ const TRACKS = [
               [-317, -215, 22], [-215, -173, 22], [-213, -86, 30], [-295, -40, 22], [-280, 74, 59], [-314, 268, 30], [-192, 268, 22], [-173, 228, 22],
               [-86, 209, 22], [-27, 240, 22], [13, 237, 22], [31, 186, 22], [129, 203, 22], [132, 154, 22]],
     theme: DESERT },
-  { id: 'docks', n: 780, name: 'Midnight Docks', biome: 'City', level: 'Medium', bank: false, aiBoost: 1.24, music: 'darkTechno', laps: 3, road: 10.5, grip: 1, grade: 0.04, hills: [[2, 1.0, 1], [5, 0.3, 0.3]],
+  { id: 'docks', startMove: 982, n: 780, name: 'Midnight Docks', biome: 'City', level: 'Medium', bank: false, aiBoost: 1.24, music: 'darkTechno', laps: 3, road: 10.5, grip: 1, grade: 0.04, hills: [[2, 1.0, 1], [5, 0.3, 0.3]],
     blurb: 'A night street circuit of square corners and hairpins. Brake early.',
     start: [0, -50],
     corners: [[0, 180, 26], [150, 180, 26], [150, 330, 26], [360, 330, 30], [360, -330, 30],
@@ -141,7 +141,7 @@ const TRACKS = [
   // marks the highway part (concrete deck on piers, tall walls, widened 0.5 m per side, banked); the rest is street
   // with semicircular hairpins. Crossings: the highway over the start straight, the bottom
   // loop's exit over its entry, and the spiral's exit over both roads below it.
-  { id: 'cityhard', name: 'Neon Spiral', biome: 'City', level: 'Hard', music: 'darkTechno', laps: 3, road: 11, grip: 1, grade: 0.04,
+  { id: 'cityhard', startMove: 114, name: 'Neon Spiral', biome: 'City', level: 'Hard', music: 'darkTechno', laps: 3, road: 11, grip: 1, grade: 0.04,
     hills: [[1, 0, 1]], highway: { from: [-25, -8], to: [238, -45] },
     levels: [[-25, -8, 0.5], [-309, -102, 9.5], [-168, -219, 9.5], [-168, -219, 18.5], [-7, -8, 9.5], [-7, 89, 9.5], [-40, 89, 9.5],
              [-40, 89, 18.5], [-7, 89, 18.5], [238, -45, 0.5]],
@@ -151,7 +151,7 @@ const TRACKS = [
   // Frostpeak Pass v2 (Joshua's own layout, 12-05): the start straight crosses a frozen lake on a long,
   // gently rising bridge (def.lake, the lowest part of the lap), the two spiky hairpins at the top are the
   // peaks (the highest part), and the little loop on the right comes back over the climbing road (cross).
-  { id: 'frostpeak', name: 'Frostpeak Pass', biome: 'Mountain', level: 'Medium', scale: 0.985, cross: { at: [154, 270], gap: 80, clear: 10, ramp: 150, span: 50 }, lake: { from: [-320, 8], to: [-150, 4], ice: true },
+  { id: 'frostpeak', startMove: -114, name: 'Frostpeak Pass', biome: 'Mountain', level: 'Medium', scale: 0.985, cross: { at: [154, 270], gap: 80, clear: 10, ramp: 150, span: 50 }, lake: { from: [-320, 8], to: [-150, 4], ice: true },
     aiBoost: 1.2, music: 'frostpeakLights', laps: 3, road: 11, grip: 0.8, grade: 0.08, hills: [[1, -1.5, 1], [2, 0.6, 0.35], [4, 1.5, 0.12]],
     blurb: 'Across the frozen lake, up to the twin peaks and back over the high bridge. Snow means less grip.',
     start: [0, 0],
@@ -216,7 +216,7 @@ const TRACKS = [
     theme: ISLAND },
   // Lagoon Loop v2 (Joshua's own layout, 12-05): a road that crosses itself twice (crosses, each
   // `at` a point near the crossing, `over` says which pass is on top), with the start on the long diagonal.
-  { id: 'lagoon2', name: 'Lagoon Loop', biome: 'Island', level: 'Medium', music: 'islandSteel', laps: 3, road: 12, grip: 1, grade: 0.08,
+  { id: 'lagoon2', startMove: 66, name: 'Lagoon Loop', biome: 'Island', level: 'Medium', music: 'islandSteel', laps: 3, road: 12, grip: 1, grade: 0.08,
     hills: [[1, 2.2, 1], [2, 0.4, 0.6], [5, 1.1, 0.2]],
     blurb: 'Two bridges and a long diagonal across the lagoon: under one, over the other, round the loop.',
     start: [0, -4], crosses: [{ at: [44, -40], over: 'first' }, { at: [-164, 118], over: 'first' }],
@@ -227,7 +227,7 @@ const TRACKS = [
   // then into the volcano (def.volcano: centre, crater radius, rim radius, base radius, peak height over
   // the crater road) through a tunnel in its side (Joshua 12-08: a tall cone, in and out by tunnels),
   // a horseshoe above the lava in the crater, out by a second tunnel, and a teardrop loop under its own bridge.
-  { id: 'volcano2', name: 'Volcano Ridge', biome: 'Island', level: 'Hard', music: 'islandSteel', laps: 3, road: 11, grip: 1, grade: 0.08,
+  { id: 'volcano2', startMove: -108, name: 'Volcano Ridge', biome: 'Island', level: 'Hard', music: 'islandSteel', laps: 3, road: 11, grip: 1, grade: 0.08,
     hills: [[1, 2.6, 1], [3, 0.5, 0.25]],
     blurb: 'Sweep around the loop, fly out over the bridge, then right through the crater above the lava.',
     start: [-39, 212], volcano: { chicane: [-287, 2], at: [111, 70], r: 80, rim: 95, R: 185, top: 88 },
@@ -265,7 +265,7 @@ const TRACKS = [
               [-205, 100, 18], [-260, 170, 18], [-340, 170, 24], [-400, 250, 30]],
     theme: JUNGLE },
   // Veil Falls. Coordinates follow the concept map. The waterfall straight crosses the lower vault.
-  { id: 'veil', name: 'Veil Falls', biome: 'Jungle', level: 'Hard', music: 'jungleDrums', laps: 4, road: 9, grip: 1, grade: 0.08,
+  { id: 'veil', startMove: -57, name: 'Veil Falls', biome: 'Jungle', level: 'Hard', music: 'jungleDrums', laps: 4, road: 9, grip: 1, grade: 0.08,
     blurb: 'Climb the Root Steps, drive through the waterfall and spiral down through Echo Vault before the sweep back to the grid.',
     hills: [[1, 0, 1]], scale: 0.965, points: veilRoute(0.965),
     levels: [[230,429,22], [57,317,25], [341,299,57], [99,190,67], [383,114,75], [548,114,74],
@@ -274,42 +274,42 @@ const TRACKS = [
     tunnel: { from: [450,114], to: [650,244], style: 'vault' },
     theme: Object.assign({}, JUNGLE, { light: [0xffd597, 1.05], sun: [0xffe4ac, 85, 1200, 340, -650] }) },
   // Rally: grounded dirt stages. Heights follow the selected upper and lower passes.
-  { id: 'orchid', name: 'Orchid Basin', biome: 'Jungle', level: 'Rally', music: 'jungleDrums', laps: 3, road: 11, grip: 0.7,
+  { id: 'orchid', startMove: 60, name: 'Orchid Basin', biome: 'Jungle', level: 'Rally', music: 'jungleDrums', laps: 3, road: 11, grip: 0.7,
     rally: { seed: 4217, dirt: '#905538', theme: 'serpent' },
     blurb: 'Climb the limestone arch and spiral down past hanging orchids into the sinkhole.',
     start: [102.33675,490], scale: 0.8411,
     corners: [[220,490,55],[390,415,55],[580,480,55],[750,355,55],[750,130,55],[435,130,55],[465,300,55],[580,325,50.05758],[610,5,55],[405,-65,55],[215,45,55],[310,220,55],[110,290,55],[35,150,53.83028],[-115,315,55],[-40,490,55]],
     levels: [[102.33675,490,13],[485,447.5,21],[598.28125,130,18],[598.28125,130,3],[310,-10,12],[210,255,5],[-40,232.5,10]],
     crosses: [{ at: [598.28125,130], over: 'first', gap: 140, span: 48 }] },
-  { id: 'ridge', name: 'Corkscrew Ridge', biome: 'Forest', level: 'Rally', music: 'synthwave', laps: 3, road: 11, grip: 0.7,
-    rally: { seed: 4101, dirt: '#996641', theme: 'sunset' }, woodCross: true, flatDecks: 60,   // no banking on the bridges (Joshua 12-22), easing over 60 m
+  { id: 'ridge', startMove: -666, name: 'Corkscrew Ridge', biome: 'Forest', level: 'Rally', music: 'synthwave', laps: 3, road: 11, grip: 0.7,
+    rally: { seed: 4101, dirt: '#996641', theme: 'sunset' }, woodCross: true, tarmacDecks: true, flatDecks: 60,   // no banking on the bridges (Joshua 12-22), easing over 60 m
     blurb: 'Climb to the fire lookout, spiral down and pass under both timber trestles.',
     start: [114.64419,510], scale: 0.67112,
     corners: [[340,510,55],[285,105,55],[580,15,55],[790,120,55],[740,345,55],[485,440,55],[430,185,55],[610,130,55],[635,310,55],[20,310,55],[-85,105,49.39282],[-185,210,55],[-40,355,55],[-135,510,48.865]],
     levels: [[114.64419,510,12],[312.83951,310,25],[685,67.5,39],[456.96078,310,17],[456.96078,310,3],[312.83951,310,3],[-135,157.5,10]],
     crosses: [{ at: [312.83951,310], over: 'first', gap: 140, span: 43 }, { at: [456.96078,310], over: 'first', gap: 140, span: 43 }] },
-  { id: 'threepeaks', name: 'Three Peaks', biome: 'Mountain', level: 'Rally', music: 'summitSleigh', laps: 3, road: 11, grip: 0.7,
+  { id: 'threepeaks', startMove: 576, name: 'Three Peaks', biome: 'Mountain', level: 'Rally', music: 'summitSleigh', laps: 3, road: 11, grip: 0.7,
     rally: { seed: 4130, dirt: '#b3c8d7', theme: 'frostpeak' }, shed: [[[145,250],[320,250]], [[370,250],[540,250]], [[600,250],[770,250]]], peaks: [{ at: [120,50], R: 155, top: 85 }, { at: [565,50], R: 135, top: 100 }, { at: [920,450], R: 195, top: 115 }],
     blurb: 'Cross the snowy ridge, then weave back below all three bridges.',
     start: [93.70941,580], scale: 0.73527,
     corners: [[-55,580,55],[-55,250,55],[865,250,55],[870,45,55],[685,0,55],[685,435,55],[455,460,55],[455,70,55],[235,30,55],[235,375,55],[60,405,31.72583],[350,580,45.25405]],
     levels: [[93.70941,580,17],[235,250,27],[455,250,28],[685,250,27],[685,250,11],[570,447.5,4],[455,250,11],[345,50,6],[235,250,11]],
     crosses: [{ at: [685,250], over: 'first', gap: 140, span: 62 }, { at: [455,250], over: 'first', gap: 140, span: 62 }, { at: [235,250], over: 'first', gap: 140, span: 62 }] },
-  { id: 'manta', name: 'Manta Ray', biome: 'Island', level: 'Rally', music: 'islandSteel', laps: 3, road: 11, grip: 0.7,
-    rally: { seed: 4159, dirt: '#d5ac72', theme: 'cove2' }, woodCross: true,
+  { id: 'manta', startMove: -1164, name: 'Manta Ray', biome: 'Island', level: 'Rally', music: 'islandSteel', laps: 3, road: 11, grip: 0.7,
+    rally: { seed: 4159, dirt: '#d5ac72', theme: 'cove2' }, woodCross: true, tarmacDecks: true,
     blurb: 'Skim two sand spits and climb the timber causeway above the reef.',
     start: [144.73069,505], scale: 0.72057,
     corners: [[265,505,55],[420,440,55],[420,60,55],[550,-45,55],[795,10,55],[850,225,51.05518],[660,155,55],[540,260,55],[75,260,55],[-70,385,55],[-195,210,55],[-100,40,55],[145,15,55],[250,145,55],[120,360,55],[-85,505,38.31722]],
     levels: [[144.73069,505,6],[420,260,5],[672.5,-17.5,10],[755,190,6],[420,260,18],[180.46512,260,18],[-147.5,125,10],[180.46512,260,5]],
     crosses: [{ at: [420,260], over: 'second', gap: 140, span: 52 }, { at: [180.46512,260], over: 'first', gap: 140, span: 52 }] },
-  { id: 'meteor', name: 'Meteor Bowl', biome: 'Desert', level: 'Rally', music: 'desertRock', laps: 3, road: 11, grip: 0.7,
+  { id: 'meteor', startMove: -741, name: 'Meteor Bowl', biome: 'Desert', level: 'Rally', music: 'desertRock', laps: 3, road: 11, grip: 0.7,
     rally: { seed: 4188, dirt: '#c47842', theme: 'canyon' },
     blurb: 'Trace the crater rim, curl into the bowl and race beneath the sandstone arch.',
     start: [191.31922,505], scale: 0.72891,
     corners: [[365,505,55],[630,455,55],[810,265,55],[685,40,55],[320,0,55],[320,365,55],[545,300,55],[505,160,55],[0,160,55],[-100,40,41.76717],[-165,235,55],[75,295,45.73199],[-90,415,52.20447],[0,505,55]],
     levels: [[191.31922,505,12],[497.5,480,18],[747.5,152.5,32],[320,160,23],[320,160,4],[-132.5,137.5,10],[-7.5,355,6]],
     crosses: [{ at: [320,160], over: 'first', gap: 140, span: 48 }] },
-  { id: 'switchyard', name: 'Switchyard', biome: 'City', level: 'Rally', music: 'darkTechno', laps: 3, road: 11, grip: 0.7,
+  { id: 'switchyard', startMove: -696, name: 'Switchyard', biome: 'City', level: 'Rally', music: 'darkTechno', laps: 3, road: 11, grip: 0.7,
     rally: { seed: 4246, dirt: '#6e6870', theme: 'docks' },
     blurb: 'Take the high freight viaduct, then double back under its girders past the signal box.',
     start: [213.92279,650], scale: 0.55285,
@@ -317,7 +317,7 @@ const TRACKS = [
     levels: [[213.92279,650,5],[667.5,525,7],[529.62963,230,16],[340,230,16],[340,230,3],[529.62963,230,3],[337.5,-80,8],[40,350,4]],
     crosses: [{ at: [340,230], over: 'first', gap: 140, span: 48 }, { at: [529.62963,230], over: 'first', gap: 140, span: 48 }] },
   // Hybrid distances are measured from the grid. The first and last stretches share the same asphalt.
-  { id: 'nightshift', name: 'Night Shift', biome: 'City', level: 'Hybrid', music: 'darkTechno', laps: 2, road: 11, grip: 1,
+  { id: 'nightshift', startMove: 963, name: 'Night Shift', biome: 'City', level: 'Hybrid', music: 'darkTechno', laps: 2, road: 11, grip: 1,
     blurb: 'Link the depot to the expressway on a sweeping 270-degree ramp.',
     hybrid: { base: 'switchyard', length: 4411, grid: 342, changes: [900,1740,2869,3808],
       heights: [[0,16],[1095,2],[2141,25],[2681,9],[3539,37]] },
@@ -335,21 +335,21 @@ const TRACKS = [
     start: [590.1826215,171.5527034], scale: 0.9810411,
     corners: [[575,280,46], [610,367,36], [715,360,51], [755,430,18.3725778], [365,365,34], [220,585,55], [127,640,39], [40,625,43.0775828], [110,175,36], [205,156,51], [275,75,20.6603094], [298,149,34], [355,190,18.9099433], [-60,365,36], [160,510,51], [375,470,41], [500,600,34], [565,511,55], [665,495,39], [723,560,46], [825,581,36], [910,540,51], [895,458,41], [975,380,34], [960,265,48.973265], [856,282,39], [790,180,46], [863,99,36], [880,0,51], [787,-50,25.3744923], [770,15,34], [708,60,55], [610,30,39]],
     crosses: [{ at: [67.3843335,448.9578562], over: 'second', gap: 150, span: 42, clear: 13 }, { at: [284.7259036,486.7951807], over: 'second', gap: 150, span: 42, clear: 13 }, { at: [90.3037249,301.6189112], over: 'second', gap: 150, span: 42, clear: 13 }] },
-  { id: 'cloudbreak', name: 'Cloudbreak', biome: 'Mountain', level: 'Hybrid', music: 'aboveTheClouds', laps: 2, road: 11, grip: 1,
+  { id: 'cloudbreak', startMove: 744, name: 'Cloudbreak', biome: 'Mountain', level: 'Hybrid', music: 'aboveTheClouds', laps: 2, road: 11, grip: 1,
     blurb: 'Climb above the pass, then descend through rapid changes of direction.',
     hybrid: { base: 'threepeaks', length: 4970, grid: 283, changes: [501.58,1910.58,3329.58,4424.58],
       heights: [[0,50],[830,4],[1672,41],[3000,144]] },
     start: [461.7308853,434.1489652], scale: 1.0017734,
     corners: [[495,610,39], [372,638,46], [320,730,28.9782232], [264,664,51], [162,710,41], [95,650,34], [200,255,55], [45,205,35.8315413], [18,267,46], [-80,298,36], [-110,370,35.5839879], [225,490,55], [370,335,39], [287,135,46], [110,95,36], [40,0,51], [104,-71,41], [228,-18,34], [285,-70,43.3365113], [365,-6,39], [344,96,46], [410,155,26.8967513], [436,67,50.6581165], [577,88,41], [620,5,34], [732,-36,55], [796,59,39], [885,45,19.1766535], [790,190,36], [820,278,51], [937,269,41], [985,360,34], [907,388,55], [877,485,39], [810,510,46], [697,450,36], [700,335,36.2150981], [607,354,41], [542,235,34], [425,240,48.6350159]],
     crosses: [{ at: [145.1362774,461.3920994], over: 'second', gap: 150, span: 42, clear: 13 }] },
-  { id: 'rainbird', name: 'Rainbird Run', biome: 'Jungle', level: 'Hybrid', music: 'jungleDrums', laps: 2, road: 11, grip: 1,
+  { id: 'rainbird', startMove: 732, name: 'Rainbird Run', biome: 'Jungle', level: 'Hybrid', music: 'jungleDrums', laps: 2, road: 11, grip: 1,
     blurb: 'A fast diagonal across a tight sequence of red clay bends.',
     hybrid: { base: 'orchid', length: 4210, grid: 186, changes: [816.62,1828.62,2664.62,4034.62],
       heights: [[0,25],[740,4],[1700,59],[2420,35],[3300,8]] },
     start: [152.3114429,9.9650876], scale: 1.1467792,
     corners: [[280,-40,46], [303,83,36], [405,125,19.2839066], [329,165,41], [300,265,34], [580,465,55], [700,479,39], [780,425,24.3067103], [718,383,36], [710,300,38.6743499], [807,294,41], [885,205,34], [815,132,55], [830,10,21.5170138], [744,79,46], [645,65,36], [566,142,51], [511,205,41], [500,305,34], [310,465,55], [206,446,39], [120,525,46], [40,507,36], [5,435,26.1150337], [124,426,41], [180,325,34], [190,180,34.1262482], [75,245,39], [26,316,46], [-65,300,51], [-76,181,27.4832148], [-6,189,34], [56,152,55], [50,50,39]],
     crosses: [{ at: [433.9130435,360.6521739], over: 'second', gap: 150, span: 42, clear: 13 }] },
-  { id: 'kiln', name: 'Kiln Creek', biome: 'Forest', level: 'Hybrid', music: 'synthwave', laps: 2, road: 11, grip: 1,
+  { id: 'kiln', startMove: -360, name: 'Kiln Creek', biome: 'Forest', level: 'Hybrid', music: 'synthwave', laps: 2, road: 11, grip: 1,
     blurb: 'Find the two timber crossings in a winding downhill gravel run.',
     hybrid: { base: 'ridge', length: 4620, grid: 224, changes: [310.27,1735.27,2965.27,4022.27],
       heights: [[0,62],[1350,88],[2415,30],[2623,31],[3442,3],[4316,48]] },
@@ -795,6 +795,7 @@ function computeTrack(def) {
   }
   if (def.rally || def.hybrid) rallyShape(def, T);
   if (def.flatDecks) levelDecks(def, T);
+  if (def.tarmacDecks) paveDecks(T);
   if (def.peaks) {                                  // mountain peaks (Frozen Divide, 12-13): top = metres over the roads near the middle
     const sc = def.scale || 1;
     T.peaks = def.peaks.map(p => {
@@ -804,8 +805,11 @@ function computeTrack(def) {
       return { x, z, R, top: road + p.top, base: road - 18 };
     });
   }
+  // def.startMove: metres to move the start line along the lap, to the middle of the longest straight
+  // (Joshua 12-23). The road itself, its heights, banks and widths stay exactly where they were.
   // Move the lap origin only after generating the surfaces, widths and bridges.
   // Mirage Mile's dirt straight passes under two decks, at samples 441 and 489.
+  if (def.startMove) T.grid = ((T.grid || 0) + Math.round(def.startMove / T.seg) + n) % n;
   const grid = T.grid;
   if (grid) {
     for (const a of Object.values(T)) {
@@ -814,11 +818,12 @@ function computeTrack(def) {
         for (let i = 0; i < n; i++) a[i] = original[(i + grid) % n];
       }
     }
-    // T.cross aliases the first crossing.
-    for (const c of [...T.crosses, ...T.overs]) {
+    // T.cross aliases the first crossing, and T.tun the first tunnel.
+    for (const c of [...(T.crosses || []), ...(T.overs || [])]) {
       c.up = (c.up + n - grid) % n;
       c.lo = (c.lo + n - grid) % n;
     }
+    for (const span of [T.lake, T.viaduct, ...(T.tuns || [])]) if (span?.t0 != null) span.t0 = (span.t0 + n - grid) % n;
   }
   return T;
 }
@@ -974,6 +979,20 @@ function rallyShape(def, T) {
     T.BANK[k] = lerp(bank[k], mean, mix * .65);
     // Add 2 m per side, including fixed-width dirt decks. Taper inside hybrid dirt only.
     T.RW[k] = def.road * lerp(1, factor[k], mix) + 2 * dirt;
+  }
+}
+// def.tarmacDecks (Corkscrew Ridge and Manta Ray, Joshua 12-23): the bridges of a rally stage are tarmac.
+// The same T.dirt and T.loose as a hybrid: grip blends over 14 m around each end of the deck.
+function paveDecks(T) {
+  const n = T.n;
+  T.loose = new Float32Array(n).fill(1);
+  T.dirt = Uint8Array.from(T.BR, (b, i) => b && T.BR[(i + 1) % n] ? 0 : 1);
+  for (let a = 0; a < n; a++) if (T.BR[a] && !T.BR[(a + n - 1) % n]) {
+    let len = 0; while (T.BR[(a + len + 1) % n]) len++;
+    for (let s = -5; s <= len + 5; s++) {
+      const k = (a + s + n) % n;
+      T.loose[k] = Math.min(T.loose[k], smooth01((Math.max(-s, s - len) * T.seg + 7) / 14));
+    }
   }
 }
 // def.flatDecks: no banking on any bridge. The bank eases out and back in over that many metres

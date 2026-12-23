@@ -1,9 +1,10 @@
-// ---- end of race: 1) where you placed, 2) driver XP ----
-let resultStep = 0, resultNext = null, xpAnim = 0;
+// ---- end of race, on the podium (menus/podium.js): 1) where you placed, 2) what you earned ----
+let resultStep = 0, resultNext = null;
 function finishedEnter() {             // Enter / Start on the results screens
+  if (document.activeElement?.tagName === 'INPUT') return;      // typing a leaderboard name
+  if (showSkip()) return;                // the finish shots, the rewards counting up or a reward card
   if (resultStep === 1 && resultNext) resultNext();
-  else if (resultStep === 2 && xpAnim) return;            // the bar plays out before you can go on
-  else { startAudio(); $('go').click(); }
+  else if ($('go')) { startAudio(); $('go').click(); }
 }
 function showPlacement(order, place, next, apexJustUnlocked, note = '') {
   resultStep = 1;
@@ -23,60 +24,108 @@ function showPlacement(order, place, next, apexJustUnlocked, note = '') {
     '<button id="cont" type="button">Click to continue</button>';
   let done = false;
   const panel = $('panel');
-  resultNext = () => { if (done) return; done = true; resultNext = null; panel.removeEventListener('click', resultNext0); next(); };
-  const resultNext0 = resultNext;
-  panel.addEventListener('click', resultNext0);
+  resultNext = () => { if (done) return; done = true; resultNext = panel.onclick = null; next(); };
+  panel.onclick = resultNext;             // one handler at a time, so a screen that was left never answers later clicks
   $('cont').focus();
 }
-function showXpScreen(before, r, up, newAch, miles, cup) {
-  resultStep = 2;
-  const gained = Math.round(r.total / 5);
-  $('panel').className = 'endscreen';
-  $('panel').innerHTML = '<p class="kicker">Driver level</p>' +
-    '<div class="lvl"><b id="lvlNum">' + before.level + '</b><span id="xpGain">+0 XP</span></div>' +
+// 2) the rewards, one at a time (Joshua 12-24): each one shows its credits, the balance counts up, then its XP fills
+// the driver gauge, and only then comes the next. Skip jumps to the end. Everything is paid before this starts.
+let payOn = null;                       // { skip } while the rewards are counting up
+// rows: [name, detail, credits, true when it gives XP]
+function payRows(rows, miles) {
+  let sum = 0;
+  const out = rows.filter(x => x[2] > 0).map(([name, note, cr, xp]) => {
+    const before = Math.round(sum / 5);
+    if (xp) sum += cr;
+    return { name, note, cr, xp: xp ? Math.round(sum / 5) - before : 0 };     // adds up to exactly what earn() gave
+  });
+  const own = miles.length > 4 ? 3 : miles.length, rest = miles.slice(own);
+  for (const g of miles.slice(0, own)) out.push({ name: g.m.name + ' ' + g.goal.toLocaleString('en-US'), note: 'Milestone', cr: g.cr, xp: 0 });
+  if (rest.length) out.push({ name: rest.length + ' more milestones', note: rest.map(g => g.m.name).join(', '), cr: milesCr(rest), xp: 0 });
+  return out;
+}
+// before = { level, xp, credits } from before anything was paid
+function showRewards(title, rows, before, up, newAch, cup) {
+  resultStep = 2; $('panel').onclick = null;
+  const num = n => Math.round(n).toLocaleString('en-US');
+  $('panel').className = 'endscreen pay';
+  $('panel').innerHTML = '<p class="kicker">' + title + '</p>' +
+    '<div class="payTop"><div><small>Driver level</small><b id="lvlNum">' + before.level + '</b></div><div class="payBank"><small>Credits</small><b>' + coin + '<span id="payBank">' + num(before.credits) + '</span></b></div></div>' +
     '<div class="xpbar"><u id="xpFill"></u></div>' +
-    '<p class="xpline"><span id="xpText"></span><span class="cr">' + (r.km != null ? r.km.toFixed(1) + ' km · +' + money(r.finish) + ' &nbsp;·&nbsp; ' : '') + (r.cup ? 'Cup +' + money(r.cup) + ' &nbsp;·&nbsp; ' : '') + '+' + money(r.total) + ' &nbsp;·&nbsp; Bank ' + money(profile.credits) + '</span></p>' +
-    (r.first ? '<p class="lineinfo">First clear bonus <b>+' + money(r.first) + '</b></p>' : '') +
-    '<p class="levelup" id="unlockLine"></p>' +
-    '<div class="endbtns" id="endBtns"><button id="go" type="button">' + (!cup ? 'Race again' : cup.done ? 'Championships' : 'Next race') + '</button> <button id="menu" class="ghost" type="button">Main menu</button></div>';
-  $('go').addEventListener('click', () => { if (!cup) { startRace(); canvas.focus(); } else if (cup.done) { showMenu('cups'); cupFocus(); } else driveCup(); });
-  $('menu').addEventListener('click', () => showMenu('title'));
-  const fill = $('xpFill'), num = $('lvlNum'), text = $('xpText'), gain = $('xpGain');
-  const draw = g => {                  // the bar after g of the gained XP
+    '<p class="xpline"><span id="xpText"></span><span id="xpGain"></span></p>' +
+    '<ul class="payList">' + rows.map(x => '<li><span>' + x.name + (x.note ? '<small>' + x.note + '</small>' : '') + '</span><b class="cr">+' + money(x.cr) + '</b><b class="xp">' + (x.xp ? '+' + num(x.xp) + ' XP' : '') + '</b></li>').join('') + '</ul>' +
+    '<div class="payEnd"><button id="paySkip" class="ghost" type="button">Skip</button>' + endButtons(cup) + '</div>';
+  bindEndButtons(cup);
+  const fill = $('xpFill'), lvlEl = $('lvlNum'), text = $('xpText'), gain = $('xpGain'), bank = $('payBank'), items = [...$('panel').querySelectorAll('.payList li')];
+  const cards = rewardCards(before.level, up.unlocked, newAch);
+  let shownLvl = before.level, lastTick = 0, lastDraw = '';
+  const draw = (cr, g) => {              // the balance after cr of the credits, the gauge after g of the XP
     let lvl = before.level, xp = before.xp + g;
     while (lvl < LEVEL_MAX && xp >= xpToNext(lvl)) { xp -= xpToNext(lvl); lvl++; }
     if (lvl >= LEVEL_MAX) xp = xpToNext(lvl);      // the top level: a full bar (prestige from the profile screen)
-    fill.style.width = (100 * xp / xpToNext(lvl)).toFixed(2) + '%';
-    text.textContent = lvl >= LEVEL_MAX ? 'MAX LEVEL · prestige from your profile' : Math.floor(xp).toLocaleString('en-US') + ' / ' + xpToNext(lvl).toLocaleString('en-US') + ' XP';
-    gain.textContent = '+' + Math.floor(g).toLocaleString('en-US') + ' XP';
-    return { lvl, frac: xp / xpToNext(lvl) };
-  };
-  draw(0);
-  const dur = Math.min(4, Math.max(1.4, 1.6 * gained / xpToNext(before.level))) * 1000;
-  const token = xpAnim = performance.now() + 1000;   // 1 s pause so the screen settles before the bar fills
-  let shownLvl = before.level, lastTick = 0;
-  const finishUp = () => {
-    xpAnim = 0;
-    $('endBtns').classList.add('shown'); $('go').focus();      // the buttons only come in once the bar is done
-    const lines = [];
-    if (up.unlocked.length) lines.push('New in the Garage shop: ' + up.unlocked.map(u => itemName(u[1], u[2]) + ' ' + KIND_NAMES[u[1]]).join(', ') + '.');
-    if (miles && miles.length) lines.push('Milestone' + (miles.length > 1 ? 's' : '') + ': ' + miles.map(g => g.m.name + ' ' + g.goal.toLocaleString('en-US')).join(', ') + ' (+' + money(milesCr(miles)) + ').');
-    if (newAch && newAch.length) lines.push('Achievement' + (newAch.length > 1 ? 's' : '') + ': ' + newAch.map(a => a.name + ' (' + itemName(a.kind, a.item) + ' ' + KIND_NAMES[a.kind] + ')').join(', ') + '!');
-    if (lines.length) $('unlockLine').textContent = lines.join(' ');
-  };
-  const step = now => {
-    if (!$('xpFill') || $('xpFill') !== fill) { xpAnim = 0; return; }   // left the screen
-    const skip = false, t = Math.min(1, (now - token) / dur);
-    const g = gained * (1 - Math.pow(1 - t, 2.2));
-    const st = draw(g);
-    if (st.lvl > shownLvl) {
-      shownLvl = st.lvl; num.textContent = st.lvl;
-      num.classList.remove('pop'); void num.offsetWidth; num.classList.add('pop');
+    const frac = xp / xpToNext(lvl), key = Math.round(cr) + '|' + g;
+    if (key === lastDraw) return frac;
+    lastDraw = key;
+    bank.textContent = num(before.credits + cr);
+    fill.style.width = (100 * frac).toFixed(2) + '%';
+    text.textContent = lvl >= LEVEL_MAX ? 'Top level · prestige from your profile' : num(Math.floor(xp)) + ' / ' + num(xpToNext(lvl)) + ' XP';
+    gain.textContent = '+' + num(Math.floor(g)) + ' XP';
+    if (lvl > shownLvl) {
+      shownLvl = lvl; lvlEl.textContent = lvl;
+      lvlEl.classList.remove('pop'); void lvlEl.offsetWidth; lvlEl.classList.add('pop');
       levelChime();
-    } else if (!skip && now - lastTick > 55 && t < 1) { lastTick = now; xpTick(st.frac); }
-    if (t < 1) requestAnimationFrame(step); else finishUp();
+    }
+    return frac;
   };
-  setTimeout(() => requestAnimationFrame(step), 1000);
+  const CR_T = 0.5, xpT = x => x.xp ? clamp(1.5 * x.xp / xpToNext(before.level), 0.55, 1.5) : 0, ease = u => 1 - Math.pow(1 - clamp(u, 0, 1), 2.2);
+  let i = 0, t = -0.6, cr = 0, xp = 0, last = performance.now(), over = false;      // a short pause so the screen settles first
+  const total = [rows.reduce((a, x) => a + x.cr, 0), rows.reduce((a, x) => a + x.xp, 0)];
+  const show = k => { if (!items[k].classList.contains('in')) { items[k].classList.add('in'); items[k].scrollIntoView({ block: 'nearest' }); } };
+  const finish = () => {
+    if (over) return;
+    over = true;
+    items.forEach((_, k) => show(k));
+    draw(...total);
+    setTimeout(() => {                 // level-ups and achievements get their show, then it is back to the podium
+      if (!fill.isConnected || state !== 'finished') { payOn = null; return; }
+      payOn = null;
+      rewardShow(cards, () => { $('paySkip').remove(); $('endBtns').classList.add('shown'); $('go').focus(); });
+    }, 450);
+  };
+  const run = payOn = { skip: finish };
+  $('paySkip').addEventListener('click', finish);
+  $('paySkip').focus();
+  draw(0, 0);
+  const step = now => {
+    if (over) return;
+    if (!fill.isConnected || state !== 'finished') { if (payOn === run) payOn = null; return; }      // left the screen
+    t += Math.min(0.05, (now - last) / 1000); last = now;
+    const x = rows[i];
+    if (!x) { finish(); return; }
+    if (t >= 0) {
+      show(i);
+      const a = 0.2, b = a + CR_T, c = b + xpT(x), g = x.xp ? xp + x.xp * ease((t - b) / (c - b)) : xp;
+      const frac = draw(cr + x.cr * ease((t - a) / CR_T), g);
+      if (x.xp && t > b && t < c && now - lastTick > 55) { lastTick = now; xpTick(frac); }
+      if (t >= c + 0.3) { cr += x.cr; xp += x.xp; i++; t = 0; }
+    }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+// ---- Restart race and Menu, on the podium. A cup race counts once, so cups go on to the next race instead.
+const endButtons = (cup, shown) => '<div class="endbtns' + (shown ? ' shown' : '') + '" id="endBtns">' + (cup && cup.done ? '<button id="go" type="button">Menu</button>' :
+  '<button id="go" type="button">' + (cup ? 'Next race' : mode === 'trial' ? 'Restart run' : 'Restart race') + '</button> <button id="menu" class="ghost" type="button">Menu</button>') + '</div>';
+function bindEndButtons(cup) {
+  $('go').addEventListener('click', () => { if (cup && cup.done) resultsMenu(cup); else if (cup) driveCup(); else { startRace(); canvas.focus(); } });
+  if ($('menu')) $('menu').addEventListener('click', () => resultsMenu(cup));
+}
+// back to the mode you were playing, with that mode's own transition (Joshua 12-24)
+function resultsMenu(cup) {
+  if (sunsetDuel) { showMenu('title'); return; }
+  if (mode === 'test') { showMenu('setup'); return; }
+  menuWipe(() => { showMenu(cup ? 'cups' : 'setup'); if (cup) cupFocus(); else focusSel('#go'); }, cup ? 'cups' : mode);
 }
 
 function standings() {
@@ -94,7 +143,8 @@ function standings() {
 // against the same point on your best lap (green faster, red slower).
 let CP_AT = [];
 function setCheckpoints() { CP_AT = (TRACK_LEN < 2000 ? [1 / 2] : [1 / 3, 2 / 3]).map(f => Math.round(f * SAMPLES)); }
-const cpKey = () => bestKey(TRACK) + '-cp';
+// (splits from before a start line moved belong to other checkpoints)
+const cpKey = () => bestKey(TRACK) + '-cp' + (TRACK.startMove || '');
 function checkSplits(p) {
   if (state !== 'race' || mode === 'race' || !p.timing) return;
   const within = p.prog - p.lapsDone * SAMPLES, n = p.cpNext || 0;
@@ -144,7 +194,7 @@ function countLaps(car) {
   const lapTime = raceTime - car.lapStart;
   car.lapStart = raceTime;
   if (car.isPlayer && mode === 'trial') ghostRecStart(car);
-  if ((!car.isPlayer || mode !== 'test' || player.rec.clean) && (car.best == null || lapTime < car.best)) car.best = lapTime;
+  if (state === 'race' && car.finish == null && (!car.isPlayer || mode !== 'test' || player.rec.clean) && (car.best == null || lapTime < car.best)) car.best = lapTime;
   if (car.isPlayer) {
     const clean = player.rec.clean, drift = mode === 'test' && player.rec.drift;
     if ((clean || mode === 'race') && (bestLap == null || lapTime < bestLap)) {   // invalid laps never set a best
@@ -164,6 +214,7 @@ function countLaps(car) {
       profile.stats.trialLaps++; saveProfile();
       const medal = clean ? awardMedal(lapTime) : 0;
       const na = checkAch(), ml = checkMiles();
+      player.trialUp.unlocked.push(...up.unlocked); player.trialUp.ach.push(...na); player.trialUp.miles.push(...ml);   // shown when the session ends
       toast = (medal ? TRIAL_MEDAL_NAMES[medal - 1] + (medal === 3 ? ' medal! Platinum unlocked · ' : ' medal! · ') : '') + '+' + cr.toLocaleString('en-US') + ' cr · +' + Math.round(cr / 5) + ' XP' + (up.levels ? ' · Driver level ' + profile.level + '!' : '') + (na.length ? ' · Achievement: ' + na[0].name + '!' : '') +
         (ml.length ? ' · ' + milesText(ml) + ' +' + money(milesCr(ml)) : ''); toastTime = medal || na.length || ml.length ? 4 : 2.5;
       if (medal) levelChime();
@@ -183,7 +234,7 @@ function countLaps(car) {
   }
   if (done >= LAPS && car.finish == null) {
     car.finish = raceTime;
-    if (car.isPlayer) { musicFinish(true); finishRace(); }   // the song's ending plays as you cross the line
+    if (car.isPlayer) { musicFinish(true); finishRace(); }   // the song's ending plays as you cross the line; the song starts again from its beginning with the podium (musicIntro)
   }
 }
 

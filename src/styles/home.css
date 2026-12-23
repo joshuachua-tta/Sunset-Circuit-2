@@ -432,3 +432,27 @@ button.mcarplate:active { transform: translateY(3px) scale(0.98); box-shadow: 0 
 @media (max-width: 700px) and (min-height: 501px) {
   .mcarplate { display: flex; left: 26px; right: 26px; bottom: 236px; } .mcarplate .mgar { margin-left: auto; }
 }
+
+/* Garage looks (Joshua 12-23): every option shows a picture of itself (look-pics.js), locked ones just as clearly */
+.looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 10px; margin-top: 10px; }
+.lookpic { display: block; aspect-ratio: 8 / 5; border-radius: 9px; overflow: hidden; background: #262b4d; }
+.lookpic canvas { display: block; width: 100%; height: 100%; }
+.gbody .chip.look { display: flex; flex-direction: column; align-items: stretch; gap: 5px; min-width: 0; margin: 0; padding: 4px 4px 7px; border-radius: 13px; font-size: 13px; line-height: 1.15; text-align: center; opacity: 1; }
+.chip.look > span { padding: 0 3px; overflow-wrap: anywhere; }
+.chip.look > small { margin-top: auto; }
+.chip.look small svg.mi { font-size: 11px; margin-right: 3px; vertical-align: -1px; }
+.chip.look.lockedchip > :is(span, small) { opacity: 0.75; }
+button.ach { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-content: center; column-gap: 11px; padding: 8px; }
+.ach .lookpic { grid-area: 1 / 1 / span 4; align-self: center; }
+.ach > :not(.lookpic) { grid-column: 2; }
+.s-garage .achlist { grid-template-columns: minmax(0, 1fr); }
+/* the reset button sits beside the colour bars, so the pictures start higher up */
+.s-garage .bars { grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; align-items: center; max-width: none; }
+.s-garage .bars :is(label, .lineinfo) { grid-column: 1; }
+.s-garage .bars button { grid-area: 1 / 2; width: 92px; margin: 0; padding: 7px 6px; font-size: 13px; }
+.s-garage .bars #factory { grid-row: 1 / span 3; }
+@media (max-height: 500px), (max-width: 650px) {
+  .gbody:has(.gpagehead) .gcar, .gbody:has(.gpagehead) .label { display: none; }
+  .looks { grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 7px; margin-top: 7px; }
+  .gbody .chip.look { font-size: 12px; padding: 3px 3px 5px; gap: 4px; }
+}

@@ -15,7 +15,7 @@ function terrainHeight(x, z, waterX) {
     const d2 = (x - PX[i]) ** 2 + (z - PZ[i]) ** 2;
     // never above any nearby road: the ground stays under it and banks up at 1:1 beyond its barrier
     // (12-05: by a crossing the higher road's ramp used to push a snow bank onto the road below)
-    if (d2 < (WALL + 30) ** 2) cap = Math.min(cap, H[i] - clearance + Math.max(0, Math.sqrt(d2) - WALL - (TRACK.data.apron ? 6 : 1))
+    if (d2 < (WALL + 30) ** 2) cap = Math.min(cap, H[i] - clearance + Math.max(0, Math.sqrt(d2) - WALL - (TRACK.data.apron || TRACK.data.crosses?.length ? 6 : 1))
       + ((STEEP || RALLY || TRACK.hybrid) ? roadRise(i, clamp((x - PX[i]) * NX[i] + (z - PZ[i]) * NZ[i], -WALL, WALL)) : 0));   // steep banks: under the tilted edge
     // the volcano's gorges: a 9 m shelf beside each barrier before the rock rises (the coarse ground grid
     // would otherwise climb over the barrier)
@@ -167,6 +167,59 @@ function buildWorld() {
   buildCheckpoints();
   worldReceivesShadows();
 }
+// the tarmac deck of a rally bridge (def.tarmacDecks), from sample k to k + 1
+const paved = k => !!TRACK.tarmacDecks && !dirtAt(k);
+// Where tarmac meets dirt (Joshua 12-23): loose dirt thins out over the last SEAM_FADE m of tarmac in ragged
+// patches and wheel tracks, instead of stopping at a straight line. Same texture position as the dirt, so
+// the two run on without a join. Looks only: the grip blend is looseAt.
+const SEAM_FADE = 20;
+let seamTex = null;
+function seamTexture() {
+  if (seamTex) return seamTex;
+  const w = 256, h = 512, R = seededRng(9203), v = new Float32Array(w * h);
+  for (const [nx, ny, amp] of [[7, 9, 0.34], [18, 20, 0.28], [48, 40, 0.22], [128, 128, 0.16]]) {   // coarse to fine, stretched along the road
+    const grid = Float32Array.from({ length: nx * ny }, R);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const gx = x / w * (nx - 1), gy = y / h * ny, i = Math.min(nx - 2, Math.floor(gx)), j = Math.floor(gy);
+      const a = smooth01(gx - i), b = smooth01(gy - j), at = (p, q) => grid[(q % ny) * nx + p];
+      v[y * w + x] += amp * lerp(lerp(at(i, j), at(i + 1, j), a), lerp(at(i, j + 1), at(i + 1, j + 1), a), b);
+    }
+  }
+  seamTex = canvasTexture(w, h, g => {
+    const img = g.createImageData(w, h);
+    for (let k = 0; k < w * h; k++) {
+      const u = (k % w) / w, edge = Math.max(0, 1 - Math.min(u, 1 - u) / 0.12);
+      let track = 0; for (const lane of [0.3, 0.42, 0.58, 0.7]) track = Math.max(track, 1 - Math.abs(u - lane) / 0.035);   // dirt carried on by the wheels
+      const n = clamp(0.5 + (v[k] - 0.5) * 2.1 + 0.16 * track + 0.2 * edge, 0, 1) * 255;
+      img.data[4 * k] = img.data[4 * k + 1] = img.data[4 * k + 2] = n; img.data[4 * k + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+  });
+  seamTex.wrapT = THREE.RepeatWrapping;
+  return seamTex;
+}
+// Lays the strips and returns a function that finishes their material once the scenery light is set.
+function blendSeams(dirtMat, repeat) {
+  const reach = Math.ceil(SEAM_FADE / SEG), ends = [];
+  for (let i = 0; i < SAMPLES; i++) if (dirtAt(i) !== dirtAt(wrap(i - 1))) ends.push([i, dirtAt(i) ? -1 : 1]);
+  const past = j => Math.min(...ends.map(([i, dir]) => { const d = loopDelta(j - i) * dir; return d < -0.01 ? 1e9 : d; }));   // samples of tarmac since the dirt
+  const mat = dirtMat.clone();
+  Object.assign(mat, { alphaMap: seamTexture(), transparent: true, depthWrite: false, vertexColors: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+  const mesh = ribbon(k => RW[k], k => -RW[k], 0.06, 0.06, mat, null, repeat, false, k => !dirtAt(k) && Math.min(past(k), past(k + 1)) < reach);
+  const uv = mesh.geometry.attributes.uv, col = new Float32Array(uv.count * 4).fill(1);
+  for (let v = 0; v < uv.count; v++) col[4 * v + 3] = clamp(1 - past(uv.getY(v) / repeat * SAMPLES) / reach, 0, 1);
+  mesh.geometry.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  mesh.renderOrder = -1;                             // under skid marks, shadows and checkpoint stripes
+  return lit => {
+    const light = mat.onBeforeCompile;
+    mat.onBeforeCompile = shader => {
+      light(shader);
+      shader.fragmentShader = shader.fragmentShader.replace('#include <alphamap_fragment>',
+        'diffuseColor.a = smoothstep(0.1, 0.5, diffuseColor.a * 1.5 + texture2D(alphaMap, vUv).g - 1.0);');
+    };
+    mat.customProgramCacheKey = () => 'seam' + lit;
+  };
+}
 function buildWorldInner() {
   disposeWorld();
   prepareHybridSites();
@@ -215,7 +268,7 @@ function buildWorldInner() {
   buildClassicLandmarks(lighting);
   // the strip between kerb and barrier, laid exactly on the track's height
   for (const side of [-1, 1]) ribbon((RALLY || TRACK.hybrid) ? k => side * RW[k] : k => side * (RW[k] + KERB), k => side * (wallAt(k) + 0.6), 0.03, 0.03,
-    lambert(snowTint, { map: groundTex, side: THREE.DoubleSide }), null, 0, true, k => !onPlanks(k));
+    lambert(snowTint, { map: groundTex, side: THREE.DoubleSide }), null, 0, true, k => !onPlanks(k) && !paved(k));
 
   // road surface with painted edge lines and a dashed centre line
   // One tile covers the full road width and 48 m of length, so repeats are
@@ -262,7 +315,7 @@ function buildWorldInner() {
     // a seam across the road where two lays of asphalt meet
     g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(0, h * 0.62, w, 2);
     // painted lines, a little worn
-    if (gfx.surfaces && !RALLY) roadDetail(g, w, h, th.scenery);
+    if (gfx.surfaces && (!RALLY || TRACK.tarmacDecks)) roadDetail(g, w, h, th.scenery);
     const paint = (x, y, pw, ph) => {
       g.fillStyle = '#f2ead9'; g.fillRect(x, y, pw, ph);
       for (let i = 0; i < pw * ph / 40; i++) {
@@ -294,7 +347,8 @@ function buildWorldInner() {
       }
     }
   });
-  const dirtTex = TRACK.hybrid ? canvasTexture(512, 1024, () => {}) : roadTex;
+  const mixed = !!TRACK.data.dirt;                 // tarmac and dirt on one lap: hybrids, and rally stages with tarmac bridges
+  const dirtTex = mixed ? canvasTexture(512, 1024, () => {}) : roadTex;
   if (RALLY || TRACK.hybrid) {
     // Rally dirt (Joshua 12-04): packed earth, loose gravel, two worn wheel ruts each way,
     // no paint; darker damp edges with grass tufts creeping in
@@ -354,10 +408,14 @@ function buildWorldInner() {
     ribbon(k => RW[k], k => -RW[k], 0.06, 0.06, blueRoad, null, Math.round(TRACK_LEN / ROAD_TILE), false, vaultRoad);
   }
   ribbon(k => RW[k], k => -RW[k], 0.06, 0.06, lambert(0xffffff, Object.assign({ map: roadTex }, th.night ? { emissive: 0xffe2b8, emissiveMap: roadTex, emissiveIntensity: 0.55 } : {}, flat)),
-         null, Math.round(TRACK_LEN / ROAD_TILE), false, k => !onPlanks(k) && !vaultRoad(k) && !(TRACK.hybrid && dirtAt(k)));
-  if (TRACK.hybrid) {
+         null, Math.round(TRACK_LEN / ROAD_TILE), false, k => !onPlanks(k) && !vaultRoad(k) && !(mixed && dirtAt(k)) && !paved(k));
+  if (TRACK.tarmacDecks) ribbon(k => wallAt(k), k => -wallAt(k), 0.06, 0.06, lambert(0xffffff, Object.assign({ map: roadTex }, th.night ? { emissive: 0xffe2b8, emissiveMap: roadTex, emissiveIntensity: 0.55 } : {}, flat)),
+         null, Math.round(TRACK_LEN / ROAD_TILE), false, paved);   // tarmac from railing to railing
+  let seams = null;
+  if (mixed) {
     const dirtMat = lambert(brightSnow ? 0xdce7f2 : 0xffffff, { ...flat, map: dirtTex, ...(th.night ? { emissive: 0xffe2b8, emissiveMap: dirtTex, emissiveIntensity: 0.55 } : {}) });
     ribbon(k => RW[k], k => -RW[k], 0.06, 0.06, dirtMat, null, Math.round(TRACK_LEN / ROAD_TILE), false, dirtAt);
+    seams = blendSeams(dirtMat, Math.round(TRACK_LEN / ROAD_TILE));
   }
   // (Joshua 12-13: the highway deck at night is lit up almost like daytime, in a cool white: HW_GLOW)
   if (HIGHWAY) ribbon(k => wallAt(k), k => -wallAt(k), 0.06, 0.06, lambert(0xffffff, Object.assign({ map: roadTex }, th.night || NEON(th) ? { emissive: HW_GLOW[0], emissiveMap: roadTex, emissiveIntensity: HW_GLOW[1] } : {}, flat)),
@@ -383,12 +441,13 @@ function buildWorldInner() {
     const mat = o.material;
     if (mat && (mat.map === groundTex || mat === kerbMat || ((mat.map === roadTex || mat.map === dirtTex) && mat !== blueRoad))) lighting.apply(mat);
   });
+  if (seams) seams(!!lighting);
   const wallMat = NEON(th)
     ? new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })   // glowing neon barriers
     : lambert(0xffffff, { vertexColors: true, side: THREE.DoubleSide });
   const wallCols = stripes(5, th.walls[0], th.walls[1]);
-  ribbon(wallAt, wallAt, -0.8, 1.1, wallMat, wallCols, 0, false, k => !onPlanks(k) && !canyonDeck(k));      // (plank bridges: low stone walls, see buildLake)
-  ribbon(k => -wallAt(k), k => -wallAt(k), -0.8, 1.1, wallMat, wallCols, 0, false, k => !onPlanks(k) && !canyonDeck(k));   // (the canyon bridge: its own stone parapets only, Joshua 12-14)
+  ribbon(wallAt, wallAt, -0.8, 1.1, wallMat, wallCols, 0, false, k => !ownWalls(k) && !shedWall(k, 1));      // (bridges and sheds have their own walls)
+  ribbon(k => -wallAt(k), k => -wallAt(k), -0.8, 1.1, wallMat, wallCols, 0, false, k => !ownWalls(k) && !shedWall(k, -1));
   if (gfx.ao && th.scenery !== 'city') {
     // fake ambient occlusion: soft dark bands on the ground either side of
     // each barrier, and a darker foot on the barrier itself
@@ -398,8 +457,8 @@ function buildWorldInner() {
       const w = k => sd * wallAt(k);
       ribbon(w, k => w(k) - sd * 3, 0.05, 0.05, ao);
       ribbon(w, k => w(k) + sd * 3, 0.06, 0.06, ao, null, 0, false, k => !BR[k]);   // (nothing to shade beside a bridge)
-      ribbon(k => w(k) - sd * 0.04, k => w(k) - sd * 0.04, 0.02, 0.75, ao, null, 0, false, k => !onPlanks(k) && !canyonDeck(k));
-      ribbon(k => w(k) + sd * 0.04, k => w(k) + sd * 0.04, 0.02, 0.75, ao, null, 0, false, k => !onPlanks(k) && !canyonDeck(k));
+      ribbon(k => w(k) - sd * 0.04, k => w(k) - sd * 0.04, 0.02, 0.75, ao, null, 0, false, k => !ownWalls(k));
+      ribbon(k => w(k) + sd * 0.04, k => w(k) + sd * 0.04, 0.02, 0.75, ao, null, 0, false, k => !ownWalls(k));
     }
   }
 
@@ -675,6 +734,7 @@ function buildWorldInner() {
   // roadside props, different from one part of the lap to the next
   buildProps(th, rng, instanced, up);
   buildBanners(th, rng, adAtlas());
+  buildSkyLife(th);                               // clouds, blimps, balloons, birds (sky-life.js), after the adverts are painted
   buildChevrons(th);
   buildSpeedMarkers(th);
   // night lights (reverse at night, Joshua 12-04): lamp posts every ~24 m, alternating sides, each

@@ -68,7 +68,7 @@ function buyFlash(name) {
   const old = $('buyok'); if (old) old.remove();
   document.body.insertAdjacentHTML('beforeend', '<div id="buyok" class="buyok" aria-live="polite"><i class="bkflash"></i><i class="bkrays"></i>' +
     '<div class="bktext"><b>PURCHASE SUCCESSFUL!</b><span>' + name + '</span></div></div>');
-  beep(988, 0.07); setTimeout(() => beep(1480, 0.12), 110);
+  menuTap('buy');
   setTimeout(() => { const el = $('buyok'); if (el) el.remove(); }, 1700);
 }
 // the label over the car while previewing
@@ -79,7 +79,7 @@ function peekBanner() {
   return '<div class="gpeek' + (b.ok ? '' : ' no') + '"><b>PREVIEW</b><span>' + itemName(p[0], p[1]) + ' ' + KIND_NAMES[p[0]] + '</span><em>' +
     (b.ok ? 'Tap it again to buy · ' + money(b.price) : b.why + (b.poor ? ' · costs ' + money(b.price) : '')) + '</em></div>';
 }
-function lockedChip(kind, id, attr, label, swatch) {
+function lockedChip(kind, id, attr, label) {
   const lv = unlockLevel(kind, id), on = custom[kind] === id, have = hasCos(kind, id), a = achFor(kind, id), peek = !have && garagePeek === kind + ':' + id;
   let cls = '', tip = '', tag = '';
   if (peek) {
@@ -89,7 +89,7 @@ function lockedChip(kind, id, attr, label, swatch) {
   } else if (!have) {
     if (a) { const [d, t] = achProgress(a); cls = ' lockedchip achchip'; tip = a.name + ': ' + a.desc + ' (' + d + '/' + t + ')'; tag = ' <small>&#9733; ' + d + '/' + t + '</small>'; }
     else if (presFor(kind, id)) { const pr = presFor(kind, id); cls = ' lockedchip achchip'; tip = 'Prestige ' + pr.need + ' look'; tag = ' <small>&#9733;' + pr.need + '</small>'; }
-    else if (unlockLv() < lv) { cls = ' lockedchip'; tip = 'Unlocks at driver level ' + lv; tag = ' <small>Lv ' + lv + '</small>'; }
+    else if (unlockLv() < lv) { cls = ' lockedchip'; tip = 'Unlocks at driver level ' + lv; tag = ' <small>' + mi('lock') + 'Lv ' + lv + '</small>'; }
     else {
       const price = cosPrice(lv);
       cls = ' buychip' + (profile.credits < price ? ' poor' : '');
@@ -97,8 +97,8 @@ function lockedChip(kind, id, attr, label, swatch) {
       tag = ' <small>' + price.toLocaleString('en-US') + ' cr</small>';
     }
   } else if (a || presFor(kind, id)) tag = ' <small>&#9733;</small>';
-  return '<button type="button" class="chip' + (on && !garagePeek ? ' on' : '') + cls + '" data-' + attr + '="' + id + '"' + (tip ? ' title="' + tip + '"' : '') + ' aria-pressed="' + on + '">' +
-    (swatch ? '<i class="dot" style="background:' + swatch + '"></i>' : '') + label + tag + '</button>';
+  return '<button type="button" class="chip look' + (on && !garagePeek ? ' on' : '') + cls + '" data-' + attr + '="' + id + '"' + (tip ? ' title="' + tip + '"' : '') + ' aria-pressed="' + on + '">' +
+    lookSlot(kind + ':' + id) + '<span>' + label + '</span>' + tag + '</button>';
 }
 // a stat bar: factory part in blue, upgrades in green (Joshua 12-11)
 function statRow(c, key, label) {
@@ -118,13 +118,13 @@ function refreshPerf(sel) {
 }
 function bindPerf() {
   $('panel').querySelectorAll('.perf [data-tune]').forEach(b => b.addEventListener('click', () => {
-    if (tuneStat(carType, b.dataset.tune, +b.dataset.pdir)) beep(+b.dataset.pdir > 0 ? 1100 : 700, 0.05);
+    if (tuneStat(carType, b.dataset.tune, +b.dataset.pdir)) menuTap(+b.dataset.pdir > 0 ? 'up' : 'down');
     refreshPerf('[data-tune="' + b.dataset.tune + '"][data-pdir="' + b.dataset.pdir + '"]');
   }));
   if ($('buysp')) $('buysp').addEventListener('click', () => {
     const price = spPrice(carType);
     if (profile.credits < price) { toast = 'Needs ' + money(price) + ' (you have ' + money(profile.credits) + ')'; toastTime = 2.5; return; }
-    if (buySkillPoint(carType)) { toast = '+1 skill point for the ' + carType.name + ' (' + money(price) + ')'; toastTime = 2; beep(1320, 0.08); }
+    if (buySkillPoint(carType)) { toast = '+1 skill point for the ' + carType.name + ' (' + money(price) + ')'; toastTime = 2; menuTap('buy'); }
     refreshPerf('#buysp');
   });
 }
@@ -234,7 +234,7 @@ function carsHTML() {
 function bindCars() {
   const on = (sel, fn) => $('panel').querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
   on('[data-gmake]', b => { switchMake(b.dataset.gmake); showMenu('garage'); focusSel('[data-gmake="' + menuMake + '"]'); });
-  on('[data-gcar]', b => { peekCar(null); setCarType(CAR_TYPES.find(c => c.id === b.dataset.gcar)); rememberTier(carType); refreshBest(); beep(1100, 0.05); showMenu('garage'); focusSel('[data-gcar="' + carType.id + '"]'); });
+  on('[data-gcar]', b => { peekCar(null); setCarType(CAR_TYPES.find(c => c.id === b.dataset.gcar)); rememberTier(carType); refreshBest(); menuTap('pick'); showMenu('garage'); focusSel('[data-gcar="' + carType.id + '"]'); });
   on('[data-gpeek]', b => {
     const c = CAR_TYPES.find(t => t.id === b.dataset.gpeek);
     if (c === carPeek && peekArmed) { askCar(c, '[data-gpeek="' + c.id + '"]'); return; }
@@ -297,22 +297,22 @@ function barsHTML() {
       (garagePart === 'body' ? '' : '<button type="button" class="ghost small" id="factory"' + (factory ? '' : ' disabled') + '>Factory colour</button>') +
     '</div>';
 }
-const chipsOf = (kind, ids, label, swatch) => '<div class="chips wrap">' + byLevel(kind, ids).map(id => lockedChip(kind, id, kind, label(id), swatch && swatch(id))).join('') + '</div>';
+// every option shows a picture of the look (Joshua 12-23, look-pics.js)
+const chipsOf = (kind, ids, label) => '<div class="looks">' + byLevel(kind, ids).map(id => lockedChip(kind, id, kind, label(id))).join('') + '</div>';
 const colourThen = looks => '<div class="label">Colour</div>' + barsHTML() + '<div class="label">Styles</div>' + looks;
 function pageHTML(id) {
   if (id === 'finish') return chipsOf('finish', Object.keys(FINISHES), k => FINISHES[k].name);
-  if (id === 'body') return '<div class="gparts">' + BODY_PARTS.map(([k, label]) => '<button type="button" class="chip' + (k === bodyPart ? ' on' : '') + '" data-part="' + k + '" aria-pressed="' + (k === bodyPart) + '">' +
-      '<i class="dot" style="background:' + hexCss(partColour(k)) + '"></i>' + label + '</button>').join('') + '</div>' + barsHTML();
+  if (id === 'body') return '<div class="gparts">' + BODY_PARTS.map(([k, label]) => '<button type="button" class="chip look' + (k === bodyPart ? ' on' : '') + '" data-part="' + k + '" aria-pressed="' + (k === bodyPart) + '">' +
+      lookSlot('part:' + k) + '<span>' + label + '</span></button>').join('') + '</div>' + barsHTML();
   if (id === 'vinyl') return colourThen(chipsOf('vinyl', Object.keys(VINYL_NAMES), k => VINYL_NAMES[k] + (VINYLS[k] && VINYLS[k].fixed ? ' &#127912;' : '')));
   if (id === 'stripes') return colourThen(chipsOf('stripes', Object.keys(STRIPES), k => STRIPES[k]));
   if (id === 'rim') return colourThen(chipsOf('rim', Object.keys(RIM_STYLES), k => itemName('rim', k)));
   if (id === 'decal') return chipsOf('decal', Object.keys(DECALS), k => DECALS[k]) +
       '<label class="num">No. <input type="number" id="c_num" min="1" max="' + maxNum() + '" value="' + custom.num + '" aria-label="Car number"> <small>up to ' + maxNum() + ' (your level)</small></label>';
-  if (id === 'nitro') return '<p class="lineinfo">Your car is boosting so you can see the flame. Tap a colour to try it.</p>' + chipsOf('nitro', Object.keys(NITRO_COLOURS), k => NITRO_COLOURS[k].name,
-      k => k === 'rainbow' ? 'linear-gradient(90deg,#f44,#fd4,#4f6,#4cf,#a4f)' : 'radial-gradient(circle,' + hexCss(NITRO_COLOURS[k].core) + ' 25%,' + hexCss(NITRO_COLOURS[k].outer) + ' 70%)');
-  if (id === 'glow') return chipsOf('glow', Object.keys(UNDERGLOW), k => UNDERGLOW[k].name, k => k === 'none' ? null : UNDERGLOW[k].css || hexCss(UNDERGLOW[k].c));
+  if (id === 'nitro') return '<p class="lineinfo">Your car is boosting so you can see the flame. Tap a colour to try it.</p>' + chipsOf('nitro', Object.keys(NITRO_COLOURS), k => NITRO_COLOURS[k].name);
+  if (id === 'glow') return chipsOf('glow', Object.keys(UNDERGLOW), k => UNDERGLOW[k].name);
   return '<div class="achlist">' + ACHIEVEMENTS.map(a => { const [d, t] = achProgress(a), done = !!profile.ach[a.id];
-    return '<button type="button" class="ach' + (done ? ' done' : '') + '" data-achgo="' + a.kind + ':' + a.item + '"><b>' + (done ? '&#9733; ' : '') + a.name + '</b><span>' + a.desc + '</span><em>' + itemName(a.kind, a.item) + ' ' + KIND_NAMES[a.kind] +
+    return '<button type="button" class="ach' + (done ? ' done' : '') + '" data-achgo="' + a.kind + ':' + a.item + '">' + lookSlot(a.kind + ':' + a.item) + '<b>' + (done ? '&#9733; ' : '') + a.name + '</b><span>' + a.desc + '</span><em>' + itemName(a.kind, a.item) + ' ' + KIND_NAMES[a.kind] +
       (done ? ' · earned' : ' · ' + d + ' / ' + t) + '</em><s><u style="width:' + Math.round(100 * Math.min(1, d / Math.max(1, t))) + '%"></u></s></button>'; }).join('') + '</div>';
 }
 // an achievement card opens its look's page and puts the look on the car (Joshua 12-12)
@@ -342,7 +342,7 @@ function paintBars() {
 }
 let nitroPreview = 0;
 function setupGarage() {
-  bindTabs(); bindCars();
+  bindTabs(); bindCars(); mountLookPics();
   const gb = $('panel').querySelector('.gbody'), key = gkey();
   if (gb) { gb.scrollTop = garageScroll[key] || 0; gb.addEventListener('scroll', () => { garageScroll[key] = gb.scrollTop; }, { passive: true }); }
   if (garagePeek) wearLooks();
@@ -353,8 +353,6 @@ function setupGarage() {
     setCustom({ [garagePart]: hex });
     if (garagePeek) wearLooks();
     paintBars();
-    const chip = $('panel').querySelector('[data-part="' + garagePart + '"] .dot');
-    if (chip) chip.style.background = hexCss(hex);
     if ($('factory')) $('factory').disabled = false;
   };
   if ($('c_h')) for (const id of ['c_h', 'c_s', 'c_l']) $(id).addEventListener('input', onBar);
@@ -378,7 +376,7 @@ function setupGarage() {
     if (!hasCos(kind, id)) {
       if (garagePeek !== key) { garagePeek = key; if (after) after(); redo(sel); return; }
       const b = peekBuy(kind, id);
-      if (!b.ok) { toast = b.why; toastTime = 2.5; beep(330, 0.08); redo(sel); return; }
+      if (!b.ok) { toast = b.why; toastTime = 2.5; menuTap('no'); redo(sel); return; }
       askBuy(itemName(kind, id), KIND_NAMES[kind].replace(/^./, ch => ch.toUpperCase()), b.price, () => {
         if (hasCos(kind, id) || profile.credits < b.price) return;
         profile.credits -= b.price; profile.cos.push(key); saveProfile();
@@ -476,7 +474,7 @@ function checkRaceProgress() {
 }
 function startRace(keepGrid = false) {
   LAPS = rolling() ? Infinity : raceLaps(TRACK);
-  player.trialCr = 0; player.trialLaps = 0; player.bestGhost = null; player.medalBefore = trialMedal(); player.openBefore = openLayouts(); ghostRec = null;
+  player.trialCr = 0; player.trialLaps = 0; player.trialUp = { before: { level: profile.level, xp: profile.xp, credits: profile.credits }, unlocked: [], ach: [], miles: [] }; player.bestGhost = null; player.medalBefore = trialMedal(); player.openBefore = openLayouts(); ghostRec = null;
   $('laps').textContent = LAPS === Infinity ? '' : ' / ' + LAPS;
   if (cupOn) cupGrid(); else if (!keepGrid) shuffleField();
   chooseField();
@@ -486,11 +484,10 @@ function startRace(keepGrid = false) {
   player.laps = [];
   player.newLine = false;
   player.aiLaps = [];
+  $('panel').onclick = null;
   state = 'countdown'; countdown = 3.2; raceTime = 0; paused = false; lastBeep = 0;
   // Rolling starts keep the driver's view. Preserve the music cue at GO.
-  introLen = INTRO_BY_DIFF[difficulty] || 4;
-  intro = rolling() ? 0 : introLen;
-  setCine(!rolling());
+  startShow();
   musicLeadIn(intro + countdown);          // recorded songs fade in so the chorus hits on GO
   $('flash').textContent = ''; flashTime = 0;
   $('panel').classList.add('hidden');
@@ -517,10 +514,8 @@ function quitRace() {
 }
 function finishRace(timedOut = false) {
   if (timedOut && cupOn) { cupForfeit(); return; }
-  state = 'finished'; resultStep = 0;
-  const again = '<button id="go" type="button">' + (mode === 'trial' ? 'Go again' : 'Race again') + '</button> ' +
-    '<button id="menu" class="ghost" type="button">Menu</button>' +
-    (devTools ? ' <button id="export" class="ghost" type="button">Save my lines (.json)</button>' : '');
+  state = 'finished'; resultStep = 0; $('panel').onclick = null;
+  const lines = devTools ? ' <button id="export" class="ghost" type="button">Save my lines (.json)</button>' : '', again = endButtons(null, true) + lines;
   const learnt = player.newLine ? '<p class="lineinfo">The rivals learned a new racing line from you.</p>' : '';
   $('panel').className = '';
   if (timedOut) {
@@ -539,7 +534,8 @@ function finishRace(timedOut = false) {
       '<p class="lineinfo"><b>' + player.laps.length + ' lap' + (player.laps.length === 1 ? '' : 's') + ' · +' + cr.toLocaleString('en-US') + ' cr · +' + Math.round(cr / 5).toLocaleString('en-US') + ' XP</b> &nbsp;·&nbsp; Driver level ' + profile.level + ' &nbsp;·&nbsp; Bank ' + profile.credits.toLocaleString('en-US') + ' cr</p>' +
       '<p>' + TRACK.name + ' &nbsp;·&nbsp; best lap ' + fmt(best) +
       ' &nbsp;·&nbsp; your record ' + fmt(bestLap) + ' (' + carType.makeName + ' ' + carType.name + ', ' + difficulty + ')</p>' +
-      medalResults(player.medalBefore) + (newLayoutsHTML(newLayouts(player.openBefore)) || clearHint()) + '<div class="results"><table>' + rows + '</table></div><div id="lbres"></div>' + again;
+      medalResults(player.medalBefore) + (newLayoutsHTML(newLayouts(player.openBefore)) || clearHint()) + '<div class="results"><table>' + rows + '</table></div><div id="lbres"></div>' +
+      '<button id="cont" type="button">Continue</button>' + lines;
     // online leaderboard: post the best counted lap (no R reset) of this run, then show the board
     const board = lbBoard();
     lbSubmit({ board, lap: best, car: carType.name, cid: carType.id, look: lbLookOut(custom), ghost: player.bestGhost?.lap === best ? player.bestGhost?.g : null }).catch(() => 'offline')
@@ -549,13 +545,12 @@ function finishRace(timedOut = false) {
     const place = order.indexOf(player) + 1;
     const opened = openLayouts();
     const unlockCandidate = difficulty === 'Hard' && place === 1 && !apexUnlocked(TRACK);
-    const before = { level: profile.level, xp: profile.xp };
+    const before = { level: profile.level, xp: profile.xp, credits: profile.credits };
     const bk = TRACK.id + '|' + difficulty; if (!(profile.stats.best[bk] <= place)) profile.stats.best[bk] = place;   // track medals (championship races count too)
     const won = newLayouts(opened);
-    const first = payFirstClears([TRACK]), firstText = first ? 'First clear bonus <b>+' + money(first) + '</b>' : '';
+    const first = payFirstClears([TRACK]);             // credits only, no XP
     const r = raceReward(place, player.startSlot, difficulty, LAPS * TRACK_LEN), cup = cupOn ? cupScore(order) : null;
     if (cup) { r.cup = cup.bonus; r.total += cup.bonus; }
-    r.first = first;                                   // already paid, and no XP
     const up = earn(r.total);
     const st = profile.stats, tid = TRACK.id;
     st.races++; st.overtakes += Math.max(0, player.startSlot - place);
@@ -566,16 +561,27 @@ function finishRace(timedOut = false) {
     else if (difficulty === 'Hard') st.streak = 0;
     saveProfile();
     const newAch = checkAch(), newMiles = checkMiles();
-    if (newAch.length) setTimeout(levelChime, 300);
-    if (cup) { showPlacement(order, place, () => cupStandings(cup, () => showXpScreen(before, r, up, newAch, newMiles, cup)), unlockCandidate && apexUnlocked(TRACK),
-      '<p class="lineinfo"><b>+' + cup.me.gain + ' point' + (cup.me.gain > 1 ? 's' : '') + '</b>' + (first ? ' &nbsp;·&nbsp; ' + firstText : '') + '</p>' + newLayoutsHTML(won)); return; }
-    showPlacement(order, place, () => showXpScreen(before, r, up, newAch, newMiles), unlockCandidate && apexUnlocked(TRACK),
-      (first ? '<p class="lineinfo">' + firstText + '</p>' : '') + newLayoutsHTML(won) || (place > 3 ? clearHint() : ''));
+    const passed = Math.max(0, player.startSlot - place), rows = payRows([['Race distance', r.km.toFixed(1) + ' km', r.finish, true], ['Finished ' + ordinal(place), difficulty, r.bonus, true],
+      [passed + (passed === 1 ? ' place gained' : ' places gained'), '', r.overtakes, true], ['Championship podium', cup ? cup.cup.name : '', r.cup, true], ['First clear bonus', TRACK.name, first, false]], newMiles);
+    const pay = () => showRewards('Race rewards', rows, before, up, newAch, cup);
+    if (cup) { showPlacement(order, place, () => cupStandings(cup, pay), unlockCandidate && apexUnlocked(TRACK),
+      '<p class="lineinfo"><b>+' + cup.me.gain + ' point' + (cup.me.gain > 1 ? 's' : '') + '</b></p>' + newLayoutsHTML(won)); startFinishShow(order, place); return; }
+    showPlacement(order, place, pay, unlockCandidate && apexUnlocked(TRACK),
+      newLayoutsHTML(won) || (place > 3 ? clearHint() : ''));
+    startFinishShow(order, place);
     return;
   }
-  $('go').addEventListener('click', () => { startRace(); canvas.focus(); });
-  $('menu').addEventListener('click', () => showMenu('title'));
   if ($('export')) $('export').addEventListener('click', exportLines);
-  $('go').focus();
+  if (mode === 'trial' && !sunsetDuel) {               // Time Trial has no finish line to cross: straight to the podium
+    const { before, unlocked, ach, miles } = player.trialUp, n = player.trialLaps;
+    resultStep = 1;
+    resultNext = () => { resultNext = null; showRewards('Time Trial rewards', payRows([['Laps completed', n + (n === 1 ? ' lap' : ' laps'), player.trialCr, true]], miles), before, { unlocked }, ach); };
+    $('cont').addEventListener('click', () => resultNext?.());
+    startPodium(0);
+    return;
+  }
+  bindEndButtons(null);
+  if (timedOut) { startPodium(0, true); return; }
+  if (sunsetDuel) { const order = standings(); startFinishShow(order, order.indexOf(player) + 1); }
 }
 

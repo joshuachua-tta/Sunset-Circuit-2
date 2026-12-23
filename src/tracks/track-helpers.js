@@ -42,9 +42,10 @@ function roadSlope(i, d) {
   return b * (1 - mix * smooth01(Math.min(1, Math.abs(d) / (.6 * RW[i]))));
 }
 // the barrier's distance from the centre line at sample k (closer in on bridges and in tunnels)
-const looseAt = k => RALLY ? 1 : TRACK.hybrid ? TRACK.data.loose[k] : 0;
-const dirtAt = k => RALLY || !!(TRACK.hybrid && TRACK.data.dirt[k]);
-const gripAt = k => TRACK.hybrid ? lerp(1, 0.7, looseAt(k)) : GRIP;
+// (data.loose and data.dirt: hybrids, and rally stages with tarmac bridges)
+const looseAt = k => TRACK.data.loose ? TRACK.data.loose[k] : RALLY ? 1 : 0;
+const dirtAt = k => TRACK.data.dirt ? !!TRACK.data.dirt[k] : RALLY;
+const gripAt = k => TRACK.data.loose ? lerp(1, 0.7, looseAt(k)) : GRIP;
 const wallAt = k => WALLS[k];
 // Lakeside's bridges over the lake are wooden planks with low stone walls (Joshua 12-11)
 let PLANKS = false, VIADUCT = false, HIGHWAY = false, HWS = null;   // HWS: 1 on the highway deck (all of Skyway Loop, part of City Hard)
@@ -56,7 +57,7 @@ let MINE = false, STEEP = false;   // STEEP: Twin Bowls' 30 deg banks (12-13): b
 // MINE: the quarry's mine shaft (12-13): rail track laid wall to wall inside, like the viaduct deck
 const onPlanks = k => onHw(k) || (PLANKS && BR[k] === 9) || (VIADUCT && BR[k] === 8) || (MINE && TUN[k] === 1) || woodX(k);
 // timber crossing bridges (def.woodCross, Mountain Hard 12-13): plank deck wall to wall
-const woodX = k => (!!(TRACK && TRACK.woodCross) && BR[k] >= 1 && BR[k] <= 7) || BR[k] === 6;   // (BR 6: Cascade Gorge's rope bridges, gorge.js)
+const woodX = k => (!!(TRACK && TRACK.woodCross && !TRACK.tarmacDecks) && BR[k] >= 1 && BR[k] <= 7) || BR[k] === 6;   // (BR 6: Cascade Gorge's rope bridges, gorge.js)
 // a sideways offset, pulled in on the inside of a bend tighter than the offset
 const safeOff = (k, off) => (off * BEND[k] > 0 ? Math.sign(off) * Math.min(Math.abs(off), 0.85 / Math.abs(BEND[k])) : off);
 let LINE, LIMIT, CURVE, learned = null;   // CURVE: how sharply the rivals' line bends at each sample (1 / radius)

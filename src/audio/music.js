@@ -79,13 +79,15 @@ const SONGS = {
 // 30 ms before loopEnd is already crossfaded into the audio just before loopStart, so the jump has
 // no click. `gain` sets its level against the synth songs.
 //   pineCircuit: Joshua's MusicGPT demo "Pine Circuit v2" (liquid DnB, measured 174.1 BPM). The file
-//   holds bars 24-120 of the full song (96 bars, 2:12); chorus = the big drop after the breakdown
-//   (bar 88 of the song); the loop wraps the post-break return at bar 120 onto the one at bar 24.
+//   holds the full song from its real beginning to bar 120 (2:46, cut from his WAV on 12-24); chorus = the big drop
+//   after the breakdown (bar 88); the loop wraps the post-break return at bar 120 onto the one at bar 24, so the
+//   opening bars only play after the finish (musicIntro). The blend is 0.2 s before loopEnd and the music carries on
+//   past it, so browsers that decode MP3s with a slightly different delay still loop cleanly.
 const PINE_CIRCUIT = '@asset(music/pine-circuit.mp3)';
 // finish-line sting (12-14): the song's last 4 s (two pickup hits into the final hit at +0.4 s, then
 // its ring-out), played when you cross the line at the end of a race
 const PINE_CIRCUIT_END = '@asset(music/pine-circuit-finish.mp3)';
-SONGS.pineCircuit = { file: PINE_CIRCUIT, sting: PINE_CIRCUIT_END, bpm: 174.125, chorus: 88.505, loopStart: 0.3, loopEnd: 132.6187, gain: 0.3 };
+SONGS.pineCircuit = { file: PINE_CIRCUIT, sting: PINE_CIRCUIT_END, bpm: 174.125, chorus: 122.0024, loopStart: 33.976054, loopEnd: 166.294762, gain: 0.3 };
 // Mountain race edits. The lead-in plays once, then the loop returns just before the drop.
 SONGS.tundraTwinkle = { title: 'Tundra Twinkle', genre: 'Melodic trance', bpm: 138,
   file: '@asset(music/tundra-twinkle.mp3)', sting: '@asset(music/tundra-twinkle-finish.mp3)',
@@ -121,13 +123,15 @@ function loadSongFile(id) {
   return musicFile.pending;
 }
 // start a recorded song so its chorus lands at ctx time `at` (fading in until then), or at the chorus now
-function startSongFile(id, at) {
+// (or, with intro, from the start of the file)
+function startSongFile(id, at, intro) {
   const song = SONGS[id], buf = musicFile.buf[id];
   if (!buf || buf === 'loading') return;
   const ctx = audio.ctx, src = ctx.createBufferSource(), g = ctx.createGain(), t0 = ctx.currentTime + 0.02;
-  const lead = at ? Math.max(0, at - t0) : 0, off = Math.max(0, song.chorus - lead);
+  const lead = at ? Math.max(0, at - t0) : 0, off = intro ? 0 : Math.max(0, song.chorus - lead);
   src.buffer = buf; src.loop = true; src.loopStart = song.loopStart; src.loopEnd = song.loopEnd;
   if (lead > 0.1) { g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(song.gain, t0 + lead); }
+  else if (intro) { g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(song.gain, t0 + 0.15); }
   else g.gain.value = song.gain;
   src.connect(g); g.connect(audio.music.dry);
   src.start(t0, off);
@@ -143,12 +147,25 @@ function stopSongFile(fade) {
 }
 // race start: the song fades in over the grid pan + countdown so the chorus hits on GO (`secs` away)
 function musicLeadIn(secs) {
-  music.menu = false; music.hold = true; music.go = false; music.restart = true;   // drop any song still playing
+  music.menu = false; music.hold = true; music.go = music.intro = false; music.restart = true;   // drop any song still playing
   music.lead = audio ? { at: audio.ctx.currentTime + secs } : null;
 }
 // menus: MENU_SONG (if any) instead of the track's song
 function menuMusic() {
-  music.menu = true; music.hold = false; music.lead = null; music.go = false;
+  music.menu = true; music.hold = false; music.lead = null; music.go = music.intro = false;
+}
+// after the finish (Joshua 12-24): the track's song from its beginning, then looping as usual through the podium and rewards.
+// The recordings begin where their file does: Pine Circuit's with its real intro, the mountain songs with a 9 s lead-in.
+function musicIntro() {
+  if (musicFile.ending) {                  // the finish show was skipped: the ending music makes way for the song
+    const { src, g } = musicFile.ending, t = audio.ctx.currentTime;
+    musicFile.ending = null;
+    g.gain.setTargetAtTime(0, t, 0.08); src.stop(t + 0.5);
+  }
+  if (!music.hold) return;                 // playing already
+  music.hold = false; music.menu = false; music.lead = null; music.go = false; music.intro = true;
+  music.step = 0;
+  if (audio) music.next = audio.ctx.currentTime + 0.1;
 }
 // the race is over: the race song fades out; crossing the finish line also plays the song's ending (sting)
 function musicFinish(sting) {
@@ -160,9 +177,11 @@ function musicFinish(sting) {
   const ctx = audio.ctx, src = ctx.createBufferSource(), g = ctx.createGain();
   src.buffer = buf; g.gain.value = song.gain;
   src.connect(g); g.connect(audio.music.dry); src.start(ctx.currentTime + 0.02);
+  const ending = musicFile.ending = { src, g };
+  src.onended = () => { if (musicFile.ending === ending) musicFile.ending = null; };
 }
 
-const music = { song: null, step: 0, next: 0, timer: null, volume: 0.6, menu: true, hold: false, lead: null, go: false, restart: false };
+const music = { song: null, step: 0, next: 0, timer: null, volume: 0.6, menu: true, hold: false, lead: null, go: false, restart: false, intro: false };
 {
   const v = parseFloat(store.get('music'));
   if (v >= 0 && v <= 1) music.volume = v;
@@ -329,11 +348,12 @@ function musicTick() {
   music.restart = false;
   if (!song) return;
   if (song.file) {
-    if (music.go) {                       // GO: if pauses or slow frames knocked the fade-in off the beat, jump to the chorus
+    if (music.go) {                       // GO: if slow frames knocked the fade-in off the beat, jump to the chorus. Never after a pause: the song plays on (Joshua 12-23)
+      const waited = music.lead?.paused;
       music.go = false; music.lead = null;
-      if (f.src && Math.abs(audio.ctx.currentTime - f.chorusAt) > 0.08) stopSongFile(0.02);
+      if (f.src && !waited && Math.abs(audio.ctx.currentTime - f.chorusAt) > 0.08) stopSongFile(0.02);
     }
-    if (!f.src && (!music.hold || music.lead)) startSongFile(id, music.lead ? music.lead.at : 0);
+    if (!f.src && (!music.hold || music.lead)) { startSongFile(id, music.lead ? music.lead.at : 0, music.intro); if (f.src) music.intro = false; }
     return;
   }
   if (music.hold) return;                 // synth songs stay quiet from the grid until the green light

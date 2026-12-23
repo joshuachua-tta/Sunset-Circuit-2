@@ -7,14 +7,19 @@ const SHED_H = 7.2;
 // straight down from 13 m, and in reverse the grid stands under the shed. It comes back at GO, under the white flash.
 let shedRoof = null;
 function updateShedRoof() { if (shedRoof) shedRoof.visible = !cineOn; }
+// the mountain side of the road: +1, -1, or 0 on a track without a shed
+function shedSide() {
+  const S = TRACK.data.SHED; if (!S) return 0;
+  let cx = 0, cz = 0; for (let i = 0; i < SAMPLES; i++) { cx += PX[i]; cz += PZ[i]; } cx /= SAMPLES; cz /= SAMPLES;
+  const mid = Math.max(0, S.indexOf(1));
+  return Math.sign((cx - PX[mid]) * NX[mid] + (cz - PZ[mid]) * NZ[mid]) || 1;
+}
 function buildShed(stone) {
   shedRoof = null;
   const S = TRACK.data.SHED; if (!S) return;
   const roofGroup = new THREE.Group();
-  let cx = 0, cz = 0; for (let i = 0; i < SAMPLES; i++) { cx += PX[i]; cz += PZ[i]; } cx /= SAMPLES; cz /= SAMPLES;
   const keep = i => S[i] && S[wrap(i + 1)];
-  let mid = 0; for (let i = 0; i < SAMPLES; i++) if (S[i]) { mid = i; break; }
-  const sd = Math.sign((cx - PX[mid]) * NX[mid] + (cz - PZ[mid]) * NZ[mid]) || 1;   // the mountain side
+  const mid = Math.max(0, S.indexOf(1)), sd = shedSide();   // the mountain side
   const tex = concreteTexture(), conc = lambert(0xd9d6cf, { map: tex, side: THREE.DoubleSide }), dark = lambert(0x8f8a84, { map: tex, side: THREE.DoubleSide });
   const snow = lambert(0xffffff, { side: THREE.DoubleSide });
   const WB = wallAt(mid), Wi = sd * (WB + 0.8), Wo = -sd * (WB + 1.3);

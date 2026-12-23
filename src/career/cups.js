@@ -111,7 +111,8 @@ function cupForfeit() {
   const res = cupScore(standings().filter(c => c !== player).concat([player]));
   if (res.bonus) earn(res.bonus);
   state = 'finished'; paused = false;
-  cupStandings(res, () => { showMenu('cups'); cupFocus(); });
+  cupStandings(res, () => resultsMenu(res));
+  startPodium(0, true);
 }
 function cupPodium(host, top) {
   lbPodium(host, top.map(e => e.uid == null ? { cid: carType.id, car: carType.name, look: lbLookOut(custom) }
@@ -138,9 +139,8 @@ function cupStandings(res, next) {
     '<button id="cont" type="button">Click to continue</button>';
   if (res.done) cupPodium(p.querySelector('.lbpod'), table.slice(0, 3));
   let done = false;
-  const go = () => { if (done) return; done = true; resultNext = null; p.removeEventListener('click', go); next(); };
-  resultNext = go;
-  p.addEventListener('click', go);
+  const go = () => { if (done) return; done = true; resultNext = p.onclick = null; next(); };
+  resultNext = p.onclick = go;
   $('cont').focus();
 }
 

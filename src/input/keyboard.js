@@ -44,6 +44,7 @@ window.addEventListener('keydown', e => {
   const onButton = e.target && e.target.tagName === 'BUTTON';
   if (DRIVE_KEYS.includes(e.code) && !onButton) e.preventDefault();
   if (e.repeat) return;
+  if ((e.code === 'Space' || e.code === 'Enter') && !onButton && showSkip()) { e.preventDefault(); return; }
   if (state === 'menu' && menuStep === 'setup' && $('lbview').classList.contains('hidden') &&
       (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {
     e.preventDefault();

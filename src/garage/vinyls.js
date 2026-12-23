@@ -203,15 +203,14 @@ Object.assign(VINYLS, {
 const vinylTex = {};
 function vinylTexture(id) {
   if (vinylTex[id]) return vinylTex[id];
-  const v = VINYLS[id];
-  const t = canvasTexture(VW, VH, g => { g.clearRect(0, 0, VW, VH); if (v.side) vSide(g, v.side); if (v.top) vTop(g, v.top); });
-  return (vinylTex[id] = t);
+  return (vinylTex[id] = canvasTexture(VW, VH, g => paintVinyl(g, id)));
 }
-function applyVinyl(m, id, colour, hue) {
+function paintVinyl(g, id) { const v = VINYLS[id]; g.clearRect(0, 0, VW, VH); if (v.side) vSide(g, v.side); if (v.top) vTop(g, v.top); }
+function applyVinyl(m, id, colour, hue, tex) {        // tex: other art than the full-size one (Garage pictures)
   if (m.vinylMesh) { m.chassis.remove(m.vinylMesh); m.vinylMesh = null; }
   if (!VINYLS[id]) return;
   const v = VINYLS[id];
-  const mat = new THREE.MeshPhongMaterial({ map: vinylTexture(id), color: v.fixed ? 0xffffff : colour, transparent: true, depthWrite: false, specular: 0x404040, shininess: 50,
+  const mat = new THREE.MeshPhongMaterial({ map: tex || vinylTexture(id), color: v.fixed ? 0xffffff : colour, transparent: true, depthWrite: false, specular: 0x404040, shininess: 50,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   if (v.fixed) {               // full-colour vinyls (Joshua 12-11): one Hue slider turns the whole palette round the colour wheel
     mat.userData.hue = { value: (hue || 0) * Math.PI / 180 };

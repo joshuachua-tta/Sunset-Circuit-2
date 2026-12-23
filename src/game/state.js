@@ -32,6 +32,7 @@ function timingId(id) {
 // race and Apex records keep timingId.
 function trialId(id) {
   const t = ALL_TRACKS.find(t => t.id === id);
+  if (t?.startMove) return 'r5-' + id;   // start line moved 12-23: old ghosts and laps began elsewhere
   return t?.rally || t?.hybrid ? 'r4-' + id : timingId(id);
 }
 function bestKey(def) {

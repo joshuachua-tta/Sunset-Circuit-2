@@ -26,6 +26,8 @@ const GFX_OPTS = [
   ['blur', 'Speed blur', 'Screen edges blur at high speed and on nitro'],
   ['lines', 'Speed lines', 'Streaks near the edges at high speed'],
   ['debris', 'Airborne particles', 'Leaves, sand, snow and city lights'],
+  ['sky', 'Clouds and sky life', 'Clouds, blimps, balloons and birds. Costs very little'],
+  ['weather', 'Weather', 'Light rain, snow, blowing sand or leaves, by biome. Only for looks'],
   ['spin', 'Wheel blur', 'Soften fast spinning spokes'],
   ['trails', 'Light trails', 'Short streaks behind rivals at night'],
   ['motion', 'Chase motion', 'Acceleration, braking, speed height and corner tilt'],
@@ -42,9 +44,9 @@ const GFX_OPTS = [
 ];
 // Presets: each level adds to the one before.
 const GFX_PRESETS = {
-  Low: ['grade', 'vignette', 'shadows'],
+  Low: ['grade', 'vignette', 'shadows', 'sky'],
   Medium: ['reflect', 'skids', 'sparks', 'dust', 'shake', 'ao', 'lights'],
-  High: ['lines','debris','spin','trails','motion','boostFX','markers','bloom', 'flare', 'blur', 'sceneryLight', 'surfaces', 'trees'],
+  High: ['lines','debris','spin','trails','motion','boostFX','markers','bloom', 'flare', 'blur', 'sceneryLight', 'surfaces', 'trees', 'weather'],
   Max: ['rtshadows']
 };
 function presetKeys(name) {
@@ -66,7 +68,7 @@ const gfx = {};
   const high = presetKeys('High');
   // Keep existing Low and Medium profiles lightweight when adding High options.
   if (saved && !saved.bloom && !saved.flare && !saved.blur && !saved.rtshadows) {
-    for (const key of ['sceneryLight','surfaces','trees','lines','debris','spin','trails','motion','boostFX','markers']) if (saved[key] === undefined) saved[key] = false;
+    for (const key of ['sceneryLight','surfaces','trees','lines','debris','spin','trails','motion','boostFX','markers','weather']) if (saved[key] === undefined) saved[key] = false;
   }
   for (const [k] of GFX_OPTS) gfx[k] = saved && saved[k] !== undefined ? !!saved[k] : high.includes(k);
 })();

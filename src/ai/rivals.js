@@ -87,7 +87,7 @@ function rivalSpec(type, testLevel = null) {
     spec.stats = { ...RIVAL_STATS[sunsetDuel?.apex ? 'Apex' : difficulty] };
     deriveCar(spec, spec.stats);
     // Prefer handbrake taps on the linked Veil Falls hairpins using standard tyre physics.
-    if (sunsetDuel?.apex && TRACK.id === 'veil' && learned === HARD_LINES.veil) {
+    if (sunsetDuel?.apex && TRACK.id === 'veil' && learned?.t === HARD_LINES.veil.t) {
       spec.tapCost = -3;
     }
   }
@@ -188,7 +188,7 @@ function driftPedals(c, zone, dt) {
   c.pullTime = Math.max(0, (c.pullTime || 0) - dt);
   return { hand, brake: clamp((c.speed - learned.v[c.idx] * speedScale() * zone[3]) / 3, 0, 1) };
 }
-function previewRival(c, spec, offset, hints, room = 0, drifts) {
+function previewRival(c, spec, offset, hints, room = 0, drifts, stall = 0) {
   const mixed = RALLY || TRACK.hybrid;
   const forecast = rivalPlan(spec, true);
   // On flowing medium circuits forecast partial throttle through linked bends.
@@ -201,12 +201,16 @@ function previewRival(c, spec, offset, hints, room = 0, drifts) {
   // Skip extreme steering trials for small lane corrections on open road.
   const inputs = mixed ? MIXED_INPUTS : offset && Math.abs(steer) < .28 ? STRAIGHT_INPUTS : RIVAL_INPUTS;
   const drifting = driftZone(c, drifts);
+  // A car knocked to a crawl on a fast stretch must get going again, not sit there braking.
+  if (c.speed < .3*forecast[c.idx]) stall = Math.max(stall, 4);
   for (const [delta, brake, hand] of inputs) {
     if (drifting && hand) continue;
     if (hand && (looseAt(c.idx) || c.tyreGrip < .95 || Math.abs(steer) < (mixed ? .7 : .4))) continue;
     const start = clamp(steer + delta, -1, 1);
     if (delta && start === steer) continue;
-    let cost = .5*delta*delta + brake*1.45 + hand*tapCost;
+    // stall: extra cost of braking when already well under the planned speed, so a slip
+    // on the dirt doesn't end in a crawl (Apex on Corkscrew Ridge).
+    let cost = .5*delta*delta + brake*1.45 + hand*tapCost + (brake && c.speed < .75*forecast[c.idx] ? stall : 0);
     const p = { ...c, model: null, forecastOf: c };
     for (let n = 0; n < (mixed ? 30 : 23); n++) {
       const turn = n < 5 ? start : previewTurn(p, spec, offset);
@@ -228,6 +232,7 @@ function previewRival(c, spec, offset, hints, room = 0, drifts) {
   return choice;
 }
 
+const BRAKE_LIGHT_HOLD = .15;            // seconds a rival's brake light stays on after it stops braking (Joshua 12-24)
 function updateRival(car, dt) {
   const apex = sunsetDuel?.apex || car.spec.testLevel === 'Apex';
   const classic = sunsetDuel && !apex;
@@ -235,12 +240,15 @@ function updateRival(car, dt) {
   locateVehicle(car);
   const i = car.idx, spec = car.spec, plan = car.plan;
   const speed = Math.max(0, car.speed);
-  const cooling = car.finish != null || state === 'finished';
-  if (cooling) car.flow = 0;
+  // Rivals keep racing after the finish line, theirs or yours (Joshua 12-23). Only the gap keeping
+  // of spacePack fades out. The race clock stops when you finish, so forecasts run on their own time.
+  if (car.finish != null || state === 'finished') car.flow = (car.flow || 0) - clamp(car.flow || 0, -FLOW_RATE * dt, FLOW_RATE * dt);
+  car.extraTime = state === 'finished' ? (car.extraTime || 0) + dt : 0;
+  const now = raceTime + car.extraTime;
   const flow = 1 + (car.flow || 0);       // pace set by spacePack to open the gaps
   const style = RIVAL_STYLE[mode === 'race' && !sunsetDuel ? difficulty : 'Hard'];
   const at = wrap(i + Math.round((2 + speed * .1) / SEG));
-  const pack = ((mode === 'race' && !sunsetDuel) || spec.testLevel === 'Hard') && !cooling;
+  const pack = (mode === 'race' && !sunsetDuel) || spec.testLevel === 'Hard';
   // Match Apex on open straights. Driver variation and the Hard handicap
   // fade in as the braking plan drops below cruising speed.
   const bend = pack && difficulty === 'Hard' ? smooth01((1 - plan[at] / (AI_VMAX * speedScale())) * 10) : 1;
@@ -250,7 +258,7 @@ function updateRival(car, dt) {
   const push = sunsetDuel || (mode === 'test' && !pack) ? 1 :
     lerp(1, pace * backmarker * AI_SPEED[difficulty], bend);
   const cornerPace = pack && car.pace < 1 ? lerp(car.bias, 1, smooth01(plan[at] / (AI_VMAX * speedScale()))) : 1;
-  let target = cooling ? Math.min(CRUISE_SPEED, plan[at]) : plan[at] * push * cornerPace;
+  let target = plan[at] * push * cornerPace;
 
   // where to aim: the racing line ahead. Cars spread across the road on the
   // straights but all squeeze onto the line through the corners.
@@ -285,11 +293,23 @@ function updateRival(car, dt) {
   const horizon = pack ? clamp(15 + speed*.75, 30, 65) : 30;
   let leftRoom = edge, rightRoom = -edge;
   let closeSide = false;
-  let ahead1 = null, ahead1Gap = 1e9;
+  let ahead1 = null, ahead1Gap = 1e9, passing = false;
   for (const o of cars) {
     if (o === car || mode === 'test') continue;   // the test car ignores you
     const along = loopDelta(o.prog - car.prog) * SEG, side = o.d - car.d;
     if (Math.abs(along) < 9 && Math.abs(side) < 6) closeSide = true;
+    // You cruise slowly after your finish: go round you instead of queueing behind.
+    if (o.isPlayer && state === 'finished') {
+      const closing = Math.max(0, speed - o.speed);
+      if (along < -7 || along > 30 + closing * 3) { car.passSide = 0; continue; }
+      // Your car follows the racing line, so aim beside the place where they will meet.
+      const meet = Math.max(0, along) / Math.max(closing, 6), due = LINE[wrap(o.idx + Math.round(o.speed * Math.min(meet, 3) / SEG))] + .5 * (o.d - LINE[o.idx]);
+      const od = lerp(o.d, due, smooth01(meet / 1.2));
+      if (!car.passSide || (along > 25 && car.passSide * od > 1)) car.passSide = along < 12 && Math.abs(side) > 1.5 ? -Math.sign(side) : od > 0 ? -1 : 1;
+      aimD = car.passSide > 0 ? Math.max(aimD, od + 4.8) : Math.min(aimD, od - 4.8);
+      passing = true;
+      if (along < 0 || Math.abs(side) > 2.6 || along > 10 + closing * .4 + closing * closing / (38 * spec.brakePower * gripAt(i))) continue;
+    }
     if (pack && Math.abs(along) < (Math.abs(side) > 1.8 ? 8 : 6)) {
       if (side > 0) leftRoom = Math.min(leftRoom, o.d - 3);
       else rightRoom = Math.max(rightRoom, o.d + 3);
@@ -324,7 +344,8 @@ function updateRival(car, dt) {
   // Ease back onto the line after making room.
   const off = aimD - line;
   if (car.aimOff === undefined) car.aimOff = off;
-  car.aimOff += clamp(off - car.aimOff, -3.5 * dt, 3.5 * dt);
+  const shift = (passing ? 7 : 3.5) * dt;
+  car.aimOff += clamp(off - car.aimOff, -shift, shift);
   aimD = line + car.aimOff;
   if (car.dodgeT > 0) {                       // swerving away after a knock from you
     car.dodgeT -= dt;
@@ -364,7 +385,7 @@ function updateRival(car, dt) {
   target = Math.min(target, trafficLimit);
   // A distant car should not suppress nitro all the way to the next corner.
   const openLane = !ahead1 || (pack && ahead1Gap > (hardPack ? 12 + speed * .1 : gapNeeded + 10) + closing * 1.5);
-  const clearRoad = target >= plan[at] * push * Math.min(1, flow) * .999 && plan[at] >= AI_VMAX * speedScale() - .01 && openLane && !cooling;
+  const clearRoad = target >= plan[at] * push * Math.min(1, flow) * .999 && plan[at] >= AI_VMAX * speedScale() - .01 && openLane;
   // Use a brief pull on tight turn-in, then let the common tyre model
   // recover. Avoid initiating a slide or firing boost while side by side.
   const attacking = classic && clearRoad && !alongside && !car.inWall;
@@ -384,18 +405,18 @@ function updateRival(car, dt) {
   const brake = attacking ? 0 : clamp((speed - target - .75) / 3, 0, 1);
   // Forecast the safe lateral offset too. Apply live traffic limits between forecasts.
   const preview = !classic && difficulty === 'Hard' && learned && learned.s &&
-    !cooling && !(car.dodgeT > 0) && push >= .80;
+    !(car.dodgeT > 0) && push >= .80;
   if (preview) {
     const tuning = (mode === 'race' || spec.testLevel) && learned.t === HARD_LINES[TRACK.id]?.t ? FOREST_CORNERS[TRACK.id] : null;
     const base = car.launch ? lerp(car.launch.d, LINE[j], blend) : LINE[j];
-    const offset = pack && (ahead1 || closeSide) ? aimD - base : 0;
-    if (!car.preview || raceTime >= car.preview.until || car.preview.plan !== plan ||
+    const offset = (pack && (ahead1 || closeSide)) || passing ? aimD - base : 0;
+    if (!car.preview || now >= car.preview.until || car.preview.plan !== plan ||
         Math.abs(offset - car.preview.offset) > 1) {
       // Stagger the first update so the whole grid does not forecast on the same frame.
       const interval = !car.preview && pack ? .115 * (1 - .85 * (car.lanePref ?? 0)) : .115;
-      car.preview = previewRival(car, spec, offset, apex ? tuning?.apex : tuning?.hard, apex ? 0 : tuning?.room, apex ? null : tuning?.drifts);
+      car.preview = previewRival(car, spec, offset, apex ? tuning?.apex : tuning?.hard, apex ? 0 : tuning?.room, apex ? null : tuning?.drifts, apex ? tuning?.stall : 0);
       car.preview.offset = offset;
-      car.preview.until = raceTime + (apex ? .08 : interval);
+      car.preview.until = now + (apex ? .08 : interval);
       car.preview.plan = plan;
     }
     const a = car.preview;
@@ -419,6 +440,9 @@ function updateRival(car, dt) {
   }
   if (car.model) {
     const m = car.model;
+    // Looks only: quick taps in traffic merge into one light instead of flickering.
+    car.brakeHold = car.lightMode === 1 ? BRAKE_LIGHT_HOLD : Math.max(0, (car.brakeHold || 0) - dt);
+    if (car.brakeHold > 0) car.lightMode = 1;
     for (const f of m.flames) f.visible = car.nitroOn;
     m.steerers.forEach(s => { s.rotation.y = -car.steer * .42; });
     m.wheels.forEach(w => { w.rotation.x += car.speed * dt / .4; });

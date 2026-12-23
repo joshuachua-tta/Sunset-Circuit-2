@@ -1,74 +1,197 @@
-// ---------------------------------------------------------------- TV-style race start
-// the grid pan is longer on the harder difficulties, which have bigger grids (Joshua 12-01)
+// ---------------------------------------------------------------- race start show
+// 12-24: title shots of the track and the grid, then 3-2-1-GO, and on "1" the camera flies into your driving
+// view without a cut, for every camera. The grid pan is longer on the harder difficulties, which have bigger
+// grids (Joshua 12-01). Every race picks other shots than the last one. Space, Enter, A or a tap skips to the 3.
+// Looks only: nothing here touches the cars, the clock or the driving cameras.
 const INTRO_BY_DIFF = { Easy: 3, Medium: 4, Hard: 5 }, COUNT_T = 3.2;
 let intro = 0, introLen = 4, cineOn = false;
-function setCine(on) { on = on && !quietMenus.matches; cineOn = on; document.body.classList.toggle('cine', on); if (!on) updateCineBars(); }
+let startCuts = null, gridPop = 0;            // this race's shots; time left of an exhaust pop
+const lastCuts = {};
+const showEl = document.createElement('div');
+showEl.id = 'startShow';
+showEl.innerHTML = '<div class="showCard" id="showCard"></div><div class="lamps" id="lamps" aria-hidden="true"><i></i><i></i><i></i></div>' +
+  '<button type="button" class="showSkip" id="introSkip"><i class="byKey">Press space to skip</i><i class="byTap">Tap to skip</i><i class="byPad">Press A to skip</i></button>';
+document.body.appendChild(showEl);
+$('introSkip').addEventListener('click', () => { showSkip(); canvas.focus(); });
+
+function setCine(on) {
+  on = on && !quietMenus.matches; cineOn = on;
+  document.body.classList.toggle('cine', on);
+  if (!on) { document.body.classList.remove('cineOut', 'cineIntro'); showCard(''); updateCineBars(); }
+}
 // a point on the track at a fractional sample position, d metres to the side, up metres high
 function trackPt(prog, d, up) {
   const i = Math.floor(prog), t = prog - i, a = wrap(i), b = wrap(i + 1);
   return new THREE.Vector3(lerp(PX[a] + NX[a] * d, PX[b] + NX[b] * d, t), lerp(H[a] + roadRise(a, d), H[b] + roadRise(b, d), t) + up,
                            lerp(PZ[a] + NZ[a] * d, PZ[b] + NZ[b] * d, t));
 }
-// cinema bars: full height through the grid pan, then they slide away as the countdown runs out
+// the furthest a camera can stand to one side (side = -1 or 1) without leaving the road's barriers
+const besideRoad = (prog, side, want) => { const i = wrap(Math.round(prog)); return side * Math.min(want, wallAt(i) - 0.8); };
+// cinema bars: full height through the shots, then they slide away on the last beat (and at the finish: finish-show.js)
 function updateCineBars() {
   if (cineOn && state !== 'countdown') setCine(false);           // left for the menu mid-countdown
   const full = Math.max(0.07, (1 - (window.innerWidth / window.innerHeight) / 2.39) / 2);
-  const k = !cineOn ? 0 : intro > 0 ? 1 : smooth01(countdown / COUNT_T);
+  if (showEl.barNow !== full) showEl.style.setProperty('--bar', ((showEl.barNow = full) * 100).toFixed(2) + 'vh');      // the Skip button sits on the bar
+  const k = fin ? finishBars() : !cineOn ? 0 : intro > 0 ? 1 : smooth01(countdown);
   const hgt = (k * full * 100).toFixed(2) + 'vh';
   if ($('lbTop').style.height !== hgt) { $('lbTop').style.height = hgt; $('lbBot').style.height = hgt; }
 }
-// Two establishing shots, then one detail per countdown beat. Work in the
-// model's frame to follow the slope and bank even on the starting grid.
+
+// ---- the titles
+let cardNow = '';
+function showCard(html) {
+  if (html === cardNow) return;
+  cardNow = html;
+  const el = $('showCard');
+  el.classList.remove('in');
+  if (!html) return;
+  el.innerHTML = html;
+  void el.offsetWidth; el.classList.add('in');
+}
+const cardHTML = (kicker, title, sub) => '<small>' + kicker + '</small><b>' + title + '</b><span>' + sub + '</span>';
+function trackCard() {
+  const def = TRACK.base || TRACK;
+  return cardHTML(def.biome + ' · ' + levelName(def), def.name + dirTag(reverseOn),
+    (sunsetDuel ? 'Duel vs Apex' : (cupOn ? cupOf(profile.cup.id).name + ' · Race ' + (profile.cup.race + 1) + ' of ' + CUP_RACES : 'Single Race') + ' · ' + difficulty) + ' · ' + lapText(TRACK));
+}
+
+// ---- the shots. Each takes u (0 to 1) and returns where the camera is, what it looks at, its tilt and its zoom.
+const carPt = (x, y, z) => new THREE.Vector3(x, y, z).applyQuaternion(player.model.group.quaternion).add(player.model.group.position);
+const PAN_CARS = 6, panFront = () => cars[Math.max(0, cars.length - PAN_CARS)].prog;   // only the back of the grid (Joshua 12-23)
+const START_SHOTS = {
+  track: [
+    (u, front) => ({ pos: trackPt(front + lerp(3, -7, u) / SEG, lerp(-9, 4, u), lerp(18, 11, u)), look: trackPt(front - 34 / SEG, 0, 0.7), tilt: lerp(-6, 0, u), fov: 57 }),
+    // from the kerb in front of pole, rising to show the whole grid
+    (u, front) => ({ pos: trackPt(front + lerp(9, 15, u) / SEG, besideRoad(front, 1, lerp(6.5, 2, u)), lerp(0.55, 5.6, smooth01(u))), look: trackPt(front - lerp(3, 26, u) / SEG, lerp(-1.5, 0, u), 0.8), tilt: lerp(5, 0, u), fov: lerp(50, 58, u) }),
+    // over the back of the grid towards the start line
+    (u, front, rear) => ({ pos: trackPt(rear + lerp(-16, 4, u) / SEG, lerp(3, -1, u), lerp(4, 6.2, u)), look: trackPt(rear + lerp(14, 44, u) / SEG, 0, 1.2), tilt: lerp(4, 0, u), fov: 60 })
+  ],
+  grid: [
+    // The pan covers the last PAN_CARS cars. Between the two columns, low, ending at the last car
+    (u, front, rear) => { front = panFront(); const k = lerp(front, rear + 4 / SEG, u);
+      return { pos: trackPt(k, 0, lerp(2.7, 0.92, u)), look: trackPt(k - 12 / SEG, cars[cars.length - 1].d * u ** 5, 0.65), tilt: lerp(1, 7, u), fov: 68 }; },
+    // along the outside of the grid with a longer lens
+    (u, front, rear) => { front = panFront(); const k = lerp(front + 2 / SEG, rear + 3 / SEG, smooth01(u) * 0.5 + u * 0.5), side = player.d > 0 ? 1 : -1;
+      return { pos: trackPt(k, besideRoad(k, side, 9.4), 1.05), look: trackPt(k - 5 / SEG, side * 2, 0.7), tilt: -3 * side, fov: 50 }; }
+  ],
+  you: [
+    (u, f, r, side) => { const a = lerp(0.95, 0.4, u) * side; return { pos: carPt(Math.sin(a) * 5, lerp(0.55, 0.95, u), Math.cos(a) * 5), look: carPt(0, 0.62, 0.2), tilt: -4 * side, fov: 44 }; },
+    (u, f, r, side) => { const a = lerp(2.5, 1.75, u) * side; return { pos: carPt(Math.sin(a) * 4.8, lerp(1.5, 0.6, u), Math.cos(a) * 4.8), look: carPt(0, 0.6, 0), tilt: 4 * side, fov: 46 }; }
+  ],
+  // the 3 and the 2, as pairs
+  beats: [
+    [(u, f, r, side) => ({ pos: carPt(side * lerp(2.65, 1.28, u), 0.53 + 0.32 * u, 3.83), look: carPt(0.26 * side, 0.72, 1.62), tilt: -11, fov: 43 }),
+     (u, f, r, side) => { const m = player.model; return { pos: carPt(side * (m.wheelX + 1.6), 0.48, m.wheelZ + 0.85 - 1.55 * u), look: carPt(side * m.wheelX, 0.5, m.wheelZ - 0.24), tilt: 13, fov: 45 }; }],
+    [(u, f, r, side) => ({ pos: carPt(side * 0.35, lerp(0.34, 0.5, u), lerp(5.6, 4.3, u)), look: carPt(0, 0.62, 1), tilt: 5 * side, fov: 40 }),
+     (u, f, r, side) => ({ pos: carPt(side * 3.5, 0.62, lerp(1.5, -0.7, u)), look: carPt(0, 0.62, lerp(0.7, -0.5, u)), tilt: -7 * side, fov: 47 })],
+    [(u, f, r, side) => ({ pos: carPt(side * lerp(1.7, 1.25, u), lerp(0.42, 0.52, u), lerp(-4.2, -3.5, u)), look: carPt(side * 0.3, 0.5, -1.7), tilt: 9 * side, fov: 42 }),
+     (u, f, r, side) => ({ pos: carPt(side * lerp(3.1, 2.5, u), lerp(1.5, 0.85, u), lerp(2.6, 3.3, u)), look: carPt(0, 0.62, 0.5), tilt: -8 * side, fov: 44 })]
+  ]
+};
+function newCut(kind) {
+  const n = START_SHOTS[kind].length;
+  let k = Math.floor(Math.random() * n);
+  if (k === lastCuts[kind]) k = (k + 1) % n;
+  return START_SHOTS[kind][lastCuts[kind] = k];
+}
+// called by startRace once the grid is set
+function startShow() {
+  setCine(!rolling());
+  introLen = INTRO_BY_DIFF[difficulty] || 4;
+  intro = cineOn ? introLen : 0;                                  // nothing to wait for with reduced motion
+  gridPop = 0;
+  $('lamps').className = 'lamps';
+  // Easy's 3 seconds hold two shots, the longer intros also introduce your car
+  startCuts = { beats: newCut('beats'), plan: introLen <= 3 ? [[0.45, newCut('track'), trackCard], [1, newCut(player.startSlot === cars.length ? 'grid' : 'you')]] :
+    [[0.36, newCut('track'), trackCard], [0.7, newCut('grid')], [1, newCut('you')]] };
+}
+// Space, Enter, gamepad A or a tap: leave the intro, the finish shots or a reward card. True when there was one to leave.
+function showSkip() {
+  if (rewardOn) { rewardNext(); return true; }
+  if (pod && !pod.on) return true;                                // fading to the podium
+  if (payOn) { payOn.skip(); return true; }                       // the rewards are counting up
+  if (fin) { if (fin.t > 0.8) endFinishShow(); return true; }
+  if (state !== 'countdown' || paused || !cineOn || intro <= 0) return false;
+  intro = 0;
+  if (!music.lead?.paused) musicLeadIn(countdown);                // the chorus still lands on GO; after a pause the song just plays on
+  return true;
+}
 function cineCamera() {
-  const car = player.model, time = COUNT_T - countdown;
-  let pos, look, tilt, fov;
+  const front = cars[0].prog, rear = cars[cars.length - 1].prog, side = player.d > 0 ? -1 : 1;
+  const aim = s => { camera.position.copy(s.pos); camera.lookAt(s.look); camera.rotateZ(s.tilt * Math.PI / 180); camera.fov = s.fov; };
   if (intro > 0) {
-    const t = 1 - intro / introLen;
-    const front = cars[0].prog, rear = player.prog;
-    if (t < .43) {
-      const u = t / .43, k = lerp(front + 12 / SEG, front, u);
-      pos = trackPt(k, lerp(-10, 4, u), lerp(19, 11, u));
-      look = trackPt(front - 24 / SEG, 0, 0.7);
-      tilt = lerp(-6, 0, u); fov = 57;
-    } else {
-      const u = (t - .43) / .57, k = lerp(front, rear + 4 / SEG, u);
-      pos = trackPt(k, 0, lerp(2.7, .92, u));
-      look = trackPt(k - 12 / SEG, player.d * u ** 5, .65);
-      tilt = lerp(1, 7, u); fov = 68;
-    }
-  } else {
-    const local = (x,y,z) => new THREE.Vector3(x,y,z).applyQuaternion(car.group.quaternion).add(car.group.position);
-    const side = player.d > 0 ? -1 : 1;
-    if (countdown > 2) {
-      const u = time / (COUNT_T - 2);
-      pos = local(side * lerp(2.65,1.28,u), .53 + .32*u, 3.83);
-      look = local(.26*side,.72,1.62);
-      tilt = -11; fov = 43;
-    } else if (countdown > 1) {
-      const u = 2 - countdown, z = car.wheelZ;
-      pos = local(side * (car.wheelX + 1.6), .48, z + .85 - 1.55*u);
-      look = local(side * car.wheelX,.5,z-.24);
-      tilt = 13; fov = 45;
-    } else {
-      const u = 1-countdown;
-      pos = local(-side * (1.9 - 1.6*u), .62 + u*.9, -3.85 - u);
-      look = local(0,.75,-1.55);
-      tilt = -9 + 6*u; fov = 47;
-    }
+    const t = clamp(1 - intro / introLen, 0, 1), k = startCuts.plan.findIndex(s => t <= s[0]), from = k ? startCuts.plan[k - 1][0] : 0;
+    aim(startCuts.plan[k][1]((t - from) / (startCuts.plan[k][0] - from), front, rear, side));
+    return;
   }
-  // Blend orientation directly, including tilt. Cut to the hood view instead
-  // of flying through the rear glass. All views are ready before GO.
-  const hand = smooth01((.46 - countdown) / .38);
-  if (hand >= 1 || (camMode === 2 && hand > .5)) return;
-  const blend = camMode === 2 ? 0 : hand;
-  const normal = camera.quaternion.clone();
-  const drivingPosition = camera.position.clone();
-  camera.position.copy(pos);
-  camera.lookAt(look);
-  camera.rotateZ(tilt * Math.PI / 180);
-  camera.position.lerp(drivingPosition,blend);
-  camera.quaternion.slerp(normal,blend);
-  camera.fov = lerp(fov,camera.fov,blend);
+  if (countdown > 2) { aim(startCuts.beats[0]((COUNT_T - countdown) / (COUNT_T - 2), front, rear, side)); return; }
+  if (countdown > 1) { aim(startCuts.beats[1](2 - countdown, front, rear, side)); return; }
+  // The last beat is one move from low behind the car into the driving view, eased along a sine (Joshua 12-23):
+  // at rest on "1", fastest halfway, at rest again on GO. Place, direction and zoom share the same easing.
+  const e = (1 - Math.cos(Math.PI * clamp(1 - countdown, 0, 1))) / 2;
+  const from = carPt(-side * 1.85, 0.6, -3.7), to = camera.position.clone(), toRot = camera.quaternion.clone(), toFov = camera.fov;
+  // a gentle arc; the hood view goes over the roof instead of through the rear glass
+  const via = camMode === 2 ? carPt(-side * 0.6, 3.4, -2.6) : from.clone().lerp(to, 0.5).add(new THREE.Vector3(0, 0.15, 0));
+  const arc = u => from.clone().multiplyScalar((1 - u) * (1 - u)).addScaledVector(via, 2 * u * (1 - u)).addScaledVector(to, u * u);
+  // measured along the arc, so the camera's real speed follows the sine
+  const run = [0]; let last = from;
+  for (let n = 1; n <= 40; n++) { const pt = arc(n / 40); run.push(run[n - 1] + pt.distanceTo(last)); last = pt; }
+  const want = e * run[40]; let n = 1; while (n < 40 && run[n] < want) n++;
+  camera.position.copy(from); camera.lookAt(carPt(0, 0.72, -0.6)); camera.rotateZ(-side * 8 * Math.PI / 180);
+  camera.quaternion.slerp(toRot, e);
+  camera.position.copy(arc((n - 1 + (want - run[n - 1]) / Math.max(1e-6, run[n] - run[n - 1])) / 40));
+  camera.fov = lerp(47, toFov, e);
+}
+
+// ---- 3, 2, 1, GO. The sounds are in this one place.
+function startBeat(n) {
+  flash(String(n), 1.2);
+  if (n === lastBeep) return;
+  lastBeep = n; beep(523, 0.2, START_BEEP);
+  document.body.classList.remove('go');
+  $('lamps').className = 'lamps on' + (4 - n);
+  if (quietMenus.matches) return;
+  gridPop = 0.16;
+  $('flash').animate?.([{ scale: '1.9', opacity: 0 }, { scale: '.94', opacity: 1, offset: 0.55 }, { scale: '1', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,.8,.3,1)' });
+}
+let goTimer = 0;
+function startGo() {
+  flash('GO!', 0.85); beep(1046, 0.55, START_BEEP);
+  document.body.classList.add('go');
+  $('lamps').className = 'lamps green';
+  clearTimeout(goTimer);
+  goTimer = setTimeout(() => { document.body.classList.remove('go'); $('lamps').className = 'lamps'; }, 850);
+  if (!cineOn) return;
+  setCine(false);
+  $('flash').animate?.([{ scale: '.5', opacity: 0 }, { scale: '1.12', opacity: 1, offset: 0.2 }, { scale: '1', opacity: 1, offset: 0.65 }, { scale: '1.7', opacity: 0 }], { duration: 850, easing: 'ease-out', fill: 'none' });
+  const wf = $('whiteflash'); wf.classList.remove('go'); void wf.offsetWidth; wf.classList.add('go');
+}
+// The race display stays hidden until 1 s after GO, then fades in over 1 s (Joshua 12-23). 0 = hidden, 1 = shown.
+// Rolling starts (Time Trial, Track Test) keep it all the time.
+const hudAlpha = () => rolling() ? 1 : state === 'countdown' ? 0 : state === 'race' ? clamp(raceTime - 1, 0, 1) : 1;
+// every frame, after the cars have moved: titles, the HUD coming back, brake lights, revs and exhaust pops
+function updateStartShow(dt) {
+  const hud = hudAlpha();
+  document.body.classList.toggle('hudHide', hud <= 0);
+  document.body.classList.toggle('hudFade', hud > 0 && hud < 1);
+  if (state !== 'finished') { if (fin) { fin = null; finEl.hidden = true; } if (rewardOn) closeRewards(); if (pod) closePodium(); }   // left for the menu
+  if (!cineOn || state !== 'countdown') return;
+  const t = 1 - intro / introLen;
+  // the only message (Joshua 12-23): it stays up, then fades out over the whole of the last shot, the one on your car
+  const last = startCuts.plan[startCuts.plan.length - 2][0];
+  showCard(intro > 0 ? trackCard() : '');
+  $('showCard').style.opacity = intro > 0 && t > last ? (1 - (t - last) / (1 - last)).toFixed(3) : '';
+  document.body.classList.toggle('cineIntro', intro > 0);
+  document.body.classList.toggle('cineOut', intro <= 0 && countdown < 0.9);
+  if (paused) return;
+  for (const car of cars) setTailLights(car.model, 1);            // the whole grid on its brakes; they let go at GO
+  // the body trembles only while its engine is revved, and stays still at idle (Joshua 12-23)
+  const m = player.model;
+  for (const car of cars) {
+    const revs = car.isPlayer ? audio?.me?.freeRev || 0 : intro > 0 ? car.gridRev || 0 : 0;
+    car.model.chassis.rotation.x = -(car.pitch || 0) + 0.0028 * smooth01((revs - 0.08) / 0.8) * Math.sin(clock * 74 + car.prog);
+  }
+  if ((gridPop -= dt) > 0) for (const f of m.flames) { f.visible = true; f.scale.set(0.8, 0.8, 0.5 + Math.random() * 0.6); }
 }
 
 const chaseMotion = { speed:0, grade:0, surge:0, roll:0, dip:0, crest:0 };
@@ -109,43 +232,10 @@ function nitroPulse(p, dt) {
   // Brief pullback and recovery on ignition.
   p.nLag = on ? (t < .14 ? smooth01(t / .14) : 1 - smooth01((t - .14) / .87)) : Math.max(0, (p.nLag || 0) - 0.5 * dt);
 }
-// Finish orbit (Joshua 12-11): after the flag your car cruises round the racing line and
-// the camera swings out from the chase view and circles it endlessly, under the results
-// screens, until you leave. Offsets ride along with the car and ease in, so there's no cut.
-// On screens 700 px and wider the results panel moves left and the car is framed on the right.
-const CRUISE_R = 8.5, CRUISE_UP = 2.3, CRUISE_SPIN = 0.3;   // metres, metres, radians per second
-let cruise = null;
 // Garage camera (12-12): eases between the slow orbit, the nitro page's rear three-quarter view and VIEW's free
 // camera, and shifts the picture so the car sits in the space right of the menu panel (phones too)
 let gcam = null, gshift = 0;
 const gcamP = new THREE.Vector3(), gcamL = new THREE.Vector3();
-function cruiseCamera(p, dt) {
-  if (!cruise) cruise = { spin: 0, head: p.heading, shift: 0,
-    off: camera.position.clone().sub(new THREE.Vector3(p.x, p.y, p.z)),
-    look: (camMode === 2 ? new THREE.Vector3(Math.sin(p.heading) * 20, 1.2, Math.cos(p.heading) * 20) : camLook.clone().sub(new THREE.Vector3(p.x, p.y, p.z))) };
-  let dh = p.heading - cruise.head;
-  while (dh > Math.PI) dh -= Math.PI * 2;
-  while (dh < -Math.PI) dh += Math.PI * 2;
-  cruise.head += dh * Math.min(1, 2 * dt);         // follows the car's heading smoothly, no corner jolts
-  cruise.spin += CRUISE_SPIN * dt;
-  const a = cruise.head + Math.PI + cruise.spin;   // starts right behind the car
-  const k = 1 - Math.exp(-1.6 * dt);
-  cruise.off.x += (Math.sin(a) * CRUISE_R - cruise.off.x) * k;
-  cruise.off.y += (CRUISE_UP - cruise.off.y) * k;
-  cruise.off.z += (Math.cos(a) * CRUISE_R - cruise.off.z) * k;
-  cruise.look.x += (0 - cruise.look.x) * k;
-  cruise.look.y += (0.7 - cruise.look.y) * k;
-  cruise.look.z += (0 - cruise.look.z) * k;
-  camera.position.set(p.x + cruise.off.x, p.y + cruise.off.y, p.z + cruise.off.z);
-  camera.lookAt(p.x + cruise.look.x, p.y + cruise.look.y, p.z + cruise.look.z);
-  camFovBase = lerp(camFovBase || camera.fov, 55, Math.min(1, 1.5 * dt));
-  camera.fov = camFovBase;
-  // frame the car in the free space right of the results panel
-  const cw = canvas.clientWidth || window.innerWidth, ch = canvas.clientHeight || window.innerHeight, pan = $('panel');
-  const pw = cw >= 700 && !pan.classList.contains('hidden') ? pan.offsetWidth * uiS + 16 : 0;   // offsetWidth is before the --ui zoom
-  cruise.shift += (pw / 2 - cruise.shift) * Math.min(1, 3 * dt);
-  if (Math.abs(cruise.shift) > 0.5) camera.setViewOffset(cw, ch, -cruise.shift, 0, cw, ch);
-}
 function updateCamera(dt) {
   const p = player;
   nitroPulse(p, dt);
@@ -154,8 +244,7 @@ function updateCamera(dt) {
   if (!inGarage && (gcam || gshift)) { gcam = null; gshift = 0; camera.clearViewOffset(); }
   const cruising = state === 'finished';
   if (cruising !== document.body.classList.contains('cruise')) document.body.classList.toggle('cruise', cruising);
-  if (!cruising && cruise) { cruise = null; camera.clearViewOffset(); }
-  if (cruising) cruiseCamera(p, dt);
+  if (cruising) finishCamera(p, dt);
   else
   if (state === 'menu' || state === 'loading') {                 // slow fly-round of your car
     // circle slowly round your car, so you can see its design and paint

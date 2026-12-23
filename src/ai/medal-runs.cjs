@@ -42,9 +42,26 @@ function physicsHash() {
   const text = ['physics/player.js', 'cars/car-types.js', 'core/settings.js'].map(f => fs.readFileSync(src(f), 'utf8')).join('\n');
   return crypto.createHash('sha1').update(text.replace(/\/\/.*$/gm, '').replace(/\s+/g, '') + JSON.stringify(MEDAL_RUNS)).digest('hex');
 }
+// A hash of everything typed in (physics, grip, the recorded line) and of the road's shape in
+// memory, then one weighted sum of the road's worked-out numbers. The same track comes out up to
+// 2 cm different on another computer or Node version, so the sum only has to be close.
+const SUM_SLACK = 5, SUM_WEIGHT = { H: 3, BANK: 100, K: 100, RW: 10, loose: 10, dirt: 10, BR: 10, TUN: 10 };
+function fingerprint(physics, text) {
+  const [road, ...typed] = JSON.parse(text);
+  let sum = 0;
+  const shape = Object.entries(road).map(([key, data]) => {
+    let i = 0;
+    return key + JSON.stringify(data, (k, v) => typeof v === 'number' ? (sum += v * (SUM_WEIGHT[key] || 1) * (0.5 + ++i * 2654435761 % 4294967296 / 4294967296), 0) : v);
+  });
+  return crypto.createHash('sha1').update(physics + shape + JSON.stringify(typed)).digest('hex').slice(0, 10) + ' ' + sum.toFixed(1);
+}
+const samePrint = (a, b) => {
+  const [hash, sum] = (a || '').split(' '), [hash2, sum2] = b.split(' ');
+  return hash === hash2 && Math.abs(sum - sum2) < SUM_SLACK;
+};
 function prints() {
   const out = {}, physics = physicsHash();
-  run({ print: true }, r => { out[r.id] = crypto.createHash('sha1').update(physics + r.text).digest('hex').slice(0, 10); });
+  run({ print: true }, r => { out[r.id] = fingerprint(physics, r.text); });
   return out;
 }
 const readData = (file, name) => {
@@ -53,7 +70,7 @@ const readData = (file, name) => {
 
 if (isMainThread) {
   const times = readData(TIMES, 'TRIAL_MEDALS'), ghosts = readData(GHOSTS, 'MEDAL_GHOSTS'), now = prints();
-  const stale = Object.keys(now).filter(id => times[id]?.print !== now[id]);
+  const stale = Object.keys(now).filter(id => !samePrint(times[id]?.print, now[id]));
   if (process.argv.includes('--check')) {
     if (stale.length) { console.log('Medal times are out of date for ' + (stale.length > 8 ? stale.length + ' layouts' : stale.join(', ')) + '. Run: node src/ai/medal-runs.cjs --stale'); process.exitCode = 1; }
   } else {

@@ -1,8 +1,6 @@
 // Paired markers provide a regular speed reference close to the barrier.
 // Keep every post outside the wall. Overhead gates need a long unobstructed run.
-let rushGates = [];
 function buildSpeedMarkers(th) {
-  rushGates = [];
   if (!gfx.markers) return;
   const batches = new Map(), obj = new THREE.Object3D(), kind = th.scenery;
   const colour = { pines:0xffbe56, jungle:0x79efad, snowpines:0xff492e, beach:0x36d9e6, cactus:0xf76d36, city:0x5ddfff }[kind];
@@ -64,7 +62,6 @@ function buildSpeedMarkers(th) {
       } else if (Math.hypot(PX[j]-PX[i],PZ[j]-PZ[i]) < 27) { clear=false; break; }
     }
     if (!clear) continue;
-    rushGates.push(i);
     const w = wallAt(i)+.55;
     for (const side of [-1,1]) {
       box(i,w*side,3.8,.53,9,.68,0x2b3146);

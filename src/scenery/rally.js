@@ -65,7 +65,7 @@ function buildRallyLandmarks() {
     // A stone arch on both faces of the bridge. Keep the lower drive clear.
     const yaw = Math.atan2(TX[up],TZ[up]);
     for (const side of [-1,1]) for (let j=-9;j<=9;j++) {
-      const t = j/9, along = t*22, off = side*12.2;
+      const t = j/9, along = t*22, off = side*(wallAt(up)+2.4);
       const x = PX[up]+TX[up]*along+NX[up]*off, z = PZ[up]+TZ[up]*along+NZ[up]*off;
       const y = H[up]-1.5-4*t*t;
       piece('rock',colours[(j+9)%3],x,y,z,2.6,2.5+3*t*t,2.1,yaw+Math.PI/2);

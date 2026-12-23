@@ -34,7 +34,7 @@ function updateBloom(dt) {
     const want = player.nitroOn && state === 'race' ? (player.nKick || 0) : 0;
     bloom = want > bloom ? bloom + (want - bloom) * Math.min(1, dt * 12) : Math.max(want, bloom - dt * 0.8);
   }
-  const racing = state === 'race' || state === 'countdown' || state === 'finished';
+  const racing = state === 'race' || state === 'countdown' || (state === 'finished' && !fin);
   const kmh = Math.abs(player.speed || 0) * 3.6;
   const wantBlur = gfx.blur && racing ? clamp((kmh - 130) / 120, 0, 1) * 0.85 + bloom * 0.15 : 0;
   blurAmt += (wantBlur - blurAmt) * Math.min(1, dt * 4);
