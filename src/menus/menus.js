@@ -184,6 +184,7 @@ function returnToMenu() {
   if (step === 'garage' && garageTab === 'look' && garageSub) { closePage(); return; }   // a cosmetics page -> the buttons
   if (step === 'garage') { showMenu(garageFrom, true); focusSel(garageFrom === 'car' ? (garageTab === 'perf' ? '#togarage' : '#topaint') : '#garage'); return; }
   if (step === 'miles') { showMenu('profile', true); focusSel('#milesbtn'); return; }
+  if (step === 'cups' && cupWin) { showCup(false); return; }
   if (step === 'car') { showMenu(carFrom, true); focusSel(carFrom === 'title' ? '#garage' : '#go'); return; }
   modesOpen = step === 'cups' || (step === 'setup' && mode !== 'test');       // a mode -> the window it was picked in
   showMenu('title', true);
@@ -196,7 +197,7 @@ function modesHTML() {
   return '<div class="modeWin" role="dialog" aria-modal="true" aria-labelledby="modesTitle"><div class="modeBox">' +
     '<header><h2 id="modesTitle">CHOOSE A MODE</h2><button type="button" class="mround" id="modesClose" aria-label="Close">' + mi('close') + '</button></header>' +
     '<div class="modeCards">' +
-      card('cups', 'id="cupsbtn"', 'trophy', 'Championship', cup ? 'Race ' + (cup.race + 1) + ' of ' + CUP_RACES + ' is next in ' + cupOf(cup.id).name + '.' : CUP_RACES + ' races for points. Finish on the podium to open tracks.') +
+      card('cups', 'id="cupsbtn"', 'trophy', 'Championship', cup ? 'Race ' + (cup.race + 1) + ' of ' + CUP_RACES + ' is next in ' + cupOf(cup.id).name + '.' : CUP_RACES + ' races for points. Finish in the top 3 overall to open tracks.') +
       card('race', 'data-mode="race"', 'flag', 'Single Race', 'Pick any open track and fight through the field.') +
       card('trial', 'data-mode="trial"', 'watch', 'Time Trial', 'Endless laps for medals and the leaderboard.') +
     '</div></div></div>';
@@ -205,7 +206,10 @@ function showModes(open) {
   modesOpen = open;
   showMenu('title');
   focusSel(!open ? '#play' : profile.cup ? '#cupsbtn' : '[data-mode="race"]');
-  if (open && !quietMenus.matches) $('panel').querySelector('.modeBox').animate([{ transform: 'scale(.94)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' });
+  if (open) popWindow();
+}
+function popWindow() {
+  if (!quietMenus.matches) $('panel').querySelector('.modeBox').animate([{ transform: 'scale(.94)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' });
 }
 // Leaderboard from the trophy: any track, normal or reverse, Medium or Hard
 let ranks = null;
@@ -326,6 +330,7 @@ function showMenu(step, back) {
   leaveCup();
   if (step !== 'title') modesOpen = false;
   if (step !== 'cups') cupSure = false;
+  if (step !== 'cups' && step !== 'car') cupWin = false;
   if (step !== 'setup') toOpenTrack();      // a locked track can be looked at on the track screen only
   if (sunsetDuel && step === 'title') leaveSunsetDuel();
   const moved = step !== menuStep || state !== 'menu' || back !== undefined;
@@ -490,7 +495,8 @@ function showMenu(step, back) {
   if (!flight) releaseFlight();
   $('panel').innerHTML = '<div class="step' + (moved ? '' : ' still') + (back ? ' back' : '') + '">' + html + '</div><div id="carSpace" aria-hidden="true"></div>';
   bindStudioTurn($('carSpace'));
-  if (modesOpen) for (const el of $('panel').firstChild.children) el.inert = !el.matches('.modeWin');   // only the window takes clicks and focus
+  const win = $('panel').querySelector('.modeWin');
+  if (win) for (const el of $('panel').firstChild.children) el.inert = !el.matches('.modeWin');   // only the window takes clicks and focus
   if (!moved || menuWiping) $('panel').firstChild.style.animation = 'none';
   for (const [id, c, top, left] of keepScroll) {
     const e = id ? $('panel').querySelector('#' + CSS.escape(id)) : [...$('panel').querySelectorAll('*')].find(x => x.className === c);
@@ -505,7 +511,7 @@ function showMenu(step, back) {
   on('[data-mode]', b => { startAudio(); menuWipe(() => { setMode(b.dataset.mode); showMenu('setup'); focusSel('#go'); }, b.dataset.mode); });
   on('#play', () => { startAudio(); showModes(true); });
   on('#modesClose', () => showModes(false));
-  if (modesOpen) $('panel').querySelector('.modeWin').addEventListener('click', e => { if (e.target === e.currentTarget) showModes(false); });   // a tap outside closes it
+  if (win) win.addEventListener('click', e => { if (e.target === win) menuBack(); });   // a tap outside closes it
   function selectCourse(def, selector) {
     if (def !== TRACK.base) {
       if (sunsetDuel?.apex && !apexUnlocked(def)) leaveSunsetDuel();
@@ -553,7 +559,7 @@ function showMenu(step, back) {
   on('#export', exportLines);
   on('#import', importLines);
   on('#back', menuBack);
-  on('#cupsbtn', () => { startAudio(); menuWipe(() => { if (mode !== 'race') setMode('race'); showMenu('cups'); focusSel('#go'); }, 'cups'); });
+  on('#cupsbtn', () => { startAudio(); menuWipe(() => { if (mode !== 'race') setMode('race'); showMenu('cups'); cupFocus(); }, 'cups'); });
   if (step === 'cups') setupCups(on);
   if (step === 'garage') setupGarage();
   on('#garage', () => menuWipe(() => openGarage('title'), 'garage'));

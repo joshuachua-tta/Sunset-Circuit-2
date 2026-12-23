@@ -476,7 +476,7 @@ function checkRaceProgress() {
 }
 function startRace(keepGrid = false) {
   LAPS = rolling() ? Infinity : raceLaps(TRACK);
-  player.trialCr = 0; player.trialLaps = 0; player.bestGhost = null; player.medalBefore = trialMedal(); ghostRec = null;
+  player.trialCr = 0; player.trialLaps = 0; player.bestGhost = null; player.medalBefore = trialMedal(); player.openBefore = openLayouts(); ghostRec = null;
   $('laps').textContent = LAPS === Infinity ? '' : ' / ' + LAPS;
   if (cupOn) cupGrid(); else if (!keepGrid) shuffleField();
   chooseField();
@@ -539,7 +539,7 @@ function finishRace(timedOut = false) {
       '<p class="lineinfo"><b>' + player.laps.length + ' lap' + (player.laps.length === 1 ? '' : 's') + ' · +' + cr.toLocaleString('en-US') + ' cr · +' + Math.round(cr / 5).toLocaleString('en-US') + ' XP</b> &nbsp;·&nbsp; Driver level ' + profile.level + ' &nbsp;·&nbsp; Bank ' + profile.credits.toLocaleString('en-US') + ' cr</p>' +
       '<p>' + TRACK.name + ' &nbsp;·&nbsp; best lap ' + fmt(best) +
       ' &nbsp;·&nbsp; your record ' + fmt(bestLap) + ' (' + carType.makeName + ' ' + carType.name + ', ' + difficulty + ')</p>' +
-      medalResults(player.medalBefore) + '<div class="results"><table>' + rows + '</table></div><div id="lbres"></div>' + again;
+      medalResults(player.medalBefore) + (newLayoutsHTML(newLayouts(player.openBefore)) || clearHint()) + '<div class="results"><table>' + rows + '</table></div><div id="lbres"></div>' + again;
     // online leaderboard: post the best counted lap (no R reset) of this run, then show the board
     const board = lbBoard();
     lbSubmit({ board, lap: best, car: carType.name, cid: carType.id, look: lbLookOut(custom), ghost: player.bestGhost?.lap === best ? player.bestGhost?.g : null }).catch(() => 'offline')
@@ -552,8 +552,10 @@ function finishRace(timedOut = false) {
     const before = { level: profile.level, xp: profile.xp };
     const bk = TRACK.id + '|' + difficulty; if (!(profile.stats.best[bk] <= place)) profile.stats.best[bk] = place;   // track medals (championship races count too)
     const won = newLayouts(opened);
+    const first = payFirstClears([TRACK]), firstText = first ? 'First clear bonus <b>+' + money(first) + '</b>' : '';
     const r = raceReward(place, player.startSlot, difficulty, LAPS * TRACK_LEN), cup = cupOn ? cupScore(order) : null;
     if (cup) { r.cup = cup.bonus; r.total += cup.bonus; }
+    r.first = first;                                   // already paid, and no XP
     const up = earn(r.total);
     const st = profile.stats, tid = TRACK.id;
     st.races++; st.overtakes += Math.max(0, player.startSlot - place);
@@ -566,9 +568,9 @@ function finishRace(timedOut = false) {
     const newAch = checkAch(), newMiles = checkMiles();
     if (newAch.length) setTimeout(levelChime, 300);
     if (cup) { showPlacement(order, place, () => cupStandings(cup, () => showXpScreen(before, r, up, newAch, newMiles, cup)), unlockCandidate && apexUnlocked(TRACK),
-      '<p class="lineinfo"><b>+' + cup.me.gain + ' point' + (cup.me.gain > 1 ? 's' : '') + '</b></p>' + newLayoutsHTML(won)); return; }
+      '<p class="lineinfo"><b>+' + cup.me.gain + ' point' + (cup.me.gain > 1 ? 's' : '') + '</b>' + (first ? ' &nbsp;·&nbsp; ' + firstText : '') + '</p>' + newLayoutsHTML(won)); return; }
     showPlacement(order, place, () => showXpScreen(before, r, up, newAch, newMiles), unlockCandidate && apexUnlocked(TRACK),
-      newLayoutsHTML(won) || (place > 3 ? podiumHint() : ''));
+      (first ? '<p class="lineinfo">' + firstText + '</p>' : '') + newLayoutsHTML(won) || (place > 3 ? clearHint() : ''));
     return;
   }
   $('go').addEventListener('click', () => { startRace(); canvas.focus(); });

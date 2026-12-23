@@ -158,7 +158,7 @@ function chooseField() {
     car.wander = { a: 0.8 + 0.7 * r(1), w1: 2 * Math.PI / (280 + 260 * r(2)), w2: 2 * Math.PI / (130 + 90 * r(3)), p1: r(4) * 6.28, p2: r(5) * 6.28, p3: r(6) * 6.28 };
     car.bias = 1 - .025 * r(7);
     car.lanePref = r(8);
-    car.packAssist = car.recovery = 0;
+    car.packAssist = car.recovery = car.flow = 0;
     if (sunsetDuel || mode === 'test') { car.pace = 1; car.spread = 0; car.wander.a = 0; car.bias = 1; }   // the test car drives the pure line
   });
   cars = rivals.concat([player]);
@@ -212,7 +212,7 @@ function resetDrive(car) {
 }
 
 function gridReset() {
-  packFront = -Infinity; packSplits.length = 0;
+  packFront = -Infinity; packSplits.length = 0; packTime = 0;
   clearSkids();
   const solo = cars.length === 1 || mode === 'test';
   // Even fields put the second middle driver on the stripe, with the player last.

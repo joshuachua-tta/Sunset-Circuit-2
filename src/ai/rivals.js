@@ -27,10 +27,44 @@ function updatePackGaps() {
   for (const c of cars) {
     if (c.isPlayer || c.finish != null) continue;
     const at = Math.floor(c.prog);
-    const gap = at >= front ? 0 : front - at >= SAMPLES ? 16 : raceTime - (packSplits[wrap(at)] || 0);
-    // Blend into each 2% acceleration / 1% grip step over one second.
-    c.recovery = smooth01(gap-2) + smooth01(gap-5) + smooth01(gap-10) + smooth01(gap-15);
+    c.behind = at >= front ? 0 : front - at >= SAMPLES ? 16 : raceTime - (packSplits[wrap(at)] || 0);
   }
+  spacePack();
+}
+// Open the field up so players can overtake one car at a time (Joshua 12-23).
+// Early in the race the front cars push harder on the straights, most at the
+// very front, until the gaps are open or the opening stretch is over. Behind them, a car closer
+// than `gap` seconds to the rival in front holds back, up to `ease` at the
+// back of the field. With the gaps open everyone drives their normal pace.
+// boost and ease are shares of speed, until is a share of the race distance.
+const SPACING = {
+  Easy:   { gap: 1.4, boost: 0,   ease: .12, until: .25 },   // no head start: first place must stay in reach
+  Medium: { gap: 1.0, boost: .05, ease: .16, until: .3 },
+  Hard:   { gap: .9,  boost: .06, ease: .18, until: .3 }
+};
+const FLOW_RATE = .06;                    // change in pace per second, too gentle to see
+let packTime = 0;
+function spacePack() {
+  const dt = clamp(raceTime - packTime, 0, .05), { gap, boost, ease, until } = SPACING[difficulty];
+  packTime = raceTime;
+  const field = cars.filter(c => !c.isPlayer && c.finish == null).sort((a, b) => b.prog - a.prog);
+  const last = field.length - 1, race = raceLaps(TRACK) * SAMPLES;
+  const lead = field[0].behind;           // not 0 once the first cars have finished
+  const spread = last ? (field[last].behind - lead) / (gap * last) : 1;
+  field.forEach((c, k) => {
+    const front = last ? 1 - k / last : 1;
+    const ahead = k ? c.behind - field[k-1].behind : gap;
+    const after = k < last ? field[k+1].behind - c.behind : gap;
+    const early = 1 - smooth01((c.prog / race - until) / .15);
+    const tight = Math.max(smooth01((1 - after / gap) * 2.5), smooth01((1 - spread) * 3.3));
+    const hold = smooth01((1 - ahead / gap) * 2);
+    const want = boost * front * early * tight - (raceTime > 2 ? ease * Math.sqrt(1 - front) * hold : 0);
+    c.flow = (c.flow || 0) + clamp(want - (c.flow || 0), -FLOW_RATE * dt, FLOW_RATE * dt);
+    // Stragglers get help only for time lost beyond the intended gaps.
+    // Blend into each 2% acceleration / 1% grip step over one second.
+    const lost = c.behind - lead - gap * k;
+    c.recovery = smooth01(lost-1) + smooth01(lost-4) + smooth01(lost-9) + smooth01(lost-14);
+  });
 }
 // Race models are visual choices. Keep the player's garage and tier caps
 // separate from the fixed performance target for each difficulty.
@@ -202,6 +236,8 @@ function updateRival(car, dt) {
   const i = car.idx, spec = car.spec, plan = car.plan;
   const speed = Math.max(0, car.speed);
   const cooling = car.finish != null || state === 'finished';
+  if (cooling) car.flow = 0;
+  const flow = 1 + (car.flow || 0);       // pace set by spacePack to open the gaps
   const style = RIVAL_STYLE[mode === 'race' && !sunsetDuel ? difficulty : 'Hard'];
   const at = wrap(i + Math.round((2 + speed * .1) / SEG));
   const pack = ((mode === 'race' && !sunsetDuel) || spec.testLevel === 'Hard') && !cooling;
@@ -321,13 +357,14 @@ function updateRival(car, dt) {
   }
   // Only Hard races ease off in bends. Prefer measured solo speed where
   // available, otherwise use the current plan until Track Test is recorded.
+  target *= flow;
   const corner = hardPack && Math.abs(BEND[i]) > .003;
   const reference = corner && HARD_CORNER_SPEED[TRACK.id];
-  const limit = corner ? (FOREST_CORNERS[TRACK.id]?.ease ?? .95) * (reference?.length === SAMPLES ? reference[i] / 100 : target) : Infinity;
+  const limit = corner ? Math.min(1, flow) * (FOREST_CORNERS[TRACK.id]?.ease ?? .95) * (reference?.length === SAMPLES ? reference[i] / 100 : target) : Infinity;
   target = Math.min(target, trafficLimit);
   // A distant car should not suppress nitro all the way to the next corner.
   const openLane = !ahead1 || (pack && ahead1Gap > (hardPack ? 12 + speed * .1 : gapNeeded + 10) + closing * 1.5);
-  const clearRoad = target >= plan[at] * push && plan[at] >= AI_VMAX * speedScale() - .01 && openLane && !cooling;
+  const clearRoad = target >= plan[at] * push * Math.min(1, flow) * .999 && plan[at] >= AI_VMAX * speedScale() - .01 && openLane && !cooling;
   // Use a brief pull on tight turn-in, then let the common tyre model
   // recover. Avoid initiating a slide or firing boost while side by side.
   const attacking = classic && clearRoad && !alongside && !car.inWall;
@@ -339,7 +376,7 @@ function updateRival(car, dt) {
   // Let overspeed decay naturally after a burst instead of applying the
   // brakes on a clear straight. Never boost through an earlier braking point.
   if (clearRoad) {
-    if (boost) target = VMAX_NITRO * spec.topSpeed * speedScale() * push;
+    if (boost) target = VMAX_NITRO * spec.topSpeed * speedScale() * push * flow;
     else if (speed > VMAX * spec.topSpeed * speedScale()) target = speed + 2;
   }
   target = Math.min(target, limit);
@@ -366,7 +403,7 @@ function updateRival(car, dt) {
     const turning = smooth01((Math.abs(a.turn) - .12) * 2.5);
     // A little extra speed loss in fast sweepers gives the player room to pass.
     const scrub = pack && !boost ? turning * smooth01((speed / (VMAX * spec.topSpeed * speedScale()) - .75) * 5) * (tuning?.scrub ?? .04) : 0;
-    const throttle = pack ? lerp(1, (tuning?.throttle ?? .72) * pace + .055 * car.packAssist, turning) : 1;
+    const throttle = pack ? lerp(1, (tuning?.throttle ?? .72) * Math.min(1, flow) * pace + .055 * car.packAssist, turning) : 1;
     const blocked = trafficLimit < Infinity;
     const pedal = Math.min(clamp((limit - speed + .6) / 1.2, 0, 1), throttle, clamp((trafficLimit - speed + .5) / 2, 0, 1));
     const braking = Math.max(clamp((speed - limit) / 1.6, 0, 1), scrub, a.brake, clamp((speed - trafficLimit - .75) / 3, 0, 1));

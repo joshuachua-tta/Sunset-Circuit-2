@@ -150,7 +150,8 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
     }
   }
   p.tow = clamp((p.tow || 0) + (p.inTow ? dt / 3 : -dt / 1.5), 0, 1);   // NOT p.slip: that is the body's visual yaw
-  const top = (p.nitroOn ? VMAX_NITRO : VMAX) * carType.topSpeed * speedScale() * (offRoad ? 0.5 : 1) * turnScrub * (1 + 0.05 * p.tow);
+  const flow = p.flow || 0, push = Math.max(0, flow);        // rivals only: spacePack in ai/rivals.js
+  const top = (p.nitroOn ? VMAX_NITRO : VMAX) * carType.topSpeed * speedScale() * (offRoad ? 0.5 : 1) * turnScrub * (1 + 0.05 * p.tow) * (1 + flow);
   // acceleration while sliding is 20% weaker (Joshua 11-30), scaled by how deep the slide is
   const slideNow = clamp((1 - (p.tyreGrip == null ? 1 : p.tyreGrip)) / (1 - DRIFT_SET), 0, 1);
   const driftThrottle = 1 - 0.2 * slideNow;
@@ -158,7 +159,7 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
   const packAssist = p.packAssist || 0;
   // A sideways car on dirt must not regain throttle headroom just by rotating.
   const driveSpeed = loose && vf > 0 ? lerp(vf, Math.hypot(vf, p.vx * fz - p.vz * fx), loose) : vf;
-  if (gas) vf += (p.nitroOn ? 30.75 : 21) * power * driftThrottle * gas * carType.accel * (1 + .02 * packAssist) * speedScale() * Math.max(0, 1 - driveSpeed / top) * dt;
+  if (gas) vf += (p.nitroOn ? 30.75 : 21) * power * driftThrottle * gas * carType.accel * (1 + .02 * packAssist + 2 * push) * speedScale() * Math.max(0, 1 - driveSpeed / top) * dt;
   const speedForDrag = driveSpeed > vf ? driveSpeed : vf;
   if (speedForDrag > top) vf -= (speedForDrag - top) * (offRoad ? 1.32 : 0.42) * dt;   // on road: another 30% gentler after nitro (Joshua 12-11, was 0.6; 11-30 halved it); off road 40% gentler (Joshua 12-04, was 2.2)
   if (brake) vf = vf > 0.5 ? vf - 38 * surfaceGrip * carType.brakePower * brake * dt : Math.max(vf - 12 * brake * dt, state === 'finished' ? 0 : -14);
@@ -263,7 +264,7 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
   const slideGrip = carType.slideFloor * DRIFT_GRIP * (1 - 0.16 * loose * sideways);
   // Extra lateral traction for handbrake and natural dirt slides. Blend at hybrid transitions.
   const dirtGrip = onDirt && (hand || p.drifting) ? 1 + .20 * loose : 1;
-  vr *= Math.exp(-lerp(slideGrip, (offRoad ? 3.5 : 7.5) * surfaceGrip * (1 + .01 * packAssist) * (1 + BANK_GRIP * bankAssist), p.tyreGrip * p.tyreGrip) * dirtGrip * rdt);
+  vr *= Math.exp(-lerp(slideGrip, (offRoad ? 3.5 : 7.5) * surfaceGrip * (1 + .01 * packAssist + push) * (1 + BANK_GRIP * bankAssist), p.tyreGrip * p.tyreGrip) * dirtGrip * rdt);
   if (vf > 0 && !offRoad) {
     // never more than the scrubbed speed itself: the car can't gain overall speed by sliding
     // gripping (no handbrake slide): ordinary cornering keeps its speed, the tyres turn the car's

@@ -43,7 +43,7 @@ if (isMainThread) {
 function simulate(){
   const mode='race',state='race',raceLaps=()=>3,rolling=()=>false,countLaps=()=>{};
   const testGhostLook=()=>{},placeModel=()=>{},clearSkids=()=>{},carType=BUILT_CARS[0];
-  let cars=[],difficulty,player={},sunsetDuel=null,raceTime=0,fieldSize,allRivals;
+  let cars=[],difficulty,player={},sunsetDuel=null,raceTime=0,fieldSize,allRivals,cupOn=false,cupSlot=null;
   const gridMode=job.task==='--grid', refMode=job.task==='--references';
   const hz=120;
   for(const [order,t] of ALL_TRACKS.entries()){

@@ -36,9 +36,10 @@ function showXpScreen(before, r, up, newAch, miles, cup) {
     '<div class="lvl"><b id="lvlNum">' + before.level + '</b><span id="xpGain">+0 XP</span></div>' +
     '<div class="xpbar"><u id="xpFill"></u></div>' +
     '<p class="xpline"><span id="xpText"></span><span class="cr">' + (r.km != null ? r.km.toFixed(1) + ' km · +' + money(r.finish) + ' &nbsp;·&nbsp; ' : '') + (r.cup ? 'Cup +' + money(r.cup) + ' &nbsp;·&nbsp; ' : '') + '+' + money(r.total) + ' &nbsp;·&nbsp; Bank ' + money(profile.credits) + '</span></p>' +
+    (r.first ? '<p class="lineinfo">First clear bonus <b>+' + money(r.first) + '</b></p>' : '') +
     '<p class="levelup" id="unlockLine"></p>' +
     '<div class="endbtns" id="endBtns"><button id="go" type="button">' + (!cup ? 'Race again' : cup.done ? 'Championships' : 'Next race') + '</button> <button id="menu" class="ghost" type="button">Main menu</button></div>';
-  $('go').addEventListener('click', () => { if (!cup) { startRace(); canvas.focus(); } else if (cup.done) showMenu('cups'); else driveCup(); });
+  $('go').addEventListener('click', () => { if (!cup) { startRace(); canvas.focus(); } else if (cup.done) { showMenu('cups'); cupFocus(); } else driveCup(); });
   $('menu').addEventListener('click', () => showMenu('title'));
   const fill = $('xpFill'), num = $('lvlNum'), text = $('xpText'), gain = $('xpGain');
   const draw = g => {                  // the bar after g of the gained XP

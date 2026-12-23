@@ -332,19 +332,30 @@ body.inmenu #rush { display:none; }
 /* Championships (12-23) */
 #panel.scr.s-cups { background:linear-gradient(#090a22c4,#0c0f28b8 50%,#0a0c22d9); }
 .s-cups .mbar { background:#12142bd9; padding:12px 16px; border-radius:18px; }
-.cuplist { position:absolute; z-index:1; left:2%; right:2%; top:100px; bottom:124px; overflow:auto; display:grid; gap:14px; grid-template-columns:repeat(auto-fill,minmax(min(330px,46%),1fr)); align-content:start; padding:4px; }
-.cupcard { position:relative; display:grid; gap:7px; justify-items:start; text-align:left; padding:14px 16px; border-radius:18px; border:2px solid #ffffff26; background:#17182ff2; color:var(--ink); cursor:pointer; }
-.cupcard.on { border-color:var(--accent); }
-.cupcard:disabled { opacity:.55; cursor:default; }
-.cupcard .mlv { left:auto; right:12px; top:12px; }
-.cupcard>b { font:900 clamp(14px,1.3vw,20px) var(--display); padding-right:90px; }
-.cupcard small { color:var(--dim); font:600 14px var(--body); }
-.cupcard .cuprule { color:var(--accent); font:700 14px var(--body); }
-.cupmaps { display:flex; gap:10px; width:100%; }
-.cupmaps img { width:30%; max-height:92px; object-fit:contain; }
-.cupbest { display:flex; gap:7px; }
-.cupcard .cuplock { display:flex; align-items:center; gap:6px; color:#ffe0a3; }
-.cupnote { margin:0; color:var(--dim); font:600 15px var(--body); }
+.cuplist { position:absolute; z-index:1; inset:100px 2% 18px; overflow:auto; display:grid; gap:14px 18px; grid-template-columns:repeat(2,minmax(0,1fr)); align-content:start; max-width:1240px; margin:auto; padding:4px; }
+.cupcard { grid-area:var(--row) / var(--col); display:flex; flex-wrap:wrap; align-items:center; gap:12px 26px; padding:20px 26px; border-radius:24px; border:3px solid #ffffff1f; background:#17182ff2; color:var(--ink); cursor:pointer; }
+.cupcard.on,.cupcard:is(:hover,:focus-visible):enabled { border-color:var(--accent); }
+.cupcard:disabled { cursor:default; background:#17182fb8; }
+.cupcard:disabled :is(.cuphead,.cupbiomes) { opacity:.45; }
+.cuphead { flex:1 0 100%; display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; }
+.cuphead b { font:900 clamp(17px,2vw,27px)/1.2 var(--display); }
+:is(.cuphead,.cupBox header) .mlv { position:static; font-size:clamp(11px,1.15vw,16px); padding:6px 13px; }
+.cuprev { display:flex; align-items:center; gap:5px; padding:4px 11px; border-radius:99px; border:2px solid #b9a8ff; color:#d6ccff; font:900 clamp(10px,1vw,14px) var(--display); }
+.cupbiomes { display:flex; gap:clamp(12px,1.8vw,28px); }
+.cupbiomes i { width:clamp(34px,4.2vw,56px); aspect-ratio:1.1; background:currentColor; -webkit-mask:var(--icon) center / contain no-repeat; mask:var(--icon) center / contain no-repeat; }
+.cupbest { display:flex; gap:9px; margin-left:auto; }
+.cuppill { display:flex; align-items:center; justify-content:center; gap:7px; min-width:78px; box-sizing:border-box; padding:9px 8px; border:2px solid transparent; border-radius:99px; background:#0a0b17; color:var(--dim); font:900 15px var(--display); }
+.cuppill .mdot { width:14px; height:14px; margin:0; }
+.cuppill.gold { border-color:#ffcc33; color:#ffd95e; }
+.cuppill.silver { border-color:#c9d3de; color:#e3eaf1; }
+.cuppill.bronze { border-color:#d08a4c; color:#eba768; }
+.cuplock { display:flex; align-items:center; gap:7px; margin-left:auto; color:#ffe0a3; font:700 16px var(--body); }
+.cupBox { width:min(860px,94%); }
+.cupBox header .mround { margin-left:auto; }
+.cupBox header { justify-content:flex-start; }
+.cupBox footer { display:flex; align-items:flex-end; justify-content:space-between; gap:14px; }
+.cupnote { margin:16px 0; color:var(--ink); font:600 17px/1.35 var(--body); }
+.cupnote b { color:var(--accent); }
 .cupnow { position:absolute; z-index:1; left:2%; right:2%; top:100px; bottom:124px; display:grid; grid-template-columns:1.5fr 1fr; gap:16px; }
 .cupnow>section,.cupscroll { position:relative; background:#17182ff2; border:1px solid #ffffff26; border-radius:18px; padding:16px 20px; overflow:auto; min-height:0; }
 .cupnow>section:only-child { grid-column:1/-1; }
@@ -364,17 +375,27 @@ body.inmenu #rush { display:none; }
 #panel .cuprace { font:800 17px var(--display); margin:8px 0; }
 #panel.cupend.final .placed b { font-size:58px; }
 @media(max-height:610px),(max-width:970px) {
-  .cuplist,.cupnow { top:66px; bottom:80px; gap:9px; }
-  .cupcard { padding:9px 12px; gap:4px; }
-  .cupmaps img { max-height:50px; }
-  .cupcard small,.cupcard .cuprule { font-size:12px; }
-  .cupnote { font-size:12px; }
+  .cupnow { top:66px; bottom:80px; gap:9px; }
+  .cuplist { inset:86px 2% 8px; gap:9px; }
+  .cupcard { padding:11px 14px; gap:8px 12px; border-radius:18px; border-width:2px; }
+  .cuppill { min-width:50px; padding:5px 6px; gap:5px; font-size:12px; }
+  .cuppill .mdot { width:10px; height:10px; }
+  .cupbest { gap:5px; }
+  .cuplock { font-size:14px; }
+  .cupnote { margin:9px 0; font-size:14px; }
   .cuplegs img { max-height:70px; }
   .cupnow>section,.cupscroll { padding:9px 12px; }
   .cupnow h2 { margin:5px 0 0; }
   .cupnow p { margin:0 0 6px; font-size:13px; }
 }
 @media(max-height:500px) {
+  .cuplist { top:66px; }
+  #panel.endscreen .placed span { font-size:13px; }
+  #panel.endscreen .placed b { font-size:46px; }
+  #panel.endscreen .lineinfo,#panel.endscreen .where { margin:4px 0; }
+  #panel.endscreen .opened { margin:2px 0 6px; padding:5px 14px; }
+  #panel.endscreen table.standings { margin:4px 0; }
+  #panel.endscreen table.standings td { padding:3px 4px; font-size:13px; }
   #panel.cupend .placed b { font-size:40px; }
   #panel.cupend .lbpod canvas { max-height:88px; }
   #panel.cupend table.standings td { padding:1px 4px; font-size:12px; }
@@ -382,7 +403,8 @@ body.inmenu #rush { display:none; }
   .s-title .mtile { padding:5px 14px; font-size:15px; }
 }
 @media(max-width:650px) and (orientation:portrait) {
-  .cuplist { grid-template-columns:1fr; bottom:150px; }
+  .cuplist { grid-template-columns:1fr; }
+  .cupcard { grid-area:auto; }
   .cupnow { grid-template-columns:1fr; bottom:150px; overflow:auto; }
   .s-cups .mbar { flex-wrap:wrap; }
 }

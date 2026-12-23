@@ -9,7 +9,7 @@ const WIPES = {
   garage: { name: 'GARAGE', colours: ['#e49edd', '#78206e', '#501549'] },
   profile: { name: 'YOUR PROFILE', colours: ['#ecf8fc', '#747474', '#000000'] }
 };
-function wipeHalf(canvas, logo, cover, colours) {
+function wipeHalf(canvas, logo, cover, colours, back) {
   const ctx = canvas.getContext('2d');
   const order = [4, 0, 7, 2, 8, 3, 6, 1, 9, 5];
   const progress = x => clamp(x, 0, 1);
@@ -28,11 +28,11 @@ function wipeHalf(canvas, logo, cover, colours) {
       const right = easeOut((t - rank * 5) / (220 + rank * 7));
       const left = progress((t - 706 - rank * 5) / (195 + rank * 6)) ** 2;
       const y = Math.round(i * h / 10);
-      const x = Math.round(left * w);
-      ctx.fillRect(x, y, Math.round(right * w) - x, Math.round((i + 1) * h / 10) - y);
+      const x = Math.round(left * w), wide = Math.round(right * w) - x;
+      ctx.fillRect(back ? w - x - wide : x, y, wide, Math.round((i + 1) * h / 10) - y);
     });
     const x = easeOut((t - 83) / 317) - 1 + progress((t - 627) / 180) ** 2;
-    logo.style.transform = 'translate(-50%, -50%) translateX(' + (x * 82) + 'vw)';
+    logo.style.transform = 'translate(-50%, -50%) translateX(' + (back ? -x : x) * 82 + 'vw)';
   }
   return new Promise(resolve => {
     const start = performance.now();
@@ -46,7 +46,7 @@ function wipeHalf(canvas, logo, cover, colours) {
   });
 }
 
-// Going in and coming out play the same motion (Joshua 12-23): in fast from the left, slow in the middle, out fast on the right.
+// Same motion and easing both ways (Joshua 12-23): going in runs left to right, coming out is its mirror image, right to left.
 async function menuWipe(change, place, { back = false, preload = false } = {}) {
   if (menuWiping) return;
   if (quietMenus.matches) { change(); return; }
@@ -60,13 +60,13 @@ async function menuWipe(change, place, { back = false, preload = false } = {}) {
   document.body.appendChild(layer);
   const [canvas, logo] = layer.children;
   try {
-    const covering = wipeHalf(canvas, logo, true, colours);
+    const covering = wipeHalf(canvas, logo, true, colours, back);
     const ready = preload && audio && loadSongFile(music.song);
     await covering;
     change();
     // Keep a slow or failed audio decoder from trapping the player.
     if (ready) await Promise.race([ready, new Promise(resolve => setTimeout(resolve, 2000))]);
-    await wipeHalf(canvas, logo, false, colours);
+    await wipeHalf(canvas, logo, false, colours, back);
   } finally {
     layer.remove();
     menuWiping = false;
@@ -78,7 +78,7 @@ function wipeBack() {
   if (menuStep === 'setup') return mode === 'test' ? null : mode;
   if (menuStep === 'car') return carFrom === 'title' ? null : carFrom === 'cups' ? 'cups' : mode;
   if (menuStep === 'garage') return garageFrom === 'title' && !garageView && !(garageTab === 'look' && garageSub) ? 'garage' : null;
-  return menuStep === 'cups' || menuStep === 'profile' ? menuStep : null;
+  return (menuStep === 'cups' && !cupWin) || menuStep === 'profile' ? menuStep : null;
 }
 
 // Ignore repeated menu actions, including synthetic gamepad clicks, during the wipe.

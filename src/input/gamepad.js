@@ -75,7 +75,7 @@ function pollPad() {
     if (state === 'loading') beginRace();
     else if (driving) tapKey('KeyP');
     else if (state === 'finished') finishedEnter();
-    else { const go = $('panel').querySelector('#go, .modeCard.race, #play'); if (go) go.click(); }
+    else { const go = $('panel').querySelector('#go, .modeCard.race, .cupcard.on, #play'); if (go) go.click(); }
   }
   if (hit(1)) tapKey('Escape');
 

@@ -73,6 +73,8 @@ Gameplay and scope
   students stay competitive: Easy tracks 3-5%, Medium 5-8%, Hard 9-12%,
   Rally 3-7%, Hybrid 9-12%. Set it with `ease` in FOREST_CORNERS; Apex keeps
   its own pace.
+- Rivals keep open gaps, so players overtake one car at a time (Joshua 12-23):
+  SPACING in ai/rivals.js. The AI is there for the feel of racing, not to block.
 - Road circuits stay forgiving (no oversteer); rally stages are the drift sim.
 - Every car under 4.5 m long, boxy; tyres tucked under the body, nothing
   floating off the body. Universal 4 m x 2 m hitbox.
