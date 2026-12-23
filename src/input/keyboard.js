@@ -57,7 +57,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Space' && state === 'loading') { e.preventDefault(); beginRace(); }
   if (e.code === 'Escape' && state === 'loading') showMenu(cupOn ? 'cups' : mode === 'test' ? 'setup' : 'car', true);
   if (e.code === 'Escape' && buyAsk) closeBuy(true);              // the purchase card: Esc / gamepad B = Cancel
-  else if (e.code === 'Escape' && state === 'menu' && menuStep !== 'title') menuBack();
+  else if (e.code === 'Escape' && state === 'menu' && (menuStep !== 'title' || modesOpen)) menuBack();
   if (e.code === 'KeyC') { camMode = (camMode + 1) % CAMS.length; store.set('camera', camMode); toast = CAMS[camMode].name + ' camera'; toastTime = 1.2; }
   if (e.code === 'KeyV') { mirrorOn = !mirrorOn; store.set('mirror', mirrorOn ? 1 : 0); toast = 'Mirror ' + (mirrorOn ? 'on' : 'off'); toastTime = 1.2; }
   if (e.code === 'KeyM') { muted = !muted; setMusicVolume(music.volume); setSfxVolume(sfxVolume); }

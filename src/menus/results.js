@@ -163,7 +163,7 @@ function countLaps(car) {
       profile.stats.trialLaps++; saveProfile();
       const medal = clean ? awardMedal(lapTime) : 0;
       const na = checkAch(), ml = checkMiles();
-      toast = (medal ? TRIAL_MEDAL_NAMES[medal - 1] + ' medal! · ' : '') + '+' + cr.toLocaleString('en-US') + ' cr · +' + Math.round(cr / 5) + ' XP' + (up.levels ? ' · Driver level ' + profile.level + '!' : '') + (na.length ? ' · Achievement: ' + na[0].name + '!' : '') +
+      toast = (medal ? TRIAL_MEDAL_NAMES[medal - 1] + (medal === 3 ? ' medal! Platinum unlocked · ' : ' medal! · ') : '') + '+' + cr.toLocaleString('en-US') + ' cr · +' + Math.round(cr / 5) + ' XP' + (up.levels ? ' · Driver level ' + profile.level + '!' : '') + (na.length ? ' · Achievement: ' + na[0].name + '!' : '') +
         (ml.length ? ' · ' + milesText(ml) + ' +' + money(milesCr(ml)) : ''); toastTime = medal || na.length || ml.length ? 4 : 2.5;
       if (medal) levelChime();
       if (up.levels) beep(1560, 0.12);

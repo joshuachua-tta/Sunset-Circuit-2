@@ -22,10 +22,10 @@ function padContainer() {
 function padMove(dir) {
   const box = padContainer();
   if (!box) return;
-  const items = [...box.querySelectorAll('button, input, #wheel')].filter(el => el.offsetParent !== null && !el.disabled);
+  const items = [...box.querySelectorAll('button, input, #wheel')].filter(el => el.offsetParent !== null && !el.disabled && !el.closest('[inert]'));
   if (!items.length) return;
   const cur = document.activeElement;
-  if (!box.contains(cur) || cur === box) { (box.querySelector('#go, .mplay, #done, #gback, #gvback') || items[0]).focus(); return; }
+  if (!box.contains(cur) || cur === box) { (items.find(el => el.matches('#go, .mplay, .modeCard.race, #done, #gback, #gvback')) || items[0]).focus(); return; }
   if (cur.type === 'range' && (dir === 'left' || dir === 'right')) {   // sliders: left/right change the value
     const step = +cur.step || 5;
     cur.value = clamp(+cur.value + (dir === 'right' ? step : -step), +cur.min, +cur.max);
@@ -75,7 +75,7 @@ function pollPad() {
     if (state === 'loading') beginRace();
     else if (driving) tapKey('KeyP');
     else if (state === 'finished') finishedEnter();
-    else { const go = $('panel').querySelector('#go, [data-mode]'); if (go) go.click(); }
+    else { const go = $('panel').querySelector('#go, .modeCard.race, #play'); if (go) go.click(); }
   }
   if (hit(1)) tapKey('Escape');
 

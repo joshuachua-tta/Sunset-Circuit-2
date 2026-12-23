@@ -33,7 +33,7 @@ function savedLine(def) {
 // a trophy for the leaderboard, your level (tap it for your profile) and credits along the top.
 // Steps: title (home) -> setup (track) -> car -> loading. Also garage, settings (a sheet) and profile.
 // Every screen is drawn into #panel; class "scr" makes #panel a full-screen layer.
-let menuStep = 'title';
+let menuStep = 'title', modesOpen = false;   // modesOpen: the mode window over the home screen
 let carFrom = 'setup';                 // the car screen opened from the home screen's CHANGE returns home
 let carPeek = null;                    // a locked car you tapped on the car screen (shown, not chosen)
 // Preview before buying (Joshua 12-12): a locked car you tap is shown in 3D (its own model swaps in for
@@ -173,20 +173,39 @@ function setDriverName(n) {             // same rules as the leaderboard's own n
 }
 // back one screen (Esc, gamepad B, the back arrow)
 function menuBack() {
-  if (wipeBack()) return menuWipe(returnToMenu, true);
+  const place = wipeBack();
+  if (place) return menuWipe(returnToMenu, place, { back: true });
   returnToMenu();
 }
 function returnToMenu() {
   const step = menuStep;
-  if (step === 'title') return;
+  if (step === 'title') { if (modesOpen) showModes(false); return; }
   if (step === 'garage' && garageView) { garageViewOff(); return; }          // VIEW -> back to the page you were on
   if (step === 'garage' && garageTab === 'look' && garageSub) { closePage(); return; }   // a cosmetics page -> the buttons
   if (step === 'garage') { showMenu(garageFrom, true); focusSel(garageFrom === 'car' ? (garageTab === 'perf' ? '#togarage' : '#topaint') : '#garage'); return; }
   if (step === 'miles') { showMenu('profile', true); focusSel('#milesbtn'); return; }
   if (step === 'car') { showMenu(carFrom, true); focusSel(carFrom === 'title' ? '#garage' : '#go'); return; }
-  if (step === 'cups') { showMenu('title', true); focusSel('#cupsbtn'); return; }
+  modesOpen = step === 'cups' || (step === 'setup' && mode !== 'test');       // a mode -> the window it was picked in
   showMenu('title', true);
-  focusSel(step === 'settings' ? '#settings' : step === 'profile' ? '#profilebtn' : '[data-mode="' + (mode === 'trial' ? 'trial' : 'race') + '"]');
+  focusSel(step === 'settings' ? '#settings' : step === 'profile' ? '#profilebtn' : step === 'cups' ? '#cupsbtn' : modesOpen ? '[data-mode="' + mode + '"]' : '#play');
+}
+// PLAY opens this window over the home screen: Championship, Single Race or Time Trial (Joshua 12-23)
+function modesHTML() {
+  const cup = profile.cup;
+  const card = (cls, attr, icon, name, text) => '<button type="button" class="modeCard ' + cls + '" ' + attr + '>' + mi(icon) + '<b>' + name + '</b><small>' + text + '</small></button>';
+  return '<div class="modeWin" role="dialog" aria-modal="true" aria-labelledby="modesTitle"><div class="modeBox">' +
+    '<header><h2 id="modesTitle">CHOOSE A MODE</h2><button type="button" class="mround" id="modesClose" aria-label="Close">' + mi('close') + '</button></header>' +
+    '<div class="modeCards">' +
+      card('cups', 'id="cupsbtn"', 'trophy', 'Championship', cup ? 'Race ' + (cup.race + 1) + ' of ' + CUP_RACES + ' is next in ' + cupOf(cup.id).name + '.' : CUP_RACES + ' races for points. Finish on the podium to open tracks.') +
+      card('race', 'data-mode="race"', 'flag', 'Single Race', 'Pick any open track and fight through the field.') +
+      card('trial', 'data-mode="trial"', 'watch', 'Time Trial', 'Endless laps for medals and the leaderboard.') +
+    '</div></div></div>';
+}
+function showModes(open) {
+  modesOpen = open;
+  showMenu('title');
+  focusSel(!open ? '#play' : profile.cup ? '#cupsbtn' : '[data-mode="race"]');
+  if (open && !quietMenus.matches) $('panel').querySelector('.modeBox').animate([{ transform: 'scale(.94)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' });
 }
 // Leaderboard from the trophy: any track, normal or reverse, Medium or Hard
 let ranks = null;
@@ -305,6 +324,7 @@ function bindSettings(on, refresh) {
 function showMenu(step, back) {
   step = step || 'title';
   leaveCup();
+  if (step !== 'title') modesOpen = false;
   if (step !== 'cups') cupSure = false;
   if (step !== 'setup') toOpenTrack();      // a locked track can be looked at on the track screen only
   if (sunsetDuel && step === 'title') leaveSunsetDuel();
@@ -330,16 +350,14 @@ function showMenu(step, back) {
   if (step === 'title') {
     const anyLine = ALL_TRACKS.some(savedLine);
     const base = TRACK.base || TRACK;
-    html = topBar('title') +
+    html = (modesOpen ? modesHTML() : '') + topBar('title') +
       '<svg class="mlogo" viewBox="0 0 640 300" role="img" aria-label="Sunset Circuit 2"><use href="#sc2-logo"/></svg>' +
       '<div class="driverCard"><section><small>' + carType.makeName + ' &nbsp; / &nbsp; TIER ' + carType.tier + '</small><b>' + carType.name + '</b></section>' +
         '<div>' + STAT_KEYS.slice(0, 4).map(([key, label]) => statRow(carType, key, label)).join('') + '</div></div>' +
       '<div class="mdock"><div class="raceCard">' +
-        '<img src="' + MINI[TRACKS.indexOf(base)] + '" alt=""><small>' + mi('flag') + ' SINGLE RACE</small>' +
+        '<img src="' + MINI[TRACKS.indexOf(base)] + '" alt=""><small>' + mi('flag') + ' YOUR TRACK</small>' +
         '<b>' + base.name + '</b><span>' + base.biome + ' &nbsp; / &nbsp; ' + (base.data.len / 1000).toFixed(1) + ' km' + ' &nbsp; / &nbsp; ' + (reverseOn ? 'Reverse' : 'Forward') + '</span>' +
-        '<button type="button" class="mbtn mplay" data-mode="race">PLAY' + mi('next') + '</button></div>' +
-        '<button type="button" class="mtile" id="cupsbtn">' + mi('trophy') + 'Championships' + mi('next') + '</button>' +
-        '<button type="button" class="mtile" data-mode="trial">' + mi('watch') + 'Time Trial' + mi('next') + '</button>' +
+        '<button type="button" class="mbtn mplay" id="play">PLAY' + mi('next') + '</button></div>' +
         '<button type="button" class="mtile" id="garage">' + mi('wrench') + 'Garage' + mi('next') + '</button></div>' +
       '<span class="mver">v' + SC2_VERSION.num + ' ' + SC2_VERSION.name + '</span>' +
       (devTools ? '<div class="mfiles"><button id="sunsetDuel" type="button" class="ghost small">Sunset Duel</button>' + (anyLine ? '<button id="export" class="ghost small" type="button">Save my lines (.json)</button>' : '') +
@@ -472,6 +490,7 @@ function showMenu(step, back) {
   if (!flight) releaseFlight();
   $('panel').innerHTML = '<div class="step' + (moved ? '' : ' still') + (back ? ' back' : '') + '">' + html + '</div><div id="carSpace" aria-hidden="true"></div>';
   bindStudioTurn($('carSpace'));
+  if (modesOpen) for (const el of $('panel').firstChild.children) el.inert = !el.matches('.modeWin');   // only the window takes clicks and focus
   if (!moved || menuWiping) $('panel').firstChild.style.animation = 'none';
   for (const [id, c, top, left] of keepScroll) {
     const e = id ? $('panel').querySelector('#' + CSS.escape(id)) : [...$('panel').querySelectorAll('*')].find(x => x.className === c);
@@ -483,7 +502,10 @@ function showMenu(step, back) {
     on('#flightToggle', () => { flyPaused = !flyPaused; syncFlight(); });
   }
   on('#sunsetDuel', () => { startAudio(); startSunsetDuel(); });
-  on('[data-mode]', b => { startAudio(); menuWipe(() => { setMode(b.dataset.mode); showMenu('setup'); focusSel('#go'); }); });
+  on('[data-mode]', b => { startAudio(); menuWipe(() => { setMode(b.dataset.mode); showMenu('setup'); focusSel('#go'); }, b.dataset.mode); });
+  on('#play', () => { startAudio(); showModes(true); });
+  on('#modesClose', () => showModes(false));
+  if (modesOpen) $('panel').querySelector('.modeWin').addEventListener('click', e => { if (e.target === e.currentTarget) showModes(false); });   // a tap outside closes it
   function selectCourse(def, selector) {
     if (def !== TRACK.base) {
       if (sunsetDuel?.apex && !apexUnlocked(def)) leaveSunsetDuel();
@@ -531,14 +553,14 @@ function showMenu(step, back) {
   on('#export', exportLines);
   on('#import', importLines);
   on('#back', menuBack);
-  on('#cupsbtn', () => { startAudio(); menuWipe(() => { if (mode !== 'race') setMode('race'); showMenu('cups'); focusSel('#go'); }); });
+  on('#cupsbtn', () => { startAudio(); menuWipe(() => { if (mode !== 'race') setMode('race'); showMenu('cups'); focusSel('#go'); }, 'cups'); });
   if (step === 'cups') setupCups(on);
   if (step === 'garage') setupGarage();
-  on('#garage', () => menuWipe(() => openGarage('title')));
+  on('#garage', () => menuWipe(() => openGarage('title'), 'garage'));
   on('#fullbtn', toggleFull);
   if (step === 'settings') bindSettings(on, sel => { showMenu('settings'); focusSel(sel); });
   on('#settings', () => { startAudio(); showMenu('settings'); focusSel('#musicvol'); });
-  on('#profilebtn', () => { showMenu('profile'); focusSel('#back'); });
+  on('#profilebtn', () => menuWipe(() => { showMenu('profile'); focusSel('#back'); }, 'profile'));
   on('#lbbtn', () => { ranks = null; ranksOpen(); });
   on('#done', menuBack);
   on('#milesbtn', () => { showMenu('miles'); focusSel('#back'); });
@@ -566,11 +588,11 @@ function showMenu(step, back) {
     startAudio();
     if (step === 'cups') {
       if (profile.cup) driveCup();
-      else menuWipe(() => { carFrom = 'cups'; menuMake = carType.make; showMenu('car'); focusSel('#go'); }, false, true);
+      else menuWipe(() => { carFrom = 'cups'; menuMake = carType.make; showMenu('car'); focusSel('#go'); }, 'cups', { preload: true });
       return;
     }
     if (step === 'car' && carFrom === 'cups') { startCup(cupPick, cupDiff); return; }
-    if (mode === 'trial' && ghostBoardOk() && ghostPick.status === 'loading') { toast = 'Loading rival…'; toastTime = 2; return; } if (step === 'setup' && !test) { menuWipe(() => { carFrom = 'setup'; menuMake = carType.make; showMenu('car'); focusSel('#go'); }, false, true); } else showLoading(); });
+    if (mode === 'trial' && ghostBoardOk() && ghostPick.status === 'loading') { toast = 'Loading rival…'; toastTime = 2; return; } if (step === 'setup' && !test) { menuWipe(() => { carFrom = 'setup'; menuMake = carType.make; showMenu('car'); focusSel('#go'); }, mode, { preload: true }); } else showLoading(); });
   if (step === 'setup') $('panel').querySelector('.mtab.on').scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 

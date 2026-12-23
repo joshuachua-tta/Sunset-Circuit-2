@@ -541,7 +541,7 @@ body.ghoston #times .ghostrow { display: block; }
 svg.tmi { width: 1.5em; height: 1.5em; flex: none; vertical-align: middle; }
 .tmset { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px; }
 .tmchip { display: inline-flex; align-items: center; gap: 5px; padding: 1px 9px; border-radius: 999px; background: rgba(0, 0, 0, 0.5); font-size: 15px; }
-.tmrow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-bottom: 8px; }
+.tmrow { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 7px; margin-bottom: 8px; }
 .tmbtn { display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; padding: 6px 4px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.05); color: var(--ink); font: 800 13px var(--display); }
 .tmbtn b { font: inherit; }
 .tmbtn > svg:last-child:not(.tmi) { width: 13px; height: 13px; flex: none; opacity: 0.55; fill: currentColor; }
@@ -1277,7 +1277,34 @@ body.inmenu #rush { display:none; }
 
 .menuWipe { position:fixed; inset:0; z-index:100001; overflow:hidden; touch-action:none; }
 .menuWipe canvas { position:absolute; inset:0; width:100%; height:100%; }
-.menuWipe svg { position:absolute; left:50%; top:50%; width:min(50vw, 110vh); height:auto; }
+.menuWipe svg { position:absolute; left:50%; top:50%; width:min(50vw, 110vh); height:auto; overflow:visible; }
+.menuWipe text { font:italic 900 42px var(--display); letter-spacing:3px; text-anchor:middle; fill:#fff6e9; stroke:#1a0e2c; stroke-width:9px; stroke-linejoin:round; paint-order:stroke; }
+
+/* Mode window after PLAY (12-23). Card colours match the transitions in wipe.js. */
+.modeWin { position:absolute; inset:0; z-index:30; display:flex; padding:14px; background:#090a22b8; overflow:auto; }
+.modeBox { box-sizing:border-box; width:min(1040px,94%); margin:auto; padding:22px 26px 26px; border-radius:26px; border:1px solid #ffffff32; background:#161a32f7; box-shadow:0 24px 100px #050815a8; }
+.modeBox header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
+.modeBox h2 { margin:0; font:900 clamp(18px,2vw,30px) var(--display); color:#fff; }
+.modeCards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+#panel .modeCard { display:grid; align-content:start; justify-items:start; gap:10px; min-height:210px; padding:22px 20px; border:2px solid #ffffff30; border-radius:20px; color:#fff; text-align:left; cursor:pointer; }
+.modeCard svg.mi { font-size:54px; margin-bottom:12px; }
+.modeCard b { font:900 clamp(16px,1.75vw,25px)/1.15 var(--display); }
+.modeCard small { font:600 17px/1.3 var(--body); }
+#panel .modeCard.cups { background:linear-gradient(135deg,#4f9a35,#275317 65%); }
+#panel .modeCard.race { background:linear-gradient(135deg,#c65f1c,#a3224f 75%); }
+#panel .modeCard.trial { background:linear-gradient(135deg,#2787b3,#104862 60%,#0b3041); }
+#panel .modeCard:is(:hover,:focus-visible) { border-color:#fff; }
+@media(max-height:610px),(max-width:970px) {
+  .modeBox { padding:12px 16px 16px; }
+  .modeBox header { margin-bottom:10px; }
+  .modeCards { gap:10px; }
+  #panel .modeCard { min-height:0; padding:14px; gap:6px; }
+  .modeCard svg.mi { font-size:36px; margin-bottom:4px; }
+  .modeCard small { font-size:14px; }
+}
+@media(max-width:650px) and (orientation:portrait) {
+  .modeCards { grid-template-columns:1fr; }
+}
 
 /* Track unlocks (12-23) */
 .mtc.locked .art img, .courseSide:has(.lk) img { opacity:.35; }
@@ -11655,7 +11682,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Space' && state === 'loading') { e.preventDefault(); beginRace(); }
   if (e.code === 'Escape' && state === 'loading') showMenu(cupOn ? 'cups' : mode === 'test' ? 'setup' : 'car', true);
   if (e.code === 'Escape' && buyAsk) closeBuy(true);              // the purchase card: Esc / gamepad B = Cancel
-  else if (e.code === 'Escape' && state === 'menu' && menuStep !== 'title') menuBack();
+  else if (e.code === 'Escape' && state === 'menu' && (menuStep !== 'title' || modesOpen)) menuBack();
   if (e.code === 'KeyC') { camMode = (camMode + 1) % CAMS.length; store.set('camera', camMode); toast = CAMS[camMode].name + ' camera'; toastTime = 1.2; }
   if (e.code === 'KeyV') { mirrorOn = !mirrorOn; store.set('mirror', mirrorOn ? 1 : 0); toast = 'Mirror ' + (mirrorOn ? 'on' : 'off'); toastTime = 1.2; }
   if (e.code === 'KeyM') { muted = !muted; setMusicVolume(music.volume); setSfxVolume(sfxVolume); }
@@ -11692,10 +11719,10 @@ function padContainer() {
 function padMove(dir) {
   const box = padContainer();
   if (!box) return;
-  const items = [...box.querySelectorAll('button, input, #wheel')].filter(el => el.offsetParent !== null && !el.disabled);
+  const items = [...box.querySelectorAll('button, input, #wheel')].filter(el => el.offsetParent !== null && !el.disabled && !el.closest('[inert]'));
   if (!items.length) return;
   const cur = document.activeElement;
-  if (!box.contains(cur) || cur === box) { (box.querySelector('#go, .mplay, #done, #gback, #gvback') || items[0]).focus(); return; }
+  if (!box.contains(cur) || cur === box) { (items.find(el => el.matches('#go, .mplay, .modeCard.race, #done, #gback, #gvback')) || items[0]).focus(); return; }
   if (cur.type === 'range' && (dir === 'left' || dir === 'right')) {   // sliders: left/right change the value
     const step = +cur.step || 5;
     cur.value = clamp(+cur.value + (dir === 'right' ? step : -step), +cur.min, +cur.max);
@@ -11745,7 +11772,7 @@ function pollPad() {
     if (state === 'loading') beginRace();
     else if (driving) tapKey('KeyP');
     else if (state === 'finished') finishedEnter();
-    else { const go = $('panel').querySelector('#go, [data-mode]'); if (go) go.click(); }
+    else { const go = $('panel').querySelector('#go, .modeCard.race, #play'); if (go) go.click(); }
   }
   if (hit(1)) tapKey('Escape');
 
@@ -13501,6 +13528,8 @@ const fmtCs = t => Math.round(t * 100);
 const medalsFor = (lap, id, diff) => { const t = medalTimes(id, diff); return t && lap > 0 ? t.filter(x => fmtCs(lap) <= fmtCs(x)).length : 0; };
 const ownMedal = (id, diff) => profile.tmedals[id + '|' + diff] || 0;
 const trialMedal = (id = TRACK.id, diff = difficulty) => Math.max(ownMedal(id, diff), diff === 'Medium' ? ownMedal(id, 'Hard') : 0);
+// Platinum stays hidden until Gold is won on that layout and difficulty (Joshua 12-23)
+const shownMedals = () => medalTimes().slice(0, trialMedal() >= 3 ? 4 : 3);
 // a counted lap: returns the medal it won, or 0 if you already had it
 function awardMedal(lap) {
   const n = medalsFor(lap);
@@ -13534,10 +13563,11 @@ function trialMedalBoard(def) {
   const chip = (id, rev) => { const n = trialMedal(id); return '<span class="tmchip" aria-label="' + (rev ? 'Reverse' : 'Forward') + ': ' + (n ? TRIAL_MEDAL_NAMES[n - 1] : 'no medal') + '">' + mi(nightOf(def, rev) ? 'moon' : 'sun') + medalIcon(n) + '</span>'; };
   return '<span class="mmedals"><span class="tmset">' + chip(def.id, false) + chip(def.id + '-rev', true) + '</span></span>';
 }
-// the setup screen: four times. Tap one to race its ghost, tap again to clear it.
+// the setup screen: the medal times. Tap one to race its ghost, tap again to clear it.
+// The ghost is a random car of the medal's tier, Bronze 1 to Platinum 4 (Joshua). Only its looks change: the lap is the same.
 function medalRow() {
-  const t = medalTimes();
-  if (!t) return '';
+  if (!medalTimes()) return '';
+  const t = shownMedals();
   const won = trialMedal(), pick = ghostBoardOk() ? ghostPick.uid : '';
   return '<div class="tmrow">' + t.map((x, i) => '<button type="button" class="tmbtn' + (won > i ? ' won' : '') + (won === i ? ' next' : '') + '" data-tmedal="' + i + '" aria-pressed="' + (pick === 'medal-' + i) +
     '" title="Race the ' + TRIAL_MEDAL_NAMES[i] + ' ghost" aria-label="' + TRIAL_MEDAL_NAMES[i] + ' ' + fmt(x) + (won > i ? ', won' : '') + '. Race this ghost">' + medalIcon(i + 1) + '<b>' + fmt(x) + '</b>' + GHOST_ICON + '</button>').join('') + '</div>';
@@ -13547,22 +13577,31 @@ function bindMedalRow(box) {
     const i = +b.dataset.tmedal, uid = 'medal-' + i;
     if (ghostBoardOk() && ghostPick.uid === uid) ghostPick = null;
     else try {
-      ghostPick = { board: lbBoard(), uid, name: TRIAL_MEDAL_NAMES[i], lap: medalTimes()[i], cid: 'drifter', car: 'Medal ghost',
+      const cars = BUILT_CARS.filter(c => c.tier === i + 1), car = cars[Math.floor(Math.random() * cars.length)];
+      ghostPick = { board: lbBoard(), uid, name: TRIAL_MEDAL_NAMES[i], lap: medalTimes()[i], cid: car.id, car: car.name,
         look: JSON.stringify({ body: TRIAL_MEDAL_LOOKS[i] }), data: ghostDecode(MEDAL_GHOSTS[TRACK.id][difficulty][i]), status: 'ready' };
     } catch (err) { ghostPick = null; toast = 'Ghost unavailable'; toastTime = 2; }
     refreshRival();
   }; });
 }
-// the results screen: all four times, with what you have and what is new
+// the results screen: the medal times, with what you have and what is new
 function medalResults(before) {
-  const t = medalTimes(), won = trialMedal();
-  if (!t) return '';
+  if (!medalTimes()) return '';
+  const t = shownMedals(), won = trialMedal();
   return '<div class="tmrow end">' + t.map((x, i) => '<span class="tmbtn' + (won > i ? ' won' : '') + (won > i && i >= before ? ' new' : '') + '">' + medalIcon(i + 1) + '<b>' + fmt(x) + '</b></span>').join('') + '</div>';
 }
 // One fixed gradient behind ten moving windows. The two halves can wait
 // at full coverage without stretching the motion or exposing a loading menu.
 let menuWiping = false;
-function wipeHalf(canvas, logo, cover, back) {
+// One background per place (Joshua 12-23, from his slides). The name rides under the logo on the way in only.
+const WIPES = {
+  race: { name: 'SINGLE RACE', colours: ['#d9c174', '#ffa047', '#dc3b77'] },
+  cups: { name: 'CHAMPIONSHIP', colours: ['#b4e5a2', '#8ed973', '#275317'] },
+  trial: { name: 'TIME TRIAL', colours: ['#45b0e1', '#104862', '#0b3041'] },
+  garage: { name: 'GARAGE', colours: ['#e49edd', '#78206e', '#501549'] },
+  profile: { name: 'YOUR PROFILE', colours: ['#ecf8fc', '#747474', '#000000'] }
+};
+function wipeHalf(canvas, logo, cover, colours) {
   const ctx = canvas.getContext('2d');
   const order = [4, 0, 7, 2, 8, 3, 6, 1, 9, 5];
   const progress = x => clamp(x, 0, 1);
@@ -13575,9 +13614,7 @@ function wipeHalf(canvas, logo, cover, back) {
     const w = canvas.width, h = canvas.height;
     ctx.clearRect(0, 0, w, h);
     const gradient = ctx.createLinearGradient(0, 0, (w + h) / 2, (w + h) / 2);
-    gradient.addColorStop(0, '#d9c174');
-    gradient.addColorStop(.5, '#ffa047');
-    gradient.addColorStop(1, '#dc3b77');
+    colours.forEach((colour, i) => gradient.addColorStop(i / 2, colour));
     ctx.fillStyle = gradient;
     order.forEach((rank, i) => {
       const right = easeOut((t - rank * 5) / (220 + rank * 7));
@@ -13593,8 +13630,7 @@ function wipeHalf(canvas, logo, cover, back) {
     const start = performance.now();
     function tick(now) {
       const elapsed = clamp(now - start, 0, 500);
-      const t = (cover ? 0 : 500) + elapsed;
-      paint(back ? 1000 - t : t);
+      paint((cover ? 0 : 500) + elapsed);
       if (elapsed < 500) requestAnimationFrame(tick);
       else resolve();
     }
@@ -13602,34 +13638,39 @@ function wipeHalf(canvas, logo, cover, back) {
   });
 }
 
-async function menuWipe(change, back = false, preload = false) {
+// Going in and coming out play the same motion (Joshua 12-23): in fast from the left, slow in the middle, out fast on the right.
+async function menuWipe(change, place, { back = false, preload = false } = {}) {
   if (menuWiping) return;
   if (quietMenus.matches) { change(); return; }
   menuWiping = true;
+  const { name, colours } = WIPES[place];
   const layer = document.createElement('div');
   layer.className = 'menuWipe';
   layer.setAttribute('aria-hidden', 'true');
-  layer.innerHTML = '<canvas></canvas><svg viewBox="0 0 640 300"><use href="#sc2-logo"/></svg>';
+  layer.innerHTML = '<canvas></canvas><svg viewBox="0 0 640 300"><use href="#sc2-logo"/>' +
+    (back ? '' : '<text x="320" y="352">' + name + '</text>') + '</svg>';
   document.body.appendChild(layer);
   const [canvas, logo] = layer.children;
   try {
-    const covering = wipeHalf(canvas, logo, true, back);
+    const covering = wipeHalf(canvas, logo, true, colours);
     const ready = preload && audio && loadSongFile(music.song);
     await covering;
     change();
     // Keep a slow or failed audio decoder from trapping the player.
     if (ready) await Promise.race([ready, new Promise(resolve => setTimeout(resolve, 2000))]);
-    await wipeHalf(canvas, logo, false, back);
+    await wipeHalf(canvas, logo, false, colours);
   } finally {
     layer.remove();
     menuWiping = false;
   }
 }
 
+// The place the back button is leaving, or null when that step back has no transition.
 function wipeBack() {
-  const home = menuStep === 'setup' && mode !== 'test' ||
-    menuStep === 'garage' && garageFrom === 'title' && !garageView && !(garageTab === 'look' && garageSub);
-  return home || menuStep === 'cups' || (menuStep === 'car' && carFrom !== 'title');
+  if (menuStep === 'setup') return mode === 'test' ? null : mode;
+  if (menuStep === 'car') return carFrom === 'title' ? null : carFrom === 'cups' ? 'cups' : mode;
+  if (menuStep === 'garage') return garageFrom === 'title' && !garageView && !(garageTab === 'look' && garageSub) ? 'garage' : null;
+  return menuStep === 'cups' || menuStep === 'profile' ? menuStep : null;
 }
 
 // Ignore repeated menu actions, including synthetic gamepad clicks, during the wipe.
@@ -13673,7 +13714,7 @@ function savedLine(def) {
 // a trophy for the leaderboard, your level (tap it for your profile) and credits along the top.
 // Steps: title (home) -> setup (track) -> car -> loading. Also garage, settings (a sheet) and profile.
 // Every screen is drawn into #panel; class "scr" makes #panel a full-screen layer.
-let menuStep = 'title';
+let menuStep = 'title', modesOpen = false;   // modesOpen: the mode window over the home screen
 let carFrom = 'setup';                 // the car screen opened from the home screen's CHANGE returns home
 let carPeek = null;                    // a locked car you tapped on the car screen (shown, not chosen)
 // Preview before buying (Joshua 12-12): a locked car you tap is shown in 3D (its own model swaps in for
@@ -13813,20 +13854,39 @@ function setDriverName(n) {             // same rules as the leaderboard's own n
 }
 // back one screen (Esc, gamepad B, the back arrow)
 function menuBack() {
-  if (wipeBack()) return menuWipe(returnToMenu, true);
+  const place = wipeBack();
+  if (place) return menuWipe(returnToMenu, place, { back: true });
   returnToMenu();
 }
 function returnToMenu() {
   const step = menuStep;
-  if (step === 'title') return;
+  if (step === 'title') { if (modesOpen) showModes(false); return; }
   if (step === 'garage' && garageView) { garageViewOff(); return; }          // VIEW -> back to the page you were on
   if (step === 'garage' && garageTab === 'look' && garageSub) { closePage(); return; }   // a cosmetics page -> the buttons
   if (step === 'garage') { showMenu(garageFrom, true); focusSel(garageFrom === 'car' ? (garageTab === 'perf' ? '#togarage' : '#topaint') : '#garage'); return; }
   if (step === 'miles') { showMenu('profile', true); focusSel('#milesbtn'); return; }
   if (step === 'car') { showMenu(carFrom, true); focusSel(carFrom === 'title' ? '#garage' : '#go'); return; }
-  if (step === 'cups') { showMenu('title', true); focusSel('#cupsbtn'); return; }
+  modesOpen = step === 'cups' || (step === 'setup' && mode !== 'test');       // a mode -> the window it was picked in
   showMenu('title', true);
-  focusSel(step === 'settings' ? '#settings' : step === 'profile' ? '#profilebtn' : '[data-mode="' + (mode === 'trial' ? 'trial' : 'race') + '"]');
+  focusSel(step === 'settings' ? '#settings' : step === 'profile' ? '#profilebtn' : step === 'cups' ? '#cupsbtn' : modesOpen ? '[data-mode="' + mode + '"]' : '#play');
+}
+// PLAY opens this window over the home screen: Championship, Single Race or Time Trial (Joshua 12-23)
+function modesHTML() {
+  const cup = profile.cup;
+  const card = (cls, attr, icon, name, text) => '<button type="button" class="modeCard ' + cls + '" ' + attr + '>' + mi(icon) + '<b>' + name + '</b><small>' + text + '</small></button>';
+  return '<div class="modeWin" role="dialog" aria-modal="true" aria-labelledby="modesTitle"><div class="modeBox">' +
+    '<header><h2 id="modesTitle">CHOOSE A MODE</h2><button type="button" class="mround" id="modesClose" aria-label="Close">' + mi('close') + '</button></header>' +
+    '<div class="modeCards">' +
+      card('cups', 'id="cupsbtn"', 'trophy', 'Championship', cup ? 'Race ' + (cup.race + 1) + ' of ' + CUP_RACES + ' is next in ' + cupOf(cup.id).name + '.' : CUP_RACES + ' races for points. Finish on the podium to open tracks.') +
+      card('race', 'data-mode="race"', 'flag', 'Single Race', 'Pick any open track and fight through the field.') +
+      card('trial', 'data-mode="trial"', 'watch', 'Time Trial', 'Endless laps for medals and the leaderboard.') +
+    '</div></div></div>';
+}
+function showModes(open) {
+  modesOpen = open;
+  showMenu('title');
+  focusSel(!open ? '#play' : profile.cup ? '#cupsbtn' : '[data-mode="race"]');
+  if (open && !quietMenus.matches) $('panel').querySelector('.modeBox').animate([{ transform: 'scale(.94)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' });
 }
 // Leaderboard from the trophy: any track, normal or reverse, Medium or Hard
 let ranks = null;
@@ -13945,6 +14005,7 @@ function bindSettings(on, refresh) {
 function showMenu(step, back) {
   step = step || 'title';
   leaveCup();
+  if (step !== 'title') modesOpen = false;
   if (step !== 'cups') cupSure = false;
   if (step !== 'setup') toOpenTrack();      // a locked track can be looked at on the track screen only
   if (sunsetDuel && step === 'title') leaveSunsetDuel();
@@ -13970,16 +14031,14 @@ function showMenu(step, back) {
   if (step === 'title') {
     const anyLine = ALL_TRACKS.some(savedLine);
     const base = TRACK.base || TRACK;
-    html = topBar('title') +
+    html = (modesOpen ? modesHTML() : '') + topBar('title') +
       '<svg class="mlogo" viewBox="0 0 640 300" role="img" aria-label="Sunset Circuit 2"><use href="#sc2-logo"/></svg>' +
       '<div class="driverCard"><section><small>' + carType.makeName + ' &nbsp; / &nbsp; TIER ' + carType.tier + '</small><b>' + carType.name + '</b></section>' +
         '<div>' + STAT_KEYS.slice(0, 4).map(([key, label]) => statRow(carType, key, label)).join('') + '</div></div>' +
       '<div class="mdock"><div class="raceCard">' +
-        '<img src="' + MINI[TRACKS.indexOf(base)] + '" alt=""><small>' + mi('flag') + ' SINGLE RACE</small>' +
+        '<img src="' + MINI[TRACKS.indexOf(base)] + '" alt=""><small>' + mi('flag') + ' YOUR TRACK</small>' +
         '<b>' + base.name + '</b><span>' + base.biome + ' &nbsp; / &nbsp; ' + (base.data.len / 1000).toFixed(1) + ' km' + ' &nbsp; / &nbsp; ' + (reverseOn ? 'Reverse' : 'Forward') + '</span>' +
-        '<button type="button" class="mbtn mplay" data-mode="race">PLAY' + mi('next') + '</button></div>' +
-        '<button type="button" class="mtile" id="cupsbtn">' + mi('trophy') + 'Championships' + mi('next') + '</button>' +
-        '<button type="button" class="mtile" data-mode="trial">' + mi('watch') + 'Time Trial' + mi('next') + '</button>' +
+        '<button type="button" class="mbtn mplay" id="play">PLAY' + mi('next') + '</button></div>' +
         '<button type="button" class="mtile" id="garage">' + mi('wrench') + 'Garage' + mi('next') + '</button></div>' +
       '<span class="mver">v' + SC2_VERSION.num + ' ' + SC2_VERSION.name + '</span>' +
       (devTools ? '<div class="mfiles"><button id="sunsetDuel" type="button" class="ghost small">Sunset Duel</button>' + (anyLine ? '<button id="export" class="ghost small" type="button">Save my lines (.json)</button>' : '') +
@@ -14112,6 +14171,7 @@ function showMenu(step, back) {
   if (!flight) releaseFlight();
   $('panel').innerHTML = '<div class="step' + (moved ? '' : ' still') + (back ? ' back' : '') + '">' + html + '</div><div id="carSpace" aria-hidden="true"></div>';
   bindStudioTurn($('carSpace'));
+  if (modesOpen) for (const el of $('panel').firstChild.children) el.inert = !el.matches('.modeWin');   // only the window takes clicks and focus
   if (!moved || menuWiping) $('panel').firstChild.style.animation = 'none';
   for (const [id, c, top, left] of keepScroll) {
     const e = id ? $('panel').querySelector('#' + CSS.escape(id)) : [...$('panel').querySelectorAll('*')].find(x => x.className === c);
@@ -14123,7 +14183,10 @@ function showMenu(step, back) {
     on('#flightToggle', () => { flyPaused = !flyPaused; syncFlight(); });
   }
   on('#sunsetDuel', () => { startAudio(); startSunsetDuel(); });
-  on('[data-mode]', b => { startAudio(); menuWipe(() => { setMode(b.dataset.mode); showMenu('setup'); focusSel('#go'); }); });
+  on('[data-mode]', b => { startAudio(); menuWipe(() => { setMode(b.dataset.mode); showMenu('setup'); focusSel('#go'); }, b.dataset.mode); });
+  on('#play', () => { startAudio(); showModes(true); });
+  on('#modesClose', () => showModes(false));
+  if (modesOpen) $('panel').querySelector('.modeWin').addEventListener('click', e => { if (e.target === e.currentTarget) showModes(false); });   // a tap outside closes it
   function selectCourse(def, selector) {
     if (def !== TRACK.base) {
       if (sunsetDuel?.apex && !apexUnlocked(def)) leaveSunsetDuel();
@@ -14171,14 +14234,14 @@ function showMenu(step, back) {
   on('#export', exportLines);
   on('#import', importLines);
   on('#back', menuBack);
-  on('#cupsbtn', () => { startAudio(); menuWipe(() => { if (mode !== 'race') setMode('race'); showMenu('cups'); focusSel('#go'); }); });
+  on('#cupsbtn', () => { startAudio(); menuWipe(() => { if (mode !== 'race') setMode('race'); showMenu('cups'); focusSel('#go'); }, 'cups'); });
   if (step === 'cups') setupCups(on);
   if (step === 'garage') setupGarage();
-  on('#garage', () => menuWipe(() => openGarage('title')));
+  on('#garage', () => menuWipe(() => openGarage('title'), 'garage'));
   on('#fullbtn', toggleFull);
   if (step === 'settings') bindSettings(on, sel => { showMenu('settings'); focusSel(sel); });
   on('#settings', () => { startAudio(); showMenu('settings'); focusSel('#musicvol'); });
-  on('#profilebtn', () => { showMenu('profile'); focusSel('#back'); });
+  on('#profilebtn', () => menuWipe(() => { showMenu('profile'); focusSel('#back'); }, 'profile'));
   on('#lbbtn', () => { ranks = null; ranksOpen(); });
   on('#done', menuBack);
   on('#milesbtn', () => { showMenu('miles'); focusSel('#back'); });
@@ -14206,11 +14269,11 @@ function showMenu(step, back) {
     startAudio();
     if (step === 'cups') {
       if (profile.cup) driveCup();
-      else menuWipe(() => { carFrom = 'cups'; menuMake = carType.make; showMenu('car'); focusSel('#go'); }, false, true);
+      else menuWipe(() => { carFrom = 'cups'; menuMake = carType.make; showMenu('car'); focusSel('#go'); }, 'cups', { preload: true });
       return;
     }
     if (step === 'car' && carFrom === 'cups') { startCup(cupPick, cupDiff); return; }
-    if (mode === 'trial' && ghostBoardOk() && ghostPick.status === 'loading') { toast = 'Loading rival…'; toastTime = 2; return; } if (step === 'setup' && !test) { menuWipe(() => { carFrom = 'setup'; menuMake = carType.make; showMenu('car'); focusSel('#go'); }, false, true); } else showLoading(); });
+    if (mode === 'trial' && ghostBoardOk() && ghostPick.status === 'loading') { toast = 'Loading rival…'; toastTime = 2; return; } if (step === 'setup' && !test) { menuWipe(() => { carFrom = 'setup'; menuMake = carType.make; showMenu('car'); focusSel('#go'); }, mode, { preload: true }); } else showLoading(); });
   if (step === 'setup') $('panel').querySelector('.mtab.on').scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
@@ -15148,7 +15211,7 @@ function countLaps(car) {
       profile.stats.trialLaps++; saveProfile();
       const medal = clean ? awardMedal(lapTime) : 0;
       const na = checkAch(), ml = checkMiles();
-      toast = (medal ? TRIAL_MEDAL_NAMES[medal - 1] + ' medal! · ' : '') + '+' + cr.toLocaleString('en-US') + ' cr · +' + Math.round(cr / 5) + ' XP' + (up.levels ? ' · Driver level ' + profile.level + '!' : '') + (na.length ? ' · Achievement: ' + na[0].name + '!' : '') +
+      toast = (medal ? TRIAL_MEDAL_NAMES[medal - 1] + (medal === 3 ? ' medal! Platinum unlocked · ' : ' medal! · ') : '') + '+' + cr.toLocaleString('en-US') + ' cr · +' + Math.round(cr / 5) + ' XP' + (up.levels ? ' · Driver level ' + profile.level + '!' : '') + (na.length ? ' · Achievement: ' + na[0].name + '!' : '') +
         (ml.length ? ' · ' + milesText(ml) + ' +' + money(milesCr(ml)) : ''); toastTime = medal || na.length || ml.length ? 4 : 2.5;
       if (medal) levelChime();
       if (up.levels) beep(1560, 0.12);

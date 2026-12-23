@@ -1,7 +1,15 @@
 // One fixed gradient behind ten moving windows. The two halves can wait
 // at full coverage without stretching the motion or exposing a loading menu.
 let menuWiping = false;
-function wipeHalf(canvas, logo, cover, back) {
+// One background per place (Joshua 12-23, from his slides). The name rides under the logo on the way in only.
+const WIPES = {
+  race: { name: 'SINGLE RACE', colours: ['#d9c174', '#ffa047', '#dc3b77'] },
+  cups: { name: 'CHAMPIONSHIP', colours: ['#b4e5a2', '#8ed973', '#275317'] },
+  trial: { name: 'TIME TRIAL', colours: ['#45b0e1', '#104862', '#0b3041'] },
+  garage: { name: 'GARAGE', colours: ['#e49edd', '#78206e', '#501549'] },
+  profile: { name: 'YOUR PROFILE', colours: ['#ecf8fc', '#747474', '#000000'] }
+};
+function wipeHalf(canvas, logo, cover, colours) {
   const ctx = canvas.getContext('2d');
   const order = [4, 0, 7, 2, 8, 3, 6, 1, 9, 5];
   const progress = x => clamp(x, 0, 1);
@@ -14,9 +22,7 @@ function wipeHalf(canvas, logo, cover, back) {
     const w = canvas.width, h = canvas.height;
     ctx.clearRect(0, 0, w, h);
     const gradient = ctx.createLinearGradient(0, 0, (w + h) / 2, (w + h) / 2);
-    gradient.addColorStop(0, '#d9c174');
-    gradient.addColorStop(.5, '#ffa047');
-    gradient.addColorStop(1, '#dc3b77');
+    colours.forEach((colour, i) => gradient.addColorStop(i / 2, colour));
     ctx.fillStyle = gradient;
     order.forEach((rank, i) => {
       const right = easeOut((t - rank * 5) / (220 + rank * 7));
@@ -32,8 +38,7 @@ function wipeHalf(canvas, logo, cover, back) {
     const start = performance.now();
     function tick(now) {
       const elapsed = clamp(now - start, 0, 500);
-      const t = (cover ? 0 : 500) + elapsed;
-      paint(back ? 1000 - t : t);
+      paint((cover ? 0 : 500) + elapsed);
       if (elapsed < 500) requestAnimationFrame(tick);
       else resolve();
     }
@@ -41,34 +46,39 @@ function wipeHalf(canvas, logo, cover, back) {
   });
 }
 
-async function menuWipe(change, back = false, preload = false) {
+// Going in and coming out play the same motion (Joshua 12-23): in fast from the left, slow in the middle, out fast on the right.
+async function menuWipe(change, place, { back = false, preload = false } = {}) {
   if (menuWiping) return;
   if (quietMenus.matches) { change(); return; }
   menuWiping = true;
+  const { name, colours } = WIPES[place];
   const layer = document.createElement('div');
   layer.className = 'menuWipe';
   layer.setAttribute('aria-hidden', 'true');
-  layer.innerHTML = '<canvas></canvas><svg viewBox="0 0 640 300"><use href="#sc2-logo"/></svg>';
+  layer.innerHTML = '<canvas></canvas><svg viewBox="0 0 640 300"><use href="#sc2-logo"/>' +
+    (back ? '' : '<text x="320" y="352">' + name + '</text>') + '</svg>';
   document.body.appendChild(layer);
   const [canvas, logo] = layer.children;
   try {
-    const covering = wipeHalf(canvas, logo, true, back);
+    const covering = wipeHalf(canvas, logo, true, colours);
     const ready = preload && audio && loadSongFile(music.song);
     await covering;
     change();
     // Keep a slow or failed audio decoder from trapping the player.
     if (ready) await Promise.race([ready, new Promise(resolve => setTimeout(resolve, 2000))]);
-    await wipeHalf(canvas, logo, false, back);
+    await wipeHalf(canvas, logo, false, colours);
   } finally {
     layer.remove();
     menuWiping = false;
   }
 }
 
+// The place the back button is leaving, or null when that step back has no transition.
 function wipeBack() {
-  const home = menuStep === 'setup' && mode !== 'test' ||
-    menuStep === 'garage' && garageFrom === 'title' && !garageView && !(garageTab === 'look' && garageSub);
-  return home || menuStep === 'cups' || (menuStep === 'car' && carFrom !== 'title');
+  if (menuStep === 'setup') return mode === 'test' ? null : mode;
+  if (menuStep === 'car') return carFrom === 'title' ? null : carFrom === 'cups' ? 'cups' : mode;
+  if (menuStep === 'garage') return garageFrom === 'title' && !garageView && !(garageTab === 'look' && garageSub) ? 'garage' : null;
+  return menuStep === 'cups' || menuStep === 'profile' ? menuStep : null;
 }
 
 // Ignore repeated menu actions, including synthetic gamepad clicks, during the wipe.

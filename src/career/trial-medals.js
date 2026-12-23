@@ -12,6 +12,8 @@ const fmtCs = t => Math.round(t * 100);
 const medalsFor = (lap, id, diff) => { const t = medalTimes(id, diff); return t && lap > 0 ? t.filter(x => fmtCs(lap) <= fmtCs(x)).length : 0; };
 const ownMedal = (id, diff) => profile.tmedals[id + '|' + diff] || 0;
 const trialMedal = (id = TRACK.id, diff = difficulty) => Math.max(ownMedal(id, diff), diff === 'Medium' ? ownMedal(id, 'Hard') : 0);
+// Platinum stays hidden until Gold is won on that layout and difficulty (Joshua 12-23)
+const shownMedals = () => medalTimes().slice(0, trialMedal() >= 3 ? 4 : 3);
 // a counted lap: returns the medal it won, or 0 if you already had it
 function awardMedal(lap) {
   const n = medalsFor(lap);
@@ -45,10 +47,11 @@ function trialMedalBoard(def) {
   const chip = (id, rev) => { const n = trialMedal(id); return '<span class="tmchip" aria-label="' + (rev ? 'Reverse' : 'Forward') + ': ' + (n ? TRIAL_MEDAL_NAMES[n - 1] : 'no medal') + '">' + mi(nightOf(def, rev) ? 'moon' : 'sun') + medalIcon(n) + '</span>'; };
   return '<span class="mmedals"><span class="tmset">' + chip(def.id, false) + chip(def.id + '-rev', true) + '</span></span>';
 }
-// the setup screen: four times. Tap one to race its ghost, tap again to clear it.
+// the setup screen: the medal times. Tap one to race its ghost, tap again to clear it.
+// The ghost is a random car of the medal's tier, Bronze 1 to Platinum 4 (Joshua). Only its looks change: the lap is the same.
 function medalRow() {
-  const t = medalTimes();
-  if (!t) return '';
+  if (!medalTimes()) return '';
+  const t = shownMedals();
   const won = trialMedal(), pick = ghostBoardOk() ? ghostPick.uid : '';
   return '<div class="tmrow">' + t.map((x, i) => '<button type="button" class="tmbtn' + (won > i ? ' won' : '') + (won === i ? ' next' : '') + '" data-tmedal="' + i + '" aria-pressed="' + (pick === 'medal-' + i) +
     '" title="Race the ' + TRIAL_MEDAL_NAMES[i] + ' ghost" aria-label="' + TRIAL_MEDAL_NAMES[i] + ' ' + fmt(x) + (won > i ? ', won' : '') + '. Race this ghost">' + medalIcon(i + 1) + '<b>' + fmt(x) + '</b>' + GHOST_ICON + '</button>').join('') + '</div>';
@@ -58,15 +61,16 @@ function bindMedalRow(box) {
     const i = +b.dataset.tmedal, uid = 'medal-' + i;
     if (ghostBoardOk() && ghostPick.uid === uid) ghostPick = null;
     else try {
-      ghostPick = { board: lbBoard(), uid, name: TRIAL_MEDAL_NAMES[i], lap: medalTimes()[i], cid: 'drifter', car: 'Medal ghost',
+      const cars = BUILT_CARS.filter(c => c.tier === i + 1), car = cars[Math.floor(Math.random() * cars.length)];
+      ghostPick = { board: lbBoard(), uid, name: TRIAL_MEDAL_NAMES[i], lap: medalTimes()[i], cid: car.id, car: car.name,
         look: JSON.stringify({ body: TRIAL_MEDAL_LOOKS[i] }), data: ghostDecode(MEDAL_GHOSTS[TRACK.id][difficulty][i]), status: 'ready' };
     } catch (err) { ghostPick = null; toast = 'Ghost unavailable'; toastTime = 2; }
     refreshRival();
   }; });
 }
-// the results screen: all four times, with what you have and what is new
+// the results screen: the medal times, with what you have and what is new
 function medalResults(before) {
-  const t = medalTimes(), won = trialMedal();
-  if (!t) return '';
+  if (!medalTimes()) return '';
+  const t = shownMedals(), won = trialMedal();
   return '<div class="tmrow end">' + t.map((x, i) => '<span class="tmbtn' + (won > i ? ' won' : '') + (won > i && i >= before ? ' new' : '') + '">' + medalIcon(i + 1) + '<b>' + fmt(x) + '</b></span>').join('') + '</div>';
 }

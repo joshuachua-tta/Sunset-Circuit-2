@@ -84,7 +84,9 @@ Gameplay and scope
 - Time Trial medals (Joshua 12-23) are separate from race medals. Their times are
   simulated laps on his racing line: Bronze = all stats 1 at -15% speed, Silver
   all 4 at -10%, Gold all 7 at -5%, Platinum all 10 at full speed, with the
-  player's nitro. Each medal lap is also a ghost to chase. After changing a
+  player's nitro. Each medal lap is also a ghost to chase, shown as
+  a random car of its tier (Bronze 1 to Platinum 4). Platinum stays hidden until
+  Gold is won on that layout and difficulty. After changing a
   track, a racing line or the physics, run `node src/ai/medal-runs.cjs --stale`
   and rebuild; `node build.js` warns when they are out of date.
 - Off-road nitro refills only by slide angle: the full-turn amount at 10 degrees,

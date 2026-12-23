@@ -72,7 +72,7 @@ body.ghoston #times .ghostrow { display: block; }
 svg.tmi { width: 1.5em; height: 1.5em; flex: none; vertical-align: middle; }
 .tmset { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px; }
 .tmchip { display: inline-flex; align-items: center; gap: 5px; padding: 1px 9px; border-radius: 999px; background: rgba(0, 0, 0, 0.5); font-size: 15px; }
-.tmrow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-bottom: 8px; }
+.tmrow { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 7px; margin-bottom: 8px; }
 .tmbtn { display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; padding: 6px 4px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.05); color: var(--ink); font: 800 13px var(--display); }
 .tmbtn b { font: inherit; }
 .tmbtn > svg:last-child:not(.tmi) { width: 13px; height: 13px; flex: none; opacity: 0.55; fill: currentColor; }
