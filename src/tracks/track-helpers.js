@@ -52,8 +52,8 @@ const HW_SHOULDER = 0.6, HW_WALL_H = 1.5;   // highway: tarmac from the road edg
 // (also the rail viaduct deck, bridge id 8: sleepers and rails barrier to barrier, no kerbs, its own railings;
 // and an elevated highway (Skyway Loop, 12-11): road from wall to wall all the way round, no grass or kerbs)
 const onHw = k => HIGHWAY && HWS[k] === 1;
-let MINE = false, STEEP = false;   // STEEP: Twin Bowls' 30 deg banks (12-13): blended ride, bank grip, camera roll
-let camRoll = 0;   // the quarry's mine shaft (12-13): rail track laid wall to wall inside, like the viaduct deck
+let MINE = false, STEEP = false;   // STEEP: Twin Bowls' 30 deg banks (12-13): blended ride, bank grip
+// MINE: the quarry's mine shaft (12-13): rail track laid wall to wall inside, like the viaduct deck
 const onPlanks = k => onHw(k) || (PLANKS && BR[k] === 9) || (VIADUCT && BR[k] === 8) || (MINE && TUN[k] === 1) || woodX(k);
 // timber crossing bridges (def.woodCross, Mountain Hard 12-13): plank deck wall to wall
 const woodX = k => (!!(TRACK && TRACK.woodCross) && BR[k] >= 1 && BR[k] <= 7) || BR[k] === 6;   // (BR 6: Cascade Gorge's rope bridges, gorge.js)

@@ -329,7 +329,8 @@ const TRACKS = [
     crosses: [{ at: [440,355], over: 'second', gap: 150, span: 42, clear: 13 }, { at: [820,85], over: 'first', gap: 150, span: 42, clear: 13 }] },
   { id: 'mirage', name: 'Mirage Mile', biome: 'Desert', level: 'Hybrid', music: 'desertRock', laps: 2, road: 11, grip: 1,
     blurb: 'Three crossings and a long loose run through the salt flats.',
-    hybrid: { base: 'meteor', length: 4470, grid: 360, gridSample: 460, changes: [445.91,1952.91,2824.91,3910.91],
+    hybrid: { base: 'meteor', length: 4470, grid: 360, gridSample: 460, widen: [81,135,32],   // the asphalt hairpin, rounded from a 14 m radius (Joshua 12-23)
+      changes: [445.91,1952.91,2824.91,3910.91],
       heights: [[0,30],[860,4],[1468,5],[2156,37],[2641,55],[3080,69]] },
     start: [590.1826215,171.5527034], scale: 0.9810411,
     corners: [[575,280,46], [610,367,36], [715,360,51], [755,430,18.3725778], [365,365,34], [220,585,55], [127,640,39], [40,625,43.0775828], [110,175,36], [205,156,51], [275,75,20.6603094], [298,149,34], [355,190,18.9099433], [-60,365,36], [160,510,51], [375,470,41], [500,600,34], [565,511,55], [665,495,39], [723,560,46], [825,581,36], [910,540,51], [895,458,41], [975,380,34], [960,265,48.973265], [856,282,39], [790,180,46], [863,99,36], [880,0,51], [787,-50,25.3744923], [770,15,34], [708,60,55], [610,30,39]],
@@ -617,6 +618,63 @@ function reviseBends(def, T) {
   return next;
 }
 
+// def.hybrid.widen = [a, b, r]: swap the hairpin between two samples (after BEND_EDITS, before
+// the grid moves) for one round arc of r metres, running on along the straights either side.
+// T.was keeps each sample's place on the old road, so heights, surfaces, widths and landmarks
+// everywhere else stay exactly where they were.
+function widenTurn(T, [a, b, r]) {
+  const {n, seg, PX, PZ, TX, TZ} = T;
+  const turn = Math.sign((PX[b]-PX[a])*-TZ[a] + (PZ[b]-PZ[a])*TX[a]);   // + turns from T toward (-TZ, TX)
+  // The centre sits r metres inside both straights.
+  const ax = PX[a] - TZ[a]*r*turn, az = PZ[a] + TX[a]*r*turn, bx = PX[b] - TZ[b]*r*turn, bz = PZ[b] + TX[b]*r*turn;
+  const cross = TX[a]*TZ[b] - TZ[a]*TX[b];
+  const run = ((bx-ax)*TZ[b] - (bz-az)*TX[b]) / cross, out = (bx-ax-TX[a]*run)*TX[b] + (bz-az-TZ[a]*run)*TZ[b];
+  const cx = ax + TX[a]*run, cz = az + TZ[a]*run;
+  let sweep = Math.atan2(cross, TX[a]*TX[b] + TZ[a]*TZ[b]);
+  if (sweep*turn < 0) sweep += Math.PI*2*turn;
+  const arc = Math.abs(sweep)*r, total = run + arc + out;
+  if (run < 0 || out < 0) throw new Error('def.hybrid.widen: the arc does not fit');
+  const place = s => {
+    if (s < run) return [PX[a] + TX[a]*s, PZ[a] + TZ[a]*s];
+    if (s > run + arc) return [PX[b] - TX[b]*(total-s), PZ[b] - TZ[b]*(total-s)];
+    const t = (s-run)/r*turn, c = Math.cos(t), k = Math.sin(t), ux = TZ[a]*r*turn, uz = -TX[a]*r*turn;
+    return [cx + ux*c - uz*k, cz + ux*k + uz*c];
+  };
+  const old = (b-a)*seg, keep = old/3, parts = Math.round(total/seg);
+  const pts = [], at = [];
+  for (let i = 0; i <= a; i++) { pts.push([PX[i], PZ[i]]); at.push(i); }
+  for (let k = 1; k < parts; k++) {
+    // Average over 24 m so the bend eases in and out instead of starting at once.
+    const s = total*k/parts, w = Math.min(12, s, total-s);
+    let x = 0, z = 0;
+    for (let j = -4; j <= 4; j++) { const p = place(s + w*j/4); x += p[0]/9; z += p[1]/9; }
+    pts.push([x, z]);
+    const m = s < keep ? s : s > total-keep ? old-(total-s) : keep + (s-keep)*(old-2*keep)/(total-2*keep);
+    at.push(a + m/seg);
+  }
+  for (let i = b; i < n; i++) { pts.push([PX[i], PZ[i]]); at.push(i); }
+  const route = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], 0, p[1])), true, 'centripetal');
+  route.arcLengthDivisions = pts.length*4;
+  const len = route.getLength(), count = Math.round(len/seg);
+  const next = {len, n:count, seg:len/count, PX:[], PZ:[], TX:[], TZ:[], NX:[], NZ:[], H:[],
+    loose:new Float32Array(count), widthMix:new Float32Array(count), dirt:new Uint8Array(count), was:{n, seg, at:[]}};
+  for (let i = 0; i < count; i++) {
+    const u = route.getUtoTmapping(i/count), p = route.getPoint(u), t = route.getTangent(u);
+    const j = Math.floor(u*pts.length), o = lerp(at[j], at[j+1] ?? n, u*pts.length-j), k = Math.floor(o);
+    const sample = v => lerp(v[k], v[(k+1)%n], o-k);
+    next.PX.push(p.x); next.PZ.push(p.z);
+    next.TX.push(t.x); next.TZ.push(t.z);
+    next.NX.push(t.z); next.NZ.push(-t.x);
+    next.H.push(sample(T.H));
+    next.loose[i] = sample(T.loose); next.widthMix[i] = sample(T.widthMix); next.dirt[i] = T.dirt[k];
+    next.was.at.push(o);
+  }
+  const moved = i => { let k = 0; while (k+1 < count && next.was.at[k+1] <= i + .5) k++; return k; };
+  next.grid = moved(T.grid);
+  next.siteIndex = metres => moved(T.siteIndex(metres) % n);
+  return next;
+}
+
 function computeTrack(def) {
   const pts = def.points || roundCorners(def);
   const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], 0, p[1])), true, 'centripetal');
@@ -642,6 +700,7 @@ function computeTrack(def) {
     }
   }
   T = reviseBends(def, T);
+  if (def.hybrid?.widen) T = widenTurn(T, def.hybrid.widen);
   n = T.n;
   // an elevated highway (Joshua 12-11, Skyway Loop): the whole lap is lifted onto a deck, the city ground stays at 0.
   // Part of a lap (12-13, Neon Spiral): def.levels sets the heights and highway.from/to says which part is deck.
@@ -881,18 +940,19 @@ function plankNarrow(def, T, id) {
 // Rally and hybrid dirt sections hold a random width for
 // 150-250 m, then blends to the next over 40-60 m; the start straight stays at 100%.
 function rallyShape(def, T) {
-  const n = T.n, seg = T.seg, R = seededRng((def.rally ? def.rally.seed : def.hybrid.length) * 7 + 3);
-  const factor = new Float32Array(n);
+  const n = T.n, {n: laid, seg} = T.was || T, R = seededRng((def.rally ? def.rally.seed : def.hybrid.length) * 7 + 3);
+  let factor = new Float32Array(laid);
   let i = 0, f = 1, first = true;
-  while (i < n) {
+  while (i < laid) {
     const hold = Math.round((first ? 120 : 150 + R() * 100) / seg), blend = Math.round((40 + R() * 20) / seg);
     let next = f;
     while (Math.abs(next - f) < 0.08) next = 0.8 + R() * 0.4;
-    if (i + hold + blend >= n - Math.round(100 / seg)) next = 1;         // come back to 100% before the start line
-    for (let k = 0; k < hold && i < n; k++, i++) factor[i] = f;
-    for (let k = 0; k < blend && i < n; k++, i++) factor[i] = lerp(f, next, smooth01(k / blend));
+    if (i + hold + blend >= laid - Math.round(100 / seg)) next = 1;         // come back to 100% before the start line
+    for (let k = 0; k < hold && i < laid; k++, i++) factor[i] = f;
+    for (let k = 0; k < blend && i < laid; k++, i++) factor[i] = lerp(f, next, smooth01(k / blend));
     f = next; first = false;
   }
+  if (T.was) factor = Float32Array.from(T.was.at, o => lerp(factor[Math.floor(o)], factor[Math.ceil(o) % laid], o % 1));
   const blend = new Float32Array(n).fill(1);
   // Bridge parapets and gallery walls are built at a fixed width.
   for (let j = 0; j < n; j++) if (T.BR[j] || (T.SHED && T.SHED[j])) {

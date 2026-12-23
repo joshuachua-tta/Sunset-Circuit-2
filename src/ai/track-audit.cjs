@@ -97,6 +97,12 @@ function simulate(){
         if(gridMode)collideCars();
         if(times.length===(gridMode?cars.length:3))break;
       }
+      // Cutting inside a hairpin can step over one track sample (Frozen Divide,
+      // sample 170). Fill a lone gap from its neighbours; longer gaps still fail.
+      if(!gridMode)for(let i=0;i<SAMPLES;i++){
+        const a=wrap(i-1),b=wrap(i+1);
+        if(!counts[i] && counts[a] && counts[b]){sums[i]=(sums[a]/counts[a]+sums[b]/counts[b])/2;counts[i]=1;}
+      }
       if(refMode){
         if(times.length!==3||counts.includes(0))throw Error(t.id+' incomplete profile');
         row.ref=Array.from(sums,(v,i)=>Math.round(100*v/counts[i]));

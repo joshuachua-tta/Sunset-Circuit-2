@@ -69,7 +69,10 @@ Gameplay and scope
 - Difficulty scales car speed (Easy 0.8x / Medium 1x / Hard 1.2x), not the
   game clock; handling is the same on every difficulty. Easy must stay
   followable for young students. Race laps 2/3/4 by difficulty.
-- Hard AI must lap within 2 s of Joshua's clean Track Test lap on every track.
+- Hard AI laps slower than Joshua's clean Track Test lap by a set margin, so
+  students stay competitive: Easy tracks 3-5%, Medium 5-8%, Hard 9-12%,
+  Rally 3-7%, Hybrid 9-12%. Set it with `ease` in FOREST_CORNERS; Apex keeps
+  its own pace.
 - Road circuits stay forgiving (no oversteer); rally stages are the drift sim.
 - Every car under 4.5 m long, boxy; tyres tucked under the body, nothing
   floating off the body. Universal 4 m x 2 m hitbox.

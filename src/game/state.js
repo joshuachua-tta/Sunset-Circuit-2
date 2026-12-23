@@ -24,7 +24,8 @@ function flash(text, seconds) { $('flash').textContent = text; flashTime = secon
 // Separate lap records and ghosts after a redesign, keeping career wins intact.
 function timingId(id) {
   // Hillzone was laid out again on 12-22, so its times start afresh (r3).
-  return (/^hillzone/.test(id) ? 'r3-' : 'r2-') + id;
+  // So do Mirage Mile's, whose hairpin was rounded on 12-23.
+  return (/^(hillzone|mirage)/.test(id) ? 'r3-' : 'r2-') + id;
 }
 function bestKey(def) {
   if (sunsetDuel?.apex) return 'best-' + timingId(def.id) + '-Apex';

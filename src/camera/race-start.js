@@ -2,12 +2,6 @@
 // the grid pan is longer on the harder difficulties, which have bigger grids (Joshua 12-01)
 const INTRO_BY_DIFF = { Easy: 3, Medium: 4, Hard: 5 }, COUNT_T = 3.2;
 let intro = 0, introLen = 4, cineOn = false;
-// Steep banks (Twin Bowls, Joshua 12-13: OK for the camera to tilt with the bank): the chase and hood cams
-// roll with the road's full tilt under the car (1:1, Joshua 12-13), quickly smoothed. Every other track keeps a level camera.
-function bankCam(p, dt) {
-  camRoll = lerp(camRoll, STEEP && state !== 'garage' ? (p.bankRoll || 0) : 0, Math.min(1, 12 * dt));   // Joshua 12-13: full 1:1 roll, quick follow (was 0.5x at 5/s)
-  if (Math.abs(camRoll) > 1e-4) camera.rotateZ(-camRoll);
-}
 function setCine(on) { on = on && !quietMenus.matches; cineOn = on; document.body.classList.toggle('cine', on); if (!on) updateCineBars(); }
 // a point on the track at a fractional sample position, d metres to the side, up metres high
 function trackPt(prog, d, up) {
@@ -210,7 +204,6 @@ function updateCamera(dt) {
     const fx = Math.sin(p.heading), fz = Math.cos(p.heading);
     camera.position.set(p.x + fx * 0.2, p.y + 1.75, p.z + fz * 0.2);
     camera.lookAt(p.x + fx * 20, p.y + 1.2, p.z + fz * 20);   // level: no pitch on slopes
-    bankCam(p, dt);
     camFovBase = lerp(camFovBase || camera.fov, 78 + speedFov(p), Math.min(1, 4 * dt));
     camera.fov = camFovBase + NITRO_KICK * (p.nKick || 0) + NITRO_RAMP * (p.nRamp || 0);
   } else {
@@ -246,7 +239,6 @@ function updateCamera(dt) {
     camLook.set(p.x + Math.sin(aimHeading) * cam.ahead, p.y + cam.aim + camOffNow.y - cam.up - rise, p.z + Math.cos(aimHeading) * cam.ahead);
     camera.lookAt(camLook);
     camera.rotateX(cam.tilt * Math.PI / 180);       // positive tilt raises the view above the aim point
-    bankCam(p, dt);
     camera.rotateZ(chaseMotion.roll);
     // nitro: the kick (nitroPulse) sits on top of the smoothed speed FOV, so it lands at once
     // far chase: every FOV change (speed widening and nitro) at half strength (Joshua 12-05)

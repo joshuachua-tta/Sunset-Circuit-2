@@ -140,7 +140,15 @@ const RIVAL_INPUTS = [[0,0,0],[-.29,0,0],[.29,0,0],[-.7,0,0],[.7,0,0],[-1.3,0,0]
   [0,1,0],[-.65,1,0],[.65,1,0],[0,0,1],[-.6,0,1],[.6,0,1]];
 const STRAIGHT_INPUTS = [RIVAL_INPUTS[0], RIVAL_INPUTS[1], RIVAL_INPUTS[2], RIVAL_INPUTS[7]];
 const MIXED_INPUTS = [...RIVAL_INPUTS, [-1.5,1,0], [1.5,1,0]];
-function previewRival(c, spec, offset, hints) {
+// Planned hairpin drifts, from Joshua's laps: lift, pull the handbrake while still
+// braking, turn with the throttle off, then accelerate once the car points at the exit.
+function driftPedals(c, zone, dt) {
+  if (c.pulled !== zone[1] && c.idx >= zone[1] && c.tyreGrip > .9) { c.pulled = zone[1]; c.pullTime = .1; }
+  const hand = c.pullTime > 0 && !looseAt(c.idx);
+  c.pullTime = Math.max(0, (c.pullTime || 0) - dt);
+  return { hand, brake: clamp((c.speed - learned.v[c.idx] * speedScale() * zone[3]) / 3, 0, 1) };
+}
+function previewRival(c, spec, offset, hints, room = 0, drifts) {
   const mixed = RALLY || TRACK.hybrid;
   const forecast = rivalPlan(spec, true);
   // On flowing medium circuits forecast partial throttle through linked bends.
@@ -152,7 +160,9 @@ function previewRival(c, spec, offset, hints) {
   const tapCost = spec.tapCost ?? entry?.[2] ?? (!mixed && c.speed > 36 && Math.abs(steer) > .78 ? -1.2 : .25);
   // Skip extreme steering trials for small lane corrections on open road.
   const inputs = mixed ? MIXED_INPUTS : offset && Math.abs(steer) < .28 ? STRAIGHT_INPUTS : RIVAL_INPUTS;
+  const drifting = drifts?.some(([lift, , power]) => c.idx >= lift && c.idx < power);
   for (const [delta, brake, hand] of inputs) {
+    if (drifting && hand) continue;
     if (hand && (looseAt(c.idx) || c.tyreGrip < .95 || Math.abs(steer) < (mixed ? .7 : .4))) continue;
     const start = clamp(steer + delta, -1, 1);
     if (delta && start === steer) continue;
@@ -161,10 +171,12 @@ function previewRival(c, spec, offset, hints) {
     for (let n = 0; n < (mixed ? 30 : 23); n++) {
       const turn = n < 5 ? start : previewTurn(p, spec, offset);
       const b = n < (mixed ? 8 : 6) ? brake : clamp((p.speed - forecast[wrap(p.idx+2)] - 1)/4, 0, 1);
-      driveVehicle(p, spec, step, (1-b)*gas, b, turn, hand && n === 0, false);
+      const zone = drifts?.find(([lift, , power]) => p.idx >= lift && p.idx < power);
+      const plan = zone && driftPedals(p, zone, step);
+      driveVehicle(p, spec, step, plan ? 0 : (1-b)*gas, plan ? Math.max(plan.brake, n < 6 ? brake : 0) : b, turn, plan ? plan.hand : hand && n === 0, false);
       locateVehicle(p);
       const i = p.idx, e = p.d - (p.launch ? lerp(p.launch.d, LINE[i], launchBlend(p)) : LINE[i]) - offset;
-      const risk = Math.max(0, Math.abs(p.d) - Math.min(wallAt(i)-(mixed ? 4.3 : 3.8), RW[i]-(mixed ? 1.8 : 1.4)));
+      const risk = Math.max(0, Math.abs(p.d) - Math.min(wallAt(i)-(mixed ? 4.3 : 3.8), RW[i]-(mixed ? 1.8 : 1.4)) - room);
       // Penalise forecasts that stray more than 1.4 m from the intended path.
       cost += looseAt(i)*.002*Math.max(0, p.speed-forecast[i]-5)**2 + .007*e*e
         + .22*Math.max(0, Math.abs(e)-1.4)**2 + 8*risk*risk + (p.inWall ? 500 : 0);
@@ -338,7 +350,7 @@ function updateRival(car, dt) {
         Math.abs(offset - car.preview.offset) > 1) {
       // Stagger the first update so the whole grid does not forecast on the same frame.
       const interval = !car.preview && pack ? .115 * (1 - .85 * (car.lanePref ?? 0)) : .115;
-      car.preview = previewRival(car, spec, offset, apex ? tuning?.apex : tuning?.hard);
+      car.preview = previewRival(car, spec, offset, apex ? tuning?.apex : tuning?.hard, apex ? 0 : tuning?.room, apex ? null : tuning?.drifts);
       car.preview.offset = offset;
       car.preview.until = raceTime + (apex ? .08 : interval);
       car.preview.plan = plan;
@@ -352,7 +364,11 @@ function updateRival(car, dt) {
     const blocked = trafficLimit < Infinity;
     const pedal = Math.min(clamp((limit - speed + .6) / 1.2, 0, 1), throttle, clamp((trafficLimit - speed + .5) / 2, 0, 1));
     const braking = Math.max(clamp((speed - limit) / 1.6, 0, 1), scrub, a.brake, clamp((speed - trafficLimit - .75) / 3, 0, 1));
-    driveVehicle(car, spec, dt, (1-a.brake)*pedal, braking, a.turn, !closeSide && a.hand,
+    const zone = !apex && tuning?.drifts?.find(([lift, , power]) => i >= lift && i < power);
+    if (!zone) car.pulled = null;          // ready for the next hairpin, or this one next lap
+    const drift = zone && driftPedals(car, zone, dt);
+    if (drift) driveVehicle(car, spec, dt, 0, Math.max(drift.brake, braking), a.turn, !closeSide && drift.hand, false);
+    else driveVehicle(car, spec, dt, (1-a.brake)*pedal, braking, a.turn, !closeSide && a.hand,
       boost && speed < limit && !blocked && !closeSide && !a.brake && !a.hand && Math.abs(a.turn) < (apex ? .4 : .25));
   } else {
     car.preview = null;
