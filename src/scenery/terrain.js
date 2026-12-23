@@ -177,7 +177,7 @@ function buildWorldInner() {
   const minX = Math.min(...PX), maxX = Math.max(...PX), minZ = Math.min(...PZ), maxZ = Math.max(...PZ);
   const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
   applyTheme(th, cx, cz);
-  const lighting = gfx.sceneryLight && sceneryLight(th, cx, cz, Math.max(maxX - minX, maxZ - minZ) + 180);
+  const lighting = gfx.sceneryLight ? sceneryLight(th, cx, cz, Math.max(maxX - minX, maxZ - minZ) + 180) : null;   // null, not false: classic.js uses lighting?.
   if (lighting) world.userData.lightTex = lighting.tex;
   SUN_DIR.set(-300, 180, 500);
   if (lighting) SUN_DIR.set(-SUN_AWAY.x, 1 / lighting.reach, -SUN_AWAY.z);
