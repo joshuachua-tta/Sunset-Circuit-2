@@ -10,7 +10,7 @@ document.body.appendChild(rewardEl);
 
 // what a race (or a Time Trial session) earned, as cards; the achievements come last
 function rewardCards(from, unlocked, ach) {
-  const cards = [], looks = unlocked.map(([level, kind, id]) => ({ kind, id, level }));
+  const cards = [], looks = unlocked.map(([, kind, id]) => ({ kind, id, price: presFor(kind, id) ? 0 : lookPrice(kind, id) }));
   if (profile.level > from) cards.push({ type: 'level', from, to: profile.level, looks });
   for (const a of ach) cards.push({ type: 'ach', a, looks: [{ kind: a.kind, id: a.item }] });
   return cards;
@@ -23,15 +23,15 @@ function rewardShow(cards, done) {
   rewardCard(0);
 }
 function rewardCard(i) {
-  const r = rewardOn, card = r.cards[i], up = card.type === 'level';
+  const r = rewardOn, card = r.cards[i], up = card.type === 'level', star = up && starsAt(card.to) > starsAt(card.from);
   Object.assign(r, { i, t: 0, look: -1, lookT: 0, shown: false, hands: false, over: null });
   const kind = k => KIND_NAMES[k][0].toUpperCase() + KIND_NAMES[k].slice(1);
   rewardEl.className = card.type;
-  rewardEl.innerHTML = '<div class="rwCard" role="dialog" aria-live="polite"><small>' + (up ? 'Level up' : 'Achievement unlocked') + '</small>' +
-    (up ? '<div class="rwBadge"><b id="rwNum">' + card.from + '</b></div><p>Driver level ' + card.to + (card.to >= LEVEL_MAX ? ' · the top level' : '') + '</p>'
+  rewardEl.innerHTML = '<div class="rwCard" role="dialog" aria-live="polite"><small>' + (star ? 'Prestige ' + starsAt(card.to) + ' &#9733;' : up ? 'Level up' : 'Achievement unlocked') + '</small>' +
+    (up ? '<div class="rwBadge"><b id="rwNum">' + levelNo(card.from) + '</b></div><p>' + levelText(card.to) + (card.to >= LEVEL_MAX ? ' · the top level' : '') + '</p>'
         : '<h2>' + card.a.name + '</h2><p>' + card.a.desc + '</p>') +
-    (card.looks.length ? '<div class="rwLooks"><em>' + (up ? 'New in the Garage shop' : 'Yours to use in the Garage') + '</em>' + card.looks.map((l, k) =>
-      '<button type="button" class="rwLook" data-k="' + k + '"><b>' + itemName(l.kind, l.id) + '</b><span>' + kind(l.kind) + (up ? ' · ' + money(cosPrice(l.level)) : '') + '</span></button>').join('') + '</div>' : '') +
+    (card.looks.length ? '<div class="rwLooks"><em>' + (up && card.looks.some(l => l.price) ? 'New in the Garage shop' : 'Yours to use in the Garage') + '</em>' + card.looks.map((l, k) =>
+      '<button type="button" class="rwLook" data-k="' + k + '">' + lookSlot(l.kind + ':' + l.id) + '<b>' + itemName(l.kind, l.id) + '</b><span>' + kind(l.kind) + (up ? '<br>' + (l.price ? money(l.price) : 'Free') : '') + '</span></button>').join('') + '</div>' : '') +
     '<button type="button" id="rwNext">' + (i < r.cards.length - 1 ? 'Next' : 'Continue') + (r.cards.length > 1 ? ' <i>' + (i + 1) + ' / ' + r.cards.length + '</i>' : '') + '</button></div>' + RW_PARTS.map(k => '<div class="rwDot off" data-part="' + k + '" aria-hidden="true"></div>').join('');
   rewardEl.querySelectorAll('.rwLook').forEach((b, k) => { b.onclick = b.onfocus = b.onpointerenter = () => rwPick(k); });
   $('rwNext').onclick = () => rewardNext();
@@ -55,7 +55,7 @@ function closeRewards() {
 
 // ---- the parts of the car (Joshua 12-24): point at one, or tap it, and it says what it is and what you have on it.
 // The part with the new look keeps its label and glows slowly. A dot marks each part, so phones need no hover.
-const RW_PARTS = ['finish', 'vinyl', 'decal', 'glow', 'nitro', 'rim'], RW_BLINK = 2.4;      // seconds for one slow blink
+const RW_PARTS = ['finish', 'vinyl', 'decal', 'glow', 'nitro', 'rim', 'spoiler', 'antenna'], RW_BLINK = 2.4;      // seconds for one slow blink
 const rwAt = new THREE.Vector3();
 // where a part is on this car, on the side the camera (at x, z) is on; null when it can't be seen from there
 function rwSpot(m, kind, cx, cz) {
@@ -63,6 +63,8 @@ function rwSpot(m, kind, cx, cz) {
   if (kind === 'rim') return rwAt.set(side * (m.wheelX + 0.12), 0.36, (cz < 0 ? -1 : 1) * m.wheelZ);
   if (kind === 'glow') return rwAt.set(side * (m.wheelX + 0.1), 0.12, 0);
   if (kind === 'nitro') { const e = (g.exhaust || [])[0]; return e && cz < 0.5 ? rwAt.set(e[0], e[1], e[2]) : null; }
+  if (kind === 'antenna') { const a = m.antenna && ANT_AT[m.design]; return a ? rwAt.set(a[2], a[1] + a[3] + 0.32, a[0]) : null; }
+  if (kind === 'spoiler') { if (m.spoilerOn === 'stock' || !m.spoiler || cz > 0.5) return null; const c = spoilerSpot(m.design); return rwAt.set(0, c.top + 0.25 * c.h, c.zr); }
   const door = spots.find(s => s.n.x === side);
   if (kind === 'decal') return door ? rwAt.copy(door.p) : null;
   if (g.rwHood === undefined) {                 // the paint above a front wheel, and the bodywork just over a back wheel
@@ -164,9 +166,9 @@ function rewardStage() {
 }
 // where the camera stands for each kind of look: yaw (0 = in front), pitch, distance, and the point it looks at
 function rewardView(look, wide) {
-  const m = player.model, kind = wide ? (look && look.kind === 'nitro' ? 'wideBack' : 'wide') : look ? look.kind : 'level';
+  const m = player.model, kind = wide ? (look && ['nitro', 'spoiler', 'antenna'].includes(look.kind) ? 'wideBack' : 'wide') : look ? look.kind : 'level';
   return { level: [0.75, 0.16, 7.4, 0, 0.62, 0], finish: [0.85, 0.2, 6.9, 0, 0.62, 0], vinyl: [1.25, 0.16, 7, 0, 0.62, 0], wide: [1.02, 0.2, 7.4, 0, 0.62, 0], wideBack: [2.2, 0.2, 7.4, 0, 0.62, 0], decal: [1.2, 0.34, 6.4, 0, 0.62, 0],
-    glow: [0.95, 0.3, 6.6, 0, 0.3, 0], nitro: [1.95, 0.12, 5, 0, 0.5, -1.7], rim: [1.12, 0.1, 3.3, m.wheelX, 0.42, m.wheelZ] }[kind] || null;
+    glow: [0.95, 0.3, 6.6, 0, 0.3, 0], nitro: [1.95, 0.12, 5, 0, 0.5, -1.7], spoiler: [2.45, 0.27, 5.6, 0, 0.75, -0.9], antenna: [2.6, 0.22, 4.6, 0, 1.1, -0.5], speedo: [0.75, 0.16, 7.4, 0, 0.62, 0], rim: [1.12, 0.1, 3.3, m.wheelX, 0.42, m.wheelZ] }[kind] || null;
 }
 // the car changes looks in the dark, then the lights come on
 const RW_DARK = 0.5, RW_SWAP = 0.22, RW_HOLD = 2.2;
@@ -183,7 +185,7 @@ function drawRewards(dt) {
     r.shown = true; rewardEl.classList.add('lit'); levelChime();
     if (!quietMenus.matches) for (const x of [-2.9, 2.9]) s.confetti.burst(x, 0.7, -1.4, up ? 34 : 60, up ? CONFETTI[2].concat(0x68eee3) : CONFETTI[1]);
   }
-  if (up) $('rwNum').textContent = Math.round(lerp(card.from, card.to, smooth01((r.t - RW_DARK) / 0.35)));
+  if (up) $('rwNum').textContent = levelNo(Math.round(lerp(card.from, card.to, smooth01((r.t - RW_DARK) / 0.35))));
   // the new part glows slowly: light over the paint, vinyl, number or rims; the underglow and the flames breathe
   const blink = quietMenus.matches ? 0.5 : 0.5 - 0.5 * Math.cos(Math.max(0, r.lookT - dark) * 2 * Math.PI / RW_BLINK);
   for (const o of r.glow) o.material.opacity = lit * blink * (look.kind === 'finish' ? 0.3 : 0.6);

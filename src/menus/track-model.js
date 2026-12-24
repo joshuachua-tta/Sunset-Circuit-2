@@ -150,6 +150,7 @@ function pickTrackModel(def) {
     gone.group.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } });
   }
   m.def = def; m.spin = model.group; m.tall = model.tall;
+  m.idle = SPIN_WAIT + SPIN_EASE;                           // a newly picked track turns straight away (Joshua 12-24)
   m.scene.add(m.spin);
   if (m.size) aimTrackModel();
 }

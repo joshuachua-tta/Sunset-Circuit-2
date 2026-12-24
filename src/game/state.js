@@ -59,7 +59,7 @@ function loadTrack(def) {
   const saved = parseFloat(store.get(bestKey(def)));
   bestLap = saved > 0 ? saved : null;
   $('laps').textContent = ' / ' + LAPS;
-  if (!cupOn) store.set('track', def.id);   // a championship leaves your own pick alone
+  if (!cupOn && !dailyOn) store.set('track', def.id);   // a championship or daily race leaves your own pick alone
   playSongFor(def);
   buildRacingLine();
   gridReset();

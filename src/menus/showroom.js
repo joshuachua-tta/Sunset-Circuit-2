@@ -143,7 +143,7 @@ function drawShowroom(dt) {
   const slot = $('carSpace').getBoundingClientRect(), pose = studioPose;
   const t = !showroom.background || quietMenus.matches ? 1 : 1 - Math.exp(-10 * dt);
   const target = (k, value) => { pose[k] = lerp(pose[k], value, t); };
-  const setup = menuStep === 'setup' || menuStep === 'cups';
+  const setup = ['setup', 'cups', 'daily'].includes(menuStep);
   target('x', setup ? .5 : (slot.left + slot.width / 2) / w);
   target('y', setup ? .53 : (slot.top + slot.height / 2) / h);
   target('span', setup ? Math.min(1.31, 3 / (w / h)) : Math.min(slot.width / w, slot.height * 1.95 / w));

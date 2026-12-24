@@ -6,6 +6,7 @@ const WIPES = {
   race: { name: 'SINGLE RACE', colours: ['#d9c174', '#ffa047', '#dc3b77'] },
   cups: { name: 'CHAMPIONSHIP', colours: ['#b4e5a2', '#8ed973', '#275317'] },
   trial: { name: 'TIME TRIAL', colours: ['#45b0e1', '#104862', '#0b3041'] },
+  daily: { name: 'DAILY RACE', colours: ['#ffe08a', '#ff7d95', '#6a2fb5'] },
   garage: { name: 'GARAGE', colours: ['#e49edd', '#78206e', '#501549'] },
   profile: { name: 'YOUR PROFILE', colours: ['#ecf8fc', '#747474', '#000000'] }
 };
@@ -78,9 +79,9 @@ async function menuWipe(change, place, { back = false, preload = false } = {}) {
 // The place the back button is leaving, or null when that step back has no transition.
 function wipeBack() {
   if (menuStep === 'setup') return mode === 'test' ? null : mode;
-  if (menuStep === 'car') return carFrom === 'title' ? null : carFrom === 'cups' ? 'cups' : mode;
+  if (menuStep === 'car') return carFrom === 'title' ? null : carFrom === 'cups' || carFrom === 'daily' ? carFrom : mode;
   if (menuStep === 'garage') return garageFrom === 'title' && !garageView && !(garageTab === 'look' && garageSub) ? 'garage' : null;
-  return menuStep === 'cups' || menuStep === 'profile' ? menuStep : null;
+  return ['cups', 'daily', 'profile'].includes(menuStep) ? menuStep : null;
 }
 
 // Ignore repeated menu actions, including synthetic gamepad clicks, during the wipe.

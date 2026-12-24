@@ -15,9 +15,10 @@ const trackCleared = def => !!profile.passed[def.id] || MEDAL_DIFFS.some(d => pr
 const levelIn = (folder, level) => coursesIn(folder).find(t => t.level === level);
 // the track that opens this one when cleared (none for Forest, Desert and Mountain)
 const trackPartner = def => { const i = FOLDERS.findIndex(f => f[0] === folderOf(def)); return i < 3 ? null : levelIn(FOLDERS[i - 3][0], def.level); };
-function trackOpen(def, rev) {
+const trackOpen = (def, rev) => mode === 'test' || trackOwned(def, rev);      // Track Test drives everything
+function trackOwned(def, rev) {
   def = def.base || def;
-  if (mode === 'test' || profile.allTracks || trackCleared(rev ? def.rev : def)) return true;
+  if (profile.allTracks || trackCleared(rev ? def.rev : def)) return true;
   if (rev) return trackCleared(def);
   if (def.level === courseOrder[0]) return true;
   const partner = trackPartner(def);
@@ -48,22 +49,22 @@ function clearHint() {
   if (profile.allTracks || trackCleared(TRACK.base) || TRACK !== TRACK.base) return '';
   return '<p class="lineinfo">' + (mode === 'trial' ? 'Win Gold' : 'Finish in the top 3') + ' here to open <b>new tracks</b>.</p>';
 }
-// First clear bonus (Joshua 12-23): the first podium on a layout, Forward or Reverse, pays each difficulty's part once. A harder podium
-// also pays the easier parts that are still unpaid, so Hard first pays 12,000. Races and cup races count, Time Trial
-// does not. Credits only, no XP. Saved as profile.firsts['layoutId|Difficulty'].
-const FIRST_CLEAR = { Easy: 5000, Medium: 4000, Hard: 3000 };
+// First clear bonus (Joshua 12-24): the first podium on a layout, Forward or Reverse, pays the same once on any difficulty.
+// Races and cup races count, Time Trial does not. Credits only, no XP. Saved as profile.firsts['layoutId'].
+const FIRST_CLEAR = 7500;
 // pay what these layouts still owe; returns the credits
 function payFirstClears(layouts) {
   let cr = 0;
-  for (const { id } of layouts) for (const d of MEDAL_DIFFS) {
-    const key = id + '|' + d;
-    if (profile.firsts[key] || !(medalPos(id, d) <= 3)) continue;
-    profile.firsts[key] = 1; cr += FIRST_CLEAR[d];
+  for (const { id } of layouts) {
+    if (profile.firsts[id] || !MEDAL_DIFFS.some(d => profile.stats.best[id + '|' + d] <= 3)) continue;
+    profile.firsts[id] = 1; cr += FIRST_CLEAR;
   }
   if (cr) { profile.credits += cr; saveProfile(); }
   return cr;
 }
 if (!profile.firsts || typeof profile.firsts !== 'object') profile.firsts = {};
+// Until 12-24 each difficulty paid its own part ('layoutId|Difficulty'): a layout that paid any part is done.
+for (const key in profile.firsts) if (key.includes('|')) { profile.firsts[key.split('|')[0]] = 1; delete profile.firsts[key]; }
 {
   const cr = payFirstClears(ALL_TRACKS);                   // podiums from before the bonus
   if (cr) setTimeout(() => { toast = 'First clear bonus for your earlier podiums: +' + money(cr) + '!'; toastTime = 5; }, milesBoot ? 7000 : 1500);

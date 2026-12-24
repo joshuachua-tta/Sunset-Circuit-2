@@ -1,12 +1,12 @@
 // ---------------------------------------------------------------- career
 // Credits buy cars, XP raises your driver level, and levels unlock looks
 // for the Garage (Joshua's numbers, 2026-11-29). Saved in this browser.
-const CAR_PRICES = { kuruma: 38000, zeno: 40000, dune: 32000, gt: 35000, drifter: 80000, donza: 85000, rally: 70000, eagle: 75000,
-                     raijin: 135000, volta: 130000, scorpion: 120000, rocket: 125000,   // Joshua 12-04: tier 3 70-85k, tier 4 120-135k
-                     watta: 34000, ampera: 78000, omega: 128000 };   // Volta (12-13); Dyna is tier 1, free
-// Joshua 12-11: every level look is spread over driver levels 2-100 (roughly simple to flashy),
-// and once your level reaches it you buy it for 1,000 + level x 200 cr. Level 1 looks are free.
-// The 16 achievement looks (ACHIEVEMENTS) are free, but only by earning them.
+// Joshua 12-24: about 20% dearer than before, with 40% off the other cars of a tier (carPrice): the first car of a tier is the big step.
+const CAR_PRICES = { kuruma: 46000, zeno: 48000, dune: 38000, gt: 42000, watta: 41000,           // tier 2
+                     drifter: 96000, donza: 102000, rally: 84000, eagle: 90000, ampera: 94000,   // tier 3
+                     raijin: 162000, volta: 156000, scorpion: 144000, rocket: 150000, omega: 154000 };   // tier 4
+// Level looks, roughly simple to flashy: once your driver level opens one (UNLOCKS), you buy it. The further down
+// this list, the dearer (cosPrice). The achievement looks (ACHIEVEMENTS) are free, but only by earning them.
 const UNLOCK_ORDER = [
   ['nitro', 'blue'], ['glow', 'orange'], ['vinyl', 'pinstripe'], ['decal', 'circle'], ['rim', 'split'], ['nitro', 'red'], ['finish', 'matte'],
   ['glow', 'pink'], ['vinyl', 'speed'], ['decal', 'square'], ['nitro', 'green'], ['rim', 'six'], ['glow', 'red'], ['finish', 'satin'],
@@ -24,30 +24,35 @@ const UNLOCK_ORDER = [
   ['vinyl', 'wings'], ['finish', 'chrome'], ['nitro', 'aurora'], ['rim', 'starmesh'], ['decal', 'gold'], ['glow', 'rainbow'], ['vinyl', 'camo'],
   ['nitro', 'rainbow']
 ];
-// Cosmetics rebalance (Joshua 12-12): 99 level looks, exactly one on every driver level 2-100, the six kinds
-// mixed so no kind waits long (finishes, the fewest, at most 9 levels apart; the rest 8 or less)
-const UNLOCKS = UNLOCK_ORDER.map(([kind, id], i) => [i + 2, kind, id]);
 // the levels before 12-11: anything a driver could already use stays theirs for free
 const OLD_UNLOCKS = [[2, 'decal', 'circle'], [3, 'finish', 'matte'], [4, 'glow', 'orange'], [5, 'nitro', 'blue'], [6, 'rim', 'split'], [7, 'decal', 'square'],
   [8, 'glow', 'pink'], [9, 'nitro', 'green'], [10, 'finish', 'metallic'], [11, 'rim', 'six'], [12, 'glow', 'red'], [13, 'rim', 'dial'], [14, 'nitro', 'purple'],
   [15, 'glow', 'cyan'], [16, 'decal', 'bold'], [17, 'rim', 'threepiece'], [18, 'glow', 'lime'], [19, 'finish', 'pearl'], [20, 'nitro', 'pink'], [22, 'glow', 'gold'],
   [24, 'rim', 'rally'], [26, 'glow', 'blue'], [28, 'rim', 'lattice'], [30, 'decal', 'star'], [32, 'glow', 'violet'], [34, 'nitro', 'white'], [36, 'rim', 'spiral'],
   [38, 'finish', 'chrome'], [40, 'glow', 'white'], [42, 'rim', 'starmesh'], [44, 'nitro', 'gold'], [46, 'nitro', 'rainbow'], [48, 'glow', 'rainbow']];
-const cosPrice = lv => 1000 + lv * 200;
-// Looks bought with credits alone, at any driver level: 'kind:id' -> price. This table is the whole rule: a look listed
-// here is for sale from the start, and lookPrice / hasCos do the rest. (Prices set by Claude at Joshua's request, 12-24; they will review the full price list later.)
+const nice = cr => Math.floor(cr / 500) * 500;           // Joshua 12-24: every price goes in steps of 500, rounded in the player's favour
+const cosPrice = i => nice(1600 + i * 300);             // place i in UNLOCK_ORDER: 1,500 to 31,000 (Joshua 12-24: about 1.5x what they were)
+const oldCosPrice = lv => 1000 + lv * 200;              // until 12-24 (one look per level, 2-100): for refunds and the credit check
+// Looks with a price of their own: 'kind:id' -> price. A look listed here joins the level unlocks by itself, cheapest
+// first (UNLOCKS), and lookPrice / hasCos do the rest. (Prices set by Claude at Joshua's request, 12-24; they will review the full price list later.)
 const CREDIT_LOOKS = {
   // spoilers (Joshua 12-24); Default and None are free
-  'spoiler:whale': 3000, 'spoiler:twin': 4000, 'spoiler:fins': 5000, 'spoiler:drag': 5000, 'spoiler:hoop': 6000,
-  'spoiler:gull': 7000, 'spoiler:surf': 8000, 'spoiler:bat': 9000, 'spoiler:light': 12000,
-  'antenna:whip': 2000, 'antenna:twin': 3000, 'antenna:cone': 4000, 'antenna:snow': 4000, 'antenna:smile': 5000, 'antenna:ball': 5000,
-  'antenna:flag': 6000, 'antenna:star': 6000, 'antenna:bolt': 6000, 'antenna:buoy': 7000, 'antenna:tree': 7000, 'antenna:cactus': 7000,
-  'antenna:gift': 8000, 'antenna:santa': 8000, 'antenna:dice': 8000, 'antenna:pin': 9000, 'antenna:duck': 9000, 'antenna:n67': 10000,
-  'antenna:puppy': 10000, 'antenna:train': 12000, 'antenna:sun': 12000, 'antenna:led': 15000, 'antenna:crown': 20000,
-  'speedo:dials': 5000, 'speedo:pixel': 6000, 'speedo:digital': 7500, 'speedo:doodle': 8000, 'speedo:tape': 10000, 'speedo:jet': 10000,
-  'speedo:pit': 12000, 'speedo:comic': 12000, 'speedo:street': 15000, 'speedo:fizz': 15000, 'speedo:neon': 20000
+  'spoiler:whale': 4500, 'spoiler:twin': 6000, 'spoiler:fins': 7500, 'spoiler:drag': 7500, 'spoiler:hoop': 9000,
+  'spoiler:gull': 10500, 'spoiler:surf': 12000, 'spoiler:bat': 13500, 'spoiler:light': 18000,
+  'antenna:whip': 3000, 'antenna:twin': 4500, 'antenna:cone': 6000, 'antenna:snow': 6000, 'antenna:smile': 7500, 'antenna:ball': 7500,
+  'antenna:flag': 9000, 'antenna:star': 9000, 'antenna:bolt': 9000, 'antenna:buoy': 10500, 'antenna:tree': 10500, 'antenna:cactus': 10500,
+  'antenna:gift': 12000, 'antenna:santa': 12000, 'antenna:dice': 12000, 'antenna:pin': 13500, 'antenna:duck': 13500, 'antenna:n67': 15000,
+  'antenna:puppy': 15000, 'antenna:train': 18000, 'antenna:sun': 18000, 'antenna:led': 22500, 'antenna:crown': 30000,
+  'speedo:dials': 7500, 'speedo:pixel': 9000, 'speedo:digital': 11000, 'speedo:doodle': 12000, 'speedo:tape': 15000, 'speedo:jet': 15000,
+  'speedo:pit': 18000, 'speedo:comic': 18000, 'speedo:street': 22500, 'speedo:fizz': 22500, 'speedo:neon': 30000
 };
-const lookPrice = (kind, id) => CREDIT_LOOKS[kind + ':' + id] || cosPrice(unlockLevel(kind, id));
+const lookPrice = (kind, id) => CREDIT_LOOKS[kind + ':' + id] || cosPrice(UNLOCK_ORDER.findIndex(u => u[0] === kind && u[1] === id));
+// Joshua 12-24: every look for sale opens over driver levels 2-50, two or three a level: [level, kind, id].
+// Both lists are shuffled together evenly, so antennas, spoilers and speedometers turn up all the way.
+const LEVELS_PER_STAR = 50, LEVEL_MAX = 1000;
+const UNLOCKS = [UNLOCK_ORDER, Object.keys(CREDIT_LOOKS).sort((a, b) => CREDIT_LOOKS[a] - CREDIT_LOOKS[b]).map(k => k.split(':'))]
+  .flatMap(list => list.map((u, i) => [(i + 0.5) / list.length, ...u])).sort((a, b) => a[0] - b[0])
+  .map(([, kind, id], i, all) => [2 + Math.floor(i * (LEVELS_PER_STAR - 1) / all.length), kind, id]);
 // Achievement looks (Joshua 12-11): 4 vinyls, 4 finishes, 4 underglows, 4 decals.
 // Biome sweeps count every track in that folder (new tracks join automatically), both directions, on Hard.
 const ACHIEVEMENTS = [
@@ -88,9 +93,11 @@ function checkAch() {
   return got;
 }
 const achFor = (kind, id) => ACHIEVEMENTS.find(a => a.kind === kind && a.item === id);
-// Prestige (Joshua 12-11): at level 100 you can go back to level 1 for 100,000 cr and a star on your badge.
+// Prestige (Joshua 12-24): automatic, a star every 50 levels. profile.level counts straight on to LEVEL_MAX, so 51 is
+// prestige 1 level 1, and the number shown starts again (levelNo). Nothing is reset or locked again, and it pays no credits.
 // These looks are hidden until your first prestige and free once you have enough stars.
-const LEVEL_MAX = 100, PRESTIGE_PAY = 100000;
+const starsAt = level => Math.floor((level - 1) / LEVELS_PER_STAR), levelNo = level => (level - 1) % LEVELS_PER_STAR + 1;
+const levelText = (level = profile.level) => (starsAt(level) ? 'Prestige ' + starsAt(level) + ' · Level ' : 'Driver level ') + levelNo(level);
 const PRESTIGE_LOOKS = [
   { kind: 'vinyl', id: 'laurel', need: 1 }, { kind: 'glow', id: 'halo', need: 1 },
   { kind: 'finish', id: 'gilded', need: 2 }, { kind: 'nitro', id: 'starfire', need: 2 },
@@ -99,14 +106,13 @@ const PRESTIGE_LOOKS = [
   { kind: 'vinyl', id: 'legend', need: 5 }, { kind: 'glow', id: 'legend', need: 5 }
 ];
 const presFor = (kind, id) => PRESTIGE_LOOKS.find(p => p.kind === kind && p.id === id);
-const prestiged = () => (profile.prestige || 0) > 0;
-const unlockLv = () => prestiged() ? LEVEL_MAX : profile.level;     // after a prestige nothing locks again
+const prestiged = () => starsAt(profile.level) > 0;
 // can this driver use the look? (level 1 looks are free; level looks are bought; achievement looks are earned)
 function hasCos(kind, id) {
   const a = achFor(kind, id), pr = presFor(kind, id);
   if (a) return !!profile.ach[a.id];
-  if (pr) return (profile.prestige || 0) >= pr.need;
-  return (unlockLevel(kind, id) <= 1 && !CREDIT_LOOKS[kind + ':' + id]) || profile.cos.includes(kind + ':' + id);
+  if (pr) return starsAt(profile.level) >= pr.need;
+  return unlockLevel(kind, id) <= 1 || profile.cos.includes(kind + ':' + id);
 }
 const KIND_NAMES = { finish: 'paint finish', decal: 'number decal', nitro: 'nitro colour', rim: 'rims', spoiler: 'spoiler', glow: 'underglow', vinyl: 'vinyl', stripes: 'stripes', antenna: 'antenna', speedo: 'speedometer' };
 // a car that comes without a spoiler has 'None' as its own look
@@ -115,7 +121,10 @@ function itemName(kind, id) {
   return kind === 'speedo' ? SPEEDOS[id].name : kind === 'antenna' ? ANTENNAS[id].name : kind === 'finish' ? FINISHES[id].name : kind === 'nitro' ? NITRO_COLOURS[id].name : kind === 'decal' ? DECALS[id] : kind === 'rim' ? (RIM_NAMES[id] || id) : kind === 'spoiler' ? spoilerName(id) : kind === 'glow' ? (UNDERGLOW[id] ? UNDERGLOW[id].name : id) : kind === 'vinyl' ? (VINYL_NAMES[id] || id) : kind === 'stripes' ? (STRIPES[id] || id) : id[0].toUpperCase() + id.slice(1);
 }
 function unlockLevel(kind, id) { const u = UNLOCKS.find(x => x[1] === kind && x[2] === id); return u ? u[0] : achFor(kind, id) || presFor(kind, id) ? 0 : 1; }
-const xpToNext = level => 1000 + 500 * Math.floor((Math.min(level, LEVEL_MAX) - 1) / 10);   // Joshua 12-11: 1,000 XP a level for levels 1-10, 1,500 for 11-20, +500 every 10 levels (was 1,000 + 200 per level)
+// Joshua 12-24: rises evenly from 1,320 XP (1 to 2) to double that (49 to 50), about 97,000 in all to level 50, the same
+// as before; every level past 50 takes the same as 49 to 50
+const xpToNext = level => 1320 + 10 * Math.round(132 * (Math.min(level, LEVELS_PER_STAR - 1) - 1) / (LEVELS_PER_STAR - 2));
+const oldXpToNext = level => 1000 + 500 * Math.floor((Math.min(level, 100) - 1) / 10);      // until 12-24: levels 1-100, then a prestige by hand
 let profile = null;
 try { profile = JSON.parse(store.get('profile')); } catch (err) {}
 if (!profile || typeof profile.credits !== 'number') profile = { credits: 0, xp: 0, level: 1, owned: [] };
@@ -145,15 +154,31 @@ const RETIRED = { 'vinyl:hash': 3, 'vinyl:dots': 22, 'vinyl:swoosh': 34, 'vinyl:
 {
   const back = profile.cos.filter(k => RETIRED[k]);
   if (back.length) {
-    const cr = back.reduce((t, k) => t + cosPrice(RETIRED[k]), 0);
+    const cr = back.reduce((t, k) => t + oldCosPrice(RETIRED[k]), 0);
     profile.credits += cr; profile.cos = profile.cos.filter(k => !RETIRED[k]); saveProfile();
     setTimeout(() => { toast = 'Some looks changed: ' + cr.toLocaleString('en-US') + ' cr refunded'; toastTime = 6; }, 2500);
   }
 }
-// the 12-11 XP curve is never steeper than the old one: drivers keep their level, and spare XP rolls into new levels
-while (profile.level < LEVEL_MAX && profile.xp >= xpToNext(profile.level)) { profile.xp -= xpToNext(profile.level); profile.level++; }
-if (profile.level >= LEVEL_MAX) { profile.level = LEVEL_MAX; profile.xp = 0; }
-profile.prestige = Math.max(0, Math.floor(+profile.prestige) || 0);
+// Levels from before 12-24 (1-100, prestige by hand): all the XP a driver ever earned is counted again on the new
+// curve. Its first levels cost more, so a driver who would drop keeps the old level and the same share of the next one.
+const oldDriver = profile.levels50 ? null : { level: profile.level, xp: profile.xp, prestige: Math.max(0, Math.floor(+profile.prestige) || 0) };   // credit-reset.js needs it
+if (oldDriver) {
+  const upTo = level => { let t = 0; for (let l = 1; l < level; l++) t += oldXpToNext(l); return t; };
+  profile.xp += oldDriver.prestige * upTo(100) + upTo(profile.level);
+  profile.level = 1; profile.levels50 = 1; delete profile.prestige;
+}
+levelUp();
+if (oldDriver && profile.level <= oldDriver.level && !oldDriver.prestige) {
+  const share = Math.floor(Math.min(0.99, oldDriver.xp / oldXpToNext(oldDriver.level)) * xpToNext(oldDriver.level));
+  profile.xp = Math.max(profile.level === oldDriver.level ? profile.xp : 0, share); profile.level = oldDriver.level;
+}
+if (oldDriver && starsAt(profile.level) > oldDriver.prestige)
+  setTimeout(() => { toast = 'Prestige is automatic now: you are ' + levelText() + '!'; toastTime = 6; }, 4500);
+// turn spare XP into levels
+function levelUp() {
+  while (profile.level < LEVEL_MAX && profile.xp >= xpToNext(profile.level)) { profile.xp -= xpToNext(profile.level); profile.level++; }
+  if (profile.level >= LEVEL_MAX) { profile.level = LEVEL_MAX; profile.xp = 0; }
+}
 function saveProfile() { store.set('profile', JSON.stringify(profile)); }
 // Car upgrades (Joshua 12-11): skill points are bought per car (SKILL_PRICE by tier, dearer each
 // time) and are extra PI points to spend on that car's stats, at each stat's PI cost, up to 10.
@@ -175,9 +200,9 @@ const spFree = c => upOf(c).sp - spSpent(c);
 // Joshua 12-12: skill point #N costs full price only the first time any car of the tier buys point #N;
 // on every other car of that tier, point #N is half price (from point 1 on). Points past the tier's
 // highest count on any car are full price again.
-const spFull = c => { const r = SKILL_PRICE[c.tier], n = upOf(c).sp; return n >= r.max ? 0 : r.first + r.step * n; };
+const spFull = c => { const r = SKILL_PRICE[c.tier], n = upOf(c).sp; return n >= r.max ? 0 : nice(r.first + r.step * n); };
 const spHalf = c => CAR_TYPES.some(t => t !== c && t.tier === c.tier && upOf(t).sp > upOf(c).sp);
-const spPrice = c => { const p = spFull(c); return p && spHalf(c) ? p / 2 : p; };
+const spPrice = c => { const p = spFull(c); return p && spHalf(c) ? nice(p / 2) : p; };
 // c.stats = factory stats + upgrades (max 10), and the physics follow them
 function applyUpgrades(c) {
   const s = upOf(c).s, k = {};
@@ -204,24 +229,24 @@ function tuneStat(c, key, dir) {
 
 saveProfile();
 const owns = c => profile.owned.includes(c.id);
-// Car discount (Joshua 12-12): once you own a car of a tier, every other car of that tier is cheaper
-const CAR_DISCOUNT = { 2: 15000, 3: 25000, 4: 40000 };
-const carDiscounted = c => !!CAR_DISCOUNT[c.tier] && !owns(c) && CAR_TYPES.some(t => t !== c && t.tier === c.tier && owns(t));
-const carPrice = c => CAR_PRICES[c.id] - (carDiscounted(c) ? CAR_DISCOUNT[c.tier] : 0);
+// Car discount (Joshua 12-24): once you own a car of a tier, every other car of that tier costs 40% less
+const CAR_OFF = 0.4;
+const carDiscounted = c => c.tier > 1 && !owns(c) && CAR_TYPES.some(t => t !== c && t.tier === c.tier && owns(t));
+const carPrice = c => carDiscounted(c) ? nice(CAR_PRICES[c.id] * (1 - CAR_OFF)) : CAR_PRICES[c.id];
 // the price as HTML: the full price struck through when discounted
 const priceHTML = c => (carDiscounted(c) ? '<s>' + CAR_PRICES[c.id].toLocaleString('en-US') + '</s> ' : '') + carPrice(c).toLocaleString('en-US');
 function canBuy(c) {
   if (owns(c)) return { ok: false, why: '' };
-  if (c.tier === 3 && CAR_TYPES.filter(t => t.tier === 2 && owns(t)).length < 2) return { ok: false, why: 'Needs two Tier 2 cars' };
-  if (c.tier === 4 && CAR_TYPES.filter(t => t.tier === 3 && owns(t)).length < 2) return { ok: false, why: 'Needs two Tier 3 cars' };
+  if (c.tier > 2 && !CAR_TYPES.some(t => t.tier === c.tier - 1 && owns(t))) return { ok: false, why: 'Needs a Tier ' + (c.tier - 1) + ' car' };   // one car of the tier below (Joshua 12-24, was two)
   if (profile.credits < carPrice(c)) return { ok: false, why: 'Need ' + money(carPrice(c) - profile.credits) + ' more' };
   return { ok: true, why: '' };
 }
 // ---- Milestones (Joshua 12-11): small credit rewards (no XP) for everything you do, counted from your
 // saved stats so they are retroactive. Each line pays once per goal reached: PAY[step] x its scale.
-// Joshua 12-11 v2: each line has its own goals and pays from lo to hi credits, rising evenly
-// (geometric, rounded to 500) step by step.
-const MAIN_PAY = [2000, 75000], MAKE_PAY = [2000, 40000], CAR_PAY = [1000, 15000];
+// Each line has its own goals and pays from lo to hi credits, by the same amount more each step (rounded to 500).
+// Joshua 12-24: every line starts at 1,000 cr and all of them together pay 40% of what they did before (2.09M of 5.23M),
+// mostly by cutting the late goals.
+const MAIN_PAY = [1000, 16000], MAKE_PAY = [1000, 9500], CAR_PAY = [1000, 3500];
 const makeRaces = id => CAR_TYPES.filter(c => c.make === id).reduce((a, c) => a + (profile.stats.byCar[c.id] || 0), 0);
 const MILESTONES = [
   { id: 'races', name: 'Races finished', icon: 'flag', count: () => profile.stats.races, goals: [1, 3, 5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 90, 100, 125, 150, 175, 200, 225, 250] },
@@ -237,7 +262,7 @@ const MILESTONES = [
  .concat(CAR_TYPES.map(c => ({ id: 'car-' + c.id, name: 'Races in the ' + c.name, icon: 'car', car: c.id, count: () => profile.stats.byCar[c.id] || 0, goals: [1, 2, 3, 4, 5, 7, 10, 13, 16, 20], pay: CAR_PAY })));
 function milePay(m, i) {
   const [lo, hi] = m.pay || MAIN_PAY, n = m.goals.length;
-  return Math.round(lo * Math.pow(hi / lo, n > 1 ? i / (n - 1) : 0) / 500) * 500;
+  return Math.round((lo + (hi - lo) * i / (n - 1)) / 500) * 500;
 }
 const mileStep = m => m.goals.filter(g => (m.count() || 0) >= g).length;
 // pay every newly reached goal; returns [{ m, goal, cr }]
@@ -258,22 +283,17 @@ let milesBoot = null;
 if (!profile.miles) { profile.miles = {}; const got = checkMiles(); if (got.length) milesBoot = got; }   // first run: pay what this driver already did
 else checkMiles();
 setTimeout(() => { if (milesBoot) { toast = 'Milestones for what you have already done: +' + money(milesCr(milesBoot)) + '!'; toastTime = 5; } }, 1500);
-// Prestige: level 100 -> level 1, +100,000 cr (no XP), one more star; bought looks stay, nothing locks again
-function doPrestige() {
-  if (profile.level < LEVEL_MAX) return false;
-  profile.prestige++; profile.level = 1; profile.xp = 0; profile.credits += PRESTIGE_PAY;
-  saveProfile(); return true;
-}
 // the stars on the level badge
-const starsHTML = () => { const p = profile.prestige || 0; return p ? '<i class="mstars" title="Prestige ' + p + '">' + (p <= 5 ? '&#9733;'.repeat(p) : '&#9733;' + p) + '</i>' : ''; };
+const starsHTML = () => { const p = starsAt(profile.level); return p ? '<i class="mstars" title="Prestige ' + p + '">' + (p <= 5 ? '&#9733;'.repeat(p) : '&#9733;' + p) + '</i>' : ''; };
 function money(n) { return Math.round(n).toLocaleString('en-US') + ' cr'; }
-// add credits (and credits / 5 XP); returns what was unlocked on the way up
+// add credits (and credits / 5 XP); returns the looks opened on the way up, a new star's looks too: [level, kind, id]
 function earn(credits) {
   profile.credits += credits;
   profile.xp += Math.round(credits / 5);
-  const unlocked = [], from = profile.level;
-  while (profile.level < LEVEL_MAX && profile.xp >= xpToNext(profile.level)) { profile.xp -= xpToNext(profile.level); profile.level++; if (!prestiged()) UNLOCKS.filter(u => u[0] === profile.level).forEach(u => unlocked.push(u)); }
-  if (profile.level >= LEVEL_MAX) profile.xp = 0;      // level 100 is the top: prestige from the profile screen
+  const from = profile.level;
+  levelUp();
+  const unlocked = UNLOCKS.filter(u => u[0] > from && u[0] <= profile.level)
+    .concat(PRESTIGE_LOOKS.map(p => [p.need * LEVELS_PER_STAR + 1, p.kind, p.id]).filter(u => u[0] > from && u[0] <= profile.level));
   saveProfile();
   return { levels: profile.level - from, unlocked };
 }
@@ -307,8 +327,8 @@ function loadCustom(id) {
   return out;
 }
 function saveCustom() { store.set('custom-' + carType.id, JSON.stringify(custom)); }
-// Joshua 12-11: the number on your car can go up to your driver level (max 99)
-function maxNum() { return Math.max(1, Math.min(99, unlockLv())); }
+// Joshua 12-11: the number on your car can go up to your driver level (max 99), stars counted in
+function maxNum() { return Math.max(1, Math.min(99, profile.level)); }
 
 // your car: type and looks are remembered between visits
 let carType = BUILT_CARS.find(c => c.id === store.get('car') && owns(c)) || CAR_TYPES.find(c => c.id === 'minos');

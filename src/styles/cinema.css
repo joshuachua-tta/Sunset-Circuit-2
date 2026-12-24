@@ -61,6 +61,7 @@ body.rewarding :is(#panel,#glow,#fxblur,#flare,#vignette,#rush) { visibility:hid
 .rwLooks em { color:var(--dim); font:600 14px var(--body); }
 .rwLook { width:100%; color:inherit; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 14px; border-radius:13px; border:2px solid #ffffff1c; background:#ffffff0c; text-align:left; }
 .rwLook.on { border-color:var(--tone); }
+.rwLook .lookpic { flex:none; width:76px; } .rwLook b { flex:1; }
 .rwLook b { font:800 16px var(--display); }
 .rwLook span { font:600 14px var(--body); color:#ddd6ea; text-align:right; }
 #rwNext { margin-top:18px; padding:13px 30px; border:0; border-radius:13px; background:var(--tone); color:#19142c; font:900 17px var(--display); cursor:pointer; }
@@ -81,7 +82,7 @@ body.rewarding :is(#panel,#glow,#fxblur,#flare,#vignette,#rush) { visibility:hid
   .rwCard p { font-size:13px; }
   .rwBadge { width:78px; margin:7px auto 4px; } .rwBadge b { width:66px; font-size:32px; }
   .rwLooks { margin-top:8px; gap:5px; } .rwLooks em { font-size:12px; }
-  .rwLook { padding:5px 10px; } .rwLook b { font-size:13px; } .rwLook span { font-size:12px; }
+  .rwLook { padding:4px 8px; gap:8px; } .rwLook .lookpic { width:52px; } .rwLook b { font-size:13px; } .rwLook span { font-size:12px; }
   #rwNext { margin-top:9px; padding:9px 22px; font-size:14px; }
 }
 @media (max-aspect-ratio:105/100) {

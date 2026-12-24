@@ -38,7 +38,7 @@ const STAT_MAX = 10;
 // base-car rules per tier: total PI, the Speed/Accel cap (fast) and the cap on every stat
 const TIER_RULES = { 1: { pi: 55, fast: 5, cap: 7 }, 2: { pi: 65, fast: 6, cap: 8 }, 3: { pi: 75, fast: 8, cap: 9 }, 4: { pi: 85, fast: 9, cap: 9 } };
 // skill point prices per car: the first costs `first`, each one after costs `step` more, up to `max` per car
-const SKILL_PRICE = { 1: { first: 2000, step: 500, max: 25 }, 2: { first: 3000, step: 500, max: 20 }, 3: { first: 5000, step: 1000, max: 15 }, 4: { first: 8000, step: 1500, max: 10 } };
+const SKILL_PRICE = { 1: { first: 1000, step: 400, max: 25 }, 2: { first: 4000, step: 400, max: 20 }, 3: { first: 6000, step: 1000, max: 15 }, 4: { first: 12500, step: 2500, max: 10 } };
 const piOf = k => STAT_KEYS.reduce((a, [key]) => a + k[key] * PI_COST[key], 0);
 const DRIFT_SET = 0.12;
 const DRIFT_GRIP = 1.8;

@@ -81,6 +81,7 @@ const MI = {                           // menu icons (24x24 line drawings)
   restart: '<path fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" d="M4 4v6h6M4 10a8.4 8.4 0 1 1 1.5 7"/>',
   play: '<path d="M7 4.5v15a1 1 0 001.5.9l12-7.5a1 1 0 000-1.7l-12-7.5A1 1 0 007 4.5z"/>',
   back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4M8.5 15l2.5 2.3 4.5-4.6"/>',
   flag: '<path d="M5 21V4M5 4h13l-2.5 4L18 12H5"/>', check: '<path d="M4.5 12.5l5 5 10-11"/>',
   cart: '<path d="M2.5 4h3l2.6 11h10l2.4-8H6.4"/><circle cx="9.5" cy="19" r="1.6"/><circle cx="17" cy="19" r="1.6"/>',
   lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 018 0v3"/>',
@@ -134,7 +135,6 @@ function medalBoard(def) {
   return '<span class="mmedals">' + MEDAL_DIFFS.map((d, k) => '<span class="mmset" style="animation-delay:-' + Math.round(((off - k * MEDAL_CYCLE) % (MEDAL_CYCLE * 3) + MEDAL_CYCLE * 3) % (MEDAL_CYCLE * 3)) + 'ms">' +
     '<i class="mdot ' + d + '"></i><small>' + d.toUpperCase() + '</small>' + medalChip(def.id, d, nightOf(def, false)) + medalChip(def.id + '-rev', d, nightOf(def, true)) + '</span>').join('') + '</span>';
 }
-let prestigeSure = false;              // the Prestige button asks for a second tap
 // Milestones screen: one card per line, with the next goal and its reward
 function milesHTML() {
   const card = m => {
@@ -154,7 +154,7 @@ function topBar(step, title, crumb) {
   const need = xpToNext(profile.level), pct = Math.round(100 * profile.xp / need);
   // your profile sits beside the credits on every menu but Settings (Joshua 12-24); on its own screen it is not a button
   const here = step === 'profile', tag = here ? 'div' : 'button';
-  const me = step === 'settings' ? '' : '<' + tag + (here ? '' : ' type="button" id="profilebtn" aria-label="Your profile"') + ' class="mchip mprofile"><span class="mring" style="--p:' + pct + '%"><b>' + profile.level + '</b>' + starsHTML() + '</span>' +
+  const me = step === 'settings' ? '' : '<' + tag + (here ? '' : ' type="button" id="profilebtn" aria-label="Your profile"') + ' class="mchip mprofile"><span class="mring" style="--p:' + pct + '%"><b>' + levelNo(profile.level) + '</b>' + starsHTML() + '</span>' +
     '<span class="mxp"><span><b>' + lbEsc(lbName() || 'Driver') + '</b>' + (here ? '' : ' <em>VIEW &#8250;</em>') + '</span><small>' + profile.xp.toLocaleString('en-US') + ' / ' + need.toLocaleString('en-US') + ' XP</small></span></' + tag + '>';
   const left = step === 'title' ? ''
     : '<button type="button" class="mround" id="back" aria-label="Back">' + mi('back') + '</button><div class="mttl"><h1>' + title + '</h1>' + (crumb || '') + '</div>';
@@ -200,7 +200,7 @@ function returnToMenu() {
   if (step === 'settings' && cart.length) { showMenu('garage', true); focusSel('#settings'); return; }   // opened from the Garage with looks in the cart
   modesOpen = step === 'cups' || (step === 'setup' && mode !== 'test');       // a mode -> the window it was picked in
   showMenu('title', true);
-  focusSel(step === 'settings' ? '#settings' : step === 'cups' ? '#cupsbtn' : modesOpen ? '[data-mode="' + mode + '"]' : '#play');
+  focusSel(step === 'settings' ? '#settings' : step === 'cups' ? '#cupsbtn' : step === 'daily' ? '#dailybtn' : modesOpen ? '[data-mode="' + mode + '"]' : '#play');
 }
 // PLAY opens this window over the home screen: Championship, Single Race or Time Trial (Joshua 12-23)
 function modesHTML() {
@@ -353,7 +353,7 @@ function bindSettings(on, refresh) {
 
 function showMenu(step, back) {
   step = step || 'title';
-  leaveCup();
+  leaveCup(); leaveDaily();
   if (step !== 'title') modesOpen = false;
   if (step !== 'cups') cupSure = false;
   if (step !== 'setup') toOpenTrack();      // a locked track can be looked at on the track screen only
@@ -364,7 +364,6 @@ function showMenu(step, back) {
   if (!['garage', 'settings', 'profile', 'miles'].includes(step)) emptyCart();      // a look at Settings or your profile keeps the cart
   closeBuy();
   if (step !== 'profile') profileRename = false;
-  if (step !== 'profile') prestigeSure = false;
   menuStep = step;
   state = 'menu'; paused = false; ghostClear();
   document.body.classList.add('inmenu');
@@ -383,7 +382,7 @@ function showMenu(step, back) {
       '<svg class="mlogo" viewBox="0 0 640 300" role="img" aria-label="Sunset Circuit 2"><use href="#sc2-logo"/></svg>' +
       '<div class="driverCard"><section><small>' + carType.makeName + ' &nbsp; / &nbsp; TIER ' + carType.tier + '</small><b>' + carType.name + '</b></section>' +
         '<div>' + STAT_KEYS.slice(0, 4).map(([key, label]) => statRow(carType, key, label)).join('') + '</div></div>' +
-      '<div class="mdock"><div class="raceCard">' +
+      '<div class="mdock">' + dailyBar() + '<div class="raceCard">' +
         '<img src="' + MINI[TRACKS.indexOf(base)] + '" alt=""><small>' + mi('flag') + ' YOUR TRACK</small>' +
         '<b>' + base.name + '</b><span>' + base.biome + ' &nbsp; / &nbsp; ' + (base.data.len / 1000).toFixed(1) + ' km' + ' &nbsp; / &nbsp; ' + (reverseOn ? 'Reverse' : 'Forward') + '</span>' +
         '<button type="button" class="mbtn mplay" id="play">PLAY' + mi('next') + '</button></div>' +
@@ -444,6 +443,8 @@ function showMenu(step, back) {
       '</div>';
   } else if (step === 'cups') {
     html = cupsHTML();
+  } else if (step === 'daily') {
+    html = dailyHTML();
   } else if (step === 'car') {
     const list = CAR_TYPES.filter(c => c.make === menuMake);
     const show = carPeek && carPeek.make === menuMake ? carPeek : carType.make === menuMake ? carType : list.find(owns) || list[0];
@@ -454,7 +455,7 @@ function showMenu(step, back) {
       buy = '<div class="mbuy"><span class="mprice">' + coin + priceHTML(show) + '</span>' +
         (b.ok ? '<button type="button" class="mbtn small" data-buy="' + show.id + '">BUY</button>' : '<span class="mwhy">' + mi('lock') + b.why + '</span>') + '</div>';
     }
-    html = topBar('car', sunsetDuel ? 'APEX DUEL' : 'YOUR CAR', carFrom === 'title' ? '' : carFrom === 'cups' ? '<div class="mcrumbs"><span class="on">' + cupPick.name.toUpperCase() + ' · TIER ' + cupPick.tier + ' RECOMMENDED</span></div>' : crumbs('car')) +
+    html = topBar('car', sunsetDuel ? 'APEX DUEL' : 'YOUR CAR', carFrom === 'title' ? '' : carFrom === 'cups' ? '<div class="mcrumbs"><span class="on">' + cupPick.name.toUpperCase() + ' · TIER ' + cupPick.tier + ' RECOMMENDED</span></div>' : carFrom === 'daily' ? '<div class="mcrumbs"><span class="on">DAILY RACE</span></div>' : crumbs('car')) +
       '<div class="mmakes">' + MAKES.map(m => '<button type="button" class="mmake' + (m.id === menuMake ? ' on' : '') + '" data-make="' + m.id + '" aria-pressed="' + (m.id === menuMake) + '" aria-label="' + m.name + '">' +
         '<svg viewBox="0 0 260 150" aria-hidden="true"><use href="#logo-' + m.id + '"/></svg></button>').join('') + '</div>' +
       '<div class="mstats mpop"><h2>' + show.name + '<span class="mtier">TIER ' + show.tier + '</span><span class="mtier mpi">PI ' + piOf(show.stats) + '</span>' + (show === carPeek ? '<span class="mtier mprev">PREVIEW</span>' : '') + '</h2>' +
@@ -479,7 +480,7 @@ function showMenu(step, back) {
     html = topBar('settings', 'SETTINGS') + settingsSheet(moved);
   } else if (step === 'profile') {
     const st = profile.stats, need = xpToNext(profile.level), pct = Math.round(100 * profile.xp / need);
-    const nu = prestiged() ? null : UNLOCKS.find(u => u[0] > profile.level), top = profile.level >= LEVEL_MAX;
+    const next = (UNLOCKS.find(u => u[0] > profile.level) || [0])[0], nu = UNLOCKS.filter(u => u[0] === next), top = profile.level >= LEVEL_MAX;
     const mDone = MILESTONES.reduce((a, m) => a + mileStep(m), 0), mAll = MILESTONES.reduce((a, m) => a + m.goals.length, 0);
     const ft = favOf(st.byTrack, k => k.replace(/-rev$/, '')), fc = favOf(st.byCar);
     const fti = ft ? TRACKS.findIndex(d => d.id === ft[0]) : -1, fcar = fc ? CAR_TYPES.find(c => c.id === fc[0]) : null;
@@ -488,15 +489,14 @@ function showMenu(step, back) {
     const hrs = Math.floor((st.time || 0) / 3600), mins = Math.floor((st.time || 0) % 3600 / 60);
     html = topBar('profile', 'YOUR PROFILE') +
       '<div class="mprof"><div class="mme mpop">' +
-        '<div class="mbigring" style="--p:' + (top ? 100 : pct) + '%"><div><small>LEVEL</small>' + profile.level + '</div></div>' + starsHTML() +
+        '<div class="mbigring" style="--p:' + (top ? 100 : pct) + '%"><div><small>LEVEL</small>' + levelNo(profile.level) + '</div></div>' + starsHTML() +
         (profileRename
           ? '<div class="mname"><input id="pname" maxlength="14" placeholder="Your driver name" autocomplete="off" value="' + lbEsc(lbName()) + '"><button type="button" class="mbtn small" id="psave">SAVE</button></div><small class="mhint" id="phint">2 to 14 letters. This name shows on the leaderboard.</small>'
           : '<h2>' + lbEsc(lbName() || 'Driver') + '</h2><button type="button" class="mlink" id="prename">' + mi('pen') + (lbName() ? 'CHANGE NAME' : 'PICK A NAME') + '</button>') +
-        (top ? '<div class="mxpbar"><u style="width:100%"></u></div><div class="msub">MAX LEVEL. Prestige to start again at level 1 with ' + money(PRESTIGE_PAY) + ' and a new star. You keep your cars, upgrades and looks.</div>' +
-            '<button type="button" class="mbtn hot small' + (prestigeSure ? ' sure' : '') + '" id="prestige">&#9733; ' + (prestigeSure ? 'TAP AGAIN TO PRESTIGE' : 'PRESTIGE') + '</button>'
-          : '<div class="mxpbar"><u style="width:' + pct + '%"></u></div><div class="msub">' + n(profile.xp) + ' / ' + n(need) + ' XP to level ' + (profile.level + 1) + '</div>') +
+        (top ? '<div class="mxpbar"><u style="width:100%"></u></div><div class="msub">TOP LEVEL</div>'
+          : '<div class="mxpbar"><u style="width:' + pct + '%"></u></div><div class="msub">' + n(profile.xp) + ' / ' + n(need) + ' XP to ' + (levelNo(profile.level) < LEVELS_PER_STAR ? 'level ' + (levelNo(profile.level) + 1) : 'prestige ' + (starsAt(profile.level) + 1) + ' &#9733;') + '</div>') +
         '<button type="button" class="mbtn cool small" id="milesbtn">' + mi('medal') + 'MILESTONES · ' + mDone + ' / ' + mAll + '</button>' +
-        (nu ? '<div class="mnext">' + mi('wrench') + '<div><b>NEXT LOOK · LEVEL ' + nu[0] + '</b>' + itemName(nu[1], nu[2]) + ' ' + KIND_NAMES[nu[1]] + '</div></div>' : '') +
+        (next ? '<div class="mnext">' + mi('wrench') + '<div><b>NEXT LOOKS · LEVEL ' + next + '</b>' + nu.map(u => itemName(u[1], u[2]) + ' ' + KIND_NAMES[u[1]]).join('<br>') + '</div></div>' : '') +
       '</div><div class="mgrid">' +
         tile('flag', n(st.races), 'Races finished') + tile('medal', n(st.wins), 'First places', 'gold') + tile('podium', n(st.podiums), 'Podiums') + tile('pass', n(st.overtakes), 'Cars overtaken', 'hot') +
         tile('road', n((st.distance || 0) / 1000) + '<small> km</small>', 'Distance driven') + tile('watch', n(st.trialLaps), 'Time Trial laps') +
@@ -513,7 +513,7 @@ function showMenu(step, back) {
   const keepScroll = moved ? [] : [...$('panel').querySelectorAll('*')].filter(e => e.scrollTop || e.scrollLeft)
     .map(e => [e.id, e.className, e.scrollTop, e.scrollLeft]);
   $('panel').className = cls;
-  const flightOf = step === 'setup' ? TRACK : step === 'cups' && !profile.cup ? cupPick.legs[cupLeg] : null;
+  const flightOf = step === 'setup' ? TRACK : step === 'cups' && !profile.cup ? cupPick.legs[cupLeg] : step === 'daily' ? dailyLeg() : null;
   const flight = flightOf && $('trackFlight')?.dataset.track === flightOf.id ? $('trackFlight') : null;
   if (!flight) releaseFlight();
   $('panel').innerHTML = '<div class="step' + (moved ? '' : ' still') + (back ? ' back' : '') + '">' + html + '</div><div id="carSpace" aria-hidden="true"></div>';
@@ -583,6 +583,8 @@ function showMenu(step, back) {
   on('#back', leave);
   on('#cupsbtn', () => { startAudio(); menuWipe(() => { if (mode !== 'race') setMode('race'); showMenu('cups'); cupFocus(); }, 'cups'); });
   if (step === 'cups') setupCups(on);
+  on('#dailybtn', () => { startAudio(); menuWipe(() => { setMode('race'); showMenu('daily'); focusSel('#go'); }, 'daily'); });
+  on('[data-dailydiff]', b => { dailyDiff = b.dataset.dailydiff; showMenu('daily'); focusSel('[data-dailydiff="' + dailyDiff + '"]'); });
   if (step === 'garage') setupGarage();
   on('#garage', () => menuWipe(() => openGarage('title'), 'garage'));
   on('#fullbtn', toggleFull);
@@ -592,12 +594,6 @@ function showMenu(step, back) {
   on('#lbbtn', () => { ranks = null; ranksOpen(); });
   on('#done', () => { if (step === 'garage' && cart.length) openCart(); else leave(); });
   on('#milesbtn', () => { showMenu('miles'); focusSel('#back'); });
-  on('#prestige', () => {
-    if (!prestigeSure) { prestigeSure = true; showMenu('profile'); focusSel('#prestige'); return; }
-    prestigeSure = false;
-    if (doPrestige()) { toast = 'Prestige ' + profile.prestige + '! +' + money(PRESTIGE_PAY) + (PRESTIGE_LOOKS.some(p => p.need === profile.prestige) ? ' and new prestige looks in the Garage' : ''); toastTime = 5; levelChime(); }
-    showMenu('profile'); focusSel('#milesbtn');
-  });
   on('#prename', () => { profileRename = true; showMenu('profile'); focusSel('#pname'); });
   on('#psave', () => {
     const v = lbCleanName($('pname').value);
@@ -619,6 +615,8 @@ function showMenu(step, back) {
       else menuWipe(() => { carFrom = 'cups'; menuMake = carType.make; showMenu('car'); focusSel('#go'); }, 'cups', { preload: true });
       return;
     }
+    if (step === 'daily') { menuWipe(() => { carFrom = 'daily'; menuMake = carType.make; showMenu('car'); focusSel('#go'); }, 'daily', { preload: true }); return; }
+    if (step === 'car' && carFrom === 'daily') { startDaily(); return; }
     if (step === 'car' && carFrom === 'cups') { startCup(cupPick, cupDiff); return; }
     if (mode === 'trial' && ghostBoardOk() && ghostPick.status === 'loading') { toast = 'Loading rival…'; toastTime = 2; return; } if (step === 'setup' && !test) { menuWipe(() => { carFrom = 'setup'; menuMake = carType.make; showMenu('car'); focusSel('#go'); }, mode, { preload: true }); } else showLoading(); });
   if (step === 'setup') $('panel').querySelector('.mtab.on').scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -637,7 +635,7 @@ function showLoading() {
   const el = $('loading');
   el.innerHTML =
     '<h2>' + TRACK.name + '</h2>' +
-    '<div class="sub">' + (sunsetDuel ? 'Duel vs Apex · ' + lapText(TRACK) + ' · 50% starting nitro' : mode === 'test' ? 'Track Test · Hard and Apex ghosts · No nitro' : mode === 'trial' ? 'Time Trial · endless laps · ' + difficulty : (cup ? cup.name + ' · Race ' + (profile.cup.race + 1) + ' of ' + CUP_RACES + ' · Start ' + ordinal(cupStart(profile.cup)) : 'Single Race') + ' · ' + lapText(TRACK) + ' · ' + fieldSize + ' drivers · ' + difficulty) +
+    '<div class="sub">' + (sunsetDuel ? 'Duel vs Apex · ' + lapText(TRACK) + ' · 50% starting nitro' : mode === 'test' ? 'Track Test · Hard and Apex ghosts · No nitro' : mode === 'trial' ? 'Time Trial · endless laps · ' + difficulty : (cup ? cup.name + ' · Race ' + (profile.cup.race + 1) + ' of ' + CUP_RACES + ' · Start ' + ordinal(cupStart(profile.cup)) : singleName()) + ' · ' + lapText(TRACK) + ' · ' + fieldSize + ' drivers · ' + difficulty) +
     ' · ' + carType.makeName + ' ' + carType.name + '</div>' +
     (touch.on ? touchHelp() :
     '<div class="ctrl">' +
@@ -717,7 +715,7 @@ function pausePage(page, focus, scroll = 0) {
   const box = $('tmenu');
   box.dataset.page = page;
   const ending = mode === 'trial' && player.laps.length > 0 && state === 'race';
-  const label = mode === 'test' ? 'Track Test' : mode === 'trial' ? 'Time Trial' : sunsetDuel ? 'Apex duel' : (cupOn ? 'Championship race ' + (profile.cup.race + 1) : 'Single Race') + ' · ' + difficulty;
+  const label = mode === 'test' ? 'Track Test' : mode === 'trial' ? 'Time Trial' : sunsetDuel ? 'Apex duel' : (cupOn ? 'Championship race ' + (profile.cup.race + 1) : singleName()) + ' · ' + difficulty;
   const lap = 'Lap ' + (player.lapsDone + 1) + (rolling() ? '' : ' / ' + LAPS);
   const action = (id, icon, text) => '<button type="button" id="' + id + '">' + mi(icon) + text + '</button>';
   const header = title => '<small>' + label + ' &nbsp; / &nbsp; ' + lap + '</small><h2 id="pauseTitle">' + title + '</h2>';

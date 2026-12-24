@@ -52,7 +52,7 @@ const cardHTML = (kicker, title, sub) => '<small>' + kicker + '</small><b>' + ti
 function trackCard() {
   const def = TRACK.base || TRACK;
   return cardHTML(def.biome + ' · ' + levelName(def), def.name + dirTag(reverseOn),
-    (sunsetDuel ? 'Duel vs Apex' : (cupOn ? cupOf(profile.cup.id).name + ' · Race ' + (profile.cup.race + 1) + ' of ' + CUP_RACES : 'Single Race') + ' · ' + difficulty) + ' · ' + lapText(TRACK));
+    (sunsetDuel ? 'Duel vs Apex' : (cupOn ? cupOf(profile.cup.id).name + ' · Race ' + (profile.cup.race + 1) + ' of ' + CUP_RACES : singleName()) + ' · ' + difficulty) + ' · ' + lapText(TRACK));
 }
 
 // ---- the shots. Each takes u (0 to 1) and returns where the camera is, what it looks at, its tilt and its zoom.

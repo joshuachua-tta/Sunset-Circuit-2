@@ -13,14 +13,15 @@ const CUP_BIOMES = [['forest', 'desert', 'mountain'], ['jungle', 'island', 'city
 const CUP_LEVELS = {
   Easy: [1, ['Sunrise', 'Twilight'], ['Breeze', 'Firefly']],
   Medium: [2, ['Horizon', 'Ember'], ['Monsoon', 'Neon']],
-  Hard: [3, ['Summit', 'Aurora'], ['Cyclone', 'Phantom']],
+  Hard: [3, ['Summit', 'Aurora'], ['Cyclone', 'Typhoon']],
   Rally: [3, ['Trailblazer', 'Campfire'], ['Safari', 'Nightfall']],
   Hybrid: [4, ['Mirage', 'Eclipse'], ['Titan', 'Infinity']]
 };
 const CUP_PAY = { Easy: [10000, 6000, 3000], Medium: [12000, 7500, 4000], Hard: [15000, 9000, 5000] };   // 1st, 2nd, 3rd overall
+// Typhoon was called Phantom until 12-24 (Joshua): saves still know it by its old id.
 const CUPS = courseOrder.flatMap(level => CUP_BIOMES.flatMap((folders, g) => {
   const [tier, ...names] = CUP_LEVELS[level], tracks = folders.map(f => levelIn(f, level));
-  return names[g].map((name, rev) => ({ id: name.toLowerCase(), name: name + ' Cup', level, tier, group: g, reverse: !!rev, legs: rev ? tracks.map(t => t.rev) : tracks }));
+  return names[g].map((name, rev) => ({ id: name === 'Typhoon' ? 'phantom' : name.toLowerCase(), name: name + ' Cup', level, tier, group: g, reverse: !!rev, legs: rev ? tracks.map(t => t.rev) : tracks }));
 }));
 if (!profile.cups || typeof profile.cups !== 'object') profile.cups = {};
 if (profile.cup && !(CUPS.some(c => c.id === profile.cup.id) && profile.cup.race < CUP_RACES && CAR_TYPES.some(c => c.id === profile.cup.car))) profile.cup = null;
@@ -45,13 +46,20 @@ function startCup(cup, diff) {
   profile.cup = { id: cup.id, diff, car: carType.id, race: 0, field: null, me: { pts: 0, sum: 0, last: 0 } };
   saveProfile(); driveCup();
 }
+// a cup or daily race borrows the menus' track, difficulty and car, and gives them back after
+const menuPick = () => ({ track: TRACK.base, reverseOn, difficulty, car: carType });
+function returnPick(b) {
+  difficulty = b.difficulty; reverseOn = b.reverseOn;
+  if (b.car !== carType) setCarType(b.car, true);
+  loadTrack(b.track);
+}
 // get ready for the cup's next race and show the loading screen
 function driveCup() {
   showMenu('cups');
   if (sunsetDuel) leaveSunsetDuel();
   setMode('race');
   const c = profile.cup, own = CAR_TYPES.find(t => t.id === c.car);
-  cupBack = { track: TRACK.base, reverseOn, difficulty, car: carType };
+  cupBack = menuPick();
   cupOn = true; cupSlot = null;
   const leg = cupOf(c.id).legs[c.race];
   difficulty = c.diff; reverseOn = leg.reversed;
@@ -63,10 +71,7 @@ function driveCup() {
 function leaveCup() {
   if (!cupOn) return;
   cupOn = false; cupSlot = null;
-  const b = cupBack; cupBack = null;
-  difficulty = b.difficulty; reverseOn = b.reverseOn;
-  if (b.car !== carType) setCarType(b.car, true);
-  loadTrack(b.track);
+  returnPick(cupBack); cupBack = null;
 }
 // the grid for this race: line the saved rivals up (chooseField puts the player in cupSlot)
 function cupGrid() {

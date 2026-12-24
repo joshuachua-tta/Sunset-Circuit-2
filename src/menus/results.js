@@ -47,10 +47,11 @@ function payRows(rows, miles) {
 // before = { level, xp, credits } from before anything was paid
 function showRewards(title, rows, before, up, newAch, cup) {
   resultStep = 2; $('panel').onclick = null;
+  const lvlName = level => starsAt(level) ? 'Prestige ' + starsAt(level) + ' level' : 'Driver level';
   const num = n => Math.round(n).toLocaleString('en-US');
   $('panel').className = 'endscreen pay';
   $('panel').innerHTML = '<p class="kicker">' + title + '</p>' +
-    '<div class="payTop"><div><small>Driver level</small><b id="lvlNum">' + before.level + '</b></div><div class="payBank"><small>Credits</small><b>' + coin + '<span id="payBank">' + num(before.credits) + '</span></b></div></div>' +
+    '<div class="payTop"><div><small id="lvlName">' + lvlName(before.level) + '</small><b id="lvlNum">' + levelNo(before.level) + '</b></div><div class="payBank"><small>Credits</small><b>' + coin + '<span id="payBank">' + num(before.credits) + '</span></b></div></div>' +
     '<div class="xpbar"><u id="xpFill"></u></div>' +
     '<p class="xpline"><span id="xpText"></span><span id="xpGain"></span></p>' +
     '<ul class="payList">' + rows.map(x => '<li><span>' + x.name + (x.note ? '<small>' + x.note + '</small>' : '') + '</span><b class="cr">+' + money(x.cr) + '</b><b class="xp">' + (x.xp ? '+' + num(x.xp) + ' XP' : '') + '</b></li>').join('') + '</ul>' +
@@ -62,16 +63,16 @@ function showRewards(title, rows, before, up, newAch, cup) {
   const draw = (cr, g) => {              // the balance after cr of the credits, the gauge after g of the XP
     let lvl = before.level, xp = before.xp + g;
     while (lvl < LEVEL_MAX && xp >= xpToNext(lvl)) { xp -= xpToNext(lvl); lvl++; }
-    if (lvl >= LEVEL_MAX) xp = xpToNext(lvl);      // the top level: a full bar (prestige from the profile screen)
+    if (lvl >= LEVEL_MAX) xp = xpToNext(lvl);      // the top level: a full bar
     const frac = xp / xpToNext(lvl), key = Math.round(cr) + '|' + g;
     if (key === lastDraw) return frac;
     lastDraw = key;
     bank.textContent = num(before.credits + cr);
     fill.style.width = (100 * frac).toFixed(2) + '%';
-    text.textContent = lvl >= LEVEL_MAX ? 'Top level · prestige from your profile' : num(Math.floor(xp)) + ' / ' + num(xpToNext(lvl)) + ' XP';
+    text.textContent = lvl >= LEVEL_MAX ? 'Top level' : num(Math.floor(xp)) + ' / ' + num(xpToNext(lvl)) + ' XP';
     gain.textContent = '+' + num(Math.floor(g)) + ' XP';
     if (lvl > shownLvl) {
-      shownLvl = lvl; lvlEl.textContent = lvl;
+      shownLvl = lvl; lvlEl.textContent = levelNo(lvl); $('lvlName').textContent = lvlName(lvl);
       lvlEl.classList.remove('pop'); void lvlEl.offsetWidth; lvlEl.classList.add('pop');
       levelChime();
     }
@@ -125,6 +126,7 @@ function bindEndButtons(cup) {
 function resultsMenu(cup) {
   if (sunsetDuel) { showMenu('title'); return; }
   if (mode === 'test') { showMenu('setup'); return; }
+  if (dailyOn) { menuWipe(() => { showMenu('daily'); focusSel('#go'); }, 'daily'); return; }
   menuWipe(() => { showMenu(cup ? 'cups' : 'setup'); if (cup) cupFocus(); else focusSel('#go'); }, cup ? 'cups' : mode);
 }
 
@@ -217,7 +219,7 @@ function countLaps(car) {
       const medal = clean ? awardMedal(lapTime) : 0;
       const na = checkAch(), ml = checkMiles();
       player.trialUp.unlocked.push(...up.unlocked); player.trialUp.ach.push(...na); player.trialUp.miles.push(...ml);   // shown when the session ends
-      toast = (medal ? TRIAL_MEDAL_NAMES[medal - 1] + (medal === 3 ? ' medal! Platinum unlocked · ' : ' medal! · ') : '') + '+' + cr.toLocaleString('en-US') + ' cr · +' + Math.round(cr / 5) + ' XP' + (up.levels ? ' · Driver level ' + profile.level + '!' : '') + (na.length ? ' · Achievement: ' + na[0].name + '!' : '') +
+      toast = (medal ? TRIAL_MEDAL_NAMES[medal - 1] + (medal === 3 ? ' medal! Platinum unlocked · ' : ' medal! · ') : '') + '+' + cr.toLocaleString('en-US') + ' cr · +' + Math.round(cr / 5) + ' XP' + (up.levels ? ' · ' + levelText() + '!' : '') + (na.length ? ' · Achievement: ' + na[0].name + '!' : '') +
         (ml.length ? ' · ' + milesText(ml) + ' +' + money(milesCr(ml)) : ''); toastTime = medal || na.length || ml.length ? 4 : 2.5;
       if (medal) levelChime();
       if (up.levels) beep(1560, 0.12);

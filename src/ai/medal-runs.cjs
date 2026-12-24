@@ -36,10 +36,10 @@ function run(job, send) {
     require('../../assets/three.min.js'), new Map(), job, send);
 }
 // What a medal time depends on besides its track: the driving model and the car stats.
-// Comments and spacing are ignored. The rival driver is left out, as a better or worse
+// Comments, spacing and upgrade prices are ignored. The rival driver is left out, as a better or worse
 // simulated driver does not change what the player can do.
 function physicsHash() {
-  const text = ['physics/player.js', 'cars/car-types.js', 'core/settings.js'].map(f => fs.readFileSync(src(f), 'utf8')).join('\n');
+  const text = ['physics/player.js', 'cars/car-types.js', 'core/settings.js'].map(f => fs.readFileSync(src(f), 'utf8')).join('\n').replace(/^const SKILL_PRICE.*$/m, '');
   return crypto.createHash('sha1').update(text.replace(/\/\/.*$/gm, '').replace(/\s+/g, '') + JSON.stringify(MEDAL_RUNS)).digest('hex');
 }
 // A hash of everything typed in (physics, grip, the recorded line) and of the road's shape in

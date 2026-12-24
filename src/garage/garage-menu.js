@@ -2,7 +2,7 @@
 let garageFrom = 'title', garagePart = 'body';
 function profileStrip() {
   const need = xpToNext(profile.level);
-  return '<div class="profile"><span><b>Driver level ' + profile.level + starsHTML() + '</b> · ' + profile.xp.toLocaleString('en-US') + ' / ' + need.toLocaleString('en-US') + ' XP</span>' +
+  return '<div class="profile"><span><b>' + levelText() + starsHTML() + '</b> · ' + profile.xp.toLocaleString('en-US') + ' / ' + need.toLocaleString('en-US') + ' XP</span>' +
     '<span class="credits">' + money(profile.credits) + '</span><s><u style="width:' + Math.round(100 * profile.xp / need) + '%"></u></s></div>';
 }
 const hexCss = h => '#' + ('00000' + h.toString(16)).slice(-6);
@@ -30,7 +30,7 @@ function peekBuy(kind, id) {
   const lv = unlockLevel(kind, id), a = achFor(kind, id), pr = presFor(kind, id);
   if (a) return { ok: false, why: 'Achievement look: ' + a.desc };
   if (pr) return { ok: false, why: 'Prestige look: reach prestige ' + pr.need };
-  if (unlockLv() < lv) return { ok: false, why: 'Unlocks at driver level ' + lv };
+  if (profile.level < lv) return { ok: false, why: 'Unlocks at driver level ' + lv };
   const price = lookPrice(kind, id);
   if (profile.credits < price) return { ok: false, poor: true, price, why: 'Need ' + money(price - profile.credits) + ' more' };
   return { ok: true, price };
@@ -91,7 +91,7 @@ function lockedChip(kind, id, attr, label) {
   } else if (!have) {
     if (a) { const [d, t] = achProgress(a); cls = ' lockedchip achchip'; tip = a.name + ': ' + a.desc + ' (' + d + '/' + t + ')'; tag = ' <small>&#9733; ' + d + '/' + t + '</small>'; }
     else if (presFor(kind, id)) { const pr = presFor(kind, id); cls = ' lockedchip achchip'; tip = 'Prestige ' + pr.need + ' look'; tag = ' <small>&#9733;' + pr.need + '</small>'; }
-    else if (unlockLv() < lv) { cls = ' lockedchip'; tip = 'Unlocks at driver level ' + lv; tag = ' <small>' + mi('lock') + 'Lv ' + lv + '</small>'; }
+    else if (profile.level < lv) { cls = ' lockedchip'; tip = 'Unlocks at driver level ' + lv; tag = ' <small>' + mi('lock') + 'Lv ' + lv + '</small>'; }
     else {
       const price = lookPrice(kind, id);
       cls = ' buychip' + (profile.credits < price ? ' poor' : '');
@@ -162,7 +162,7 @@ function perfHTML() {
 }
 // chips in level order (free first), achievement looks last (Joshua 12-11)
 // prestige looks come after those, and stay hidden until your first prestige
-const sortKey = (kind, id) => presFor(kind, id) ? 2e3 + presFor(kind, id).need : achFor(kind, id) ? 1e3 : CREDIT_LOOKS[kind + ':' + id] ? 200 + CREDIT_LOOKS[kind + ':' + id] / 1000 : unlockLevel(kind, id);
+const sortKey = (kind, id) => presFor(kind, id) ? 2e3 + presFor(kind, id).need : achFor(kind, id) ? 1e3 : unlockLevel(kind, id);
 const byLevel = (kind, ids) => ids.filter(id => !presFor(kind, id) || prestiged()).map((id, i) => [id, i]).sort((a, b) => {
   const la = sortKey(kind, a[0]), lb = sortKey(kind, b[0]);
   return la - lb || a[1] - b[1];
@@ -219,7 +219,7 @@ function garageHTML() {
   if (page && pagePart()) garagePart = pagePart();
   return topBar('garage', 'GARAGE') + garageTabs() + plateHTML() +
     '<div class="gpanel mpop"><div class="gbody"><div class="gcar">' + (page ? '<button id="gback" type="button" class="mbtn small">' + mi('back') + 'BACK TO COSMETICS</button>' : '') +
-      '<small>Driver level ' + profile.level + '</small></div>' +
+      '<small>' + levelText() + '</small></div>' +
       (garageTab === 'cars' ? carsHTML() : garageTab === 'perf' ? perfHTML() : lookHTML()) + '</div></div>' +
     '<div class="mgo"><button id="gviewbtn" class="mround big" type="button" aria-label="View: turn the camera round the car">' + mi('rotate') + '<span class="mtip">VIEW</span></button>' +
       '<button id="done" type="button" class="mbtn">' + (cart.length ? mi('cart') + 'CART (' + cartReady().length + ')' : mi('check') + 'DONE') + '</button></div>';
@@ -336,13 +336,13 @@ function pageHTML(id) {
   if (id === 'vinyl') return colourThen(chipsOf('vinyl', Object.keys(VINYL_NAMES), k => VINYL_NAMES[k] + (VINYLS[k] && VINYLS[k].fixed ? ' &#127912;' : ''),
     Object.keys(STRIPES).filter(k => k !== 'none').map(k => lockedChip('stripes', k, 'stripes', stripeName(k))).join('')));
   if (id === 'rim') return colourThen(chipsOf('rim', Object.keys(RIM_STYLES), k => itemName('rim', k)));
-  if (id === 'antenna') return '<p class="lineinfo">Antennas sway as you drive. Buy them with credits, at any driver level.</p>' + chipsOf('antenna', antIds(), k => ANTENNAS[k].name);
+  if (id === 'antenna') return '<p class="lineinfo">Antennas sway as you drive.</p>' + chipsOf('antenna', antIds(), k => ANTENNAS[k].name);
   if (id === 'spoiler') return chipsOf('spoiler', Object.keys(SPOILERS).filter(k => k !== 'none' || hasStockSpoiler(carType.id)), k => itemName('spoiler', k));
   if (id === 'decal') return chipsOf('decal', Object.keys(DECALS), k => DECALS[k]) +
       '<label class="num">No. <input type="number" id="c_num" min="1" max="' + maxNum() + '" value="' + custom.num + '" aria-label="Car number"> <small>up to ' + maxNum() + ' (your level)</small></label>';
   if (id === 'nitro') return '<p class="lineinfo">Your car is boosting so you can see the flame. Tap a colour to try it.</p>' + chipsOf('nitro', Object.keys(NITRO_COLOURS), k => NITRO_COLOURS[k].name);
   if (id === 'glow') return chipsOf('glow', Object.keys(UNDERGLOW), k => UNDERGLOW[k].name);
-  if (id === 'speedo') return '<p class="lineinfo">Your speedometer in races: speed, revs and nitro. Buy them with credits, at any driver level.</p>' + speedoSlot() + chipsOf('speedo', Object.keys(SPEEDOS), k => SPEEDOS[k].name);
+  if (id === 'speedo') return '<p class="lineinfo">Your speedometer in races: speed, revs and nitro.</p>' + speedoSlot() + chipsOf('speedo', Object.keys(SPEEDOS), k => SPEEDOS[k].name);
   return '<div class="achlist">' + ACHIEVEMENTS.map(a => { const [d, t] = achProgress(a), done = !!profile.ach[a.id];
     return '<button type="button" class="ach' + (done ? ' done' : '') + '" data-achgo="' + a.kind + ':' + a.item + '">' + lookSlot(a.kind + ':' + a.item) + '<b>' + (done ? '&#9733; ' : '') + a.name + '</b><span>' + a.desc + '</span><em>' + itemName(a.kind, a.item) + ' ' + KIND_NAMES[a.kind] +
       (done ? ' · earned' : ' · ' + d + ' / ' + t) + '</em><s><u style="width:' + Math.round(100 * Math.min(1, d / Math.max(1, t))) + '%"></u></s></button>'; }).join('') + '</div>';
@@ -573,7 +573,7 @@ function finishRace(timedOut = false) {
       (l.clean ? '' : 'reset used')  + '</td><td>' + fmt(l.t) + '</td></tr>').join('');
     const cr = player.trialCr || 0;
     $('panel').innerHTML = '<h1>Time trial done</h1>' +
-      '<p class="lineinfo"><b>' + player.laps.length + ' lap' + (player.laps.length === 1 ? '' : 's') + ' · +' + cr.toLocaleString('en-US') + ' cr · +' + Math.round(cr / 5).toLocaleString('en-US') + ' XP</b> &nbsp;·&nbsp; Driver level ' + profile.level + ' &nbsp;·&nbsp; Bank ' + profile.credits.toLocaleString('en-US') + ' cr</p>' +
+      '<p class="lineinfo"><b>' + player.laps.length + ' lap' + (player.laps.length === 1 ? '' : 's') + ' · +' + cr.toLocaleString('en-US') + ' cr · +' + Math.round(cr / 5).toLocaleString('en-US') + ' XP</b> &nbsp;·&nbsp; ' + levelText() + ' &nbsp;·&nbsp; Bank ' + profile.credits.toLocaleString('en-US') + ' cr</p>' +
       '<p>' + TRACK.name + ' &nbsp;·&nbsp; best lap ' + fmt(best) +
       ' &nbsp;·&nbsp; your record ' + fmt(bestLap) + ' (' + carType.makeName + ' ' + carType.name + ', ' + difficulty + ')</p>' +
       medalResults(player.medalBefore) + (newLayoutsHTML(newLayouts(player.openBefore)) || clearHint()) + '<div class="results"><table>' + rows + '</table></div><div id="lbres"></div>' +
@@ -590,9 +590,10 @@ function finishRace(timedOut = false) {
     const before = { level: profile.level, xp: profile.xp, credits: profile.credits };
     const bk = TRACK.id + '|' + difficulty; if (!(profile.stats.best[bk] <= place)) profile.stats.best[bk] = place;   // track medals (championship races count too)
     const won = newLayouts(opened);
-    const first = payFirstClears([TRACK]);             // credits only, no XP
+    const first = payFirstClears([TRACK]), daily = payDaily(place);             // first clears pay credits only, no XP
     const r = raceReward(place, player.startSlot, difficulty, LAPS * TRACK_LEN), cup = cupOn ? cupScore(order) : null;
     if (cup) { r.cup = cup.bonus; r.total += cup.bonus; }
+    r.total += daily;
     const up = earn(r.total);
     const st = profile.stats, tid = TRACK.id;
     st.races++; st.overtakes += Math.max(0, player.startSlot - place);
@@ -604,12 +605,12 @@ function finishRace(timedOut = false) {
     saveProfile();
     const newAch = checkAch(), newMiles = checkMiles();
     const passed = Math.max(0, player.startSlot - place), rows = payRows([['Race distance', r.km.toFixed(1) + ' km', r.finish, true], ['Finished ' + ordinal(place), difficulty, r.bonus, true],
-      [passed + (passed === 1 ? ' place gained' : ' places gained'), '', r.overtakes, true], ['Championship podium', cup ? cup.cup.name : '', r.cup, true], ['First clear bonus', TRACK.name, first, false]], newMiles);
+      [passed + (passed === 1 ? ' place gained' : ' places gained'), '', r.overtakes, true], ['Championship podium', cup ? cup.cup.name : '', r.cup, true], ['First clear bonus', TRACK.name, first, false], ['Daily race podium', ordinal(place) + ' place', daily, true]], newMiles);
     const pay = () => showRewards('Race rewards', rows, before, up, newAch, cup);
     if (cup) { showPlacement(order, place, () => cupStandings(cup, pay), unlockCandidate && apexUnlocked(TRACK),
       '<p class="lineinfo"><b>+' + cup.me.gain + ' point' + (cup.me.gain > 1 ? 's' : '') + '</b></p>' + recordNote() + newLayoutsHTML(won)); startFinishShow(order, place); return; }
     showPlacement(order, place, pay, unlockCandidate && apexUnlocked(TRACK),
-      recordNote() + (newLayoutsHTML(won) || (place > 3 ? clearHint() : '')));
+      recordNote() + (newLayoutsHTML(won) || (place > 3 ? dailyHint() || clearHint() : '')));
     startFinishShow(order, place);
     return;
   }

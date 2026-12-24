@@ -93,6 +93,7 @@ body.inmenu #flare, body.inmenu #glow, body.inmenu #fxblur { display:none; }
   .s-garage .gtabs,.s-garage .gpanel { width:56%; }
   .s-garage #carSpace { left:59%; }
   .s-profile .mprof { grid-template-columns:1fr; overflow:auto; }
+  .s-profile .mme { overflow:visible; }      /* else the grid squeezes the level card flat */
   .s-profile .mgrid { overflow:visible; }
 }
 @media(min-height:501px) and (max-height:610px) {
@@ -337,7 +338,7 @@ body.inmenu #rush { display:none; }
 .msheet .mname input { width:110px; }
 
 /* Championships (12-23) */
-#panel.scr.s-cups { background:linear-gradient(#090a22c4,#0c0f28b8 50%,#0a0c22d9); }
+#panel.scr:is(.s-cups,.s-daily) { background:linear-gradient(#090a22c4,#0c0f28b8 50%,#0a0c22d9); }
 .s-cups .mbar { background:#12142bd9; padding:12px 16px; border-radius:18px; }
 .cuplist { position:absolute; z-index:1; inset:100px 59% 18px 2%; overflow:auto; display:grid; gap:12px; align-content:start; padding:4px 8px 4px 4px; }
 .cupinfo { position:absolute; z-index:1; inset:104px 2% 22px 42.5%; display:flex; flex-direction:column; gap:12px; overflow:auto; padding:16px 20px; border-radius:24px; border:1px solid #ffffff26; background:#17182ff2; }
@@ -456,3 +457,27 @@ body.inmenu #rush { display:none; }
 }
 .mrow .mname { width:auto; flex:none; }
 .mrow .mname input { flex:none; width:130px; }
+
+/* Daily race (12-24): the bar above PLAY, and its page (the championships' info card at full width) */
+.dailyBar { display:flex; align-items:center; gap:14px; padding:12px 6%; border:1px solid #ffd36b8c; border-radius:18px; background:linear-gradient(100deg,#7a3c10f2,#5a1f4ff2 60%,#3b1c63f2); color:#fff; text-align:left; cursor:pointer; }
+.dailyBar:is(:hover,:focus-visible) { border-color:#ffd36b; }
+.dailyBar svg.mi { font-size:26px; color:#ffce86; }
+.dailyBar > span { flex:1; min-width:0; }
+.dailyBar small { display:block; color:#ffcf80; font:900 11px var(--display); letter-spacing:.13em; }
+.dailyBar b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:800 clamp(13px,1.2vw,18px) var(--display); }
+.dailyBar em { display:flex; align-items:center; gap:6px; font:900 15px var(--display); }
+.dailyBar.done em { color:#8dffa8; } .dailyBar.done svg.mi { color:#8dffa8; }
+.s-daily .cupinfo { left:2%; }
+.s-daily .cupwins { grid-template:1fr / 1.25fr 1fr; grid-column:1/-1; }
+.s-daily .cupinfo header time { margin-left:auto; display:flex; align-items:center; gap:6px; color:var(--dim); font:600 15px var(--body); }
+@media(max-height:610px),(max-width:970px) {
+  .dailyBar { padding:7px 14px; gap:10px; border-radius:14px; }
+  .dailyBar svg.mi { font-size:20px; } .dailyBar small { font-size:9px; } .dailyBar em { font-size:12px; }
+  .dailyBar .mcoin { width:17px; height:17px; font-size:9px; }
+}
+@media(max-width:650px) and (orientation:portrait) {
+  .dailyBar { grid-column:1/-1; }
+  .s-daily .cupinfo { top:86px; }
+  .s-daily .cupwins { grid-template:1fr 1fr / 1fr; }
+  .s-daily .cupinfo footer { flex-wrap:wrap; }
+}
