@@ -58,17 +58,6 @@ function smoothLoop(arr, passes) {
 // Use your best clean lap if you have recorded one on this track, otherwise the built-in line.
 function buildRacingLine() {
   learned = null;
-  if (sunsetDuel && !sunsetDuel.apex) {
-    // Keep a passing lane at the inside of Sunset's sweepers. The steering
-    // lookahead and tyre slip cut further in than the target path.
-    if (!sunsetDuel.line) {
-      sunsetDuel.line = smoothLoop(autoLine(), 32).map((d, i) => clamp(d * 1.06, 5.8 - RW[i], RW[i] - 5.8));
-    }
-    LINE = sunsetDuel.line;
-    LIMIT = speedPlan(LINE, null);
-    LIMIT.fill(AI_VMAX * speedScale());
-    return;
-  }
   try { learned = JSON.parse(store.get('line-' + TRACK.id)); } catch (err) {}
   if (!learned || !learned.d || learned.d.length !== SAMPLES) learned = null;
   // Prefer local Track Test samples. Legacy laps lack normalised speeds.

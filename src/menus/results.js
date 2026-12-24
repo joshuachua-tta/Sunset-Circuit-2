@@ -199,7 +199,7 @@ function countLaps(car) {
     const clean = player.rec.clean, drift = mode === 'test' && player.rec.drift;
     if ((clean || mode === 'race') && (bestLap == null || lapTime < bestLap)) {   // invalid laps never set a best
       bestLap = lapTime;
-      if (!sunsetDuel || sunsetDuel.apex) store.set(bestKey(TRACK), bestLap);
+      store.set(bestKey(TRACK), bestLap);
       if (mode !== 'race' && player.splits && player.splits.length === CP_AT.length) store.set(cpKey(), JSON.stringify(player.splits));   // this lap's checkpoint times are the new targets
     }
     player.cpNext = 0; player.splits = [];

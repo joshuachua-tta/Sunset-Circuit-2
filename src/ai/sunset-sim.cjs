@@ -27,7 +27,7 @@ function simulate() {
   const type = testing ? testCar() : BUILT_CARS.find(c => c.id === id);
   if (!type) throw Error('Unknown car ' + id);
   function run(track, duel, laps, hz) {
-    sunsetDuel = duel ? { apex: compare } : null;
+    sunsetDuel = duel ? { apex: true } : null;
     useTrackData(track);
     const saved = lines[track.id];
     if (saved) {
@@ -83,5 +83,5 @@ function simulate() {
   }
   console.log(type.name, 'tank', type.nitroTank, 'rival', rivalSpec(type).nitroTank);
   for (const t of all ? ALL_TRACKS : [TRACKS[0]]) console.log(run(t, false, all ? 1 : 4, 120));
-  for (const hz of [60,120,240,330]) console.log('Duel', hz/2, run(TRACKS[0], true, 4, hz));
+  for (const hz of [60,120,240,330]) console.log('Apex', hz/2, run(TRACKS[0], true, 4, hz));
 }

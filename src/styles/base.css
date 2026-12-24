@@ -37,7 +37,7 @@ body.fx-grade #view { filter: saturate(1.2) contrast(1.1) brightness(0.97); }
 /* Menu + HUD size on big screens: --ui comes from applyUiScale (main/resize.js), 1 on phones/laptops.
    The mirror and plates are sized in JS instead (renderMirror, plate scale). */
 :root { --ui: 1; }
-#panel, #lbview, #loading, #tmenu, #tpreview, #testbtn, .buyask, .buyok, .gpeek, .hud:not(#mirror) { zoom: var(--ui); }
+#panel, #lbview, #loading, #tmenu, #tpreview, .buyask, .buyok, .gpeek, .hud:not(#mirror) { zoom: var(--ui); }
 .label { font-family: var(--body); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
 #topleft { top: 16px; left: 18px; display: flex; gap: 26px; }
 #topleft .value { font-size: 30px; font-weight: 900; line-height: 1.1; }
@@ -51,9 +51,6 @@ body.test:not(.inmenu) #testTimes { display: block; }
 /* the picked speedometer: one canvas, 380 x 112 (hud/speedos.js) */
 #speedo { right: 22px; bottom: 18px; width: min(380px, 46vw); }
 #speedoPic { display: block; width: 100%; aspect-ratio: 380 / 112; }
-#testbtn { position: fixed; right: 12px; bottom: 10px; z-index: 30; font-size: 11px; padding: 4px 9px; margin: 0; opacity: 0.7; }
-#testbtn:hover, #testbtn:focus-visible { opacity: 1; }
-#testbtn.hidden { display: none; }
 /* Slipstream tag, centred at 60% of the screen's height, measured from the bottom (Joshua 12-24), in the HUD font */
 #slipTag { top: 40%; left: 50%; transform: translate(-50%, -50%); font-family: var(--display); font-weight: 700; font-size: 14px;
            letter-spacing: 0.14em; text-transform: uppercase; color: var(--cool); text-shadow: 0 2px 6px rgba(20, 8, 30, 0.8);

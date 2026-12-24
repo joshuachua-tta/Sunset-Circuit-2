@@ -291,9 +291,19 @@ function courseBrief(base, best) {
     stats.map(([label, value]) => '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>').join('') + '</dl></section>';
 }
 
+// Track Test and the rivals' line files (Joshua 12-24: moved here from the home screen). Only after typing "test", and not in the pause menu.
+function testTools() {
+  if (!devTools || state !== 'menu') return '';
+  const row = (icon, name, about, id, label) => '<div class="mrow">' + mi(icon) + '<div class="mgrow"><b>' + name + '</b><small>' + about + '</small></div><button type="button" class="mbtn small" id="' + id + '">' + label + '</button></div>';
+  return '<div class="mlab">Test tools</div>' +
+    row('car', 'Track Test', 'Drive the Testca to teach the rivals your racing line.', 'testbtn', 'START') +
+    (ALL_TRACKS.some(savedLine) ? row('flag', 'Save my lines', 'Your recorded laps, as a .json file.', 'export', 'SAVE') : '') +
+    row('flag', 'Load lines', 'Laps from a .json file.', 'import', 'LOAD');
+}
+
 function settingsSheet(moved) {
   const cur = currentPreset();
-  return '<div class="msheet' + (moved ? ' rise' : '') + '"><div class="mgrab"></div>' +
+  return '<div class="msheet' + (moved ? ' rise' : '') + '"><div class="mgrab"></div>' + testTools() +
     '<div class="mlab">Sound</div>' +
     '<div class="mrow">' + mi('music') + '<div class="mgrow"><b>Music</b><small>Race music</small></div><input type="range" class="vol" id="musicvol" min="0" max="100" step="5" value="' + Math.round(music.volume * 100) + '" aria-label="Music volume"></div>' +
     '<div class="mrow">' + mi('car') + '<div class="mgrow"><b>Car sounds</b><small>Engine, tyres and nitro</small></div><input type="range" class="vol" id="sfxvol" min="0" max="100" step="5" value="' + Math.round(sfxVolume * 100) + '" aria-label="Car sounds volume"></div>' +
@@ -318,6 +328,9 @@ function settingsSheet(moved) {
 }
 
 function bindSettings(on, refresh) {
+  on('#testbtn', () => { startAudio(); setMode('test'); showMenu('setup'); focusSel('#go'); });
+  on('#export', exportLines);
+  on('#import', importLines);
   on('#tcodego', () => {
     if ($('tcode').value.toLowerCase().replace(/[^a-z]/g, '') === TEACHER_CODE) { openAllTracks(); refresh('.vol'); }
     else { $('tcode').value = ''; $('tcode').placeholder = 'Try again'; $('tcode').focus(); }
@@ -360,10 +373,8 @@ function showMenu(step, back) {
   gridReset();
   menuGrid();
   const trial = mode === 'trial', test = mode === 'test';
-  $('testbtn').classList.toggle('hidden', step !== 'title' || !devTools);
   let html = '', cls = 'scr s-' + step;
   if (step === 'title') {
-    const anyLine = ALL_TRACKS.some(savedLine);
     const base = TRACK.base || TRACK;
     html = (modesOpen ? modesHTML() : '') + topBar('title') +
       '<svg class="mlogo" viewBox="0 0 640 300" role="img" aria-label="Sunset Circuit 2"><use href="#sc2-logo"/></svg>' +
@@ -374,9 +385,7 @@ function showMenu(step, back) {
         '<b>' + base.name + '</b><span>' + base.biome + ' &nbsp; / &nbsp; ' + (base.data.len / 1000).toFixed(1) + ' km' + ' &nbsp; / &nbsp; ' + (reverseOn ? 'Reverse' : 'Forward') + '</span>' +
         '<button type="button" class="mbtn mplay" id="play">PLAY' + mi('next') + '</button></div>' +
         '<button type="button" class="mtile" id="garage">' + mi('wrench') + 'Garage' + mi('next') + '</button></div>' +
-      '<span class="mver">v' + SC2_VERSION.num + ' ' + SC2_VERSION.name + '</span>' +
-      (devTools ? '<div class="mfiles"><button id="sunsetDuel" type="button" class="ghost small">Sunset Duel</button>' + (anyLine ? '<button id="export" class="ghost small" type="button">Save my lines (.json)</button>' : '') +
-        '<button id="import" class="ghost small" type="button">Load lines (.json)</button></div>' : '');
+      '<span class="mver">v' + SC2_VERSION.num + ' ' + SC2_VERSION.name + '</span>';
   } else if (step === 'setup') {
     const openF = folderOf(TRACK), courses = test ? coursesIn(openF) : shownIn(openF), base = TRACK.base || TRACK;
     const tabs = FOLDERS.map(([id, name, icon]) => {
@@ -442,7 +451,7 @@ function showMenu(step, back) {
       buy = '<div class="mbuy"><span class="mprice">' + coin + priceHTML(show) + '</span>' +
         (b.ok ? '<button type="button" class="mbtn small" data-buy="' + show.id + '">BUY</button>' : '<span class="mwhy">' + mi('lock') + b.why + '</span>') + '</div>';
     }
-    html = topBar('car', sunsetDuel?.apex ? 'APEX DUEL' : sunsetDuel ? 'SUNSET DUEL' : 'YOUR CAR', carFrom === 'title' ? '' : carFrom === 'cups' ? '<div class="mcrumbs"><span class="on">' + cupPick.name.toUpperCase() + ' · TIER ' + cupPick.tier + ' RECOMMENDED</span></div>' : crumbs('car')) +
+    html = topBar('car', sunsetDuel ? 'APEX DUEL' : 'YOUR CAR', carFrom === 'title' ? '' : carFrom === 'cups' ? '<div class="mcrumbs"><span class="on">' + cupPick.name.toUpperCase() + ' · TIER ' + cupPick.tier + ' RECOMMENDED</span></div>' : crumbs('car')) +
       '<div class="mmakes">' + MAKES.map(m => '<button type="button" class="mmake' + (m.id === menuMake ? ' on' : '') + '" data-make="' + m.id + '" aria-pressed="' + (m.id === menuMake) + '" aria-label="' + m.name + '">' +
         '<svg viewBox="0 0 260 150" aria-hidden="true"><use href="#logo-' + m.id + '"/></svg></button>').join('') + '</div>' +
       '<div class="mstats mpop"><h2>' + show.name + '<span class="mtier">TIER ' + show.tier + '</span><span class="mtier mpi">PI ' + piOf(show.stats) + '</span>' + (show === carPeek ? '<span class="mtier mprev">PREVIEW</span>' : '') + '</h2>' +
@@ -517,7 +526,6 @@ function showMenu(step, back) {
     mountFlight(flight);
     on('#flightToggle', () => { flyPaused = !flyPaused; syncFlight(); });
   }
-  on('#sunsetDuel', () => { startAudio(); startSunsetDuel(); });
   on('[data-mode]', b => { startAudio(); menuWipe(() => { setMode(b.dataset.mode); showMenu('setup'); focusSel('#go'); }, b.dataset.mode); });
   on('#play', () => { startAudio(); showModes(true); });
   on('#modesClose', () => showModes(false));
@@ -566,8 +574,6 @@ function showMenu(step, back) {
   });
   on('[data-make]', b => { switchMake(b.dataset.make); showMenu('car'); focusSel('[data-make="' + menuMake + '"]'); });
   on('#forget', () => { store.set('line-' + TRACK.id, ''); showMenu('setup'); focusSel('#go'); });
-  on('#export', exportLines);
-  on('#import', importLines);
   const leave = () => { if (step !== 'garage') menuBack(); else if (cartReady().length) openCart(); else leaveGarage(); };   // the back arrow and DONE leave the Garage from any page; looks for sale in the cart open it first (Joshua 12-24)
   on('#back', leave);
   on('#cupsbtn', () => { startAudio(); menuWipe(() => { if (mode !== 'race') setMode('race'); showMenu('cups'); cupFocus(); }, 'cups'); });
@@ -615,7 +621,6 @@ function showMenu(step, back) {
 
 // Before the race: the world blurs behind cards showing the controls, and
 // the race starts when the player presses Space.
-$('testbtn').addEventListener('click', () => { startAudio(); setMode('test'); showMenu('setup'); focusSel('#go'); });
 function showLoading() {
   releaseFlight();
   if (world?.userData.trackId !== TRACK.id) buildWorld();
@@ -707,7 +712,7 @@ function pausePage(page, focus, scroll = 0) {
   const box = $('tmenu');
   box.dataset.page = page;
   const ending = mode === 'trial' && player.laps.length > 0 && state === 'race';
-  const label = mode === 'test' ? 'Track Test' : mode === 'trial' ? 'Time Trial' : sunsetDuel?.apex ? 'Apex duel' : sunsetDuel ? 'Sunset Duel' : (cupOn ? 'Championship race ' + (profile.cup.race + 1) : 'Single Race') + ' · ' + difficulty;
+  const label = mode === 'test' ? 'Track Test' : mode === 'trial' ? 'Time Trial' : sunsetDuel ? 'Apex duel' : (cupOn ? 'Championship race ' + (profile.cup.race + 1) : 'Single Race') + ' · ' + difficulty;
   const lap = 'Lap ' + (player.lapsDone + 1) + (rolling() ? '' : ' / ' + LAPS);
   const action = (id, icon, text) => '<button type="button" id="' + id + '">' + mi(icon) + text + '</button>';
   const header = title => '<small>' + label + ' &nbsp; / &nbsp; ' + lap + '</small><h2 id="pauseTitle">' + title + '</h2>';

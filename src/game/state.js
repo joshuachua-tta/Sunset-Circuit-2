@@ -57,9 +57,9 @@ function loadTrack(def) {
   // Scenery is built on the loading screen, never for a track preview.
   fitMap();
   const saved = parseFloat(store.get(bestKey(def)));
-  bestLap = (!sunsetDuel || sunsetDuel.apex) && saved > 0 ? saved : null;
+  bestLap = saved > 0 ? saved : null;
   $('laps').textContent = ' / ' + LAPS;
-  if (!cupOn && (!sunsetDuel || sunsetDuel.apex)) store.set('track', def.id);   // a championship leaves your own pick alone
+  if (!cupOn) store.set('track', def.id);   // a championship leaves your own pick alone
   playSongFor(def);
   buildRacingLine();
   gridReset();

@@ -83,7 +83,7 @@ function rivalSpec(type, testLevel = null) {
     if (testLevel === 'Hard') spec.nitroTank *= .5;
     return spec;
   }
-  if (mode === 'race' && (!sunsetDuel || sunsetDuel.apex)) {
+  if (mode === 'race') {
     spec.stats = { ...RIVAL_STATS[sunsetDuel?.apex ? 'Apex' : difficulty] };
     deriveCar(spec, spec.stats);
     // Prefer handbrake taps on the linked Veil Falls hairpins using standard tyre physics.
@@ -100,8 +100,6 @@ function rivalSpec(type, testLevel = null) {
 // equation for the speed at which this car can still follow the bend.
 const planCache = new WeakMap();
 function rivalPlan(spec, recorded = false) {
-  // The wider duel line was tested flat out. Traffic can still demand braking.
-  if (sunsetDuel && !sunsetDuel.apex) return LIMIT;
   if (!planCache.has(LIMIT)) planCache.set(LIMIT, new Map());
   const plans = planCache.get(LIMIT);
   // On untaught layouts Apex carries more speed into bends. Apply this
@@ -235,7 +233,6 @@ function previewRival(c, spec, offset, hints, room = 0, drifts, stall = 0) {
 const BRAKE_LIGHT_HOLD = .15;            // seconds a rival's brake light stays on after it stops braking (Joshua 12-24)
 function updateRival(car, dt) {
   const apex = sunsetDuel?.apex || car.spec.testLevel === 'Apex';
-  const classic = sunsetDuel && !apex;
   if (state !== 'race' && state !== 'finished') return;
   locateVehicle(car);
   const i = car.idx, spec = car.spec, plan = car.plan;
@@ -265,7 +262,7 @@ function updateRival(car, dt) {
   // On Forest dirt, a distant target cuts across tight bends. Follow the
   // line more closely at Medium pace while keeping room for traffic.
   const mediumDirt = pack && difficulty === 'Medium' && (TRACK.base.id === 'ridge' || TRACK.base.id === 'kiln');
-  const look = classic ? 7 + speed * .37 : 8 + speed * (.36 + (mediumDirt ? -.10 : .06) * looseAt(i));                   // metres ahead
+  const look = 8 + speed * (.36 + (mediumDirt ? -.10 : .06) * looseAt(i));                   // metres ahead
   const j = wrap(i + Math.round(look / SEG));
   const cornerness = clamp(1 - plan[j] / (AI_VMAX * speedScale()), 0, 1);
   const straight = 1 - Math.min(1, cornerness * 3);
@@ -282,7 +279,6 @@ function updateRival(car, dt) {
   let aimD = line + blend * (car.spread * lane + wander * (0.4 + 0.6 * straight)) * (pack ? .32 : 1);
   const dirt = looseAt(i);
   const edge = Math.min(RW[i], RW[j]) - 1.7 - 2 * dirt;
-  const inside = classic && Math.abs(BEND[j]) > .003 ? Math.sign(BEND[j]) : 0;
   let alongside = null;
   // Follow the nearest car in our lane. Make lateral room for existing
   // neighbours without pulling out to start an overtake.
@@ -354,7 +350,6 @@ function updateRival(car, dt) {
   if (alongside) {
     aimD = alongside.d > car.d ? Math.min(aimD, alongside.d - 3) : Math.max(aimD, alongside.d + 3);
   }
-  if (inside && inside * aimD > RW[j] - 5.8) aimD = inside * (RW[j] - 5.8);
   if (pack && rightRoom <= leftRoom) aimD = clamp(aimD, rightRoom, leftRoom);
   aimD = clamp(aimD, -edge, edge);
   if (dirt && (Math.abs(car.aimOff) > 1 || Math.abs(car.d) > edge)) {
@@ -386,14 +381,8 @@ function updateRival(car, dt) {
   // A distant car should not suppress nitro all the way to the next corner.
   const openLane = !ahead1 || (pack && ahead1Gap > (hardPack ? 12 + speed * .1 : gapNeeded + 10) + closing * 1.5);
   const clearRoad = target >= plan[at] * push * Math.min(1, flow) * .999 && plan[at] >= AI_VMAX * speedScale() - .01 && openLane;
-  // Use a brief pull on tight turn-in, then let the common tyre model
-  // recover. Avoid initiating a slide or firing boost while side by side.
-  const attacking = classic && clearRoad && !alongside && !car.inWall;
-  if (attacking && speed > 55 && Math.abs(turn) > .96 && !car.handWas && car.tyreGrip > .95) car.tap = .05;
-  const hand = attacking && car.tap > 0;
-  car.tap = hand ? Math.max(0, car.tap - dt) : 0;
   const boost = mode !== 'test' && clearRoad && Math.abs(turn) < (sunsetDuel ? .6 : style.boostTurn) && !car.inWall && !car.nitroLock && (car.nitroOn || car.nitro >= NITRO_MIN) &&
-    (classic ? attacking && (car.nitroOn || car.nitro >= (speed < 25 ? NITRO_MIN : .46)) : speed > 20 && (car.nitroOn || car.nitro >= (apex ? .38 : .68)));
+    speed > 20 && (car.nitroOn || car.nitro >= (apex ? .38 : .68));
   // Let overspeed decay naturally after a burst instead of applying the
   // brakes on a clear straight. Never boost through an earlier braking point.
   if (clearRoad) {
@@ -401,10 +390,10 @@ function updateRival(car, dt) {
     else if (speed > VMAX * spec.topSpeed * speedScale()) target = speed + 2;
   }
   target = Math.min(target, limit);
-  const gas = attacking ? 1 : clamp((target - speed + .5) / 2, 0, 1);
-  const brake = attacking ? 0 : clamp((speed - target - .75) / 3, 0, 1);
+  const gas = clamp((target - speed + .5) / 2, 0, 1);
+  const brake = clamp((speed - target - .75) / 3, 0, 1);
   // Forecast the safe lateral offset too. Apply live traffic limits between forecasts.
-  const preview = !classic && difficulty === 'Hard' && learned && learned.s &&
+  const preview = difficulty === 'Hard' && learned && learned.s &&
     !(car.dodgeT > 0) && push >= .80;
   if (preview) {
     const tuning = (mode === 'race' || spec.testLevel) && learned.t === HARD_LINES[TRACK.id]?.t ? FOREST_CORNERS[TRACK.id] : null;
@@ -436,7 +425,7 @@ function updateRival(car, dt) {
       boost && speed < limit && !blocked && !closeSide && !a.brake && !a.hand && Math.abs(a.turn) < (apex ? .4 : .25));
   } else {
     car.preview = null;
-    driveVehicle(car, spec, dt, gas, brake, turn, hand, boost && speed < limit);
+    driveVehicle(car, spec, dt, gas, brake, turn, false, boost && speed < limit);
   }
   if (car.model) {
     const m = car.model;

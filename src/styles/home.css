@@ -92,7 +92,6 @@ svg.mi.gold { color: var(--accent); }
 .mcarplate b { display: block; font: 900 20px var(--display); text-transform: uppercase; }
 .mcarplate small { color: var(--dim); font-size: 13px; }
 .mcarplate .mbtn { margin-left: 6px; }
-.mfiles { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 8px; }
 /* track screen */
 .mtabs { position: absolute; left: calc(20px + env(safe-area-inset-left)); right: 20px; top: 84px; display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: none; z-index: 1; }
 .mtabs::-webkit-scrollbar, .mcards::-webkit-scrollbar { display: none; }

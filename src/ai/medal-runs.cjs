@@ -23,7 +23,7 @@ function load() {
   // Lines that run close to a wall need the same extra room the Hard rivals get, or the car brakes to a crawl.
   swap('apex ? 0 : tuning?.room', 'tuning?.room');
   // One careful driver on both difficulties. PEN is the medal's speed penalty.
-  swap("const preview = !classic && difficulty === 'Hard' &&", 'const preview = !classic &&');
+  swap("const preview = difficulty === 'Hard' &&", 'const preview =');
   swap('AI_GRIP * DIFFICULTY[difficulty] * aiBoost()', 'AI_GRIP * DIFFICULTY.Hard * aiBoost()');
   swap('const speedScale = () => GAME_SPEED[difficulty];', 'let PEN = 1; const speedScale = () => GAME_SPEED[difficulty] * PEN;');
   const ghost = fs.readFileSync(src('online/ghost.js'), 'utf8');

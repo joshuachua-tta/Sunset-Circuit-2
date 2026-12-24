@@ -11,8 +11,8 @@
 #tpreview svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2; }
 /* 12-12: the Garage's VIEW button replaces Hold to preview (it covered the car on phones) */
 body.peek #tpreview { background: rgba(255, 178, 62, 0.55); border-color: var(--accent); }
-#panel, #testbtn { transition: opacity 0.15s; }
-body.peek #panel, body.peek #testbtn { opacity: 0; pointer-events: none; }
+#panel { transition: opacity 0.15s; }
+body.peek #panel { opacity: 0; pointer-events: none; }
 /* online leaderboard (Joshua 12-04) */
 #lbview { position: fixed; inset: 0; z-index: 35; display: flex; align-items: center; justify-content: center; padding: 12px;
   background: rgba(26, 14, 44, 0.55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }

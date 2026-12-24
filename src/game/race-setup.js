@@ -54,7 +54,7 @@ function lapText(def) { const n = raceLaps(def); return n + (n === 1 ? ' lap' : 
 // that line beside you (they cannot hit you) so you can see it copes.
 // A private challenge uses race controls and a separate two-car field.
 let sunsetDuel = null;
-// Apex is a race selection. Both duels retain Hard's player physics and lap counts.
+// Apex is a race selection. The duel retains Hard's player physics and lap counts.
 function apexUnlocked(def) {
   const tracks = coursesIn(folderOf(def));
   return tracks.length === 5 && tracks.every(t => [t.id, t.rev.id].every(id =>
@@ -73,24 +73,11 @@ function selectRaceDifficulty(value) {
   diffBeforeTrial = null;
   refreshBest();
 }
-function startSunsetDuel() {
-  setMode('race');
-  sunsetDuel = { track: TRACK.base, reverseOn, difficulty };
-  difficulty = 'Hard';
-  reverseOn = false;
-  loadTrack(TRACKS.find(t => t.id === 'sunset'));
-  carFrom = 'title';
-  menuMake = carType.make;
-  showMenu('car');
-  focusSel('#go');
-}
 function leaveSunsetDuel() {
   const previous = sunsetDuel;
   sunsetDuel = null;
   difficulty = previous.difficulty;
-  if (previous.apex) { refreshBest(); return; }
-  reverseOn = previous.reverseOn;
-  loadTrack(previous.track);
+  refreshBest();
 }
 let savedCar = null, raceDifficulty = null;
 // Time Trial has no Easy (Joshua 12-11: fewer leaderboards as tracks are added); Easy stays in Race

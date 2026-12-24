@@ -553,7 +553,7 @@ function finishRace(timedOut = false) {
   } else if (sunsetDuel) {
     const rival = cars[0];
     $('panel').innerHTML = '<h1>' + (standings()[0] === player ? 'You win!' : 'Apex wins') + '</h1>' +
-      '<p class="lineinfo">' + (sunsetDuel.apex ? 'Apex duel' : 'Sunset Duel') + ' · Best laps</p><p>You ' + fmt(player.best) + ' &nbsp; · &nbsp; Apex ' + fmt(rival.best) + '</p>' + again;
+      '<p class="lineinfo">Apex duel · Best laps</p><p>You ' + fmt(player.best) + ' &nbsp; · &nbsp; Apex ' + fmt(rival.best) + '</p>' + again;
   } else if (mode === 'trial') {
     const okLaps = player.laps.filter(l => l.clean), best = okLaps.length ? Math.min(...okLaps.map(l => l.t)) : null;
     const rows = player.laps.map((l, i) => '<tr' + (l.t === best ? ' class="me"' : '') + '><td>Lap ' + (i + 1) + '</td><td>' +

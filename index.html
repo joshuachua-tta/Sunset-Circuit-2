@@ -64,7 +64,7 @@ body.fx-grade #view { filter: saturate(1.2) contrast(1.1) brightness(0.97); }
 /* Menu + HUD size on big screens: --ui comes from applyUiScale (main/resize.js), 1 on phones/laptops.
    The mirror and plates are sized in JS instead (renderMirror, plate scale). */
 :root { --ui: 1; }
-#panel, #lbview, #loading, #tmenu, #tpreview, #testbtn, .buyask, .buyok, .gpeek, .hud:not(#mirror) { zoom: var(--ui); }
+#panel, #lbview, #loading, #tmenu, #tpreview, .buyask, .buyok, .gpeek, .hud:not(#mirror) { zoom: var(--ui); }
 .label { font-family: var(--body); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
 #topleft { top: 16px; left: 18px; display: flex; gap: 26px; }
 #topleft .value { font-size: 30px; font-weight: 900; line-height: 1.1; }
@@ -78,9 +78,6 @@ body.test:not(.inmenu) #testTimes { display: block; }
 /* the picked speedometer: one canvas, 380 x 112 (hud/speedos.js) */
 #speedo { right: 22px; bottom: 18px; width: min(380px, 46vw); }
 #speedoPic { display: block; width: 100%; aspect-ratio: 380 / 112; }
-#testbtn { position: fixed; right: 12px; bottom: 10px; z-index: 30; font-size: 11px; padding: 4px 9px; margin: 0; opacity: 0.7; }
-#testbtn:hover, #testbtn:focus-visible { opacity: 1; }
-#testbtn.hidden { display: none; }
 /* Slipstream tag, centred at 60% of the screen's height, measured from the bottom (Joshua 12-24), in the HUD font */
 #slipTag { top: 40%; left: 50%; transform: translate(-50%, -50%); font-family: var(--display); font-weight: 700; font-size: 14px;
            letter-spacing: 0.14em; text-transform: uppercase; color: var(--cool); text-shadow: 0 2px 6px rgba(20, 8, 30, 0.8);
@@ -475,8 +472,8 @@ body.touch #keys { display: none; }
 #tpreview svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2; }
 /* 12-12: the Garage's VIEW button replaces Hold to preview (it covered the car on phones) */
 body.peek #tpreview { background: rgba(255, 178, 62, 0.55); border-color: var(--accent); }
-#panel, #testbtn { transition: opacity 0.15s; }
-body.peek #panel, body.peek #testbtn { opacity: 0; pointer-events: none; }
+#panel { transition: opacity 0.15s; }
+body.peek #panel { opacity: 0; pointer-events: none; }
 /* online leaderboard (Joshua 12-04) */
 #lbview { position: fixed; inset: 0; z-index: 35; display: flex; align-items: center; justify-content: center; padding: 12px;
   background: rgba(26, 14, 44, 0.55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
@@ -643,7 +640,6 @@ svg.mi.gold { color: var(--accent); }
 .mcarplate b { display: block; font: 900 20px var(--display); text-transform: uppercase; }
 .mcarplate small { color: var(--dim); font-size: 13px; }
 .mcarplate .mbtn { margin-left: 6px; }
-.mfiles { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 8px; }
 /* track screen */
 .mtabs { position: absolute; left: calc(20px + env(safe-area-inset-left)); right: 20px; top: 84px; display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: none; z-index: 1; }
 .mtabs::-webkit-scrollbar, .mcards::-webkit-scrollbar { display: none; }
@@ -1776,7 +1772,6 @@ body.podium :is(#glow,#fxblur,#flare,#vignette,#rush) { visibility:hidden; }
  </symbol>
 </defs></svg>
 <div id="panel"><h1>Sunset Circuit 2</h1><p>Loading...</p></div>
-<button id="testbtn" class="ghost small hidden" type="button" title="Drive the Testca to teach the rivals your racing line">Track test</button>
 
 <script>
 /**
@@ -3212,17 +3207,6 @@ function smoothLoop(arr, passes) {
 // Use your best clean lap if you have recorded one on this track, otherwise the built-in line.
 function buildRacingLine() {
   learned = null;
-  if (sunsetDuel && !sunsetDuel.apex) {
-    // Keep a passing lane at the inside of Sunset's sweepers. The steering
-    // lookahead and tyre slip cut further in than the target path.
-    if (!sunsetDuel.line) {
-      sunsetDuel.line = smoothLoop(autoLine(), 32).map((d, i) => clamp(d * 1.06, 5.8 - RW[i], RW[i] - 5.8));
-    }
-    LINE = sunsetDuel.line;
-    LIMIT = speedPlan(LINE, null);
-    LIMIT.fill(AI_VMAX * speedScale());
-    return;
-  }
   try { learned = JSON.parse(store.get('line-' + TRACK.id)); } catch (err) {}
   if (!learned || !learned.d || learned.d.length !== SAMPLES) learned = null;
   // Prefer local Track Test samples. Legacy laps lack normalised speeds.
@@ -13204,7 +13188,7 @@ function lapText(def) { const n = raceLaps(def); return n + (n === 1 ? ' lap' : 
 // that line beside you (they cannot hit you) so you can see it copes.
 // A private challenge uses race controls and a separate two-car field.
 let sunsetDuel = null;
-// Apex is a race selection. Both duels retain Hard's player physics and lap counts.
+// Apex is a race selection. The duel retains Hard's player physics and lap counts.
 function apexUnlocked(def) {
   const tracks = coursesIn(folderOf(def));
   return tracks.length === 5 && tracks.every(t => [t.id, t.rev.id].every(id =>
@@ -13223,24 +13207,11 @@ function selectRaceDifficulty(value) {
   diffBeforeTrial = null;
   refreshBest();
 }
-function startSunsetDuel() {
-  setMode('race');
-  sunsetDuel = { track: TRACK.base, reverseOn, difficulty };
-  difficulty = 'Hard';
-  reverseOn = false;
-  loadTrack(TRACKS.find(t => t.id === 'sunset'));
-  carFrom = 'title';
-  menuMake = carType.make;
-  showMenu('car');
-  focusSel('#go');
-}
 function leaveSunsetDuel() {
   const previous = sunsetDuel;
   sunsetDuel = null;
   difficulty = previous.difficulty;
-  if (previous.apex) { refreshBest(); return; }
-  reverseOn = previous.reverseOn;
-  loadTrack(previous.track);
+  refreshBest();
 }
 let savedCar = null, raceDifficulty = null;
 // Time Trial has no Easy (Joshua 12-11: fewer leaderboards as tracks are added); Easy stays in Race
@@ -13536,6 +13507,50 @@ function toOpenTrack() {
   const to = trackOpen(base) ? base : shownIn(folderOf(base)).filter(t => trackOpen(t)).pop() || TRACKS.find(t => trackOpen(t)) || TRACKS[0];
   if (to !== TRACK) loadTrack(to);
 }
+// ---------------------------------------------------------------- credit reset
+// The code "riffraff" gave 1,000,000 credits until it was taken out (Joshua 12-24). It left no mark in a save, so
+// this checks each save once: credits held plus credits spent, against the most this driver can have earned. Far more
+// than that = the code was used, and the balance goes to 0. Cars, looks, skill points, level and XP stay.
+// Every guess below favours the player, and RESET_OVER leaves half of one code's credits as room for error.
+const RESET_OVER = 500000;
+const sumOf = (list, f) => list.reduce((t, x) => t + f(x), 0);
+const xpUpTo = (level, need) => { let t = 0; for (let l = 1; l < level; l++) t += need(l); return t; };
+// the least that everything in this save can have cost
+function creditsSpent(p) {
+  let t = 0;
+  for (const tier of [2, 3, 4]) {
+    const cars = CAR_TYPES.filter(c => c.tier === tier && p.owned.includes(c.id));
+    if (cars.length) t += sumOf(cars, c => CAR_PRICES[c.id] || 0) - CAR_DISCOUNT[tier] * (cars.length - 1);
+  }
+  // skill point #N: full price once per tier, half price on every other car
+  for (const tier in SKILL_PRICE) {
+    const r = SKILL_PRICE[tier], counts = CAR_TYPES.filter(c => c.tier === +tier).map(c => (p.up[c.id] || { sp: 0 }).sp);
+    for (let n = 0; n < r.max; n++) { const k = counts.filter(sp => sp > n).length; if (k) t += (r.first + r.step * n) * (1 + k) / 2; }
+  }
+  return t + sumOf(p.cos.slice(oldLooks(p)), key => { const [kind, id] = key.split(':'); return CREDIT_LOOKS[key] || (unlockLevel(kind, id) > 1 ? lookPrice(kind, id) : 0); });
+}
+// Drivers from before 12-11 were given the looks of their level for free: they come first in the save, in this order.
+function oldLooks(p) { const n = OLD_UNLOCKS.findIndex((u, i) => p.cos[i] !== u[1] + ':' + u[2]); return n < 0 ? OLD_UNLOCKS.length : n; }
+// the most this driver can have earned
+function creditsEarned(p) {
+  // XP is a fifth of the pay from races, laps and cups. Levels cost more XP before 12-11, so add that for the levels gained then.
+  const n = oldLooks(p), was = n < OLD_UNLOCKS.length ? OLD_UNLOCKS[n][0] - 1 : LEVEL_MAX, from = p.prestige ? was : Math.min(was, p.level);
+  const old = xpUpTo(from, l => 1000 + 200 * (l - 1));
+  let pay = 5 * (p.prestige * xpUpTo(LEVEL_MAX, xpToNext) + xpUpTo(p.level, xpToNext) + p.xp + old - xpUpTo(from, xpToNext));
+  // no XP is counted at level 100, so there the pay is worked out from the metres, races and places gained
+  if (p.prestige || p.level >= LEVEL_MAX) pay = Math.max(pay, 5 * old + 1.1 * p.stats.distance + 6000 * p.stats.races + 100 * p.stats.overtakes + 30000 * Object.keys(p.cups || {}).length);
+  return pay + PRESTIGE_PAY * p.prestige + sumOf(MILESTONES, m => sumOf(m.goals.slice(0, p.miles[m.id] || 0), g => milePay(m, m.goals.indexOf(g)))) +
+    sumOf(Object.keys(p.firsts), key => FIRST_CLEAR[key.split('|')[1]] || 0);
+}
+const creditsOver = p => p.credits + creditsSpent(p) - creditsEarned(p);
+if (!profile.creditCheck) {
+  profile.creditCheck = 1;                                 // once per save: credits earned after this are never touched
+  if (creditsOver(profile) >= RESET_OVER) {
+    profile.credits = 0;
+    setTimeout(() => { toast = 'Cheat code credits are gone, so your balance is 0. Your cars and looks are still yours!'; toastTime = 6; }, 2600);
+  }
+  saveProfile();
+}
 // ---------------------------------------------------------------- championships
 // Joshua 12-23: 20 cups of three races cover all 60 layouts once, two forward and two reverse cups per level.
 // The player picks the race difficulty; trophies are kept per difficulty like the track medals, and every race
@@ -13743,23 +13758,19 @@ const keys = {};
 const NITRO_MIN = 0.2;      // minimum charge to start a boost
 const DRIVE_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'];
 // Developer tools (12-05): Track Test, the rivals' line info and Save/Load lines stay hidden until
-// you type "test" on the keyboard in the menus. Only for this visit: a reload hides them again.
+// you type "test" on the keyboard in the menus, then show in Settings. Only for this visit: a reload hides them again.
 let devTools = false, devTyped = '';
 window.addEventListener('keydown', e => {
   if (devTools || state !== 'menu' || !/^Key[A-Z]$/.test(e.code) || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) return;
   devTyped = (devTyped + e.code.slice(3).toLowerCase()).slice(-4);
-  if (devTyped === 'test') { devTools = true; toast = 'Track Test unlocked'; toastTime = 1.5; showMenu(menuStep); }
+  if (devTyped === 'test') { devTools = true; toast = 'Test tools are in Settings'; toastTime = 1.5; showMenu(menuStep); }
 });
-// Cheat codes (Joshua 12-11): type one in the menus. They only give credits, so leaderboard laps are untouched.
-const CHEATS = { riffraff: () => { profile.credits += 1000000; saveProfile(); return '+1,000,000 cr'; } };
-CHEATS[TEACHER_CODE] = () => { openAllTracks(); return 'every track is open'; };
-let cheatTyped = '';
+// The teacher code also works typed in the menus. The credits code was taken out (Joshua 12-24, career/credit-reset.js).
+let codeTyped = '';
 window.addEventListener('keydown', e => {
   if (state !== 'menu' || !/^Key[A-Z]$/.test(e.code) || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) return;
-  cheatTyped = (cheatTyped + e.code.slice(3).toLowerCase()).slice(-16);
-  for (const code in CHEATS) if (cheatTyped.endsWith(code)) {
-    cheatTyped = ''; toast = 'Cheat code: ' + CHEATS[code](); toastTime = 2.5; showMenu(menuStep);
-  }
+  codeTyped = (codeTyped + e.code.slice(3).toLowerCase()).slice(-16);
+  if (codeTyped.endsWith(TEACHER_CODE)) { codeTyped = ''; openAllTracks(); showMenu(menuStep); }
 });
 window.addEventListener('keydown', e => {
   if (state === 'race' || state === 'countdown') {
@@ -15934,9 +15945,9 @@ function loadTrack(def) {
   // Scenery is built on the loading screen, never for a track preview.
   fitMap();
   const saved = parseFloat(store.get(bestKey(def)));
-  bestLap = (!sunsetDuel || sunsetDuel.apex) && saved > 0 ? saved : null;
+  bestLap = saved > 0 ? saved : null;
   $('laps').textContent = ' / ' + LAPS;
-  if (!cupOn && (!sunsetDuel || sunsetDuel.apex)) store.set('track', def.id);   // a championship leaves your own pick alone
+  if (!cupOn) store.set('track', def.id);   // a championship leaves your own pick alone
   playSongFor(def);
   buildRacingLine();
   gridReset();
@@ -16406,9 +16417,19 @@ function courseBrief(base, best) {
     stats.map(([label, value]) => '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>').join('') + '</dl></section>';
 }
 
+// Track Test and the rivals' line files (Joshua 12-24: moved here from the home screen). Only after typing "test", and not in the pause menu.
+function testTools() {
+  if (!devTools || state !== 'menu') return '';
+  const row = (icon, name, about, id, label) => '<div class="mrow">' + mi(icon) + '<div class="mgrow"><b>' + name + '</b><small>' + about + '</small></div><button type="button" class="mbtn small" id="' + id + '">' + label + '</button></div>';
+  return '<div class="mlab">Test tools</div>' +
+    row('car', 'Track Test', 'Drive the Testca to teach the rivals your racing line.', 'testbtn', 'START') +
+    (ALL_TRACKS.some(savedLine) ? row('flag', 'Save my lines', 'Your recorded laps, as a .json file.', 'export', 'SAVE') : '') +
+    row('flag', 'Load lines', 'Laps from a .json file.', 'import', 'LOAD');
+}
+
 function settingsSheet(moved) {
   const cur = currentPreset();
-  return '<div class="msheet' + (moved ? ' rise' : '') + '"><div class="mgrab"></div>' +
+  return '<div class="msheet' + (moved ? ' rise' : '') + '"><div class="mgrab"></div>' + testTools() +
     '<div class="mlab">Sound</div>' +
     '<div class="mrow">' + mi('music') + '<div class="mgrow"><b>Music</b><small>Race music</small></div><input type="range" class="vol" id="musicvol" min="0" max="100" step="5" value="' + Math.round(music.volume * 100) + '" aria-label="Music volume"></div>' +
     '<div class="mrow">' + mi('car') + '<div class="mgrow"><b>Car sounds</b><small>Engine, tyres and nitro</small></div><input type="range" class="vol" id="sfxvol" min="0" max="100" step="5" value="' + Math.round(sfxVolume * 100) + '" aria-label="Car sounds volume"></div>' +
@@ -16433,6 +16454,9 @@ function settingsSheet(moved) {
 }
 
 function bindSettings(on, refresh) {
+  on('#testbtn', () => { startAudio(); setMode('test'); showMenu('setup'); focusSel('#go'); });
+  on('#export', exportLines);
+  on('#import', importLines);
   on('#tcodego', () => {
     if ($('tcode').value.toLowerCase().replace(/[^a-z]/g, '') === TEACHER_CODE) { openAllTracks(); refresh('.vol'); }
     else { $('tcode').value = ''; $('tcode').placeholder = 'Try again'; $('tcode').focus(); }
@@ -16475,10 +16499,8 @@ function showMenu(step, back) {
   gridReset();
   menuGrid();
   const trial = mode === 'trial', test = mode === 'test';
-  $('testbtn').classList.toggle('hidden', step !== 'title' || !devTools);
   let html = '', cls = 'scr s-' + step;
   if (step === 'title') {
-    const anyLine = ALL_TRACKS.some(savedLine);
     const base = TRACK.base || TRACK;
     html = (modesOpen ? modesHTML() : '') + topBar('title') +
       '<svg class="mlogo" viewBox="0 0 640 300" role="img" aria-label="Sunset Circuit 2"><use href="#sc2-logo"/></svg>' +
@@ -16489,9 +16511,7 @@ function showMenu(step, back) {
         '<b>' + base.name + '</b><span>' + base.biome + ' &nbsp; / &nbsp; ' + (base.data.len / 1000).toFixed(1) + ' km' + ' &nbsp; / &nbsp; ' + (reverseOn ? 'Reverse' : 'Forward') + '</span>' +
         '<button type="button" class="mbtn mplay" id="play">PLAY' + mi('next') + '</button></div>' +
         '<button type="button" class="mtile" id="garage">' + mi('wrench') + 'Garage' + mi('next') + '</button></div>' +
-      '<span class="mver">v' + SC2_VERSION.num + ' ' + SC2_VERSION.name + '</span>' +
-      (devTools ? '<div class="mfiles"><button id="sunsetDuel" type="button" class="ghost small">Sunset Duel</button>' + (anyLine ? '<button id="export" class="ghost small" type="button">Save my lines (.json)</button>' : '') +
-        '<button id="import" class="ghost small" type="button">Load lines (.json)</button></div>' : '');
+      '<span class="mver">v' + SC2_VERSION.num + ' ' + SC2_VERSION.name + '</span>';
   } else if (step === 'setup') {
     const openF = folderOf(TRACK), courses = test ? coursesIn(openF) : shownIn(openF), base = TRACK.base || TRACK;
     const tabs = FOLDERS.map(([id, name, icon]) => {
@@ -16557,7 +16577,7 @@ function showMenu(step, back) {
       buy = '<div class="mbuy"><span class="mprice">' + coin + priceHTML(show) + '</span>' +
         (b.ok ? '<button type="button" class="mbtn small" data-buy="' + show.id + '">BUY</button>' : '<span class="mwhy">' + mi('lock') + b.why + '</span>') + '</div>';
     }
-    html = topBar('car', sunsetDuel?.apex ? 'APEX DUEL' : sunsetDuel ? 'SUNSET DUEL' : 'YOUR CAR', carFrom === 'title' ? '' : carFrom === 'cups' ? '<div class="mcrumbs"><span class="on">' + cupPick.name.toUpperCase() + ' · TIER ' + cupPick.tier + ' RECOMMENDED</span></div>' : crumbs('car')) +
+    html = topBar('car', sunsetDuel ? 'APEX DUEL' : 'YOUR CAR', carFrom === 'title' ? '' : carFrom === 'cups' ? '<div class="mcrumbs"><span class="on">' + cupPick.name.toUpperCase() + ' · TIER ' + cupPick.tier + ' RECOMMENDED</span></div>' : crumbs('car')) +
       '<div class="mmakes">' + MAKES.map(m => '<button type="button" class="mmake' + (m.id === menuMake ? ' on' : '') + '" data-make="' + m.id + '" aria-pressed="' + (m.id === menuMake) + '" aria-label="' + m.name + '">' +
         '<svg viewBox="0 0 260 150" aria-hidden="true"><use href="#logo-' + m.id + '"/></svg></button>').join('') + '</div>' +
       '<div class="mstats mpop"><h2>' + show.name + '<span class="mtier">TIER ' + show.tier + '</span><span class="mtier mpi">PI ' + piOf(show.stats) + '</span>' + (show === carPeek ? '<span class="mtier mprev">PREVIEW</span>' : '') + '</h2>' +
@@ -16632,7 +16652,6 @@ function showMenu(step, back) {
     mountFlight(flight);
     on('#flightToggle', () => { flyPaused = !flyPaused; syncFlight(); });
   }
-  on('#sunsetDuel', () => { startAudio(); startSunsetDuel(); });
   on('[data-mode]', b => { startAudio(); menuWipe(() => { setMode(b.dataset.mode); showMenu('setup'); focusSel('#go'); }, b.dataset.mode); });
   on('#play', () => { startAudio(); showModes(true); });
   on('#modesClose', () => showModes(false));
@@ -16681,8 +16700,6 @@ function showMenu(step, back) {
   });
   on('[data-make]', b => { switchMake(b.dataset.make); showMenu('car'); focusSel('[data-make="' + menuMake + '"]'); });
   on('#forget', () => { store.set('line-' + TRACK.id, ''); showMenu('setup'); focusSel('#go'); });
-  on('#export', exportLines);
-  on('#import', importLines);
   const leave = () => { if (step !== 'garage') menuBack(); else if (cartReady().length) openCart(); else leaveGarage(); };   // the back arrow and DONE leave the Garage from any page; looks for sale in the cart open it first (Joshua 12-24)
   on('#back', leave);
   on('#cupsbtn', () => { startAudio(); menuWipe(() => { if (mode !== 'race') setMode('race'); showMenu('cups'); cupFocus(); }, 'cups'); });
@@ -16730,7 +16747,6 @@ function showMenu(step, back) {
 
 // Before the race: the world blurs behind cards showing the controls, and
 // the race starts when the player presses Space.
-$('testbtn').addEventListener('click', () => { startAudio(); setMode('test'); showMenu('setup'); focusSel('#go'); });
 function showLoading() {
   releaseFlight();
   if (world?.userData.trackId !== TRACK.id) buildWorld();
@@ -16822,7 +16838,7 @@ function pausePage(page, focus, scroll = 0) {
   const box = $('tmenu');
   box.dataset.page = page;
   const ending = mode === 'trial' && player.laps.length > 0 && state === 'race';
-  const label = mode === 'test' ? 'Track Test' : mode === 'trial' ? 'Time Trial' : sunsetDuel?.apex ? 'Apex duel' : sunsetDuel ? 'Sunset Duel' : (cupOn ? 'Championship race ' + (profile.cup.race + 1) : 'Single Race') + ' · ' + difficulty;
+  const label = mode === 'test' ? 'Track Test' : mode === 'trial' ? 'Time Trial' : sunsetDuel ? 'Apex duel' : (cupOn ? 'Championship race ' + (profile.cup.race + 1) : 'Single Race') + ' · ' + difficulty;
   const lap = 'Lap ' + (player.lapsDone + 1) + (rolling() ? '' : ' / ' + LAPS);
   const action = (id, icon, text) => '<button type="button" id="' + id + '">' + mi(icon) + text + '</button>';
   const header = title => '<small>' + label + ' &nbsp; / &nbsp; ' + lap + '</small><h2 id="pauseTitle">' + title + '</h2>';
@@ -17474,7 +17490,7 @@ function finishRace(timedOut = false) {
   } else if (sunsetDuel) {
     const rival = cars[0];
     $('panel').innerHTML = '<h1>' + (standings()[0] === player ? 'You win!' : 'Apex wins') + '</h1>' +
-      '<p class="lineinfo">' + (sunsetDuel.apex ? 'Apex duel' : 'Sunset Duel') + ' · Best laps</p><p>You ' + fmt(player.best) + ' &nbsp; · &nbsp; Apex ' + fmt(rival.best) + '</p>' + again;
+      '<p class="lineinfo">Apex duel · Best laps</p><p>You ' + fmt(player.best) + ' &nbsp; · &nbsp; Apex ' + fmt(rival.best) + '</p>' + again;
   } else if (mode === 'trial') {
     const okLaps = player.laps.filter(l => l.clean), best = okLaps.length ? Math.min(...okLaps.map(l => l.t)) : null;
     const rows = player.laps.map((l, i) => '<tr' + (l.t === best ? ' class="me"' : '') + '><td>Lap ' + (i + 1) + '</td><td>' +
@@ -17843,7 +17859,7 @@ function countLaps(car) {
     const clean = player.rec.clean, drift = mode === 'test' && player.rec.drift;
     if ((clean || mode === 'race') && (bestLap == null || lapTime < bestLap)) {   // invalid laps never set a best
       bestLap = lapTime;
-      if (!sunsetDuel || sunsetDuel.apex) store.set(bestKey(TRACK), bestLap);
+      store.set(bestKey(TRACK), bestLap);
       if (mode !== 'race' && player.splits && player.splits.length === CP_AT.length) store.set(cpKey(), JSON.stringify(player.splits));   // this lap's checkpoint times are the new targets
     }
     player.cpNext = 0; player.splits = [];
@@ -18380,7 +18396,7 @@ function rivalSpec(type, testLevel = null) {
     if (testLevel === 'Hard') spec.nitroTank *= .5;
     return spec;
   }
-  if (mode === 'race' && (!sunsetDuel || sunsetDuel.apex)) {
+  if (mode === 'race') {
     spec.stats = { ...RIVAL_STATS[sunsetDuel?.apex ? 'Apex' : difficulty] };
     deriveCar(spec, spec.stats);
     // Prefer handbrake taps on the linked Veil Falls hairpins using standard tyre physics.
@@ -18397,8 +18413,6 @@ function rivalSpec(type, testLevel = null) {
 // equation for the speed at which this car can still follow the bend.
 const planCache = new WeakMap();
 function rivalPlan(spec, recorded = false) {
-  // The wider duel line was tested flat out. Traffic can still demand braking.
-  if (sunsetDuel && !sunsetDuel.apex) return LIMIT;
   if (!planCache.has(LIMIT)) planCache.set(LIMIT, new Map());
   const plans = planCache.get(LIMIT);
   // On untaught layouts Apex carries more speed into bends. Apply this
@@ -18532,7 +18546,6 @@ function previewRival(c, spec, offset, hints, room = 0, drifts, stall = 0) {
 const BRAKE_LIGHT_HOLD = .15;            // seconds a rival's brake light stays on after it stops braking (Joshua 12-24)
 function updateRival(car, dt) {
   const apex = sunsetDuel?.apex || car.spec.testLevel === 'Apex';
-  const classic = sunsetDuel && !apex;
   if (state !== 'race' && state !== 'finished') return;
   locateVehicle(car);
   const i = car.idx, spec = car.spec, plan = car.plan;
@@ -18562,7 +18575,7 @@ function updateRival(car, dt) {
   // On Forest dirt, a distant target cuts across tight bends. Follow the
   // line more closely at Medium pace while keeping room for traffic.
   const mediumDirt = pack && difficulty === 'Medium' && (TRACK.base.id === 'ridge' || TRACK.base.id === 'kiln');
-  const look = classic ? 7 + speed * .37 : 8 + speed * (.36 + (mediumDirt ? -.10 : .06) * looseAt(i));                   // metres ahead
+  const look = 8 + speed * (.36 + (mediumDirt ? -.10 : .06) * looseAt(i));                   // metres ahead
   const j = wrap(i + Math.round(look / SEG));
   const cornerness = clamp(1 - plan[j] / (AI_VMAX * speedScale()), 0, 1);
   const straight = 1 - Math.min(1, cornerness * 3);
@@ -18579,7 +18592,6 @@ function updateRival(car, dt) {
   let aimD = line + blend * (car.spread * lane + wander * (0.4 + 0.6 * straight)) * (pack ? .32 : 1);
   const dirt = looseAt(i);
   const edge = Math.min(RW[i], RW[j]) - 1.7 - 2 * dirt;
-  const inside = classic && Math.abs(BEND[j]) > .003 ? Math.sign(BEND[j]) : 0;
   let alongside = null;
   // Follow the nearest car in our lane. Make lateral room for existing
   // neighbours without pulling out to start an overtake.
@@ -18651,7 +18663,6 @@ function updateRival(car, dt) {
   if (alongside) {
     aimD = alongside.d > car.d ? Math.min(aimD, alongside.d - 3) : Math.max(aimD, alongside.d + 3);
   }
-  if (inside && inside * aimD > RW[j] - 5.8) aimD = inside * (RW[j] - 5.8);
   if (pack && rightRoom <= leftRoom) aimD = clamp(aimD, rightRoom, leftRoom);
   aimD = clamp(aimD, -edge, edge);
   if (dirt && (Math.abs(car.aimOff) > 1 || Math.abs(car.d) > edge)) {
@@ -18683,14 +18694,8 @@ function updateRival(car, dt) {
   // A distant car should not suppress nitro all the way to the next corner.
   const openLane = !ahead1 || (pack && ahead1Gap > (hardPack ? 12 + speed * .1 : gapNeeded + 10) + closing * 1.5);
   const clearRoad = target >= plan[at] * push * Math.min(1, flow) * .999 && plan[at] >= AI_VMAX * speedScale() - .01 && openLane;
-  // Use a brief pull on tight turn-in, then let the common tyre model
-  // recover. Avoid initiating a slide or firing boost while side by side.
-  const attacking = classic && clearRoad && !alongside && !car.inWall;
-  if (attacking && speed > 55 && Math.abs(turn) > .96 && !car.handWas && car.tyreGrip > .95) car.tap = .05;
-  const hand = attacking && car.tap > 0;
-  car.tap = hand ? Math.max(0, car.tap - dt) : 0;
   const boost = mode !== 'test' && clearRoad && Math.abs(turn) < (sunsetDuel ? .6 : style.boostTurn) && !car.inWall && !car.nitroLock && (car.nitroOn || car.nitro >= NITRO_MIN) &&
-    (classic ? attacking && (car.nitroOn || car.nitro >= (speed < 25 ? NITRO_MIN : .46)) : speed > 20 && (car.nitroOn || car.nitro >= (apex ? .38 : .68)));
+    speed > 20 && (car.nitroOn || car.nitro >= (apex ? .38 : .68));
   // Let overspeed decay naturally after a burst instead of applying the
   // brakes on a clear straight. Never boost through an earlier braking point.
   if (clearRoad) {
@@ -18698,10 +18703,10 @@ function updateRival(car, dt) {
     else if (speed > VMAX * spec.topSpeed * speedScale()) target = speed + 2;
   }
   target = Math.min(target, limit);
-  const gas = attacking ? 1 : clamp((target - speed + .5) / 2, 0, 1);
-  const brake = attacking ? 0 : clamp((speed - target - .75) / 3, 0, 1);
+  const gas = clamp((target - speed + .5) / 2, 0, 1);
+  const brake = clamp((speed - target - .75) / 3, 0, 1);
   // Forecast the safe lateral offset too. Apply live traffic limits between forecasts.
-  const preview = !classic && difficulty === 'Hard' && learned && learned.s &&
+  const preview = difficulty === 'Hard' && learned && learned.s &&
     !(car.dodgeT > 0) && push >= .80;
   if (preview) {
     const tuning = (mode === 'race' || spec.testLevel) && learned.t === HARD_LINES[TRACK.id]?.t ? FOREST_CORNERS[TRACK.id] : null;
@@ -18733,7 +18738,7 @@ function updateRival(car, dt) {
       boost && speed < limit && !blocked && !closeSide && !a.brake && !a.hand && Math.abs(a.turn) < (apex ? .4 : .25));
   } else {
     car.preview = null;
-    driveVehicle(car, spec, dt, gas, brake, turn, hand, boost && speed < limit);
+    driveVehicle(car, spec, dt, gas, brake, turn, false, boost && speed < limit);
   }
   if (car.model) {
     const m = car.model;

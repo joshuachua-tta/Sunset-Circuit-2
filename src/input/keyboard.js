@@ -3,23 +3,19 @@ const keys = {};
 const NITRO_MIN = 0.2;      // minimum charge to start a boost
 const DRIVE_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'];
 // Developer tools (12-05): Track Test, the rivals' line info and Save/Load lines stay hidden until
-// you type "test" on the keyboard in the menus. Only for this visit: a reload hides them again.
+// you type "test" on the keyboard in the menus, then show in Settings. Only for this visit: a reload hides them again.
 let devTools = false, devTyped = '';
 window.addEventListener('keydown', e => {
   if (devTools || state !== 'menu' || !/^Key[A-Z]$/.test(e.code) || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) return;
   devTyped = (devTyped + e.code.slice(3).toLowerCase()).slice(-4);
-  if (devTyped === 'test') { devTools = true; toast = 'Track Test unlocked'; toastTime = 1.5; showMenu(menuStep); }
+  if (devTyped === 'test') { devTools = true; toast = 'Test tools are in Settings'; toastTime = 1.5; showMenu(menuStep); }
 });
-// Cheat codes (Joshua 12-11): type one in the menus. They only give credits, so leaderboard laps are untouched.
-const CHEATS = { riffraff: () => { profile.credits += 1000000; saveProfile(); return '+1,000,000 cr'; } };
-CHEATS[TEACHER_CODE] = () => { openAllTracks(); return 'every track is open'; };
-let cheatTyped = '';
+// The teacher code also works typed in the menus. The credits code was taken out (Joshua 12-24, career/credit-reset.js).
+let codeTyped = '';
 window.addEventListener('keydown', e => {
   if (state !== 'menu' || !/^Key[A-Z]$/.test(e.code) || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) return;
-  cheatTyped = (cheatTyped + e.code.slice(3).toLowerCase()).slice(-16);
-  for (const code in CHEATS) if (cheatTyped.endsWith(code)) {
-    cheatTyped = ''; toast = 'Cheat code: ' + CHEATS[code](); toastTime = 2.5; showMenu(menuStep);
-  }
+  codeTyped = (codeTyped + e.code.slice(3).toLowerCase()).slice(-16);
+  if (codeTyped.endsWith(TEACHER_CODE)) { codeTyped = ''; openAllTracks(); showMenu(menuStep); }
 });
 window.addEventListener('keydown', e => {
   if (state === 'race' || state === 'countdown') {
