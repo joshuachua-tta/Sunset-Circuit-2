@@ -125,11 +125,11 @@ Gameplay and scope
   Gold is won on that layout and difficulty. After changing a
   track, a racing line or the physics, run `node src/ai/medal-runs.cjs --stale`
   and rebuild; `node build.js` warns when they are out of date.
-- Off-road nitro refills only by slide angle: the full-turn amount at 10 degrees,
-  rising to 3x at 60, whether drifting or sliding (dirtNitro in player.js). The player's handbrake drifts on road
-  do the same, from 5.5% of the tank a second at 10 degrees to 16.5% at 45 (Joshua 12-25).
+- Off-road nitro refills only by slide angle, whether drifting or sliding (dirtNitro in player.js): 5.5% of the
+  tank a second at 10 degrees, rising to 20% at 45 (Joshua 12-25). Handbrake drifts on road pay the same.
+  Rivals keep the older amounts (16.5% at 60 on dirt, a flat 22% for road drifts).
 - Player nitro (Joshua 12-24): every tank takes the same time from empty to full, whatever the Nitro stat; the stat only makes it burn longer:
-  2.1 s at Nitro 1, 2.5 s at 5, 3.0 s at 10. The Drift stat raises only the nitro earned by drifting, not the slow refill or slipstream. Rivals keep the older tank and refill
+  2.1 s at Nitro 1, 2.5 s at 5, 3.0 s at 10. Just driving refills 8% a second, 12.5 s from empty to full (Joshua 12-25). The Drift stat raises only the nitro earned by drifting, not the slow refill or slipstream. Rivals keep the older tank and refill
   their pace was tuned with (rivalRefill in ai/rivals.js).
 
 Look and feel
