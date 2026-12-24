@@ -22,7 +22,6 @@ function renderMirror() {
   $('notice').style.top = show ? 'calc(15% + 70px)' : '';
   const cw = canvas.clientWidth || window.innerWidth, ch = canvas.clientHeight || window.innerHeight;
   const w = Math.round(Math.min(360 * uiS, cw * 0.3)), h = Math.round(w * 0.29), top = 13;   // bigger on big screens (uiS)
-  $('slipTag').style.top = show ? ((10 + h + 6 + 6) / uiS) + 'px' : '';   // just below the mirror (the tag is zoomed by --ui)
   const alpha = hudAlpha();
   if (!show || alpha <= 0) return;
   box.style.width = (w + 6) + 'px'; box.style.height = (h + 6) + 'px';

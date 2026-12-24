@@ -34,6 +34,20 @@ const OLD_UNLOCKS = [[2, 'decal', 'circle'], [3, 'finish', 'matte'], [4, 'glow',
   [24, 'rim', 'rally'], [26, 'glow', 'blue'], [28, 'rim', 'lattice'], [30, 'decal', 'star'], [32, 'glow', 'violet'], [34, 'nitro', 'white'], [36, 'rim', 'spiral'],
   [38, 'finish', 'chrome'], [40, 'glow', 'white'], [42, 'rim', 'starmesh'], [44, 'nitro', 'gold'], [46, 'nitro', 'rainbow'], [48, 'glow', 'rainbow']];
 const cosPrice = lv => 1000 + lv * 200;
+// Looks bought with credits alone, at any driver level: 'kind:id' -> price. This table is the whole rule: a look listed
+// here is for sale from the start, and lookPrice / hasCos do the rest. (Prices set by Claude at Joshua's request, 12-24; they will review the full price list later.)
+const CREDIT_LOOKS = {
+  // spoilers (Joshua 12-24); Default and None are free
+  'spoiler:whale': 3000, 'spoiler:twin': 4000, 'spoiler:fins': 5000, 'spoiler:drag': 5000, 'spoiler:hoop': 6000,
+  'spoiler:gull': 7000, 'spoiler:surf': 8000, 'spoiler:bat': 9000, 'spoiler:light': 12000,
+  'antenna:whip': 2000, 'antenna:twin': 3000, 'antenna:cone': 4000, 'antenna:snow': 4000, 'antenna:smile': 5000, 'antenna:ball': 5000,
+  'antenna:flag': 6000, 'antenna:star': 6000, 'antenna:bolt': 6000, 'antenna:buoy': 7000, 'antenna:tree': 7000, 'antenna:cactus': 7000,
+  'antenna:gift': 8000, 'antenna:santa': 8000, 'antenna:dice': 8000, 'antenna:pin': 9000, 'antenna:duck': 9000, 'antenna:n67': 10000,
+  'antenna:puppy': 10000, 'antenna:train': 12000, 'antenna:sun': 12000, 'antenna:led': 15000, 'antenna:crown': 20000,
+  'speedo:dials': 5000, 'speedo:pixel': 6000, 'speedo:digital': 7500, 'speedo:doodle': 8000, 'speedo:tape': 10000, 'speedo:jet': 10000,
+  'speedo:pit': 12000, 'speedo:comic': 12000, 'speedo:street': 15000, 'speedo:fizz': 15000, 'speedo:neon': 20000
+};
+const lookPrice = (kind, id) => CREDIT_LOOKS[kind + ':' + id] || cosPrice(unlockLevel(kind, id));
 // Achievement looks (Joshua 12-11): 4 vinyls, 4 finishes, 4 underglows, 4 decals.
 // Biome sweeps count every track in that folder (new tracks join automatically), both directions, on Hard.
 const ACHIEVEMENTS = [
@@ -92,11 +106,13 @@ function hasCos(kind, id) {
   const a = achFor(kind, id), pr = presFor(kind, id);
   if (a) return !!profile.ach[a.id];
   if (pr) return (profile.prestige || 0) >= pr.need;
-  return unlockLevel(kind, id) <= 1 || profile.cos.includes(kind + ':' + id);
+  return (unlockLevel(kind, id) <= 1 && !CREDIT_LOOKS[kind + ':' + id]) || profile.cos.includes(kind + ':' + id);
 }
-const KIND_NAMES = { finish: 'paint finish', decal: 'number decal', nitro: 'nitro colour', rim: 'rims', glow: 'underglow', vinyl: 'vinyl', stripes: 'stripes' };
+const KIND_NAMES = { finish: 'paint finish', decal: 'number decal', nitro: 'nitro colour', rim: 'rims', spoiler: 'spoiler', glow: 'underglow', vinyl: 'vinyl', stripes: 'stripes', antenna: 'antenna', speedo: 'speedometer' };
+// a car that comes without a spoiler has 'None' as its own look
+const spoilerName = id => id === 'stock' && !hasStockSpoiler(carType.id) ? 'None' : SPOILERS[id].name;
 function itemName(kind, id) {
-  return kind === 'finish' ? FINISHES[id].name : kind === 'nitro' ? NITRO_COLOURS[id].name : kind === 'decal' ? DECALS[id] : kind === 'rim' ? (RIM_NAMES[id] || id) : kind === 'glow' ? (UNDERGLOW[id] ? UNDERGLOW[id].name : id) : kind === 'vinyl' ? (VINYL_NAMES[id] || id) : kind === 'stripes' ? (STRIPES[id] || id) : id[0].toUpperCase() + id.slice(1);
+  return kind === 'speedo' ? SPEEDOS[id].name : kind === 'antenna' ? ANTENNAS[id].name : kind === 'finish' ? FINISHES[id].name : kind === 'nitro' ? NITRO_COLOURS[id].name : kind === 'decal' ? DECALS[id] : kind === 'rim' ? (RIM_NAMES[id] || id) : kind === 'spoiler' ? spoilerName(id) : kind === 'glow' ? (UNDERGLOW[id] ? UNDERGLOW[id].name : id) : kind === 'vinyl' ? (VINYL_NAMES[id] || id) : kind === 'stripes' ? (STRIPES[id] || id) : id[0].toUpperCase() + id.slice(1);
 }
 function unlockLevel(kind, id) { const u = UNLOCKS.find(x => x[1] === kind && x[2] === id); return u ? u[0] : achFor(kind, id) || presFor(kind, id) ? 0 : 1; }
 const xpToNext = level => 1000 + 500 * Math.floor((Math.min(level, LEVEL_MAX) - 1) / 10);   // Joshua 12-11: 1,000 XP a level for levels 1-10, 1,500 for 11-20, +500 every 10 levels (was 1,000 + 200 per level)
@@ -282,10 +298,11 @@ function loadCustom(id) {
   if (!RIBBONS[out.stripes]) { if (VINYLS[out.stripes] && out.vinyl === 'none') { out.vinyl = out.stripes; if (out.vinylc == null) out.vinylc = out.stripe; } out.stripes = 'none'; }
   if (!VINYL_NAMES[out.vinyl]) out.vinyl = 'none';
   // 12-12: retired or unknown looks fall back to the default (Side stripes became Bold, Twin + side became Twin)
-  for (const [k, list] of [['stripes', RIBBONS], ['finish', FINISHES], ['rim', RIM_STYLES], ['decal', DECALS], ['nitro', NITRO_COLOURS], ['glow', UNDERGLOW]])
+  for (const [k, list] of [['stripes', RIBBONS], ['finish', FINISHES], ['rim', RIM_STYLES], ['spoiler', SPOILERS], ['decal', DECALS], ['nitro', NITRO_COLOURS], ['glow', UNDERGLOW], ['antenna', ANTENNAS], ['speedo', SPEEDOS]])
     if (!(out[k] in list)) out[k] = DEFAULT_CUSTOM[k];
+  if (out.spoiler === 'none' && !hasStockSpoiler(id)) out.spoiler = 'stock';     // nothing to take off this car
   out.num = Math.max(1, Math.min(maxNum(), out.num | 0 || 1));
-  for (const [k, def] of [['stripes', 'none'], ['vinyl', 'none'], ['finish', 'gloss'], ['rim', 'stock'], ['decal', 'none'], ['nitro', 'orange'], ['glow', 'none']])
+  for (const [k, def] of [['stripes', 'none'], ['vinyl', 'none'], ['finish', 'gloss'], ['rim', 'stock'], ['spoiler', 'stock'], ['decal', 'none'], ['nitro', 'orange'], ['glow', 'none'], ['antenna', 'none'], ['speedo', 'classic']])
     if (!hasCos(k, out[k])) out[k] = def;              // only looks you have
   return out;
 }

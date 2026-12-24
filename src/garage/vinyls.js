@@ -11,11 +11,13 @@ const VW = 1024, VH = 1024, SIDE_H = 500, TOP_Y = 532, TOP_H = 492;
 // Art lies exactly on the paint: level 1 a vinyl, 2 stripes, 3 a number, 4 the glow on the reward stage. The offset is
 // only just enough to win from the paint itself, so door lines, vents and lamps stay on top of it at any distance (12-24).
 const onPaint = level => ({ polygonOffset: true, polygonOffsetFactor: -0.12 * level, polygonOffsetUnits: -2 * level });
-function liveryGeo(design) {
-  const g = designGeo[design];
-  if (g.livery) return g.livery;
-  const src = g.paint.index ? g.paint.toNonIndexed() : g.paint.clone();
-  const b = g.body, P = src.attributes.position, uv = [];
+function liveryGeo(design, plain) {      // plain: the car without its own spoiler
+  const g = carShell(design, plain);
+  return g.livery || (g.livery = wrapArt(g.paint, g.body));
+}
+function wrapArt(paint, b) {
+  const src = paint.index ? paint.toNonIndexed() : paint.clone();
+  const P = src.attributes.position, uv = [];
   const L = b.max.z - b.min.z, H = b.max.y - b.min.y, W = b.max.x - b.min.x, fold = t => clamp(t < 0 ? -t : t > 1 ? 2 - t : t, 0, 1);
   const a = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3(), n = new THREE.Vector3();
   for (let i = 0; i < P.count; i += 3) {
@@ -31,7 +33,7 @@ function liveryGeo(design) {
     }
   }
   src.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  return (g.livery = src);
+  return src;
 }
 // ---- drawing helpers (side art: x 0..1024 nose->tail, y 0..500 roof->ground; door band is about y 230..440)
 const vSide = (g, fn) => { g.save(); g.beginPath(); g.rect(0, 0, VW, SIDE_H); g.clip(); fn(g); g.restore(); };
@@ -224,7 +226,9 @@ function applyVinyl(m, id, colour, hue, tex) {        // tex: other art than the
         '{ const vec3 k = vec3(0.57735); float ca = cos(uHue); vec3 c = diffuseColor.rgb; diffuseColor.rgb = max(c * ca + cross(k, c) * sin(uHue) + k * dot(k, c) * (1.0 - ca), 0.0); }');
     };
   }
-  m.vinylMesh = new THREE.Mesh(liveryGeo(m.design), mat);
+  m.vinylMesh = new THREE.Mesh(liveryGeo(m.design, m.spoilerOn !== 'stock'), mat);
+  const s = spoilerPaint(m);
+  if (s) m.vinylMesh.add(new THREE.Mesh(s.livery || (s.livery = wrapArt(s.paint, designGeo[m.design].body)), mat));
   m.chassis.add(m.vinylMesh);
 }
 
@@ -232,11 +236,12 @@ function applyVinyl(m, id, colour, hue, tex) {        // tex: other art than the
 // the stripes are painted into a texture on the same projected shell the vinyls use,
 // so they follow every curve, stop cleanly at the arches and share the body's gloss.
 // The stripe shell keeps only top faces and the outer side faces (not the hump inner walls).
-function stripeShell(design) {
-  const g = designGeo[design];
-  if (g.stripeShell) return g.stripeShell;
-  const src = liveryGeo(design), P = src.attributes.position, UV = src.attributes.uv;
-  const b = g.body, halfW = (b.max.x - b.min.x) / 2, pos = [], uv = [];
+function stripeShell(design, plain) {
+  const g = carShell(design, plain);
+  return g.stripeShell || (g.stripeShell = stripeFaces(liveryGeo(design, plain), g.body));
+}
+function stripeFaces(src, b) {
+  const P = src.attributes.position, UV = src.attributes.uv, halfW = (b.max.x - b.min.x) / 2, pos = [], uv = [];
   const a = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3(), n = new THREE.Vector3();
   for (let i = 0; i < P.count; i += 3) {
     a.fromBufferAttribute(P, i); c.fromBufferAttribute(P, i + 1); d.fromBufferAttribute(P, i + 2);
@@ -250,7 +255,7 @@ function stripeShell(design) {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.computeVertexNormals();
-  return (g.stripeShell = geo);
+  return geo;
 }
 function stripeTexture(design, style) {
   const g = designGeo[design];
@@ -275,7 +280,9 @@ function applyStripes(m, style) {
   if (m.stripeMesh) { m.chassis.remove(m.stripeMesh); m.stripeMesh.material.dispose(); m.stripeMesh = null; }
   if (!RIBBONS[style] || style === 'none') return;
   const mat = new THREE.MeshPhongMaterial({ map: stripeTexture(m.design, style), transparent: true, depthWrite: false, ...onPaint(2) });
-  const mesh = new THREE.Mesh(stripeShell(m.design), mat);
+  const mesh = new THREE.Mesh(stripeShell(m.design, m.spoilerOn !== 'stock'), mat);
+  const s = spoilerPaint(m), body = designGeo[m.design].body;
+  if (s) mesh.add(new THREE.Mesh(s.stripes || (s.stripes = stripeFaces(wrapArt(s.paint, body), body)), mat));
   // the Stripe colour, gloss and reflections follow the body paint and the Stripe part live,
   // so the Garage sliders (which set the part material) still work
   mesh.onBeforeRender = () => {
@@ -296,13 +303,34 @@ const designLen = P => {
   return box.max.z - box.min.z;
 };
 const squeezeOf = len => len > 4.3 ? (4.3 + (len - 4.3) * 0.32) / len : 1;
+// The parts of a car while it is being built. P.spoiler(f) marks what f adds as the car's own spoiler, which the
+// Garage can take off (spoilers.js).
+function carParts() {
+  const P = { paint: [], glass: [], detail: [], light: [], own: new Set() };
+  P.spoiler = f => { const was = [P.paint.length, P.detail.length, P.light.length]; f(); [P.paint, P.detail, P.light].forEach((l, i) => l.slice(was[i]).forEach(q => P.own.add(q))); };
+  return P;
+}
+const shellMeshes = P => ({
+  paint: mergeGeos(P.paint.map(g => [g])), glass: mergeGeos(P.glass.map(g => [g])),
+  detail: mergeColoured(P.detail.filter(([, hex]) => !PART_OF[hex])),
+  parts: Object.fromEntries(['trim', 'chrome', 'stripe'].map(k => [k, mergeColoured(P.detail.filter(([, hex]) => PART_OF[hex] === k))])),
+  light: mergeColoured(P.light.filter(([, hex]) => hex !== COL.red)),
+  // tail lamps are their own mesh so they can light up
+  brake: mergeColoured(P.light.filter(([, hex]) => hex === COL.red))
+});
+// a car's shapes; plain: without its own spoiler (made the first time it is needed)
+function carShell(design, plain) {
+  const g = designGeo[design];
+  if (!plain || !g.plain) return g;
+  return g.bare || (g.bare = Object.assign(Object.create(g), shellMeshes(g.plain), { livery: null, stripeShell: null }));
+}
 for (const [id, build] of Object.entries(DESIGNS)) {
   ARCH_KZ = 1;
-  let P = { paint: [], glass: [], detail: [], light: [] };
+  let P = carParts();
   build(P);
   // a car that gets squeezed below is built again with its arches pre-stretched,
   // so they come out round (and wider than the tyre) after the squeeze
-  { const k0 = squeezeOf(designLen(P)); if (k0 < 1) { ARCH_KZ = 1 / k0; P = { paint: [], glass: [], detail: [], light: [] }; build(P); } }
+  { const k0 = squeezeOf(designLen(P)); if (k0 < 1) { ARCH_KZ = 1 / k0; P = carParts(); build(P); } }
   ARCH_KZ = 1;
   let squeeze = 1;
   seatSides(P);
@@ -329,12 +357,8 @@ for (const [id, build] of Object.entries(DESIGNS)) {
   (P.shell || P.paint).forEach(g => body.union(g.boundingBox));
   designGeo[id] = {
     wheel: w, wheels: {}, exhaust: P.exhaust, squeeze, body, lanes: P.lanes || 1,
-    paint: mergeGeos(P.paint.map(g => [g])), glass: mergeGeos(P.glass.map(g => [g])),
-    detail: mergeColoured(P.detail.filter(([, hex]) => !PART_OF[hex])),
-    parts: Object.fromEntries(['trim', 'chrome', 'stripe'].map(k => [k, mergeColoured(P.detail.filter(([, hex]) => PART_OF[hex] === k))])),
-    light: mergeColoured(P.light.filter(([, hex]) => hex !== COL.red)),
-    // tail lamps are their own mesh so they can light up, with one glow per side
-    brake: mergeColoured(P.light.filter(([, hex]) => hex === COL.red)), glowAt: brakeGlowSpots(P.light)
+    ...shellMeshes(P), glowAt: brakeGlowSpots(P.light),                 // one glow per side for the tail lamps
+    plain: P.own.size ? Object.fromEntries(['paint', 'glass', 'detail', 'light'].map(k => [k, P[k].filter(q => !P.own.has(q))])) : null
   };
 }
 
@@ -346,16 +370,17 @@ function makeCarModel(colour, design, custom) {
   const paint = new THREE.MeshPhongMaterial({ color: colour, specular: 0x5a5a5a, shininess: 60 });
   const glass = glassMat.clone();
   const parts = {};
-  chassis.add(new THREE.Mesh(g.paint, paint), new THREE.Mesh(g.glass, glass), new THREE.Mesh(g.detail, detailMat), new THREE.Mesh(g.light, lightMat));
+  const skin = { paint: new THREE.Mesh(g.paint, paint), detail: new THREE.Mesh(g.detail, detailMat), light: new THREE.Mesh(g.light, lightMat) };     // what changes when its own spoiler comes off
+  chassis.add(skin.paint, new THREE.Mesh(g.glass, glass), skin.detail, skin.light);
   for (const [k, geo] of Object.entries(g.parts)) {
     parts[k] = new THREE.MeshLambertMaterial({ vertexColors: true });
-    if (geo.attributes.position.count) chassis.add(new THREE.Mesh(geo, parts[k]));
+    if (geo.attributes.position.count) chassis.add(skin[k] = new THREE.Mesh(geo, parts[k]));
   }
   parts.rims = new THREE.MeshLambertMaterial({ vertexColors: true });
   // tail lamps: dim normally, bright red with a glow when braking, a faint
   // yellow glow on the handbrake
   const brakeMat = new THREE.MeshBasicMaterial({ vertexColors: true, color: BRAKE_DIM });
-  chassis.add(new THREE.Mesh(g.brake, brakeMat));
+  chassis.add(skin.brake = new THREE.Mesh(g.brake, brakeMat));
   const glowMat = new THREE.SpriteMaterial({ map: softDot, color: 0xff2a3c, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
   const glows = g.glowAt.map(p => { const sp = new THREE.Sprite(glowMat); sp.position.copy(p); sp.scale.set(0.8, 0.55, 1); sp.visible = false; chassis.add(sp); return sp; });
   group.add(chassis);
@@ -416,7 +441,7 @@ function makeCarModel(colour, design, custom) {
     chassis.add(f); flames.push(f);
   }
   scene.add(group);
-  const model = { group, chassis, wheels, steerers, paint, glass, parts, tyres, rims, flame, flameCore, flames, brakeMat, glowMat, glows, lightMode: 0, design, decals: [], cast, contact, finish: 'gloss', beam, wheelX: wx, wheelZ: w.z, ug, ugPool, ugStrip };
+  const model = { group, chassis, skin, spoilerOn: 'stock', wheels, steerers, paint, glass, parts, tyres, rims, flame, flameCore, flames, brakeMat, glowMat, glows, lightMode: 0, design, decals: [], cast, contact, finish: 'gloss', beam, wheelX: wx, wheelZ: w.z, ug, ugPool, ugStrip };
   if (custom) applyCustom(model, custom); else reflectModel(model);
   return model;
 }

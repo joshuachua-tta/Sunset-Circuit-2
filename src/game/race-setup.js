@@ -24,7 +24,7 @@ function setCarType(type, keepSaved) {
   if (!keepSaved) store.set('car', type.id);
   const old = player.model;
   scene.remove(old.group);
-  old.paint.dispose();
+  old.paint.dispose(); applyAntenna(old, 'none');
   custom = loadCustom(type.id); player.colour = custom.body;
   player.model = makeCarModel(player.colour, type.id, custom);
   if (player.x != null) placeModel(player);

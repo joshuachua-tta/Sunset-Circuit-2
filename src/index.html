@@ -39,10 +39,7 @@
 <div class="hud" id="testTimes"></div>
 <canvas class="hud" id="map" width="300" height="300"></canvas>
 <div class="hud" id="speedo">
-  <div id="speed">0</div>
-  <div class="label">km/h</div>
-  <div id="nitrobar"><div id="nitrofill"></div><i id="nitromin"></i></div>
-  <div class="label nitrotile" style="margin-top:4px">Nitro</div>
+  <canvas id="speedoPic" width="380" height="112"></canvas>
 </div>
 <div class="hud" id="slipTag">Slipstream</div>
 <div class="hud" id="keys">
@@ -160,7 +157,10 @@ requestAnimationFrame(() => requestAnimationFrame(() => {
 // @include src/cars/car-designs.js
 // @include src/cars/car-build.js
 // @include src/garage/vinyls.js
+// @include src/garage/antennas.js
+// @include src/garage/spoilers.js
 // @include src/garage/looks.js
+// @include src/hud/speedos.js
 // @include src/career/career.js
 // @include src/game/race-setup.js
 // @include src/career/unlocks.js

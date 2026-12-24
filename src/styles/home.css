@@ -30,7 +30,20 @@ svg.mi.gold { color: var(--accent); }
          background: conic-gradient(var(--accent) 0 var(--p), rgba(255, 255, 255, 0.16) 0); }
 .mring::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: #23123d; }
 .mring b { position: relative; font: 900 15px var(--display); }
-.mxp { line-height: 1.15; }
+.mxp { line-height: 1.15; min-width: 0; }
+.mxp > span { display: flex; align-items: baseline; }
+.mxp b { font: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mxp em, .mxp small, .mcred, .mttl { flex: none; white-space: nowrap; }
+.mtop .mprofile { min-width: 0; } div.mprofile { cursor: default; } div.mprofile:active { transform: none; }
+/* bigger credit balance, as tall as the profile (Joshua 12-24) */
+.mtop .mcred { height: 52px; box-sizing: border-box; padding: 0 20px 0 11px; font-size: 22px; } .mtop .mcoin { width: 32px; height: 32px; font-size: 16px; }
+@media (max-width: 970px), (max-height: 500px) { .mtop .mcred { height: 42px; padding: 0 13px 0 7px; gap: 7px; font-size: 17px; } .mtop .mcoin { width: 26px; height: 26px; font-size: 13px; } }
+/* small windows: the title and the profile beside it share the row */
+@media (max-width: 970px) { #panel .titled .mttl h1 { font-size: clamp(13px, 2.4vw, 20px); } .titled { gap: 8px; } .titled .mxp em { display: none; } }
+@media (max-width: 700px) { .titled .mxp b { display: none; } }
+@media (max-width: 620px) { .mtop.titled { gap: 5px; padding-left: 10px; padding-right: 10px; } #panel .titled .mttl h1 { font-size: 11px; } .titled .mttl { margin: 0; }
+  .titled .mround { width: 40px; height: 40px; } .titled .mchip { gap: 5px; padding: 3px 8px 3px 3px; font-size: 11px; } .titled .mring { width: 32px; height: 32px; } .titled .mxp small { font-size: 9px; letter-spacing: 0; }
+  .mtop.titled .mcred { height: 38px; font-size: 13px; padding: 0 8px 0 4px; } .titled .mcoin { width: 20px; height: 20px; font-size: 10px; } }
 .mxp em { font: 700 10px var(--body); font-style: normal; color: var(--accent); letter-spacing: 0.1em; margin-left: 4px; }
 .mxp small { display: block; font: 600 11px var(--body); color: var(--dim); letter-spacing: 0.04em; }
 .mcoin { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; flex: none; font: 900 11px var(--display); font-style: normal; color: #7a4200;
@@ -223,7 +236,11 @@ body.pad .gpadk { display: inline-block; }
           border-radius: 22px; background: var(--glass); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); overflow: hidden; }
 .gbody { flex: 0 1 auto; min-height: 0; overflow-y: auto; padding: 14px 22px 18px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .gcar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
-.gcar b { font: 900 22px var(--display); color: var(--accent); }
+#gback { width: 50%; white-space: nowrap; }
+.gplate { position: absolute; z-index: 1; left: min(630px, 49%); right: 3%; top: calc(96px + env(safe-area-inset-top)); display: flex; justify-content: center; pointer-events: none; }
+.gplate > div { display: flex; align-items: center; gap: 14px; padding: 10px 20px; border-radius: 16px; background: #161a30f5; white-space: nowrap; }
+.gplate b { font: 900 24px var(--display); color: var(--accent); } .gplate .mtier { margin: 0; vertical-align: 0; }
+.gplate em { font: 900 20px var(--display); color: var(--ink); }
 .gcar small { margin-left: auto; color: var(--dim); font-size: 13px; }
 .gbody .label:first-child, .gcar + .label { margin-top: 6px; }
 .gbody .ghint { margin: 12px 0 0; font-size: 13px; }
@@ -254,7 +271,7 @@ body.gview #view { cursor: grab; }
 button.ach { width: 100%; text-align: left; font: inherit; color: var(--ink); cursor: pointer; transition: background 120ms, transform 90ms; }
 button.ach:hover { background: rgba(255, 255, 255, 0.1); } button.ach:active { transform: scale(0.98); }
 button.ach em::after { content: ' \203A'; }
-body .gpeek { top: calc(96px + env(safe-area-inset-top)); bottom: auto; right: calc(20px + env(safe-area-inset-right)); }   /* clear of VIEW / DONE */
+body .gpeek { top: calc(160px + env(safe-area-inset-top)); bottom: auto; right: calc(20px + env(safe-area-inset-right)); }   /* clear of VIEW / DONE */
 /* leaderboard card from the trophy */
 #lbview .mranks { width: min(560px, 100%); border-radius: 22px; background: #22113c; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); animation: mpop 0.2s var(--mease) both; }
 .mrh { display: flex; align-items: center; justify-content: space-between; }
@@ -281,11 +298,11 @@ body .gpeek { top: calc(96px + env(safe-area-inset-top)); bottom: auto; right: c
   .gtab b { font-size: 12px; } .gtab small { font-size: 10px; }
   .gtabs, .gpanel { left: calc(12px + env(safe-area-inset-left)); width: min(560px, calc(100% - 140px)); }
   .gpanel { top: calc(106px + env(safe-area-inset-top)); max-height: calc(100% - 116px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); border-radius: 18px; }
-  .gbody { padding: 10px 14px 14px; } .gcar b { font-size: 17px; }
+  .gbody { padding: 10px 14px 14px; } .gplate { top: calc(58px + env(safe-area-inset-top)); }
   .gbody .chip { font-size: 13px; padding: 6px 10px; } .gbody .chips { gap: 6px; } .gbody .bars { margin-top: 6px; gap: 4px; }
   .ggrid { gap: 8px; margin-top: 6px; } .gtile { padding: 8px 4px 7px; gap: 3px; border-radius: 13px; } .gtile svg.mi { font-size: 24px; }
   .gtile b { font-size: 11px; } .gtile small { font-size: 10px; } .gpagehead { margin-top: 4px; } .gpagehead svg.mi { font-size: 22px; } .gpagehead b { font-size: 15px; }
-  body .gpeek { top: calc(60px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); }
+  body .gpeek { top: auto; bottom: 64px; right: calc(12px + env(safe-area-inset-right)); }
   .gparts { gap: 6px; margin-top: 6px; } .gvhint { font-size: 12px; padding: 7px 14px; top: calc(10px + env(safe-area-inset-top)); }
   .mtile { padding: 8px 6px; font-size: 12px; } .mtile svg.mi { font-size: 24px; } .mtile small { display: none; }
   .mcarplate { left: calc(12px + env(safe-area-inset-left)); bottom: 12px; padding: 6px 10px 6px 6px; gap: 8px; } .mcarplate .mmk { width: 58px; height: 34px; }
@@ -437,6 +454,10 @@ button.mcarplate:active { transform: translateY(3px) scale(0.98); box-shadow: 0 
 .looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 10px; margin-top: 10px; }
 .lookpic { display: block; aspect-ratio: 8 / 5; border-radius: 9px; overflow: hidden; background: #262b4d; }
 .lookpic canvas { display: block; width: 100%; height: 100%; }
+/* SPEEDO page: wide pictures, two to a row, under a big one of the style worn or previewed */
+.lookpic[data-look^="speedo:"] { aspect-ratio: 380 / 112; }
+.gbody > .lookpic { margin-top: 10px; }
+.looks:has([data-speedo]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .gbody .chip.look { display: flex; flex-direction: column; align-items: stretch; gap: 5px; min-width: 0; margin: 0; padding: 4px 4px 7px; border-radius: 13px; font-size: 13px; line-height: 1.15; text-align: center; opacity: 1; }
 .chip.look > span { padding: 0 3px; overflow-wrap: anywhere; }
 .chip.look > small { margin-top: auto; }
@@ -452,7 +473,10 @@ button.ach { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-c
 .s-garage .bars button { grid-area: 1 / 2; width: 92px; margin: 0; padding: 7px 6px; font-size: 13px; }
 .s-garage .bars #factory { grid-row: 1 / span 3; }
 @media (max-height: 500px), (max-width: 650px) {
-  .gbody:has(.gpagehead) .gcar, .gbody:has(.gpagehead) .label { display: none; }
+  .gbody:has(.gpagehead) .label:not(.finishes) { display: none; } #gback { font-size: 11px; padding: 7px 6px; }
   .looks { grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 7px; margin-top: 7px; }
   .gbody .chip.look { font-size: 12px; padding: 3px 3px 5px; gap: 4px; }
 }
+/* the car's name plate in the Garage on small windows */
+@media (max-width: 970px) { .gplate { left: 58%; right: 1%; } .gplate > div { gap: 6px; padding: 6px 9px; border-radius: 12px; } .gplate b { font-size: clamp(10px, 1.6vw, 17px); } .gplate em { font-size: 12px; } .gplate .mtier { font-size: 9px; padding: 3px 7px; } }
+@media (max-width: 650px) and (orientation: portrait) { .gplate { left: 5%; right: 5%; top: 74px; } }

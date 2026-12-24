@@ -24,6 +24,7 @@ function resize() {
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  speedoSized = false;                 // the speedometer re-measures itself before its next drawing
 }
 window.addEventListener('resize', resize);
 

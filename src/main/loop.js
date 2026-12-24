@@ -54,6 +54,7 @@ function frame(now) {
         if (state === 'race' || state === 'finished') { collideCars(); cars.forEach(placeModel); }
       }
     }
+    swayAntenna(state === 'menu' || rewardOn || pod?.on ? { model: player.model, heading: 0 } : player, gdt);
     checkRaceProgress();
     ghostUpdate(dt);
     updateSmoke(gdt);

@@ -43,7 +43,7 @@ let peekOwn = null, peekArmed = false;
 function peekCar(c, armed) {
   peekArmed = !!(c && armed);
   if (c === carPeek) return;
-  if (peekOwn) { scene.remove(player.model.group); player.model.paint.dispose(); player.model = peekOwn; peekOwn.group.visible = true; peekOwn = null; }
+  if (peekOwn) { scene.remove(player.model.group); player.model.paint.dispose(); applyAntenna(player.model, 'none'); player.model = peekOwn; peekOwn.group.visible = true; peekOwn = null; }
   carPeek = c;
   if (!c) return;
   peekOwn = player.model; peekOwn.group.visible = false;
@@ -67,7 +67,7 @@ function buyCar(c) {
   if (na.length || ml.length) { toast = (na.length ? 'Achievement: ' + na.map(a => a.name).join(', ') + '! ' : '') + (ml.length ? 'Milestone: +' + money(milesCr(ml)) : ''); toastTime = 4; }
   return true;
 }
-let profileRename = false;
+let profileRename = false, profileFrom = 'title';   // profileFrom: the menu the profile was opened from
 const MI = {                           // menu icons (24x24 line drawings)
   gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5l1.6 2.4 2.8-.8.6 2.8 2.7 1-.9 2.7 1.9 2.2-2.2 1.9.9 2.7-2.7 1-.6 2.8-2.8-.8L12 21.5l-1.6-2.4-2.8.8-.6-2.8-2.7-1 .9-2.7L3.3 11.2l2.2-1.9-.9-2.7 2.7-1 .6-2.8 2.8.8z"/>',
   trophy: '<path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3M12 14v4M8 21h8M9 18h6"/>',
@@ -94,8 +94,11 @@ const MI = {                           // menu icons (24x24 line drawings)
   sticker: '<path d="M4 4h16v10l-6 6H4z"/><path d="M14 20v-6h6"/><path d="M7.5 13c1.5-3.5 4.5-5.5 8.5-5.5"/>',
   stripes: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 5v14M14 5v14"/>',
   rim: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.6"/><path d="M12 3v6.4M12 14.6V21M3.4 10l6.1 1.3M14.5 12.7l6.1 1.3M6.3 18.9l4.1-4.7M13.6 9.8l4.1-4.7"/>',
+  spoiler: '<path d="M3 4.5v7M21 4.5v7M3 6.5c6-1.6 12-1.6 18 0v2.8c-6-1.6-12-1.6-18 0z"/><path d="M8.5 8.6L8 14M15.5 8.6L16 14M3.5 19.5l1.5-5.5h14l1.5 5.5"/>',
   decal: '<circle cx="12" cy="12" r="9"/><path d="M10.5 7.5l-1.2 9M14.9 7.5l-1.2 9M7.6 10.4h9M7.2 13.8h9"/>',
+  antenna: '<path d="M12 21V11M7.5 21h9M10.5 18h3M10.5 16h3"/><circle cx="12" cy="7" r="4"/>',
   flame: '<path d="M12 2.5c.6 3.6 5.5 5.6 5.5 11a5.5 5.5 0 01-11 0c0-2.6 1.3-4.3 2.6-5.3-.1 2 .8 3.4 2.1 3.6.2-3.2-1-6 .8-9.3z"/>',
+  gauge: '<path d="M4.2 18a9 9 0 1115.6 0z"/><path d="M12 14l4-5M6.5 13h1M12 7.5v1"/>',
   glow: '<path d="M4 13l2-5h11l3 5v3H4z"/><circle cx="7.5" cy="16" r="1.6"/><circle cx="16.5" cy="16" r="1.6"/><path d="M2.5 20.5h19M5.5 18.5L4 21M18.5 18.5L20 21"/>',
   rotate: '<path d="M20 12a8 8 0 01-14.6 4.5M4 12a8 8 0 0114.6-4.5"/><path d="M19 3.5v4.3h-4.3M5 20.5v-4.3h4.3"/>',
   sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
@@ -143,12 +146,13 @@ function milesHTML() {
 }
 function topBar(step, title, crumb) {
   const need = xpToNext(profile.level), pct = Math.round(100 * profile.xp / need);
-  const left = step === 'title'
-    ? '<button type="button" class="mchip mprofile" id="profilebtn" aria-label="Your profile"><span class="mring" style="--p:' + pct + '%"><b>' + profile.level + '</b>' + starsHTML() + '</span>' +
-      '<span class="mxp">' + lbEsc(lbName() || 'Driver') + ' <em>VIEW &#8250;</em><small>' + profile.xp.toLocaleString('en-US') + ' / ' + need.toLocaleString('en-US') + ' XP</small></span></button>'
+  // your profile sits beside the credits on every menu but Settings (Joshua 12-24); on its own screen it is not a button
+  const here = step === 'profile', tag = here ? 'div' : 'button';
+  const me = step === 'settings' ? '' : '<' + tag + (here ? '' : ' type="button" id="profilebtn" aria-label="Your profile"') + ' class="mchip mprofile"><span class="mring" style="--p:' + pct + '%"><b>' + profile.level + '</b>' + starsHTML() + '</span>' +
+    '<span class="mxp"><span><b>' + lbEsc(lbName() || 'Driver') + '</b>' + (here ? '' : ' <em>VIEW &#8250;</em>') + '</span><small>' + profile.xp.toLocaleString('en-US') + ' / ' + need.toLocaleString('en-US') + ' XP</small></span></' + tag + '>';
+  const left = step === 'title' ? ''
     : '<button type="button" class="mround" id="back" aria-label="Back">' + mi('back') + '</button><div class="mttl"><h1>' + title + '</h1>' + (crumb || '') + '</div>';
-  return '<div class="mtop">' + left + '<span class="mchip mcred">' + coin + Math.round(profile.credits).toLocaleString('en-US') + '</span><span class="msp"></span>' +
-    '<button type="button" class="mround" id="lbbtn" aria-label="Leaderboard">' + mi('trophy', 'gold') + '<span class="mtip">RANKS</span></button>' +
+  return '<div class="mtop' + (step === 'title' ? '' : ' titled') + '">' + left + me + '<span class="mchip mcred">' + coin + Math.round(profile.credits).toLocaleString('en-US') + '</span><span class="msp"></span>' +
     (step === 'title' && touch.on && canFull() ? '<button type="button" class="mround" id="fullbtn" aria-label="' + (isFull() ? 'Leave full screen' : 'Full screen') + '">' + mi(isFull() ? 'unfull' : 'full') + '<span class="mtip">' + (isFull() ? 'EXIT FULL' : 'FULL SCREEN') + '</span></button>' : '') +
     (step === 'settings' ? '' : '<button type="button" class="mround" id="settings" aria-label="Settings">' + mi('gear') + '<span class="mtip">SETTINGS</span></button>') + '</div>';
 }
@@ -181,14 +185,15 @@ function returnToMenu() {
   const step = menuStep;
   if (step === 'title') { if (modesOpen) showModes(false); return; }
   if (step === 'garage' && garageView) { garageViewOff(); return; }          // VIEW -> back to the page you were on
-  if (step === 'garage' && garageTab === 'look' && garageSub) { closePage(); return; }   // a cosmetics page -> the buttons
+  if (step === 'garage' && garageTab === 'look' && garageSub) { closePage(); return; }   // Esc or gamepad B: a cosmetics page -> the buttons
   if (step === 'garage') { showMenu(garageFrom, true); focusSel(garageFrom === 'car' ? (garageTab === 'perf' ? '#togarage' : '#topaint') : '#garage'); return; }
   if (step === 'miles') { showMenu('profile', true); focusSel('#milesbtn'); return; }
+  if (step === 'profile') { showMenu(profileFrom, true); focusSel('#profilebtn'); return; }
   if (step === 'cups' && cupWin) { showCup(false); return; }
   if (step === 'car') { showMenu(carFrom, true); focusSel(carFrom === 'title' ? '#garage' : '#go'); return; }
   modesOpen = step === 'cups' || (step === 'setup' && mode !== 'test');       // a mode -> the window it was picked in
   showMenu('title', true);
-  focusSel(step === 'settings' ? '#settings' : step === 'profile' ? '#profilebtn' : step === 'cups' ? '#cupsbtn' : modesOpen ? '[data-mode="' + mode + '"]' : '#play');
+  focusSel(step === 'settings' ? '#settings' : step === 'cups' ? '#cupsbtn' : modesOpen ? '[data-mode="' + mode + '"]' : '#play');
 }
 // PLAY opens this window over the home screen: Championship, Single Race or Time Trial (Joshua 12-23)
 function modesHTML() {
@@ -211,7 +216,8 @@ function showModes(open) {
 function popWindow() {
   if (!quietMenus.matches) $('panel').querySelector('.modeBox').animate([{ transform: 'scale(.94)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' });
 }
-// Leaderboard from the trophy: any track, normal or reverse, Medium or Hard
+// Leaderboard page: any track, normal or reverse, Medium or Hard. Its trophy button left the top bar (Joshua 12-24);
+// nothing opens it until its new menu is made. A button with id lbbtn would open it.
 let ranks = null;
 function ranksOpen() {
   if (!ranks) ranks = { i: Math.max(0, TRACKS.indexOf(TRACK.base || TRACK)), rev: reverseOn, diff: TRIAL_DIFFS.includes(difficulty) ? difficulty : TRIAL_DIFFS[0] };
@@ -558,7 +564,8 @@ function showMenu(step, back) {
   on('#forget', () => { store.set('line-' + TRACK.id, ''); showMenu('setup'); focusSel('#go'); });
   on('#export', exportLines);
   on('#import', importLines);
-  on('#back', menuBack);
+  const leave = () => { if (step === 'garage') { endPeek(); garageSub = null; } menuBack(); };   // the back arrow and DONE leave the Garage from any page (Joshua 12-24)
+  on('#back', leave);
   on('#cupsbtn', () => { startAudio(); menuWipe(() => { if (mode !== 'race') setMode('race'); showMenu('cups'); cupFocus(); }, 'cups'); });
   if (step === 'cups') setupCups(on);
   if (step === 'garage') setupGarage();
@@ -566,9 +573,9 @@ function showMenu(step, back) {
   on('#fullbtn', toggleFull);
   if (step === 'settings') bindSettings(on, sel => { showMenu('settings'); focusSel(sel); });
   on('#settings', () => { startAudio(); showMenu('settings'); focusSel('#musicvol'); });
-  on('#profilebtn', () => menuWipe(() => { showMenu('profile'); focusSel('#back'); }, 'profile'));
+  on('#profilebtn', () => { if (step === 'miles') { menuBack(); return; } menuWipe(() => { profileFrom = step; showMenu('profile'); focusSel('#back'); }, 'profile'); });
   on('#lbbtn', () => { ranks = null; ranksOpen(); });
-  on('#done', menuBack);
+  on('#done', leave);
   on('#milesbtn', () => { showMenu('miles'); focusSel('#back'); });
   on('#prestige', () => {
     if (!prestigeSure) { prestigeSure = true; showMenu('profile'); focusSel('#prestige'); return; }

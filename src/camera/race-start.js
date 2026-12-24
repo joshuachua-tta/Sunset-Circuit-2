@@ -311,28 +311,30 @@ function updateCamera(dt) {
     while (turn > Math.PI) turn -= Math.PI * 2;
     while (turn < -Math.PI) turn += Math.PI * 2;
     camHeading += turn * Math.min(1, 5.5 * dt);
-    const cam = CAMS[camMode];
+    const cam = CAMS[camMode], up = camUp(cam);
     // The camera rides along with the car: only its offset is smoothed, so it
     // no longer trails further behind as you speed up.
-    const back = cam.back + Math.abs(p.speed) * .001 + chaseMotion.surge;   // 0.1 cm per m/s: distance barely changes, arcade style (Joshua 12-05)
+    const nitroFov = cam.fovFx * (NITRO_KICK * (p.nKick || 0) + NITRO_RAMP * (p.nRamp || 0));
+    const wide = (camFovBase || cam.fov) - cam.fov, far = camBack(cam, wide), near = camBack(cam, wide, nitroFov) - far, ahead = cam.ahead - (far + near - cam.back);     // further back at low speed, at the same downward angle
+    const back = far + Math.abs(p.speed) * .001 + chaseMotion.surge;   // 0.1 cm per m/s: distance barely changes, arcade style (Joshua 12-05)
     // Keep the view level on slopes (no pitching). Going downhill the road behind
     // is higher, so lift the camera and its aim point together to stay above it.
     const lift = Math.max(0, -p.grade) * back;
     const rise = gfx.motion && !quietMenus.matches ?
       -.38 * smooth01(p.speed / 69) - chaseMotion.dip : .2 * clamp(Math.abs(p.speed) / 69,0,1);
-    camOff.set(-Math.sin(camHeading) * back, cam.up + lift + rise, -Math.cos(camHeading) * back);
+    camOff.set(-Math.sin(camHeading) * back, up + lift + rise, -Math.cos(camHeading) * back);
     camOffNow.lerp(camOff, Math.min(1, 14 * dt));
     const nfx = camMode === 0 ? 0.7 : 1;            // far chase: nitro camera effects 30% softer (Joshua 12-05)
-    const lag = (gfx.boostFX && !quietMenus.matches ? NITRO_LAG : .1) * nfx * (p.nLag || 0);         // nitro: the camera trails for a moment, the car lurches away
+    const lag = (gfx.boostFX && !quietMenus.matches ? NITRO_LAG : .1) * nfx * (p.nLag || 0) + near;  // near: moves in at once with the nitro zoom. Nitro: the camera trails for a moment, the car lurches away
     camera.position.set(p.x + camOffNow.x - Math.sin(camHeading) * lag, p.y + camOffNow.y, p.z + camOffNow.z - Math.cos(camHeading) * lag);
-    camLook.set(p.x + Math.sin(aimHeading) * cam.ahead, p.y + cam.aim + camOffNow.y - cam.up - rise, p.z + Math.cos(aimHeading) * cam.ahead);
+    camLook.set(p.x + Math.sin(aimHeading) * ahead, p.y + cam.aim + camOffNow.y - up - rise, p.z + Math.cos(aimHeading) * ahead);
     camera.lookAt(camLook);
     camera.rotateX(cam.tilt * Math.PI / 180);       // positive tilt raises the view above the aim point
     camera.rotateZ(chaseMotion.roll);
     // nitro: the kick (nitroPulse) sits on top of the smoothed speed FOV, so it lands at once
     // far chase: every FOV change (speed widening and nitro) at half strength (Joshua 12-05)
     camFovBase = lerp(camFovBase || camera.fov, cam.fov + speedFov(p) * cam.fovFx, Math.min(1, 4 * dt));
-    camera.fov = camFovBase + cam.fovFx * (NITRO_KICK * (p.nKick || 0) + NITRO_RAMP * (p.nRamp || 0));
+    camera.fov = camFovBase + nitroFov;
   }
   if (cineOn && state === 'countdown') cineCamera();
   if (state !== 'menu') updateTunnel(dt);

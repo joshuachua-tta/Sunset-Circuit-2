@@ -102,7 +102,7 @@ function rwWear(r, k) {
   if (l) r.glow = rwGlowOn(l.kind);
   rewardEl.querySelectorAll('.rwLook').forEach((el, n) => { el.classList.toggle('on', n === k); el.setAttribute('aria-pressed', n === k); });
   rewardEl.querySelectorAll('.rwDot').forEach(el => {
-    const kind = el.dataset.part, fresh = !!l && l.kind === kind, name = itemName(kind, r.worn[kind]);
+    const kind = el.dataset.part, fresh = !!l && l.kind === kind, name = kind === 'vinyl' && r.worn.vinyl === 'none' && r.worn.stripes !== 'none' ? stripeName(r.worn.stripes) : itemName(kind, r.worn[kind]);
     el.classList.toggle('new', fresh);
     el.innerHTML = '<span>' + (fresh ? '<em>New</em>' : '') + '<small>' + KIND_NAMES[kind][0].toUpperCase() + KIND_NAMES[kind].slice(1) + '</small><b>' + name[0].toUpperCase() + name.slice(1) + '</b></span>';
   });

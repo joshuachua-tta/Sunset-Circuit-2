@@ -75,23 +75,17 @@ body.fx-grade #view { filter: saturate(1.2) contrast(1.1) brightness(0.97); }
 #testTimes { display: none; right: 18px; top: calc(min(300px, 38vw, 42vh) + 26px); font-size: 13px; background: #160e29ba; padding: 4px 8px; border-radius: 6px; }
 body.test:not(.inmenu) #testTimes { display: block; }
 #map { top: 16px; right: 18px; width: min(300px, 38vw, 42vh); height: min(300px, 38vw, 42vh); border-radius: 50%; border: 2px solid rgba(255, 246, 233, 0.35); }
-#speedo { right: 22px; bottom: 18px; text-align: right; }
-#speed { font-size: 68px; font-weight: 900; line-height: 0.95; }
-#nitrobar { width: 380px; height: 20px; margin: 8px 0 0 auto; border-radius: 10px;   /* 2x wider + 2x thicker (Joshua 12-12) */
-            background: rgba(26, 14, 44, 0.7); overflow: hidden; }
-#nitrofill { height: 100%; width: 100%; background: var(--cool); transform-origin: left center; transition: opacity 0.2s; }
-#nitrobar { position: relative; }
-body.test #nitrobar, body.test .nitrotile { display: none; }
+/* the picked speedometer: one canvas, 380 x 112 (hud/speedos.js) */
+#speedo { right: 22px; bottom: 18px; width: min(380px, 46vw); }
+#speedoPic { display: block; width: 100%; aspect-ratio: 380 / 112; }
 #testbtn { position: fixed; right: 12px; bottom: 10px; z-index: 30; font-size: 11px; padding: 4px 9px; margin: 0; opacity: 0.7; }
 #testbtn:hover, #testbtn:focus-visible { opacity: 1; }
 #testbtn.hidden { display: none; }
-/* Slipstream tag just below the rear-view mirror, in the HUD font (Joshua 12-12); renderMirror() sets its top */
-#slipTag { top: 14px; left: 50%; transform: translateX(-50%); font-family: var(--display); font-weight: 700; font-size: 14px;
+/* Slipstream tag, centred at 60% of the screen's height, measured from the bottom (Joshua 12-24), in the HUD font */
+#slipTag { top: 40%; left: 50%; transform: translate(-50%, -50%); font-family: var(--display); font-weight: 700; font-size: 14px;
            letter-spacing: 0.14em; text-transform: uppercase; color: var(--cool); text-shadow: 0 2px 6px rgba(20, 8, 30, 0.8);
            opacity: 0; transition: opacity 0.25s; white-space: nowrap; }
 body.test #slipTag { display: none; }
-#nitromin { position: absolute; top: -2px; bottom: -2px; width: 2px; background: rgba(255,255,255,0.75); }
-#nitrobar.low #nitrofill { opacity: 0.4; }
 #keys { left: 18px; bottom: 16px; font-family: var(--body); font-size: 13px; color: var(--dim); line-height: 1.5; }
 #keys b { color: var(--ink); font-weight: 600; }
 /* TV-style race start (Joshua 12-01): letterbox bars, everything but the countdown hidden, a soft flash at GO */
@@ -324,7 +318,6 @@ body.inmenu #topleft, body.inmenu #times, body.inmenu #map, body.inmenu #speedo,
 
 @media (max-width: 640px) {
   #keys { display: none; }
-  #speed { font-size: 48px; }
   #map { width: min(220px, 38vw, 42vh); height: min(220px, 38vw, 42vh); }
   #topleft { gap: 16px; }
   #topleft .value { font-size: 24px; }
@@ -418,8 +411,7 @@ body.touch.cine #tpause { opacity: 0; }
   #tmenu h2 { margin:2px 0; }
 }
 body.touch.racing.paused #tpause { display: none; }
-body.touch #speedo { right: auto; left: 50%; transform: translateX(-50%); bottom: 10px; text-align: center; }
-body.touch #nitrobar { margin: 6px auto 0; width: 300px; }
+body.touch #speedo { right: auto; left: 50%; transform: translateX(-50%); bottom: 10px; width: 300px; }
 body.touch #keys { display: none; }
 /* portrait phone: ask for landscape */
 @media (orientation: portrait) {
@@ -446,8 +438,8 @@ body.touch #keys { display: none; }
   #times .label { font-size: 10px; }
   #map { top: 8px; right: calc(10px + env(safe-area-inset-right)); width: min(192px, 38vw, 42vh); height: min(192px, 38vw, 42vh); }
   #tpause { right: calc(118px + env(safe-area-inset-right)); top: 10px; }
-  #speed { font-size: 40px; }
-  #speedo .label { font-size: 10px; }
+  #speedo { width: 260px; }
+  body.touch #speedo { bottom: 5px; width: 175px; }     /* phones: small enough to leave the whole car showing (Joshua 12-24) */
   #slipTag { font-size: 12px; }
   #flash { font-size: 60px; }
   #notice { font-size: 20px; }
@@ -511,12 +503,12 @@ table.lbt tr.gap td { text-align: center; color: var(--dim); border: 0; }
 @media (max-height: 500px) { .lbpod canvas { max-height: 130px; } }
 @media (max-height: 500px) { #lbview .lbcard { padding: 12px 16px; } #lbview h2 { font-size: 22px; } table.lbt td { padding: 3px 4px; } }
 /* checkpoint split (Joshua 12-04) */
-#split { top: 31%; left: 0; right: 0; text-align: center; font-size: 34px; font-weight: 900; opacity: 0; color: var(--ink); }
+#split { bottom: calc(60% + 11px); left: 0; right: 0; text-align: center; font-size: 34px; font-weight: 900; opacity: 0; color: var(--ink); }
 #split small { display: block; font-family: var(--body); font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); }
 #split.faster { color: #5dff8a; } #split.slower { color: var(--hot); }
 #split.show { animation: splitShow 2.2s ease-out forwards; }
 @keyframes splitShow { 0% { opacity: 0; transform: translateY(6px); } 8% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; } }
-@media (max-height: 500px) { #split { font-size: 26px; top: 30%; } }
+@media (max-height: 500px) { #split { font-size: 26px; } }
 /* leaderboard ghosts (Joshua 12-12): pick one row's ghost on the Time Trial setup screen */
 table.lbt.pick td:nth-child(4) { text-align: right; font-family: var(--display); }
 table.lbt td.lbg { width: 38px; text-align: center; padding: 2px 0 2px 6px; }
@@ -586,7 +578,20 @@ svg.mi.gold { color: var(--accent); }
          background: conic-gradient(var(--accent) 0 var(--p), rgba(255, 255, 255, 0.16) 0); }
 .mring::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: #23123d; }
 .mring b { position: relative; font: 900 15px var(--display); }
-.mxp { line-height: 1.15; }
+.mxp { line-height: 1.15; min-width: 0; }
+.mxp > span { display: flex; align-items: baseline; }
+.mxp b { font: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mxp em, .mxp small, .mcred, .mttl { flex: none; white-space: nowrap; }
+.mtop .mprofile { min-width: 0; } div.mprofile { cursor: default; } div.mprofile:active { transform: none; }
+/* bigger credit balance, as tall as the profile (Joshua 12-24) */
+.mtop .mcred { height: 52px; box-sizing: border-box; padding: 0 20px 0 11px; font-size: 22px; } .mtop .mcoin { width: 32px; height: 32px; font-size: 16px; }
+@media (max-width: 970px), (max-height: 500px) { .mtop .mcred { height: 42px; padding: 0 13px 0 7px; gap: 7px; font-size: 17px; } .mtop .mcoin { width: 26px; height: 26px; font-size: 13px; } }
+/* small windows: the title and the profile beside it share the row */
+@media (max-width: 970px) { #panel .titled .mttl h1 { font-size: clamp(13px, 2.4vw, 20px); } .titled { gap: 8px; } .titled .mxp em { display: none; } }
+@media (max-width: 700px) { .titled .mxp b { display: none; } }
+@media (max-width: 620px) { .mtop.titled { gap: 5px; padding-left: 10px; padding-right: 10px; } #panel .titled .mttl h1 { font-size: 11px; } .titled .mttl { margin: 0; }
+  .titled .mround { width: 40px; height: 40px; } .titled .mchip { gap: 5px; padding: 3px 8px 3px 3px; font-size: 11px; } .titled .mring { width: 32px; height: 32px; } .titled .mxp small { font-size: 9px; letter-spacing: 0; }
+  .mtop.titled .mcred { height: 38px; font-size: 13px; padding: 0 8px 0 4px; } .titled .mcoin { width: 20px; height: 20px; font-size: 10px; } }
 .mxp em { font: 700 10px var(--body); font-style: normal; color: var(--accent); letter-spacing: 0.1em; margin-left: 4px; }
 .mxp small { display: block; font: 600 11px var(--body); color: var(--dim); letter-spacing: 0.04em; }
 .mcoin { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; flex: none; font: 900 11px var(--display); font-style: normal; color: #7a4200;
@@ -779,7 +784,11 @@ body.pad .gpadk { display: inline-block; }
           border-radius: 22px; background: var(--glass); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); overflow: hidden; }
 .gbody { flex: 0 1 auto; min-height: 0; overflow-y: auto; padding: 14px 22px 18px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .gcar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
-.gcar b { font: 900 22px var(--display); color: var(--accent); }
+#gback { width: 50%; white-space: nowrap; }
+.gplate { position: absolute; z-index: 1; left: min(630px, 49%); right: 3%; top: calc(96px + env(safe-area-inset-top)); display: flex; justify-content: center; pointer-events: none; }
+.gplate > div { display: flex; align-items: center; gap: 14px; padding: 10px 20px; border-radius: 16px; background: #161a30f5; white-space: nowrap; }
+.gplate b { font: 900 24px var(--display); color: var(--accent); } .gplate .mtier { margin: 0; vertical-align: 0; }
+.gplate em { font: 900 20px var(--display); color: var(--ink); }
 .gcar small { margin-left: auto; color: var(--dim); font-size: 13px; }
 .gbody .label:first-child, .gcar + .label { margin-top: 6px; }
 .gbody .ghint { margin: 12px 0 0; font-size: 13px; }
@@ -810,7 +819,7 @@ body.gview #view { cursor: grab; }
 button.ach { width: 100%; text-align: left; font: inherit; color: var(--ink); cursor: pointer; transition: background 120ms, transform 90ms; }
 button.ach:hover { background: rgba(255, 255, 255, 0.1); } button.ach:active { transform: scale(0.98); }
 button.ach em::after { content: ' \203A'; }
-body .gpeek { top: calc(96px + env(safe-area-inset-top)); bottom: auto; right: calc(20px + env(safe-area-inset-right)); }   /* clear of VIEW / DONE */
+body .gpeek { top: calc(160px + env(safe-area-inset-top)); bottom: auto; right: calc(20px + env(safe-area-inset-right)); }   /* clear of VIEW / DONE */
 /* leaderboard card from the trophy */
 #lbview .mranks { width: min(560px, 100%); border-radius: 22px; background: #22113c; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); animation: mpop 0.2s var(--mease) both; }
 .mrh { display: flex; align-items: center; justify-content: space-between; }
@@ -837,11 +846,11 @@ body .gpeek { top: calc(96px + env(safe-area-inset-top)); bottom: auto; right: c
   .gtab b { font-size: 12px; } .gtab small { font-size: 10px; }
   .gtabs, .gpanel { left: calc(12px + env(safe-area-inset-left)); width: min(560px, calc(100% - 140px)); }
   .gpanel { top: calc(106px + env(safe-area-inset-top)); max-height: calc(100% - 116px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); border-radius: 18px; }
-  .gbody { padding: 10px 14px 14px; } .gcar b { font-size: 17px; }
+  .gbody { padding: 10px 14px 14px; } .gplate { top: calc(58px + env(safe-area-inset-top)); }
   .gbody .chip { font-size: 13px; padding: 6px 10px; } .gbody .chips { gap: 6px; } .gbody .bars { margin-top: 6px; gap: 4px; }
   .ggrid { gap: 8px; margin-top: 6px; } .gtile { padding: 8px 4px 7px; gap: 3px; border-radius: 13px; } .gtile svg.mi { font-size: 24px; }
   .gtile b { font-size: 11px; } .gtile small { font-size: 10px; } .gpagehead { margin-top: 4px; } .gpagehead svg.mi { font-size: 22px; } .gpagehead b { font-size: 15px; }
-  body .gpeek { top: calc(60px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); }
+  body .gpeek { top: auto; bottom: 64px; right: calc(12px + env(safe-area-inset-right)); }
   .gparts { gap: 6px; margin-top: 6px; } .gvhint { font-size: 12px; padding: 7px 14px; top: calc(10px + env(safe-area-inset-top)); }
   .mtile { padding: 8px 6px; font-size: 12px; } .mtile svg.mi { font-size: 24px; } .mtile small { display: none; }
   .mcarplate { left: calc(12px + env(safe-area-inset-left)); bottom: 12px; padding: 6px 10px 6px 6px; gap: 8px; } .mcarplate .mmk { width: 58px; height: 34px; }
@@ -993,6 +1002,10 @@ button.mcarplate:active { transform: translateY(3px) scale(0.98); box-shadow: 0 
 .looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 10px; margin-top: 10px; }
 .lookpic { display: block; aspect-ratio: 8 / 5; border-radius: 9px; overflow: hidden; background: #262b4d; }
 .lookpic canvas { display: block; width: 100%; height: 100%; }
+/* SPEEDO page: wide pictures, two to a row, under a big one of the style worn or previewed */
+.lookpic[data-look^="speedo:"] { aspect-ratio: 380 / 112; }
+.gbody > .lookpic { margin-top: 10px; }
+.looks:has([data-speedo]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .gbody .chip.look { display: flex; flex-direction: column; align-items: stretch; gap: 5px; min-width: 0; margin: 0; padding: 4px 4px 7px; border-radius: 13px; font-size: 13px; line-height: 1.15; text-align: center; opacity: 1; }
 .chip.look > span { padding: 0 3px; overflow-wrap: anywhere; }
 .chip.look > small { margin-top: auto; }
@@ -1008,10 +1021,13 @@ button.ach { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-c
 .s-garage .bars button { grid-area: 1 / 2; width: 92px; margin: 0; padding: 7px 6px; font-size: 13px; }
 .s-garage .bars #factory { grid-row: 1 / span 3; }
 @media (max-height: 500px), (max-width: 650px) {
-  .gbody:has(.gpagehead) .gcar, .gbody:has(.gpagehead) .label { display: none; }
+  .gbody:has(.gpagehead) .label:not(.finishes) { display: none; } #gback { font-size: 11px; padding: 7px 6px; }
   .looks { grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 7px; margin-top: 7px; }
   .gbody .chip.look { font-size: 12px; padding: 3px 3px 5px; gap: 4px; }
 }
+/* the car's name plate in the Garage on small windows */
+@media (max-width: 970px) { .gplate { left: 58%; right: 1%; } .gplate > div { gap: 6px; padding: 6px 9px; border-radius: 12px; } .gplate b { font-size: clamp(10px, 1.6vw, 17px); } .gplate em { font-size: 12px; } .gplate .mtier { font-size: 9px; padding: 3px 7px; } }
+@media (max-width: 650px) and (orientation: portrait) { .gplate { left: 5%; right: 5%; top: 74px; } }
 .mdot.Apex { background:#bd92ff; }
 .s-setup .mseg:has([data-diff="Apex"]) button { padding-inline:clamp(5px, .85vw, 14px); }
 /* Shared menu layout. The empty slot guides the 3D camera independently of page animation. */
@@ -1640,10 +1656,7 @@ body.podium :is(#glow,#fxblur,#flare,#vignette,#rush) { visibility:hidden; }
 <div class="hud" id="testTimes"></div>
 <canvas class="hud" id="map" width="300" height="300"></canvas>
 <div class="hud" id="speedo">
-  <div id="speed">0</div>
-  <div class="label">km/h</div>
-  <div id="nitrobar"><div id="nitrofill"></div><i id="nitromin"></i></div>
-  <div class="label nitrotile" style="margin-top:4px">Nitro</div>
+  <canvas id="speedoPic" width="380" height="112"></canvas>
 </div>
 <div class="hud" id="slipTag">Slipstream</div>
 <div class="hud" id="keys">
@@ -9898,8 +9911,8 @@ const DESIGNS = {
        [[-0.254, 0.993], [-0.254, 1.398], [-1, 1.398], [-1.217, 1.33], [-1.433, 1.01]]],
       [0.979, 0.892, 0.471, 1.37, 1.473], [-1.343, 1.375, -1.63, 0.996, 1.45]);
     detail(shape([[0.415, 1.4], [0.41, 1.464], [0.262, 1.541], [-1.042, 1.541], [-1.2, 1.496], [-1.2, 1.42]], 1.584, 0, 0.012), 0xe2e7e9);
-    trim(COL.carbon, 1.52, 0.056, 0.32, 0, 1.451, -1.31);
-    led(COL.red, 0.42, 0.026, 0.022, 0, 1.447, -1.478);
+    P.spoiler(() => { trim(COL.carbon, 1.52, 0.056, 0.32, 0, 1.451, -1.31);
+      led(COL.red, 0.42, 0.026, 0.022, 0, 1.447, -1.478); });
     // Matching circular optics inset into dark masks at both ends.
     for (const s of [-1, 1]) {
       for (const d of [-1, 1]) {
@@ -9955,8 +9968,8 @@ const DESIGNS = {
       pos.setXYZ(i, pos.getX(i), y + 0.059 * z, z - 1.955 + rake);
     }
     spoiler.computeVertexNormals();
-    detail(soften(spoiler), COL.carbon);
-    led(COL.red, 0.695, 0.026, 0.022, 0, 1.099, -2.093);
+    P.spoiler(() => { detail(soften(spoiler), COL.carbon);
+      led(COL.red, 0.695, 0.026, 0.022, 0, 1.099, -2.093); });
     // Slim oval light housings follow the slope of the nose and rear shoulders.
     for (const s of [-1, 1]) {
       mirror(s, 0.864, 0.96, 0.739);
@@ -10047,9 +10060,9 @@ const DESIGNS = {
     // Low roof duct, wide flares and a suspended airfoil.
     P.paint.push(shape([[0.03, 1.24], [0.03, 1.376], [-0.13, 1.38], [-0.56, 1.279]], 0.38, 0, 0.014));
     trim(COL.grille, 0.293, 0.062, 0.032, 0, 1.333, 0.043);
-    detail(shape([[-1.71, 1.409], [-1.82, 1.455], [-2.255, 1.492], [-2.31, 1.54],
+    P.spoiler(() => { detail(shape([[-1.71, 1.409], [-1.82, 1.455], [-2.255, 1.492], [-2.31, 1.54],
       [-2.32, 1.45], [-1.86, 1.382]], 2.012, 0), COL.carbon);
-    bar(0x676375, 1.93, 0.015, 0.021, 0, 1.485, -2.316);
+      bar(0x676375, 1.93, 0.015, 0.021, 0, 1.485, -2.316); });
     bar(COL.carbon, 2.02, 0.04, 0.42, 0, 0.262, 2.08);
     trim(COL.grille, 1.07, 0.21, 0.127, 0, 0.439, 2.153);
     for (const y of [0.39, 0.432, 0.474]) bar(0x545161, 0.97, 0.016, 0.015, 0, y, 2.216);
@@ -10058,13 +10071,13 @@ const DESIGNS = {
         P.paint.push(soften(archFlare(P, s, z, 0.075, 0.965), true));
         flareBolts(P, s, z, 0.075, 0.965, COL.trim);
       }
-      P.paint.push(shape([[-1.61, 1.34], [-1.79, 1.52], [-2.345, 1.605],
+      P.spoiler(() => { P.paint.push(shape([[-1.61, 1.34], [-1.79, 1.52], [-2.345, 1.605],
         [-2.342, 1.335], [-2.15, 1.153], [-1.784, 1.238]], 0.052, s));
-      detail(shape([[-1.62, 0.944], [-1.53, 1.426], [-1.68, 1.533], [-2.024, 1.526],
+        detail(shape([[-1.62, 0.944], [-1.53, 1.426], [-1.68, 1.533], [-2.024, 1.526],
         [-2.04, 1.451], [-1.709, 1.456], [-1.642, 1.393], [-1.796, 0.944]], 0.06, s * 0.42), COL.carbon);
-      bar(COL.trim, 0.143, 0.046, 0.281, s * 0.42, 0.974, -1.709);
-      for (const z of [-1.88, -2.187])
-        detail(cylGeo(0.022, 0.062, s, 1.41, z, 'x', 8), COL.chrome);
+        bar(COL.trim, 0.143, 0.046, 0.281, s * 0.42, 0.974, -1.709);
+        for (const z of [-1.88, -2.187])
+        detail(cylGeo(0.022, 0.062, s, 1.41, z, 'x', 8), COL.chrome); });
       // Blade lights and twin corner flicks.
       trim(COL.carbon, 0.518, 0.177, 0.066, s * 0.59, 0.681, 2.053, -1.19);
       for (const y of [-0.03, 0.03]) for (const x of [0.428, 0.59, 0.752])
@@ -10129,8 +10142,8 @@ const DESIGNS = {
     trim(COL.carbon, 1.82, 0.368, 0.147, 0, 0.609, -2.201);
     tempoBadge(bar, 0.747, -2.279);
     trim(COL.grille, 1.689, 0.138, 0.29, 0, 0.312, -2.129);
-    detail(shape([[-1.713, 1.162], [-1.852, 1.208], [-2.207, 1.242],
-        [-2.183, 1.18], [-1.853, 1.15]], 1.919, 0), COL.carbon);
+    P.spoiler(() => { detail(shape([[-1.713, 1.162], [-1.852, 1.208], [-2.207, 1.242],
+        [-2.183, 1.18], [-1.853, 1.15]], 1.919, 0), COL.carbon); });
     trim(COL.carbon, 0.46, 0.15, 0.1, 0, 0.376, -2.226);
     bar(COL.plate, 0.376, 0.092, 0.024, 0, 0.376, -2.276);
     for (const s of [-1, 1]) {
@@ -10138,10 +10151,10 @@ const DESIGNS = {
         [-1.631, 0.852], [-0.377, 0.804]], 0.087, s * 0.541, 0.013));
       for (let k = 0; k < 4; k++)
         slat(COL.grille, 0.269, 0.045, 0.088, s * 0.753, -1.036 - k * 0.171, 0.022, -0.365);
-      P.paint.push(shape([[-1.573, 0.895], [-1.944, 1.198], [-2.113, 1.204],
+      P.spoiler(() => { P.paint.push(shape([[-1.573, 0.895], [-1.944, 1.198], [-2.113, 1.204],
         [-1.928, 0.887]], 0.086, s * 0.592));
-      P.paint.push(shape([[-1.782, 1.158], [-2.216, 1.314], [-2.187, 1.122],
-        [-2.028, 1.063]], 0.05, s * 0.96));
+        P.paint.push(shape([[-1.782, 1.158], [-2.216, 1.314], [-2.187, 1.122],
+        [-2.028, 1.063]], 0.05, s * 0.96)); });
       // Forked daytime lights within the inclined nose pockets.
       trim(COL.carbon, 0.45, 0.254, 0.075, s * 0.585, 0.63, 1.986, -1.225);
       for (const sign of [-1, 1]) {
@@ -10201,8 +10214,8 @@ const DESIGNS = {
       if (P.paint.includes(geo)) soften(geo, true);
     }
     arches(0.996, 0.082, 0.069);
-    detail(shape([[-1.61, 1.878], [-1.754, 1.902], [-1.975, 1.889], [-2.108, 1.852],
-      [-2.076, 1.814], [-1.804, 1.821]], 1.615, 0, 0.021), COL.carbon);
+    P.spoiler(() => { detail(shape([[-1.61, 1.878], [-1.754, 1.902], [-1.975, 1.889], [-2.108, 1.852],
+      [-2.076, 1.814], [-1.804, 1.821]], 1.615, 0, 0.021), COL.carbon); });
     for (const z of [-1.543, -1.118, -0.711, -0.29, 0.097])
       bar(COL.carbon, 1.421, 0.047, 0.082, 0, 1.965, z);
     trim(COL.carbon, 1.381, 0.104, 0.126, 0, 2.014, 0.126);
@@ -10217,7 +10230,7 @@ const DESIGNS = {
     trim(COL.carbon, 1.947, 0.211, 0.234, 0, 0.627, 2.152);
     skid(1.129, 0.496, 2.24);
     wiper(-2.148, 1.345, 0.416);
-    bar(0x9e2431, 0.612, 0.036, 0.022, 0, 1.842, -2.117);
+    P.spoiler(() => { bar(0x9e2431, 0.612, 0.036, 0.022, 0, 1.842, -2.117); });
     trim(COL.carbon, 1.935, 0.195, 0.218, 0, 0.552, -2.148);
     trim(steel, 1.096, 0.114, 0.078, 0, 0.532, -2.225);
     trim(COL.grille, 0.579, 0.176, 0.134, 0, 0.886, -2.163);
@@ -10260,9 +10273,9 @@ const DESIGNS = {
       [[0.421, 1.041], [-0.124, 1.335], [-0.694, 1.357], [-1.205, 1.162], [-0.565, 1.025]]
     ], [0.532, 1.002, -0.091, 1.371, 1.561], [-0.754, 1.403, -1.401, 1.17, 1.438], [-0.166, 1.393, -0.686, 1.415, 1.397]);   // the last one is the black glass roof
     // Raised rear aero lip.
-    P.paint.push(shape([[-1.827, 1.151], [-2.214, 1.292], [-2.214, 1.173],
+    P.spoiler(() => { P.paint.push(shape([[-1.827, 1.151], [-2.214, 1.292], [-2.214, 1.173],
       [-2.032, 1.105]], 1.881, 0, 0.016));
-    bar(COL.carbon, 1.827, 0.04, 0.052, 0, 1.238, -2.217);
+      bar(COL.carbon, 1.827, 0.04, 0.052, 0, 1.238, -2.217); });
     // Finned blower with three intake trumpets and an amber light strip.
     trim(COL.chrome, 0.575, 0.216, 0.556, 0, 1.057, 1.287);
     for (let i = 0; i < 4; i++) bar(COL.trim, 0.59, 0.022, 0.562, 0, 0.996 + i * 0.043, 1.293);
@@ -10329,9 +10342,9 @@ const DESIGNS = {
     const lamp = (geo, colour) => P.light.push([geo, colour]);
     const box = (colour, ...args) => detail(colour !== COL.plate && args[0] > 0.25 && args[1] > 0.09 ? panel(...args) : boxGeo(...args), colour);
     const gold = 0xe4ae50, steel = 0x687285;
-    detail(soften(profileGeo([[-1.72, 1.32], [-1.79, 1.36], [-2.17, 1.405], [-2.2, 1.44],
+    P.spoiler(() => { detail(soften(profileGeo([[-1.72, 1.32], [-1.79, 1.36], [-2.17, 1.405], [-2.2, 1.44],
       [-2.21, 1.36], [-1.85, 1.31]], 1.86, 0.009)), COL.carbon);
-    box(steel, 1.82, 0.012, 0.018, 0, 1.414, -2.21);
+      box(steel, 1.82, 0.012, 0.018, 0, 1.414, -2.21); });
     // Rear fascia, number plate surround and stepped diffuser.
     box(COL.carbon, 1.77, 0.245, 0.105, 0, 0.733, -2.194);
     box(COL.lens, 1.68, 0.018, 0.02, 0, 0.844, -2.246);
@@ -10345,11 +10358,11 @@ const DESIGNS = {
     for (const y of [0.398, 0.45, 0.502]) box(steel, 0.95, 0.02, 0.015, 0, y, 2.21);
     for (const s of [-1, 1]) {
       const side = (pts, w, x, b = 0) => soften(profileGeo(roundCorners(pts, 0.036), w, b, s * x));
-      P.paint.push(side([[-1.68, 1.28], [-1.76, 1.37], [-2.22, 1.49],
+      P.spoiler(() => { P.paint.push(side([[-1.68, 1.28], [-1.76, 1.37], [-2.22, 1.49],
         [-2.22, 1.28], [-2.1, 1.2], [-1.85, 1.2]], 0.055, 0.918, 0.008));
-      detail(side([[-1.69, 0.96], [-1.88, 1.34], [-2.03, 1.35], [-1.91, 0.95]], 0.055, 0.49), COL.carbon);
-      box(COL.trim, 0.132, 0.055, 0.29, s * 0.49, 0.992, -1.812);
-      for (const z of [-1.84, -2.1]) detail(cylGeo(0.019, 0.062, s * 0.918, 1.32, z, 'x', 8), COL.chrome);
+        detail(side([[-1.69, 0.96], [-1.88, 1.34], [-2.03, 1.35], [-1.91, 0.95]], 0.055, 0.49), COL.carbon);
+        box(COL.trim, 0.132, 0.055, 0.29, s * 0.49, 0.992, -1.812);
+        for (const z of [-1.84, -2.1]) detail(cylGeo(0.019, 0.062, s * 0.918, 1.32, z, 'x', 8), COL.chrome); });
       // Paired circular lamps with dark centres and a wing-shaped gold emblem.
       for (const x of [0.465, 0.704]) {
         detail(cylGeo(0.114, 0.05, s * x, 0.728, -2.24, 'z', 20), COL.grille);
@@ -10407,7 +10420,7 @@ const DESIGNS = {
     glazedCabin(P, [[0.6, 0.81], [0.05, 1.3], [-0.85, 1.32], [-1.9, 0.9], [-1.9, 0.84]], 1.52, 0.03, 0.082,
       [[[0.42, 0.88], [0.05, 1.24], [-0.4, 1.25], [-0.4, 0.88]], [[-0.5, 0.88], [-0.5, 1.25], [-0.82, 1.26], [-1.45, 0.97], [-1.45, 0.88]]],
       [[0.58, 0.83, 0.03, 1.32, 1.4], [-0.9, 1.31, -1.86, 0.91, 1.46]], soften);
-    P.paint.push(shape([[-0.77, 1.345], [-0.87, 1.384], [-1.035, 1.36], [-1.04, 1.334], [-0.88, 1.33]], 1.34, 0));   // little roof spoiler
+    P.spoiler(() => { P.paint.push(shape([[-0.77, 1.345], [-0.87, 1.384], [-1.035, 1.36], [-1.04, 1.334], [-0.88, 1.33]], 1.34, 0)); });   // little roof spoiler
     // Raised pop-ups with sloped backs and black lamp surrounds.
     trim(COL.grille, 0.94, 0.09, 0.08, 0, 0.58, 2.028);
     trim(COL.carbon, 1.74, 0.18, 0.14, 0, 0.42, 2.05);
@@ -10462,8 +10475,8 @@ const DESIGNS = {
     P.paint.push(shape([[1.81, 0.785], [1.65, 0.9], [0.93, 0.93], [0.85, 0.83]], 0.69, 0, 0.016));
     detail(slabGeo(1.56, 0.903, 1.19, 0.92, 0.53, 0.026, 0.017), COL.grille);
     for (let i = 0; i < 3; i++) bar(COL.trim, 0.51, 0.02, 0.047, 0, 0.938 + i * 0.005, 1.29 + i * 0.1, 0.21);
-    P.paint.push(shape([[-1.81, 1.045], [-1.9, 1.1], [-2.15, 1.125], [-2.14, 1.067]], 1.64, 0));
-    bar(COL.carbon, 1.46, 0.021, 0.023, 0, 1.084, -2.15);
+    P.spoiler(() => { P.paint.push(shape([[-1.81, 1.045], [-1.9, 1.1], [-2.15, 1.125], [-2.14, 1.067]], 1.64, 0));
+      bar(COL.carbon, 1.46, 0.021, 0.023, 0, 1.084, -2.15); });
     trim(COL.grille, 0.84, 0.173, 0.084, 0, 0.61, 2.248);
     for (let i = -4; i <= 4; i++) bar(COL.lens, 0.023, 0.139, 0.019, i * 0.087, 0.61, 2.291);
     trim(COL.carbon, 1.53, 0.158, 0.109, 0, 0.414, 2.226);
@@ -10478,7 +10491,7 @@ const DESIGNS = {
     for (const x of [-0.51, -0.22, 0.07, 0.36]) bar(COL.trim, 0.023, 0.125, 0.245, x, 0.281, -2.17);
     pipe(0.6, 0.36, -2.341, 0.099);
     for (const s of [-1, 1]) {
-      bar(COL.carbon, 0.098, 0.126, 0.135, s * 0.6, 1.016, -2.005);
+      P.spoiler(() => { bar(COL.carbon, 0.098, 0.126, 0.135, s * 0.6, 1.016, -2.005); });
       trim(COL.carbon, 0.436, 0.17, 0.095, s * 0.664, 0.61, 2.242);
       for (const x of [0.541, 0.705])
         lamp(panel(0.14, 0.106, 0.022, s * x, 0.611, 2.293), COL.lamp);
@@ -10516,7 +10529,7 @@ const DESIGNS = {
       [-0.48, 1.226, 0.665, 0.821], [-1.006, 0.865, 0.725, 0.725]], 3, 2);
     for (let i = 0; i < 3; i++)
       bar(COL.carbon, 1.165, 0.042, 0.104, 0, 0.928 + i * 0.013, -1.191 - i * 0.212, -0.22);
-    P.paint.push(shape([[-1.88, 0.937], [-2.19, 1.015], [-2.19, 0.92]], 1.773, 0));
+    P.spoiler(() => { P.paint.push(shape([[-1.88, 0.937], [-2.19, 1.015], [-2.19, 0.92]], 1.773, 0)); });
     trim(COL.grille, 0.523, 0.113, 0.103, 0, 0.398, 2.139);
     bar(COL.carbon, 1.91, 0.043, 0.326, 0, 0.282, 2.061);
     trim(COL.carbon, 1.786, 0.2, 0.136, 0, 0.751, -2.191);
@@ -10572,7 +10585,7 @@ const DESIGNS = {
       bar(COL.trim, 0.025, 0.082, 0.021, s * x, 0.534, -2.428);
     tempoBadge(bar, 0.746, -2.433);
     trim(COL.grille, 1.507, 0.144, 0.31, 0, 0.304, -2.22);
-    P.paint.push(shape([[-1.924, 0.941], [-2.335, 1.09], [-2.338, 0.908]], 1.859, 0));
+    P.spoiler(() => { P.paint.push(shape([[-1.924, 0.941], [-2.335, 1.09], [-2.338, 0.908]], 1.859, 0)); });
     for (const s of [-1, 1]) {
       inlay(COL.grille, 2.104, 1.21, 0.287, s * 0.423);
       trim(COL.grille, 0.568, 0.143, 0.162, s * 0.629, 0.414, 2.268);
@@ -10622,8 +10635,8 @@ const DESIGNS = {
     trim(COL.grille, 0.691, 0.203, 0.134, 0, 0.446, 2.236);
     for (const y of [0.394, 0.445, 0.496]) bar(COL.lens, 0.614, 0.02, 0.018, 0, y, 2.306);
     bar(COL.carbon, 1.95, 0.04, 0.283, 0, 0.28, 2.155);
-    detail(shape([[-1.93, 1.161], [-2.063, 1.209], [-2.37, 1.249],
-      [-2.37, 1.186], [-2.082, 1.135]], 1.841, 0), COL.carbon);
+    P.spoiler(() => { detail(shape([[-1.93, 1.161], [-2.063, 1.209], [-2.37, 1.249],
+      [-2.37, 1.186], [-2.082, 1.135]], 1.841, 0), COL.carbon); });
     trim(COL.carbon, 1.832, 0.376, 0.126, 0, 0.614, -2.441);
     for (const s of [-1, 1]) for (const x of [0.37, 0.505, 0.64, 0.775])
       bar(COL.trim, 0.025, 0.062, 0.021, s * x, 0.482, -2.504);
@@ -10637,10 +10650,10 @@ const DESIGNS = {
         lamp(cylGeo(r * 0.775, 0.029, s * x, 0.478, 2.318, 'z', 16), COL.lamp);
       }
       inlay(COL.grille, 1.904, 1.427, 0.266, s * 0.43);
-      P.paint.push(shape([[-1.85, 0.892], [-2.092, 1.208], [-2.297, 1.203],
+      P.spoiler(() => { P.paint.push(shape([[-1.85, 0.892], [-2.092, 1.208], [-2.297, 1.203],
         [-2.203, 0.893]], 0.089, s * 0.789, 0.018));
-      P.paint.push(shape([[-1.923, 1.091], [-2.026, 1.218], [-2.393, 1.295],
-        [-2.37, 1.068], [-2.219, 1.026]], 0.069, s * 0.916));
+        P.paint.push(shape([[-1.923, 1.091], [-2.026, 1.218], [-2.393, 1.295],
+        [-2.37, 1.068], [-2.219, 1.026]], 0.069, s * 0.916)); });
       for (const [x, y, r] of [[0.749, 0.642, 0.123], [0.519, 0.65, 0.089]]) {
         detail(cylGeo(r, 0.031, s * x, y, -2.503, 'z', 20), COL.grille);
         lamp(cylGeo(r * 0.806, 0.04, s * x, y, -2.509, 'z', 20), COL.red);
@@ -10836,8 +10849,8 @@ const DESIGNS = {
     for (const y of [0.442, 0.501, 0.559]) bar(COL.trim, 1.137, 0.015, 0.018, 0, y, 2.258);
     bar(COL.carbon, 1.986, 0.059, 0.317, 0, 0.315, 2.145);
     // Retain the Eagle's two large circular lamps and centre outlets.
-    detail(shape([[-1.941, 1.11], [-2.223, 1.194], [-2.265, 1.151],
-      [-2.194, 1.068]], 1.856, 0), COL.carbon);
+    P.spoiler(() => { detail(shape([[-1.941, 1.11], [-2.223, 1.194], [-2.265, 1.151],
+      [-2.194, 1.068]], 1.856, 0), COL.carbon); });
     trim(COL.carbon, 1.847, 0.347, 0.172, 0, 0.822, -2.256);
     plate(0.819, -2.353);
     trim(COL.grille, 1.747, 0.203, 0.269, 0, 0.416, -2.188);
@@ -10879,8 +10892,8 @@ const DESIGNS = {
     P.paint.push(shape([[0.063, 1.534], [0.051, 1.656], [-0.081, 1.668],
       [-0.514, 1.565]], 0.451, 0, 0.014));
     trim(COL.carbon, 0.378, 0.064, 0.026, 0, 1.611, 0.068);
-    detail(shape([[-1.435, 1.657], [-1.587, 1.699], [-1.95, 1.743],
-      [-1.943, 1.687], [-1.603, 1.643]], 1.693, 0), COL.carbon);
+    P.spoiler(() => { detail(shape([[-1.435, 1.657], [-1.587, 1.699], [-1.95, 1.743],
+      [-1.943, 1.687], [-1.603, 1.643]], 1.693, 0), COL.carbon); });
     trim(COL.carbon, 1.172, 0.183, 0.227, 0, 0.961, 1.789);
     for (const x of [-0.432, -0.144, 0.144, 0.432]) spot(x, 1.01, 1.919, 0.126);
     trim(COL.grille, 0.974, 0.299, 0.121, 0, 0.608, 2.018);
@@ -10893,8 +10906,8 @@ const DESIGNS = {
     bar(COL.carbon, 0.306, 0.041, 0.055, 0, 0.922, -2.012);
     pipe(0.55, 0.372, -2.106, 0.083);
     for (const s of [-1, 1]) {
-      P.paint.push(shape([[-1.304, 1.55], [-1.482, 1.652], [-1.86, 1.708],
-        [-1.753, 1.583], [-1.522, 1.414]], 0.067, s * 0.791));
+      P.spoiler(() => { P.paint.push(shape([[-1.304, 1.55], [-1.482, 1.652], [-1.86, 1.708],
+        [-1.753, 1.583], [-1.522, 1.414]], 0.067, s * 0.791)); });
       trim(COL.carbon, 0.358, 0.148, 0.131, s * 0.689, 0.726, 1.998);
       lamp(panel(0.298, 0.076, 0.023, s * 0.689, 0.729, 2.069), COL.lamp);
       trim(COL.carbon, 0.372, 0.2, 0.136, s * 0.68, 0.885, -1.992);
@@ -10931,8 +10944,8 @@ const DESIGNS = {
     for (const y of [0.498, 0.565, 0.632]) bar(0x625f6a, 0.871, 0.016, 0.024, 0, y, 2.331);
     crest(0.579, 2.349);
     bar(COL.carbon, 1.883, 0.051, 0.269, 0, 0.305, 2.199);
-    detail(shape([[-1.935, 0.991], [-2.204, 1.086], [-2.267, 1.081],
-      [-2.237, 0.987]], 1.728, 0, 0.012), COL.carbon);
+    P.spoiler(() => { detail(shape([[-1.935, 0.991], [-2.204, 1.086], [-2.267, 1.081],
+      [-2.237, 0.987]], 1.728, 0, 0.012), COL.carbon); });
     // A full-width brake strip with upswept ends, above paired chrome tips.
     trim(COL.carbon, 1.799, 0.197, 0.135, 0, 0.769, -2.289);
     plate(0.541, -2.349);
@@ -11058,11 +11071,13 @@ const VW = 1024, VH = 1024, SIDE_H = 500, TOP_Y = 532, TOP_H = 492;
 // Art lies exactly on the paint: level 1 a vinyl, 2 stripes, 3 a number, 4 the glow on the reward stage. The offset is
 // only just enough to win from the paint itself, so door lines, vents and lamps stay on top of it at any distance (12-24).
 const onPaint = level => ({ polygonOffset: true, polygonOffsetFactor: -0.12 * level, polygonOffsetUnits: -2 * level });
-function liveryGeo(design) {
-  const g = designGeo[design];
-  if (g.livery) return g.livery;
-  const src = g.paint.index ? g.paint.toNonIndexed() : g.paint.clone();
-  const b = g.body, P = src.attributes.position, uv = [];
+function liveryGeo(design, plain) {      // plain: the car without its own spoiler
+  const g = carShell(design, plain);
+  return g.livery || (g.livery = wrapArt(g.paint, g.body));
+}
+function wrapArt(paint, b) {
+  const src = paint.index ? paint.toNonIndexed() : paint.clone();
+  const P = src.attributes.position, uv = [];
   const L = b.max.z - b.min.z, H = b.max.y - b.min.y, W = b.max.x - b.min.x, fold = t => clamp(t < 0 ? -t : t > 1 ? 2 - t : t, 0, 1);
   const a = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3(), n = new THREE.Vector3();
   for (let i = 0; i < P.count; i += 3) {
@@ -11078,7 +11093,7 @@ function liveryGeo(design) {
     }
   }
   src.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  return (g.livery = src);
+  return src;
 }
 // ---- drawing helpers (side art: x 0..1024 nose->tail, y 0..500 roof->ground; door band is about y 230..440)
 const vSide = (g, fn) => { g.save(); g.beginPath(); g.rect(0, 0, VW, SIDE_H); g.clip(); fn(g); g.restore(); };
@@ -11271,7 +11286,9 @@ function applyVinyl(m, id, colour, hue, tex) {        // tex: other art than the
         '{ const vec3 k = vec3(0.57735); float ca = cos(uHue); vec3 c = diffuseColor.rgb; diffuseColor.rgb = max(c * ca + cross(k, c) * sin(uHue) + k * dot(k, c) * (1.0 - ca), 0.0); }');
     };
   }
-  m.vinylMesh = new THREE.Mesh(liveryGeo(m.design), mat);
+  m.vinylMesh = new THREE.Mesh(liveryGeo(m.design, m.spoilerOn !== 'stock'), mat);
+  const s = spoilerPaint(m);
+  if (s) m.vinylMesh.add(new THREE.Mesh(s.livery || (s.livery = wrapArt(s.paint, designGeo[m.design].body)), mat));
   m.chassis.add(m.vinylMesh);
 }
 
@@ -11279,11 +11296,12 @@ function applyVinyl(m, id, colour, hue, tex) {        // tex: other art than the
 // the stripes are painted into a texture on the same projected shell the vinyls use,
 // so they follow every curve, stop cleanly at the arches and share the body's gloss.
 // The stripe shell keeps only top faces and the outer side faces (not the hump inner walls).
-function stripeShell(design) {
-  const g = designGeo[design];
-  if (g.stripeShell) return g.stripeShell;
-  const src = liveryGeo(design), P = src.attributes.position, UV = src.attributes.uv;
-  const b = g.body, halfW = (b.max.x - b.min.x) / 2, pos = [], uv = [];
+function stripeShell(design, plain) {
+  const g = carShell(design, plain);
+  return g.stripeShell || (g.stripeShell = stripeFaces(liveryGeo(design, plain), g.body));
+}
+function stripeFaces(src, b) {
+  const P = src.attributes.position, UV = src.attributes.uv, halfW = (b.max.x - b.min.x) / 2, pos = [], uv = [];
   const a = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3(), n = new THREE.Vector3();
   for (let i = 0; i < P.count; i += 3) {
     a.fromBufferAttribute(P, i); c.fromBufferAttribute(P, i + 1); d.fromBufferAttribute(P, i + 2);
@@ -11297,7 +11315,7 @@ function stripeShell(design) {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.computeVertexNormals();
-  return (g.stripeShell = geo);
+  return geo;
 }
 function stripeTexture(design, style) {
   const g = designGeo[design];
@@ -11322,7 +11340,9 @@ function applyStripes(m, style) {
   if (m.stripeMesh) { m.chassis.remove(m.stripeMesh); m.stripeMesh.material.dispose(); m.stripeMesh = null; }
   if (!RIBBONS[style] || style === 'none') return;
   const mat = new THREE.MeshPhongMaterial({ map: stripeTexture(m.design, style), transparent: true, depthWrite: false, ...onPaint(2) });
-  const mesh = new THREE.Mesh(stripeShell(m.design), mat);
+  const mesh = new THREE.Mesh(stripeShell(m.design, m.spoilerOn !== 'stock'), mat);
+  const s = spoilerPaint(m), body = designGeo[m.design].body;
+  if (s) mesh.add(new THREE.Mesh(s.stripes || (s.stripes = stripeFaces(wrapArt(s.paint, body), body)), mat));
   // the Stripe colour, gloss and reflections follow the body paint and the Stripe part live,
   // so the Garage sliders (which set the part material) still work
   mesh.onBeforeRender = () => {
@@ -11343,13 +11363,34 @@ const designLen = P => {
   return box.max.z - box.min.z;
 };
 const squeezeOf = len => len > 4.3 ? (4.3 + (len - 4.3) * 0.32) / len : 1;
+// The parts of a car while it is being built. P.spoiler(f) marks what f adds as the car's own spoiler, which the
+// Garage can take off (spoilers.js).
+function carParts() {
+  const P = { paint: [], glass: [], detail: [], light: [], own: new Set() };
+  P.spoiler = f => { const was = [P.paint.length, P.detail.length, P.light.length]; f(); [P.paint, P.detail, P.light].forEach((l, i) => l.slice(was[i]).forEach(q => P.own.add(q))); };
+  return P;
+}
+const shellMeshes = P => ({
+  paint: mergeGeos(P.paint.map(g => [g])), glass: mergeGeos(P.glass.map(g => [g])),
+  detail: mergeColoured(P.detail.filter(([, hex]) => !PART_OF[hex])),
+  parts: Object.fromEntries(['trim', 'chrome', 'stripe'].map(k => [k, mergeColoured(P.detail.filter(([, hex]) => PART_OF[hex] === k))])),
+  light: mergeColoured(P.light.filter(([, hex]) => hex !== COL.red)),
+  // tail lamps are their own mesh so they can light up
+  brake: mergeColoured(P.light.filter(([, hex]) => hex === COL.red))
+});
+// a car's shapes; plain: without its own spoiler (made the first time it is needed)
+function carShell(design, plain) {
+  const g = designGeo[design];
+  if (!plain || !g.plain) return g;
+  return g.bare || (g.bare = Object.assign(Object.create(g), shellMeshes(g.plain), { livery: null, stripeShell: null }));
+}
 for (const [id, build] of Object.entries(DESIGNS)) {
   ARCH_KZ = 1;
-  let P = { paint: [], glass: [], detail: [], light: [] };
+  let P = carParts();
   build(P);
   // a car that gets squeezed below is built again with its arches pre-stretched,
   // so they come out round (and wider than the tyre) after the squeeze
-  { const k0 = squeezeOf(designLen(P)); if (k0 < 1) { ARCH_KZ = 1 / k0; P = { paint: [], glass: [], detail: [], light: [] }; build(P); } }
+  { const k0 = squeezeOf(designLen(P)); if (k0 < 1) { ARCH_KZ = 1 / k0; P = carParts(); build(P); } }
   ARCH_KZ = 1;
   let squeeze = 1;
   seatSides(P);
@@ -11376,12 +11417,8 @@ for (const [id, build] of Object.entries(DESIGNS)) {
   (P.shell || P.paint).forEach(g => body.union(g.boundingBox));
   designGeo[id] = {
     wheel: w, wheels: {}, exhaust: P.exhaust, squeeze, body, lanes: P.lanes || 1,
-    paint: mergeGeos(P.paint.map(g => [g])), glass: mergeGeos(P.glass.map(g => [g])),
-    detail: mergeColoured(P.detail.filter(([, hex]) => !PART_OF[hex])),
-    parts: Object.fromEntries(['trim', 'chrome', 'stripe'].map(k => [k, mergeColoured(P.detail.filter(([, hex]) => PART_OF[hex] === k))])),
-    light: mergeColoured(P.light.filter(([, hex]) => hex !== COL.red)),
-    // tail lamps are their own mesh so they can light up, with one glow per side
-    brake: mergeColoured(P.light.filter(([, hex]) => hex === COL.red)), glowAt: brakeGlowSpots(P.light)
+    ...shellMeshes(P), glowAt: brakeGlowSpots(P.light),                 // one glow per side for the tail lamps
+    plain: P.own.size ? Object.fromEntries(['paint', 'glass', 'detail', 'light'].map(k => [k, P[k].filter(q => !P.own.has(q))])) : null
   };
 }
 
@@ -11393,16 +11430,17 @@ function makeCarModel(colour, design, custom) {
   const paint = new THREE.MeshPhongMaterial({ color: colour, specular: 0x5a5a5a, shininess: 60 });
   const glass = glassMat.clone();
   const parts = {};
-  chassis.add(new THREE.Mesh(g.paint, paint), new THREE.Mesh(g.glass, glass), new THREE.Mesh(g.detail, detailMat), new THREE.Mesh(g.light, lightMat));
+  const skin = { paint: new THREE.Mesh(g.paint, paint), detail: new THREE.Mesh(g.detail, detailMat), light: new THREE.Mesh(g.light, lightMat) };     // what changes when its own spoiler comes off
+  chassis.add(skin.paint, new THREE.Mesh(g.glass, glass), skin.detail, skin.light);
   for (const [k, geo] of Object.entries(g.parts)) {
     parts[k] = new THREE.MeshLambertMaterial({ vertexColors: true });
-    if (geo.attributes.position.count) chassis.add(new THREE.Mesh(geo, parts[k]));
+    if (geo.attributes.position.count) chassis.add(skin[k] = new THREE.Mesh(geo, parts[k]));
   }
   parts.rims = new THREE.MeshLambertMaterial({ vertexColors: true });
   // tail lamps: dim normally, bright red with a glow when braking, a faint
   // yellow glow on the handbrake
   const brakeMat = new THREE.MeshBasicMaterial({ vertexColors: true, color: BRAKE_DIM });
-  chassis.add(new THREE.Mesh(g.brake, brakeMat));
+  chassis.add(skin.brake = new THREE.Mesh(g.brake, brakeMat));
   const glowMat = new THREE.SpriteMaterial({ map: softDot, color: 0xff2a3c, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
   const glows = g.glowAt.map(p => { const sp = new THREE.Sprite(glowMat); sp.position.copy(p); sp.scale.set(0.8, 0.55, 1); sp.visible = false; chassis.add(sp); return sp; });
   group.add(chassis);
@@ -11463,11 +11501,630 @@ function makeCarModel(colour, design, custom) {
     chassis.add(f); flames.push(f);
   }
   scene.add(group);
-  const model = { group, chassis, wheels, steerers, paint, glass, parts, tyres, rims, flame, flameCore, flames, brakeMat, glowMat, glows, lightMode: 0, design, decals: [], cast, contact, finish: 'gloss', beam, wheelX: wx, wheelZ: w.z, ug, ugPool, ugStrip };
+  const model = { group, chassis, skin, spoilerOn: 'stock', wheels, steerers, paint, glass, parts, tyres, rims, flame, flameCore, flames, brakeMat, glowMat, glows, lightMode: 0, design, decals: [], cast, contact, finish: 'gloss', beam, wheelX: wx, wheelZ: w.z, ug, ugPool, ugStrip };
   if (custom) applyCustom(model, custom); else reflectModel(model);
   return model;
 }
 
+// ---------------------------------------------------------------- antennas
+// Garage look (Joshua 12-24): 23 antennas that weave and bob with the car. Every design is a bendy mast with a
+// topper on its tip. Origin = the foot of the mast, y up, the car faces +z.
+// The mast's points are bent in JS every frame (a few hundred points, only on cars that wear one, and not at all
+// once it is at rest); the topper is a rigid group that rides on the tip. Toppers are merged by material when a
+// design is first worn and then shared by every car.
+
+// [z, y, x, mast length] per car, found by hand: on the roof (Oasis: the deck), on the right side seen from behind, clear
+// of the spoilers. Tall cars get a short mast on the roof (Joshua: shorten it, don't move it down). New car: add its line.
+const ANT_AT = {
+  minos: [-0.72, 1.34, -0.55, 0.42], buck: [-0.42, 1.413, -0.55, 0.42], rally: [-0.45, 1.578, -0.55, 0.3], watta: [-0.4, 1.545, -0.55, 0.3],
+  ampera: [-0.25, 1.395, -0.55, 0.42], kuruma: [-0.8, 1.345, -0.5, 0.42], zeno: [-0.4, 1.205, -0.5, 0.42], gt: [-0.85, 1.411, -0.5, 0.42],
+  rocket: [-0.7, 1.455, -0.5, 0.42], omega: [-0.4, 1.223, -0.5, 0.42], dune: [-0.72, 1.96, -0.55, 0.18], oasis: [-1.7, 0.822, -0.54, 0.6],
+  drifter: [-0.6, 1.369, -0.45, 0.42], raijin: [-0.55, 1.3, -0.45, 0.42], mallardo: [-0.3, 1.224, -0.5, 0.42], donza: [-0.25, 1.21, -0.5, 0.42],
+  volta: [-0.2, 1.128, -0.5, 0.42], eagle: [-0.55, 1.45, -0.45, 0.42], dyna: [-0.25, 1.76, -0.5, 0.3], scorpion: [-1.07, 1.988, -0.4, 0.18]
+};
+
+// ---- small building blocks
+const antPhong = (color, extra) => new THREE.MeshPhongMaterial(Object.assign({ color, specular: 0x555555, shininess: 50 }, extra));
+const antFlat = color => new THREE.MeshBasicMaterial({ color });
+const antV = (x, y, z) => new THREE.Vector3(x, y, z);
+const ANT_TURN = Math.PI * 2, ANT_UP = antV(0, 1, 0);
+function antMesh(geo, mat, x = 0, y = 0, z = 0) { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); return o; }
+function antBall(r, mat, x, y, z, sx = 1, sy = 1, sz = 1) {
+  const o = antMesh(new THREE.SphereGeometry(r, r > 0.04 ? 24 : 12, r > 0.04 ? 18 : 9), mat, x, y, z);
+  o.scale.set(sx, sy, sz); return o;
+}
+const antBox = (w, h, d, mat, x, y, z) => antMesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z);
+const antRod = (top, bottom, h, mat, x, y, z, sides = 20) => antMesh(new THREE.CylinderGeometry(top, bottom, h, sides), mat, x, y, z);
+const antRing = (r, tube, mat, x, y, z) => { const o = antMesh(new THREE.TorusGeometry(r, tube, 8, 32), mat, x, y, z); o.rotation.x = Math.PI / 2; return o; };
+const antCurve = pts => new THREE.CatmullRomCurve3(pts.map(p => antV(p[0], p[1], p[2] || 0)));
+// a flat outline given a thickness and soft edges
+function antPlate(pts, depth, mat) {
+  const s = new THREE.Shape();
+  pts.forEach((p, i) => i ? s.lineTo(p[0], p[1]) : s.moveTo(p[0], p[1]));
+  const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 3 });
+  return antMesh(g.translate(0, 0, -depth / 2), mat);
+}
+function antShape(pos, col, idx) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  if (col) g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  if (idx) g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+const ANT_BLACK = antPhong(0x1b1a20), ANT_CHROME = antPhong(0xc9ccd6, { shininess: 120, specular: 0xffffff }), ANT_WHITE = antPhong(0xffffff), ANT_YELLOW = antPhong(0xffd21f);
+
+// ---- the toppers: each adds its parts to g, standing on the tip of the mast
+const antTops = {
+  whip(g) { g.add(antBall(0.024, ANT_CHROME, 0, 0, 0)); },
+  twin(g) { g.add(antRod(0.019, 0.019, 0.12, antPhong(0xff3b30), 0, -0.05, 0, 12)); },
+  flag(g) {
+    const map = canvasTexture(256, 160, c => { for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) { c.fillStyle = (i + j) % 2 ? '#15141a' : '#ffffff'; c.fillRect(i * 32, j * 32, 32, 32); } });
+    const cloth = new THREE.PlaneGeometry(0.36, 0.23, 18, 1), at = cloth.attributes.position;
+    for (let i = 0; i < at.count; i++) { const u = (at.getX(i) + 0.18) / 0.36; at.setZ(i, Math.sin(u * 6) * 0.03 * u); }
+    cloth.computeVertexNormals(); cloth.translate(0.18, 0, 0);
+    const o = antMesh(cloth, new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide }), 0, -0.1, 0);
+    o.rotation.y = 2.85;
+    g.add(o, antBall(0.022, ANT_YELLOW, 0, 0.02, 0));
+  },
+  smile(g) {
+    const map = canvasTexture(512, 256, (c, w, h) => {      // a face on the front and one on the back
+      c.fillStyle = '#ffd21f'; c.fillRect(0, 0, w, h);
+      c.fillStyle = c.strokeStyle = '#1b1a20'; c.lineWidth = 9; c.lineCap = 'round';
+      for (const x of [128, 384]) {
+        for (const s of [-1, 1]) { c.beginPath(); c.ellipse(x + s * 24, 104, 9, 17, 0, 0, ANT_TURN); c.fill(); }
+        c.beginPath(); c.arc(x, 122, 42, 0.35, Math.PI - 0.35); c.stroke();
+      }
+    });
+    g.add(antMesh(new THREE.SphereGeometry(0.12, 32, 24), antPhong(0xffffff, { map }), 0, 0.1, 0));
+  },
+  duck(g) {
+    const beak = antPhong(0xff8a1f), wing = antPhong(0xf5bd12);
+    g.add(antBall(0.105, ANT_YELLOW, 0, 0.08, -0.02, 1, 0.82, 1.25), antBall(0.078, ANT_YELLOW, 0, 0.205, 0.06),
+      antBall(0.045, ANT_YELLOW, 0, 0.115, -0.14, 0.9, 0.8, 1.1), antBall(0.034, beak, 0, 0.195, 0.14, 1.3, 0.45, 1.2));
+    for (const s of [-1, 1]) g.add(antBall(0.013, ANT_BLACK, s * 0.04, 0.225, 0.122), antBall(0.055, wing, s * 0.092, 0.09, -0.03, 0.4, 0.7, 1.2));
+    g.rotation.y = 2.5;
+  },
+  star(g) {
+    const pts = Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 0.07 : 0.145, a = i * Math.PI / 5; return [Math.sin(a) * r, Math.cos(a) * r]; });
+    const o = antPlate(pts, 0.04, antPhong(0xffc928, { emissive: 0x2a1a00, shininess: 100, specular: 0xffffff }));
+    o.position.y = 0.11; g.add(o);
+  },
+  cone(g) {
+    const orange = antPhong(0xff6a13), R = h => 0.078 - 0.06 * h / 0.24;
+    g.add(antBox(0.2, 0.025, 0.2, orange, 0, 0.01, 0));
+    for (const [a, b, mat] of [[0, 0.07, orange], [0.07, 0.125, ANT_WHITE], [0.125, 0.165, orange], [0.165, 0.2, ANT_WHITE], [0.2, 0.24, orange]])
+      g.add(antRod(R(b), R(a), b - a, mat, 0, 0.022 + (a + b) / 2, 0, 24));
+  },
+  pin(g) {
+    [0xff3b5c, 0xffc928, 0x2fb6ff, 0x3ccf6e].forEach((c, k) => {
+      const mat = antPhong(c, { side: THREE.DoubleSide });
+      for (const i of [k, k + 4]) {
+        const o = antPlate([[0, 0], [0.1, 0.05], [0.03, 0.165]], 0.004, mat);
+        o.rotation.set(0, 0.35, i * Math.PI / 4, 'ZYX'); o.position.set(0, 0.02, -0.03); g.add(o);
+      }
+    });
+    g.add(antBall(0.027, ANT_WHITE, 0, 0.02, -0.045), antBall(0.02, ANT_BLACK, 0, 0.02, 0));
+  },
+  dice(g) {
+    const S = 0.062, dots = { 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, 1], [-1, 1], [1, -1]],
+      5: [[-1, -1], [1, 1], [-1, 1], [1, -1], [0, 0]], 6: [[-1, -1], [1, 1], [-1, 1], [1, -1], [-1, 0], [1, 0]] };
+    const die = (colour, x, y, turn) => {
+      const d = new THREE.Group();
+      d.add(antPlate([[-S, -S], [S, -S], [S, S], [-S, S]], S * 2, antPhong(colour)));
+      for (const [n, axis, side] of [[5, 'z', -1], [2, 'z', 1], [3, 'x', 1], [4, 'x', -1], [6, 'y', 1]]) for (const [u, v] of dots[n]) {
+        const p = antBall(0.0155, ANT_WHITE, 0, 0, 0), [a, b] = ['x', 'y', 'z'].filter(k => k !== axis);
+        p.position[axis] = side * (S + 0.012); p.position[a] = u * 0.037; p.position[b] = v * 0.037; p.scale[axis] = 0.3; d.add(p);
+      }
+      d.position.set(x, y, 0); d.rotation.set(0, turn, turn * 0.5); g.add(d);
+    };
+    die(0xe8283f, 0, 0.075, 0.25); die(0x2468e8, 0.02, 0.222, -0.35);
+  },
+  bolt(g) {
+    const o = antPlate([[-0.01, 0], [0.1, 0.16], [0.03, 0.16], [0.07, 0.29], [-0.075, 0.115], [-0.005, 0.115]], 0.035, antPhong(0x18b8f0, { emissive: 0x05405c, specular: 0xffffff, shininess: 100 }));
+    o.position.y = -0.01; g.add(o);
+  },
+  tree(g) {                                                 // the forest tracks' own tree
+    const t = new THREE.Group();
+    t.add(antRod(0.4, 0.55, 3, phongFlat(0x5a3b2e), 0, 1.5, 0, 6), antMesh(pineCrown(false), phongFlat(0xffffff, { vertexColors: true })));
+    t.scale.setScalar(0.027); g.add(t);
+  },
+  puppy(g) {
+    const fur = antPhong(0xc98645, { shininess: 15 }), cream = antPhong(0xfff0d8, { shininess: 15 }), ear = antPhong(0x7a4524, { shininess: 15 }), dark = antPhong(0x17131a, { shininess: 90 });
+    g.add(antBall(0.068, fur, 0, 0.075, -0.03, 1, 1.15, 1), antBall(0.05, cream, 0, 0.08, 0.008, 0.9, 1.1, 0.9), antBall(0.082, fur, 0, 0.205, 0.02, 1.05, 0.95, 1),
+      antBall(0.043, cream, 0, 0.18, 0.09, 1.1, 0.8, 1), antBall(0.016, dark, 0, 0.198, 0.13, 1.25, 0.85, 0.8), antBall(0.018, cream, 0, 0.14, -0.15),
+      antMesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(antV(0, 0.05, -0.08), antV(0, 0.06, -0.15), antV(0, 0.14, -0.15)), 8, 0.016, 8), fur));
+    for (const s of [-1, 1]) {
+      const e = antBall(0.045, ear, s * 0.086, 0.2, 0.01, 0.42, 1.25, 0.8); e.rotation.z = s * 0.28;
+      g.add(e, antBall(0.013, dark, s * 0.034, 0.222, 0.09), antBall(0.005, antFlat(0xffffff), s * 0.034 + 0.004, 0.228, 0.102),
+        antBall(0.026, cream, s * 0.045, 0.02, 0.055, 1, 0.7, 1.4), antBall(0.036, fur, s * 0.058, 0.035, -0.03, 0.8, 0.9, 1.3));
+    }
+    const collar = antRing(0.052, 0.011, antPhong(0xe8283f), 0, 0.138, 0); collar.rotation.x -= 0.15;
+    g.add(collar, antBall(0.014, antPhong(0xffc928), 0, 0.126, 0.056));
+    g.rotation.y = 2.55;
+  },
+  santa(g) {
+    const fluff = antPhong(0xffffff, { shininess: 5 }), n = 28, sides = 20, q = antV();
+    const line = antCurve([[0, 0.02], [0, 0.1], [-0.012, 0.175], [-0.06, 0.222], [-0.115, 0.205], [-0.135, 0.155]]);
+    const hat = new THREE.TubeGeometry(line, n, 1, sides), at = hat.attributes.position;      // a tube that narrows to the bobble
+    for (let i = 0; i < at.count; i++) {
+      const u = Math.floor(i / (sides + 1)) / n, r = 0.098 * Math.pow(1 - u, 0.8) + 0.014;
+      line.getPointAt(u, q);
+      at.setXYZ(i, q.x + (at.getX(i) - q.x) * r, q.y + (at.getY(i) - q.y) * r, q.z + (at.getZ(i) - q.z) * r);
+    }
+    hat.computeVertexNormals();
+    g.add(antMesh(hat, antPhong(0xd81e34, { shininess: 12 })), antRing(0.098, 0.028, fluff, 0, 0.025, 0), antBall(0.034, fluff, -0.136, 0.145, 0));
+  },
+  sun(g) {                                                  // the sun from the logo; its gaps are dark purple (Joshua)
+    const R = 0.14, dark = new THREE.Color(0x2b0f4f), shades = [0xffe27a, 0xffb23e, 0xff5e62, 0xd9367a].map(c => new THREE.Color(c)), stops = [0, 0.45, 0.8, 1], pos = [], col = [];
+    const shade = y => { const t = (1 - y) / 2; let i = 0; while (i < 2 && t > stops[i + 1]) i++; return shades[i].clone().lerp(shades[i + 1], clamp((t - stops[i]) / (stops[i + 1] - stops[i]), 0, 1)); };
+    const band = (hi, lo, gap) => {                         // cut into strips, so the colours run smoothly down the disc
+      const m = Math.max(4, Math.round((hi - lo) * 24)), h = gap ? 0.02 : 0.022;
+      const L = Array.from({ length: m + 1 }, (_, i) => { const y = hi + (lo - hi) * i / m; return [Math.sqrt(Math.max(0, 1 - y * y)), y]; });
+      const point = (x, y, z) => { pos.push(x * R, y * R + R, z); const c = gap ? dark : shade(y); col.push(c.r, c.g, c.b); };
+      const quad = (a, b, c, d) => { for (const p of [a, b, c, a, c, d]) point(...p); };
+      for (let i = 0; i < m; i++) {
+        const [a, y] = L[i + 1], [b, Y] = L[i];
+        quad([-b, Y, h], [-a, y, h], [a, y, h], [b, Y, h]); quad([b, Y, -h], [a, y, -h], [-a, y, -h], [-b, Y, -h]);
+        quad([b, Y, h], [a, y, h], [a, y, -h], [b, Y, -h]); quad([-b, Y, -h], [-a, y, -h], [-a, y, h], [-b, Y, h]);
+      }
+      const [t, top] = L[0], [u, low] = L[m];
+      quad([-t, top, h], [t, top, h], [t, top, -h], [-t, top, -h]); quad([-u, low, -h], [u, low, -h], [u, low, h], [-u, low, h]);
+    };
+    const cuts = [1, -0.18, -0.23, -0.34, -0.41, -0.52, -0.61, -0.72, -0.83, -1];
+    for (let i = 0; i < 9; i++) band(cuts[i], cuts[i + 1], i % 2 === 1);
+    g.add(antMesh(antShape(pos, col), new THREE.MeshBasicMaterial({ vertexColors: true })));
+  },
+  train(g) {
+    const red = antPhong(0xe0263a), blue = antPhong(0x2468e8), yellow = antPhong(0xffc928), black = antPhong(0x24222b), pane = antPhong(0xbfe6ff);
+    const lying = (r, l, mat, z) => { const o = antRod(r, r, l, mat, 0, 0.118, z, 24); o.rotation.x = Math.PI / 2; return o; };
+    g.add(antBox(0.115, 0.03, 0.3, black, 0, 0.055, 0), lying(0.052, 0.17, red, 0.05), lying(0.055, 0.018, yellow, 0.135), lying(0.055, 0.014, yellow, 0.03), lying(0.03, 0.01, black, 0.147),
+      antBox(0.12, 0.135, 0.11, blue, 0, 0.135, -0.09), antBox(0.15, 0.02, 0.145, yellow, 0, 0.212, -0.09),
+      antRod(0.017, 0.017, 0.06, black, 0, 0.19, 0.1), antRod(0.033, 0.02, 0.03, black, 0, 0.23, 0.1), antRod(0.02, 0.02, 0.03, yellow, 0, 0.172, 0.03));
+    for (const s of [-1, 1]) {
+      g.add(antBox(0.006, 0.05, 0.055, pane, s * 0.061, 0.158, -0.09));
+      for (const [z, r] of [[-0.09, 0.046], [0.02, 0.036], [0.1, 0.036]]) {
+        const w = antRod(r, r, 0.022, yellow, s * 0.066, r, z, 24), hub = antRod(r * 0.55, r * 0.55, 0.026, red, s * 0.068, r, z);
+        w.rotation.z = hub.rotation.z = Math.PI / 2; g.add(w, hub);
+      }
+    }
+    const plough = antRod(0.02, 0.07, 0.045, yellow, 0, 0.03, 0.155, 4); plough.rotation.y = Math.PI / 4;
+    g.add(plough); g.rotation.y = 2;
+  },
+  n67(g) {
+    const tube = (pts, mat, n) => {
+      g.add(antMesh(new THREE.TubeGeometry(antCurve(pts), n, 0.026, 14), mat));
+      for (const p of [pts[0], pts[pts.length - 1]]) g.add(antBall(0.026, mat, p[0], p[1], 0));
+    };
+    const pink = antPhong(0xff3b6b), blue = antPhong(0x28b7ff), x = -0.082, y = 0.09;
+    const loop = Array.from({ length: 15 }, (_, i) => { const t = Math.PI - i / 14 * ANT_TURN; return [x + Math.cos(t) * 0.052, y + Math.sin(t) * 0.057]; });
+    tube([[x + 0.035, 0.262], [x - 0.012, 0.232], [x - 0.043, 0.17], ...loop], pink, 80);
+    tube([[0.03, 0.25], [0.085, 0.25], [0.138, 0.25]], blue, 8); tube([[0.138, 0.25], [0.105, 0.15], [0.07, 0.033]], blue, 16);
+    const bar = antRod(0.012, 0.012, 0.2, ANT_BLACK, -0.005, 0.006, 0, 10); bar.rotation.z = Math.PI / 2;     // holds both digits
+    g.add(bar); g.rotation.y = Math.PI;
+  },
+  buoy(g) {
+    const red = antPhong(0xf0322f), rope = antPhong(0xe9d9a8);
+    for (let i = 0; i < 8; i++) {
+      const o = antMesh(new THREE.TorusGeometry(0.1, 0.036, 16, 10, Math.PI / 4), i % 2 ? ANT_WHITE : red, 0, 0.13, 0);
+      o.rotation.z = i * Math.PI / 4 + Math.PI / 8; g.add(o);
+    }
+    for (let i = 0; i < 4; i++) {
+      const pts = [-0.72, 0, 0.72].map(d => { const a = i * Math.PI / 2 + Math.PI / 4 + d, r = d ? 0.137 : 0.158; return [Math.cos(a) * r, 0.13 + Math.sin(a) * r]; });
+      g.add(antMesh(new THREE.TubeGeometry(antCurve(pts), 10, 0.006, 6), rope));
+    }
+  },
+  snow(g) {
+    const ball = new THREE.SphereGeometry(0.115, 36, 28), at = ball.attributes.position, n = antV();
+    for (let i = 0; i < at.count; i++) {                    // slightly lumpy
+      n.fromBufferAttribute(at, i).normalize();
+      n.multiplyScalar(0.115 * (1 + 0.05 * Math.sin(n.x * 7 + 1) * Math.sin(n.y * 6) + 0.025 * Math.sin(n.z * 11 + n.y * 5) + 0.012 * Math.sin(n.x * 23) * Math.sin(n.z * 21 + n.y * 17)));
+      at.setXYZ(i, n.x, n.y, n.z);
+    }
+    ball.computeVertexNormals();
+    g.add(antMesh(ball, antPhong(0xb9cfe6, { shininess: 5, specular: 0x111111 }), 0, 0.1, 0));
+  },
+  cactus(g) {
+    const green = phongFlat(0x4f9a3f), pot = antPhong(0xc4603a, { shininess: 10 }), petal = antPhong(0xff5fa2);
+    const arm = (r, h, x, y, flat) => { const o = antRod(r, r, h, green, x, y, 0, 8); if (flat) o.rotation.z = Math.PI / 2; g.add(o); };
+    const cap = (r, x, y) => g.add(antMesh(new THREE.SphereGeometry(r, 8, 6), green, x, y, 0));
+    g.add(antRod(0.075, 0.055, 0.075, pot, 0, 0.037, 0), antRod(0.084, 0.084, 0.022, pot, 0, 0.078, 0), antRod(0.07, 0.07, 0.006, antPhong(0x5a3b2e), 0, 0.09, 0));
+    arm(0.034, 0.19, 0, 0.18); cap(0.034, 0, 0.275);
+    arm(0.019, 0.06, 0.05, 0.15, true); arm(0.021, 0.075, 0.085, 0.18); cap(0.021, 0.085, 0.218);
+    arm(0.019, 0.055, -0.048, 0.185, true); arm(0.021, 0.06, -0.08, 0.212); cap(0.021, -0.08, 0.242);
+    for (let i = 0; i < 5; i++) g.add(antBall(0.014, petal, Math.cos(i * ANT_TURN / 5) * 0.015, 0.312, Math.sin(i * ANT_TURN / 5) * 0.015, 1, 0.6, 1));
+    g.add(antBall(0.009, ANT_YELLOW, 0, 0.32, 0));
+  },
+  gift(g) {
+    const red = antPhong(0xe0202f), lid = antPhong(0xf02c3b), ribbon = antPhong(0x18a14a, { shininess: 90 });
+    g.add(antBox(0.18, 0.15, 0.18, red, 0, 0.077, 0), antBox(0.196, 0.04, 0.196, lid, 0, 0.165, 0), antBox(0.04, 0.154, 0.186, ribbon, 0, 0.077, 0), antBox(0.186, 0.154, 0.04, ribbon, 0, 0.077, 0),
+      antBox(0.042, 0.044, 0.202, ribbon, 0, 0.165, 0), antBox(0.202, 0.044, 0.042, ribbon, 0, 0.165, 0), antBall(0.02, ribbon, 0, 0.2, 0));
+    for (const s of [-1, 1]) { const o = antMesh(new THREE.TorusGeometry(0.036, 0.013, 10, 24), ribbon, s * 0.042, 0.212, 0); o.scale.set(1.15, 0.75, 1.6); o.rotation.z = s * 0.45; g.add(o); }
+    g.rotation.y = 0.5;
+  },
+  crown(g) {
+    const gold = antPhong(0xf5b81c, { shininess: 110, specular: 0xffffff, side: THREE.DoubleSide }), gems = [0xe8283f, 0x2468e8, 0x18a14a].map(c => antPhong(c, { shininess: 120 })), n = 60, r = 0.095, pos = [], idx = [];
+    for (let i = 0; i <= n; i++) {
+      const a = i / n * ANT_TURN, h = 0.075 + 0.085 * (1 - Math.abs((i / n * 6) % 1 - 0.5) * 2), k = i * 2;
+      pos.push(Math.cos(a) * r, 0, Math.sin(a) * r, Math.cos(a) * r * 1.16, h, Math.sin(a) * r * 1.16);
+      if (i < n) idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+    }
+    g.add(antMesh(antShape(pos, null, idx), gold), antRing(0.097, 0.012, gold, 0, 0.008, 0), antRod(0.095, 0.095, 0.004, antPhong(0x8c1230), 0, 0.01, 0, 30));
+    for (let i = 0; i < 6; i++) {
+      const a = (i + 0.5) / 6 * ANT_TURN, b = i / 6 * ANT_TURN;
+      g.add(antBall(0.017, gold, Math.cos(a) * 0.112, 0.168, Math.sin(a) * 0.112), antBall(0.014, gems[i % 3], Math.cos(b) * 0.102, 0.05, Math.sin(b) * 0.102));
+    }
+  },
+  ball(g) {
+    // black patches at the 12 corners of an icosahedron, seams halfway between neighbours
+    const f = (1 + Math.sqrt(5)) / 2, spots = [];
+    for (const a of [-1, 1]) for (const b of [-f, f]) for (const p of [[0, a, b], [a, b, 0], [b, 0, a]]) spots.push(antV(...p).normalize());
+    const map = canvasTexture(512, 256, (c, w, h) => {
+      const img = c.createImageData(w, h);
+      for (let j = 0, o = 0; j < h; j++) {
+        const y = Math.cos((j + 0.5) / h * Math.PI), r = Math.sqrt(1 - y * y);
+        for (let i = 0; i < w; i++, o += 4) {
+          const a = i / w * ANT_TURN, x = -Math.cos(a) * r, z = Math.sin(a) * r;
+          let near = -1, next = -1;
+          for (const s of spots) { const d = s.x * x + s.y * y + s.z * z; if (d > near) { next = near; near = d; } else if (d > next) next = d; }
+          img.data[o] = img.data[o + 1] = img.data[o + 2] = near > 0.93 || near - next < 0.014 ? 26 : 250; img.data[o + 3] = 255;
+        }
+      }
+      c.putImageData(img, 0, 0);
+    });
+    g.add(antMesh(new THREE.SphereGeometry(0.118, 36, 28), antPhong(0xffffff, { map }), 0, 0.105, 0));
+  }
+};
+
+// name, then how it is built: long = mast length against the car's, size = topper size, least = shortest mast that
+// keeps it off the roof, bend = how far the tip swings
+// against a plain mast, masts = [sideways offset, length] for more than one, mast = its colour
+const ANTENNAS = {
+  none: { name: 'None' },
+  whip: { name: 'Classic Whip', long: 1.15 },
+  twin: { name: 'Rally Twins', masts: [[0, 1.15], [0.17, 0.9]], mast: 0xe8e6ee, size: 0.8 },
+  led: { name: 'Neon Whip', long: 1.2, bend: 1.2 },
+  flag: { name: 'Chequered Flag', long: 1.2, least: 0.42 },
+  smile: { name: 'Smiley Ball' },
+  duck: { name: 'Rubber Duck' },
+  star: { name: 'Super Star' },
+  cone: { name: 'Traffic Cone', size: 1.1 },
+  pin: { name: 'Pinwheel', long: 1.12 },
+  dice: { name: 'Lucky Dice', long: 0.9, size: 0.95 },
+  bolt: { name: 'Lightning Bolt' },
+  tree: { name: 'Forest Tree' },
+  puppy: { name: 'Puppy', size: 1.05 },
+  santa: { name: 'Santa Hat', size: 1.1 },
+  sun: { name: 'Sunset Sun', size: 1.05 },
+  train: { name: 'Toy Train', size: 0.95 },
+  n67: { name: '67', size: 1.05 },
+  buoy: { name: 'Lifebuoy' },
+  snow: { name: 'Snowball' },
+  cactus: { name: 'Cactus Pot', size: 1.05 },
+  gift: { name: 'Present' },
+  crown: { name: 'Gold Crown' },
+  ball: { name: 'Football' }
+};
+const antIds = () => Object.keys(ANTENNAS);
+
+// Join a group's meshes, one mesh per material. Plain colours of the same kind share a material (the colour goes
+// into the points), so a topper costs 1-4 draws instead of up to 40.
+function antMerge(group) {
+  const sets = new Map();
+  group.updateMatrixWorld(true);
+  group.traverse(o => {
+    if (!o.isMesh) return;
+    const m = o.material, key = [m.type, m.shininess, m.specular && m.specular.getHex(), m.emissive && m.emissive.getHex(), m.side, m.flatShading, m.map && m.map.uuid].join();
+    let s = sets.get(key);
+    if (!s) sets.set(key, s = { m, pos: [], nor: [], col: [], uv: [], idx: [] });
+    const g = o.geometry.clone().applyMatrix4(o.matrixWorld), from = s.pos.length / 3, n = g.attributes.position.count, own = g.attributes.color, uv = g.attributes.uv;
+    for (let i = 0; i < n; i++) {
+      s.pos.push(g.attributes.position.getX(i), g.attributes.position.getY(i), g.attributes.position.getZ(i));
+      s.nor.push(g.attributes.normal.getX(i), g.attributes.normal.getY(i), g.attributes.normal.getZ(i));
+      if (own) s.col.push(own.getX(i), own.getY(i), own.getZ(i)); else s.col.push(m.color.r, m.color.g, m.color.b);
+      s.uv.push(uv ? uv.getX(i) : 0, uv ? uv.getY(i) : 0);
+    }
+    for (let i = 0, c = g.index ? g.index.count : n; i < c; i++) s.idx.push(from + (g.index ? g.index.getX(i) : i));
+  });
+  return [...sets.values()].map(s => {
+    const g = new THREE.BufferGeometry(), mat = s.m.clone();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(s.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(s.nor, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(s.col, 3)); if (mat.map) g.setAttribute('uv', new THREE.Float32BufferAttribute(s.uv, 2));
+    g.setIndex(s.idx);
+    mat.vertexColors = true; mat.color.setHex(0xffffff);
+    return new THREE.Mesh(g, mat);
+  });
+}
+const antTopCache = {};                                     // id -> meshes, kept for good and shared
+function antTop(id) {
+  if (!antTops[id]) return [];
+  if (!antTopCache[id]) {
+    const g = new THREE.Group(), inner = new THREE.Group();
+    antTops[id](inner); inner.scale.setScalar((ANTENNAS[id].size || 1) * 1.25); g.add(inner);
+    antTopCache[id] = antMerge(g);
+  }
+  return antTopCache[id].map(o => new THREE.Mesh(o.geometry, o.material));
+}
+// a straight mast of length len, its foot and its spring
+function antMast(id, len) {
+  const g = new THREE.Group(), a = ANTENNAS[id], short = len < 0.3;
+  if (id === 'led') {
+    const n = 23;
+    for (let i = 0; i < n; i++) g.add(antMesh(new THREE.CylinderGeometry(0.017, 0.017, len * 0.96 / n, 10, 1, i < n - 1), antFlat(new THREE.Color().setHSL(0.48 + 0.42 * (i + 1) / 24, 1, 0.6)), 0, len * (0.04 + 0.96 * (i + 0.5) / n), 0));
+    g.add(antRod(0.03, 0.045, 0.07, ANT_BLACK, 0, 0.02, 0, 16));
+    return g;
+  }
+  const r = short ? 0.014 : 0.011;
+  g.add(antMesh(new THREE.CylinderGeometry(r, r, len, 8, 20), a.mast ? antPhong(a.mast) : ANT_BLACK, 0, len / 2, 0), antRod(0.03, 0.042, 0.035, ANT_BLACK, 0, 0.012, 0, 16));
+  for (let i = 0; i < (short ? 4 : 6); i++) {
+    const coil = antMesh(new THREE.TorusGeometry(0.021, 0.006, 6, 14), ANT_CHROME, 0, 0.04 + i * 0.015, 0);
+    coil.rotation.x = Math.PI / 2; g.add(coil);
+  }
+  return g;
+}
+
+// put antenna id on a car model ('none' takes it off and frees its masts)
+function applyAntenna(m, id) {
+  if (!ANTENNAS[id] || !ANT_AT[m.design]) id = 'none';
+  if ((m.antenna ? m.antenna.id : 'none') === id) return;
+  if (m.antenna) {
+    m.chassis.remove(m.antenna.group);
+    for (const a of m.antenna.masts) for (const o of a.meshes) { o.geometry.dispose(); o.material.dispose(); }
+    m.antenna = null;
+  }
+  if (id === 'none') return;
+  const a = ANTENNAS[id], [z, y, x, base] = ANT_AT[m.design], group = new THREE.Group();
+  group.position.set(x, y, z);
+  const masts = (a.masts || [[0, a.long || 1]]).map(([side, long]) => {
+    const len = Math.max(a.least || 0, base * long), one = new THREE.Group(), top = new THREE.Group(), meshes = antMerge(antMast(id, len));
+    for (const o of meshes) o.rest = o.geometry.attributes.position.array.slice();
+    one.position.x = side; for (const o of antTop(id)) top.add(o);
+    one.add(top, ...meshes); group.add(one);
+    return { len, k: a.masts ? long : a.bend || 1, top, meshes };
+  });
+  group.traverse(o => { if (o.isMesh) o.castShadow = id !== 'led'; });
+  m.chassis.add(group);
+  m.antenna = { id, group, masts, base, x: 0, z: 0, vx: 0, vz: 0, squash: 0, vs: 0, ax: 0, ay: 0, az: 0, t: 0, last: null, shown: null };
+  bendAntenna(m.antenna, 0, 0, 1);
+}
+
+// ---- movement
+// Bend the masts so the tip of a plain one sits x, z metres off centre. A point u of the way up moves by u squared,
+// and turns with the mast; the topper sits on the end.
+const antLean = antV(), antTurn = new THREE.Quaternion();
+function bendAntenna(a, x, z, stretch) {
+  for (const { len, k, top, meshes } of a.masts) {
+    const L = len * stretch, bx = x * k, bz = z * k, H = Math.sqrt(Math.max(0.05 * L * L, L * L - bx * bx - bz * bz)), drop = H - L;
+    for (const o of meshes) {
+      const from = o.rest, at = o.geometry.attributes.position, to = at.array;
+      for (let i = 0; i < from.length; i += 3) {
+        const u = clamp(from[i + 1] / len, 0, 1), px = from[i], py = from[i + 1] - u * len, pz = from[i + 2];
+        let tx = 2 * bx * u, ty = L + 2 * drop * u, tz = 2 * bz * u;
+        const n = 1 / Math.hypot(tx, ty, tz); tx *= n; ty *= n; tz *= n;
+        const q = (px * tx + pz * tz) / (1 + ty);           // turn (px, py, pz) from straight up to the mast's direction
+        to[i] = bx * u * u + px + (py - q) * tx;
+        to[i + 1] = u * L + drop * u * u + py * ty - px * tx - pz * tz;
+        to[i + 2] = bz * u * u + pz + (py - q) * tz;
+      }
+      at.needsUpdate = true; o.frustumCulled = false;
+    }
+    antLean.set(2 * bx, L + 2 * drop, 2 * bz).normalize();
+    top.position.set(bx, H, bz); top.quaternion.copy(antTurn.setFromUnitVectors(ANT_UP, antLean));
+  }
+}
+// The spring (same movement as the clip Joshua saw, 12-24): the tip leans away from the way the car is pushed, the
+// wind presses it back, the road makes it buzz. Car frame: +x = the car's left, +z = its nose.
+function swayAntenna(car, dt) {
+  const a = car.model.antenna;
+  if (!a || !(dt > 0)) return;
+  const short = a.base < 0.3, w = short ? 17 : 13.5, soft = short ? 0.7 : 1, damp = 0.13, reach = a.base * 0.62;      // sway speed (rad/s), how much it feels, how soon it settles, furthest bend
+  const c = Math.cos(car.heading), s = Math.sin(car.heading), v = Math.hypot(car.vx || 0, car.vz || 0), cap = q => clamp(q, -45, 45), now = { vx: car.vx || 0, vz: car.vz || 0, y: car.y || 0, vy: 0 };
+  if (a.last) {
+    const k = Math.min(1, dt * 25), dx = (now.vx - a.last.vx) / dt, dz = (now.vz - a.last.vz) / dt;
+    now.vy = (now.y - a.last.y) / dt;
+    a.ax += (cap(dx * c - dz * s) - a.ax) * k; a.az += (cap(dx * s + dz * c) - a.az) * k; a.ay += (cap((now.vy - a.last.vy) / dt) - a.ay) * k;
+  }
+  a.last = now;
+  const n = Math.max(1, Math.ceil(dt * 480)), h = dt / n, road = Math.min(1, v / 60), wind = -0.0035 * v * v;
+  for (let i = 0; i < n; i++) {
+    a.t += h; const t = a.t;
+    const bx = road * (5 * Math.sin(t * 15.1) * Math.sin(t * 2.3) + 3 * Math.sin(t * 23.7 + 1)), bz = road * (5 * Math.sin(t * 13.3 + 2) * Math.sin(t * 1.7) + 3 * Math.sin(t * 27.1));
+    a.vx += (-w * w * a.x - 2 * damp * w * a.vx - a.ax * soft + bx) * h; a.vz += (-w * w * a.z - 2 * damp * w * a.vz - a.az * soft + wind + bz) * h;
+    a.x += a.vx * h; a.z += a.vz * h;
+    a.vs += (-900 * a.squash - 9 * a.vs - a.ay * 1.2 + road * 14 * Math.sin(t * 31)) * h; a.squash += a.vs * h;
+  }
+  const r = Math.hypot(a.x, a.z), q = r > 1e-6 ? reach * Math.tanh(r / reach) / r : 1;       // bends less and less near the limit
+  const x = a.x * q, z = a.z * q, stretch = 1 + clamp(a.squash, -0.12, 0.08), was = a.shown;
+  if (was && Math.abs(was[0] - x) + Math.abs(was[1] - z) + Math.abs(was[2] - stretch) < 2e-4) return;       // at rest
+  a.shown = [x, z, stretch];
+  bendAntenna(a, x, z, stretch);
+}
+// a flick when it goes on in the Garage
+function flickAntenna(m) { const a = m.antenna; if (a) { a.vx = 1.1 * Math.sqrt(a.base); a.vz = -0.6 * Math.sqrt(a.base); } }
+// where the Garage picture's camera stands: behind the car, far enough back to fit the whole antenna, from its foot to the
+// top of the tallest topper (ANT_TALL above the mast)
+const ANT_TALL = 0.45;
+const antennaView = design => { const [z, y, x, len] = ANT_AT[design], h = len + ANT_TALL; return [3.75, 0.1, 2.15 * h + 0.2, x, y + h / 2, z]; };
+// ---------------------------------------------------------------- spoilers (12-24)
+// Joshua 12-24: a Garage look called Spoiler. Every car offers Default (its own, exclusive to it), None, or one of
+// these. Each is shaped for the car that wears it: where it may stand comes from SPOILER_AT, and its feet are cut
+// to the car's own surface, so nothing floats or sinks in. No dorsal fins, and nothing a car already has.
+// The parts of a car's own spoiler are marked with P.spoiler(...) in car-designs.js, so they can come off.
+// Prices are in CREDIT_LOOKS (career.js). Car space: x across, y up, z forward, in metres.
+// zf..zr: the part of the deck or roof a spoiler may stand on; w: half the width there; h: height scale
+const SPOILER_AT = {
+  minos: { zf: -1.72, zr: -1.94, w: .74 }, kuruma: { zf: -1.62, zr: -2.08, w: .86 }, drifter: { zf: -1.55, zr: -2.02, w: .86 }, raijin: { zf: -1.52, zr: -2.0, w: .86 },
+  mallardo: { zf: -1.62, zr: -2.04, w: .88 }, zeno: { zf: -1.6, zr: -2.08, w: .88 }, donza: { zf: -1.72, zr: -2.12, w: .88 }, volta: { zf: -1.6, zr: -2.0, w: .88 },
+  oasis: { zf: 0.02, zr: -.63, w: .6, h: .55, kind: 'cage' }, dune: { zf: -1.35, zr: -1.78, w: .84, h: .6, kind: 'roof' }, rally: { zf: -1.02, zr: -1.41, w: .74, h: .7, kind: 'roof' },
+  scorpion: { zf: -1.62, zr: -1.79, w: .8, h: .6, kind: 'roof' }, buck: { zf: -1.58, zr: -1.97, w: .8 }, gt: { zf: -1.52, zr: -2.08, w: .84 }, eagle: { zf: -1.66, zr: -2.08, w: .88 },
+  rocket: { zf: -1.55, zr: -2.02, w: .88 }, dyna: { zf: -1.45, zr: -1.89, w: .83, kind: 'bed' }, watta: { zf: -.98, zr: -1.29, w: .74, h: .7, kind: 'roof' },
+  ampera: { zf: -1.52, zr: -1.88, w: .78 }, omega: { zf: -1.6, zr: -2.06, w: .84, kind: 'pods' }
+};
+// Retro Fins on the cars that need their own spot: [x, front, back, height]. Scorpion: outside the roof rack;
+// Mesa and Watta: on the shoulders beside the rear glass
+const SPOILER_FINS = { minos: [.785, -1.3, -1.92, .32], scorpion: [.83, -.95, -1.78, .26], rally: [.875, -1.12, -1.9, .3], watta: [.855, -1.05, -1.76, .28], dune: [.83, -.95, -1.79, .26] };
+const spoilerSpots = {};
+function spoilerSpot(design) {
+  if (spoilerSpots[design]) return spoilerSpots[design];
+  const g = carShell(design, true), c = Object.assign({ h: 1, kind: 'deck', id: design, wide: g.body.max.x }, SPOILER_AT[design]);
+  const top = [g.paint, g.glass, g.detail, g.parts.trim], seen = {};
+  // the car's own surface under a point (Oasis has no deck or roof: its spoilers stand on a flat panel on the cage)
+  c.y = (x, z) => {
+    if (c.kind === 'cage') return 1.812;
+    const k = x.toFixed(3) + z.toFixed(3);
+    return k in seen ? seen[k] : (seen[k] = skinHit(top, 1, 1, x, z) || 0);
+  };
+  c.top = Math.max(...[0, .3, .6].map(x => c.y(x * c.w / .8, c.zr + .06)));
+  return spoilerSpots[design] = c;
+}
+// faces of a closed shape all looking outwards
+function outward(geo) {
+  const p = geo.attributes.position.array, ix = geo.index.array;
+  let v = 0;
+  for (let i = 0; i < ix.length; i += 3) {
+    const [a, b, c] = [ix[i] * 3, ix[i + 1] * 3, ix[i + 2] * 3];
+    v += p[a] * (p[b + 1] * p[c + 2] - p[b + 2] * p[c + 1]) - p[a + 1] * (p[b] * p[c + 2] - p[b + 2] * p[c]) + p[a + 2] * (p[b] * p[c + 1] - p[b + 1] * p[c]);
+  }
+  if (v < 0) for (let i = 0; i < ix.length; i += 3) [ix[i + 1], ix[i + 2]] = [ix[i + 2], ix[i + 1]];
+  geo.computeVertexNormals();
+}
+// The tools the designs are made with. A part's colour is 'paint' (the body colour and finish), 'trim' or 'chrome'
+// (those Body colours), 'neon' or 'lamp' (they shine at night), or a fixed colour.
+function spoilerKit(c) {
+  const parts = { paint: [], trim: [], chrome: [], detail: [], light: [] }, glows = [];
+  const add = (geo, k) => {
+    if (k === 'paint') parts.paint.push([geo]);
+    else if (k === 'trim') parts.trim.push([geo, COL.trim]);
+    else if (k === 'chrome') parts.chrome.push([geo, COL.chrome]);
+    else if (k === 'neon' || k === 'lamp') parts.light.push([geo, k === 'neon' ? 0xa8fbff : 0xff2a3c]);
+    else parts.detail.push([geo, k]);
+    return geo;
+  };
+  const glow = (...p) => glows.push(p);           // soft light in the air: x, y, z, width, height
+  // a skin through closed outlines ([x, y, z] points), with flat ends
+  function loft(rings, k, cap = true) {
+    const n = rings[0].length, p = [], ix = []; rings.forEach(r => r.forEach(q => p.push(...q)));
+    for (let i = 0; i + 1 < rings.length; i++) for (let j = 0; j < n; j++) { const a = i * n + j, b = i * n + (j + 1) % n; ix.push(a, b, a + n, b, b + n, a + n); }
+    if (cap) for (const e of [0, rings.length - 1]) { const o = p.length / 3, c = [0, 1, 2].map(d => rings[e].reduce((s, q) => s + q[d], 0) / n); rings[e].forEach(q => p.push(...q)); p.push(...c); for (let j = 0; j < n; j++) e ? ix.push(o + j, o + (j + 1) % n, o + n) : ix.push(o + (j + 1) % n, o + j, o + n); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.setIndex(ix); outward(geo); add(geo, k); return geo;
+  }
+  // wing section at x: middle of the chord at (y, z), nose lower than tail by pitch, with a small flick at the back
+  const SEC = [[.5, 0], [.44, .32], [.3, .5], [.05, .52], [-.25, .4], [-.42, .42], [-.5, .5], [-.5, .2], [-.4, 0], [-.2, -.1], [.1, -.3], [.35, -.38], [.46, -.25]];
+  const sec = (x, y, z, ch, th, pitch = .14) => { const cs = Math.cos(pitch), sn = Math.sin(pitch); return SEC.map(([a, b]) => { const u = a * ch, v = b * th; return [x, y + v * cs - u * sn, z + u * cs + v * sn]; }); };
+  const blade = (k, half, f, n = 16) => loft(Array.from({ length: n + 1 }, (_, i) => { const x = half * (2 * i / n - 1); return sec(x, ...f(Math.abs(x) / half, x)); }), k);
+  // a plate standing along the car: outline in [z, y], thickness t, at x, leaning out by lean (about y0)
+  function plate(k, pts, t, x, lean = 0, y0 = 0, smooth = false) {
+    const s = new THREE.Shape(); s.moveTo(...pts[0]); if (smooth) s.splineThru(pts.slice(1).concat([pts[0]]).map(p => new THREE.Vector2(...p))); else pts.slice(1).forEach(p => s.lineTo(...p));
+    const b = Math.min(.007, t * .3), geo = new THREE.ExtrudeGeometry(s, { depth: t - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 5 });
+    geo.translate(0, 0, -(t - 2 * b) / 2); geo.rotateY(-Math.PI / 2); const p = geo.attributes.position;
+    if (lean) { for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) + (p.getY(i) - y0) * lean); geo.computeVertexNormals(); }
+    geo.translate(x, 0, 0); return add(geo, k);
+  }
+  // the car's surface along z at x, sunk a little: a flush foot for posts and fins (front to back)
+  const foot = (x, z0, z1, n = 6, sink = .02) => Array.from({ length: n + 1 }, (_, i) => { const z = z0 + (z1 - z0) * i / n; return [z, Math.min(c.y(x - .02, z), c.y(x + .02, z), c.y(x, z)) - sink]; });
+  // raked post from the deck up to (y, z), with its flat foot plate
+  function post(x, y, z, k = 'trim', len = .15, t = .034, zb) { if (c.kind === 'bed') { zb = -1.862; len = .085; } if (c.id === 'minos') { zb = -1.932; len = .075; }   // Minos: on the strip behind its big rear glass
+    const b = zb === undefined ? Math.max(c.zr + .1, Math.min(z + .06, c.zf - .1)) : zb;
+    plate(k, [...foot(x, b + len / 2, b - len / 2), [z - len * .42, y], [z + len * .42, y]], t, x);
+    const f = foot(x, b + len / 2 + .025, b - len / 2 - .025, 4, .012); plate('trim', [...f, ...f.slice().reverse().map(([a, h]) => [a, h + .026])], t + .05, x); }
+  const ball = (x, y, z, r, k, sz = 1) => { const geo = new THREE.SphereGeometry(r, 16, 12); geo.scale(1, 1, sz); geo.translate(x, y, z); return add(geo, k); };
+  // a round bar through the points, with round ends
+  const tube = (pts, r, k, seg = 24) => {
+    for (const p of [pts[0], pts[pts.length - 1]]) { const end = new THREE.SphereGeometry(r, 8, 6); end.translate(...p); add(end, k); }
+    return add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), seg, r, 8), k);
+  };
+  return { parts, glows, add, glow, loft, sec, blade, plate, foot, post, tube, ball };
+}
+const spoilerSpan = c => c.kind === 'cage' ? .84 : Math.min(.94, c.w + .06), spoilerFeet = c => c.kind === 'pods' ? .74 : c.kind === 'cage' ? .5 : .46;
+const spoilerZ = c => c.zr + .02;
+const SPOILERS = {
+  stock: { name: 'Default' }, none: { name: 'None' },
+  twin: { name: 'Twin Deck', make: (c, K) => { const w = spoilerSpan(c), z = spoilerZ(c), y = c.top + .25 * c.h, y2 = y + .23 * Math.max(.75, c.h);
+    for (const s of [-1, 1]) { K.post(s * spoilerFeet(c), y, z);
+      K.plate('paint', [[z + .2, y - .05], [z + .2, y + .06], [z + .1, y2 + .05], [z - .18, y2 + .1], [z - .22, y2 + .04], [z - .16, y - .05]], .03, s * w); }
+    K.blade('trim', w, () => [y, z, .3, .036]); K.blade('paint', w, () => [y2, z - .05, .24, .034, .2]); } },
+  whale: { name: 'Whale Tail', make: (c, K) => { const roof = c.id === 'dune' ? (x, z) => Math.max(...[-.12, -.06, 0, .06, .12].map(d => c.y(x + d, z))) : c.y, w = c.kind === 'pods' ? .5 : c.kind === 'cage' ? .6 : spoilerSpan(c) - .06, n = 20, rim = [], back = c.kind === 'roof' ? .17 : .16, up = .17 * Math.max(.8, c.h), rings = [];
+    for (let i = 0; i <= n; i++) { const t = 2 * i / n - 1, x = w * t, q = Math.pow(Math.abs(t), 3.2), z0 = c.zr + .3 - .06 * q - (c.id === 'minos' || c.kind === 'bed' ? .16 : c.id === 'scorpion' ? .13 : 0), z1 = c.zr - back + (back + .02) * q, y1 = c.y(x, c.zr + .04) + up * (1 - .35 * q);
+      const s0 = roof(x, z0), s1 = c.y(x, c.zr + .03), bot = Math.min(s1, c.y(x, c.zr + .1)), top = [], N = 6;
+      for (let k = 0; k <= N; k++) { const u = k / N, z = z0 + (z1 - z0) * u, base = s0 + (y1 - s0) * (u * u * .75 + u * .25); top.push([x, z > c.zr + .03 ? Math.max(base, roof(x, z) + .004) : base, z]); }
+      rings.push([...top, [x, y1 - .05, z1 + .01], [x, bot - .025, c.zr + .02], [x, (s0 + bot) / 2 - .03, (z0 + c.zr) / 2], [x, c.y(x, z0) - .03, z0 - .02]]); rim.push([x, y1 + .004, z1 + .004]); }
+    K.loft(rings, 'paint'); K.tube(rim, .026, 'trim', 60); for (const p of [rim[0], rim[n]]) K.ball(...p, .026, 'trim');
+    for (let k = 0; k < 4; k++) { const u = .3 + k * .13, r = [6, 10, 14].map(i => { const R = rings[i], f = u * 6, a = Math.floor(f); return [R[a][0], R[a][1] + (R[a + 1][1] - R[a][1]) * (f - a) + .001, R[a][2] + (R[a + 1][2] - R[a][2]) * (f - a)]; }); K.tube(r, .011, 'trim', 14); } } },
+  hoop: { name: 'Hoop Wing', make: (c, K) => { // one body-coloured arch: its legs grow out of the rear corners and flow into a low flat wing
+    const F = SPOILER_FINS[c.id] && c.id !== 'rally' && c.id !== 'watta' ? SPOILER_FINS[c.id] : null, r = c.kind === 'roof' || c.kind === 'cage';
+    const x0 = F ? F[0] : c.kind === 'cage' ? .6 : c.kind === 'pods' ? .8 : c.kind === 'bed' ? .83 : r ? c.w - .03 : c.w - .05, z0 = F ? F[1] + (r ? .1 : 0) : r ? c.zf + .06 : c.zr + .66, z1 = F ? F[2] : c.zr + .015;
+    const y = c.top + .25 * Math.max(.72, c.h), zb = z1 - .1, zf = zb + (r ? .25 : .28), x1 = x0 - .07, R = .075, rings = [], N = 18;
+    const M = 14, prof = Array.from({ length: 2 * M }, (_, i) => { const up = i <= M, u = up ? i / M : 2 - i / M; return [u, (up ? 1 : -1) * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(2 * u - 1), 6)), .5)]; });
+    // half path: up the leg, round the corner, along the wing. u runs front to back, side is the outer or inner skin
+    const leg = 10, half = [];
+    for (let i = 0; i <= leg; i++) { const t = i / leg; half.push(prof.map(([u, sd]) => { const g = t, e = Math.pow(1 - t, 1.7), a = z0 * e + zf * (1 - e), b = z1 * (1 - t) + zb * t, z = a + (b - a) * u, base = c.y(x0 - .01, z) - .025, yt = y - R; return [x0 + (x1 - x0) * t + sd * (.034 - .008 * t), base + (yt - base) * g, z]; })); }
+    for (let i = 1; i <= 6; i++) { const a = i / 6 * Math.PI / 2, cx = x1 - R, cy = y - R; half.push(prof.map(([u, sd]) => { const q = R + sd * (.026 - .006 * i / 6); return [cx + Math.cos(a) * q, cy + Math.sin(a) * q + (u - .5) * .035 * i / 6, zf + (zb - zf) * u]; })); }
+    for (let i = 1; i <= 6; i++) { const x = (x1 - R) * (1 - i / 6); half.push(prof.map(([u, sd]) => [x, y + sd * .02 + (u - .5) * .035, zf + (zb - zf) * u])); }
+    const other = half.slice(0, -1).reverse().map(q => q.map(([x, yy, z]) => [-x, yy, z]));
+    K.loft([...half, ...other], 'paint'); } },
+  light: { name: 'Light Blade', make: (c, K) => { const w = spoilerSpan(c), z = spoilerZ(c), y = c.top + .24 * c.h, f = a => y + .05 * a * a;
+    for (const s of [-1, 1]) K.post(s * spoilerFeet(c), y + .02, z, 'trim', .11, .026);
+    K.blade('trim', w, a => [f(a), z, .2 - .06 * a, .03, .1]);
+    const at = (dz, dy) => Array.from({ length: 13 }, (_, i) => { const t = i / 6 - 1; return [t * w * .985, f(Math.abs(t)) + dy, z + dz + .03 * Math.abs(t) * Math.sign(-dz)]; });
+    K.tube(at(-.105, .018), .021, 'neon', 40); K.tube(at(.1, -.016), .012, 'neon', 40);
+    for (const x of [-.6, -.2, .2, .6]) K.glow(x * w, y + .03, z - .13, .7, .35); } },
+  bat: { name: 'Bat Wing', make: (c, K) => { const w = spoilerSpan(c), z = spoilerZ(c) + .1, y = (c.kind === 'pods' ? c.y(0, c.zr) + .14 : c.top) + .16 * c.h, n = 72, ribs = [0, .34, .67, 1], rise = a => y + .3 * Math.max(.7, c.h) * Math.pow(a, 1.35);
+    const lead = a => z + .08 - .2 * a, trail = a => { const i = Math.min(2, Math.floor(a * 3)), u = a * 3 - i; return z - .27 - .05 * a + (.13 - .02 * i) * Math.sin(Math.PI * u); };
+    K.loft(Array.from({ length: n + 1 }, (_, i) => { const x = w * (2 * i / n - 1), a = Math.abs(x) / w, l = lead(a), t = trail(a), h = rise(a), k = [[l, 0], [l - .02, .013], [(l + t) / 2, .02], [t, .012], [t, 0], [(l + t) / 2, -.008]]; return k.map(([zz, d]) => [x, h + d + (l - zz) * .16, zz]); }), 0x3a2a63);
+    for (const a of ribs) for (const s of a ? [-1, 1] : [1]) { const l = lead(a), t = trail(a) - .02; K.tube([0, .5, 1].map(u => { const zz = l + (t - l) * u; return [s * a * w * .995, rise(a) + .012 + (l - zz) * .16, zz]; }), .014, 'trim', 10); }
+    for (const s of [-1, 1]) { K.tube(Array.from({ length: 9 }, (_, i) => { const a = i / 8; return [s * a * w, rise(a) + .008, lead(a)]; }), .018, 'trim', 24); K.post(s * .3, rise(.3 / w) + .012, z - .06, 'trim', .13); } } },
+  gull: { name: 'Gull Wing', make: (c, K) => { const w = spoilerSpan(c), z = spoilerZ(c), y = (c.kind === 'pods' ? c.y(0, c.zr) + .1 : c.top) + (c.kind === 'roof' ? .16 : .13) * c.h + (c.kind === 'roof' ? .02 : 0), f = a => y + .17 * Math.max(.6, c.h) * Math.pow(a, 1.15), q = c.kind === 'cage' ? .3 : .16;
+    for (const s of [-1, 1]) K.post(s * q, f(q / w) - .008, z, 'trim', .17, .04);
+    K.blade('paint', w, a => [f(a), z - .1 * a, .33 - .13 * a, .042], 32);
+    for (const s of [-1, 1]) K.plate('trim', [[z + .02, f(1) - .02], [z - .21, f(1) - .02], [z - .25, f(1) + .13], [z - .15, f(1) + .13]], .024, s * w, s * .25, f(1)); } },
+  fins: { name: 'Retro Fins', make: (c, K) => { const F = SPOILER_FINS[c.id] || [], r = c.kind === 'roof' || c.kind === 'cage', x = F[0] || (c.kind === 'cage' ? .56 : c.kind === 'pods' ? .78 : c.kind === 'bed' ? .83 : c.w - .07), z0 = F[1] || (r ? c.zf + .1 : c.id === 'minos' ? -1.3 : c.zr + .72), z1 = F[2] || c.zr + .02, H = F[3] || (r ? .24 : .32);
+    for (const s of [-1, 1]) { const f = K.foot(s * x, z0, z1, 22), yb = f[22][1]; const n = 8, top = Array.from({ length: n }, (_, i) => { const u = 1 - i / n, z = z0 + (z1 - z0) * u; return [z - .1 * u, c.y(s * x, z) + H * Math.pow(u, 1.5) - .01]; });
+      K.plate('paint', [...f, [z1 - .02, yb + .06], ...top], .07, s * x, s * .16, yb); const lx = s * x + s * .16 * H * .45;
+      for (const [d, k] of [[.42, .036], [.62, .03]]) { K.ball(s * x + s * .16 * H * d, yb + H * d, z1 - .02 - .1 * d, k, 'lamp', 1.7); } } } },
+  drag: { name: 'Drag Wing', make: (c, K) => { const w = c.kind === 'pods' ? .5 : Math.min(.9, c.w + .02), n = 14, z0 = c.zr + (c.id === 'minos' ? .06 : c.kind === 'bed' ? .14 : c.id === 'scorpion' ? .14 : .2), z1 = c.zr - .24, up = .36 * Math.max(.7, c.h), rings = [], ye = c.y(0, c.zr + .05) + up;
+    for (let i = 0; i <= n; i++) { const x = w * (2 * i / n - 1), y0 = c.y(x, z0); rings.push([[x, y0 - .015, z0 + .02], [x, y0 + .022, z0 + .0], [x, (y0 + ye) / 2 + .022, (z0 + z1) / 2 + .02], [x, ye + .012, z1], [x, ye + .06, z1 - .012], [x, ye + .056, z1 - .032], [x, ye - .012, z1 - .024], [x, (y0 + ye) / 2 - .02, (z0 + z1) / 2]]); }
+    K.loft(rings, 'paint'); K.blade('trim', w, () => [ye + .058, z1 - .02, .05, .03, .5], 4);
+    for (const s of [-1, 1]) { const f = K.foot(s * (w - .01), z0 + .06, c.zr + .01, 6); K.plate('trim', [...f, [z1 + .03, ye - up * .42], [z1 - .07, ye - .02], [z1 - .05, ye + .1], [z1 + .06, ye + .09]], .024, s * (w + .004)); }
+    for (const x of [-.3, .3]) if (x < w) K.tube([[x, c.y(x, c.zr + .015) - .015, c.zr + .015], [x, ye - .03, z1 - .0]], .015, 'chrome', 2); } },
+  surf: { name: 'Surfboard', make: (c, K) => { const w = c.kind === 'cage' ? .9 : Math.min(.98, c.wide + .05), z = spoilerZ(c) + .02, y = c.top + .27 * c.h, n = 48, half = t => .19 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t), 2.5)), .62) * (1 - .12 * t), lift = t => y + .1 * Math.pow(Math.abs(t), 4);
+    const ring = (t, k, up) => Array.from({ length: 16 }, (_, j) => { const a = j / 16 * 2 * Math.PI, s = Math.sin(a); return [w * t, lift(t) + up + .026 * Math.min(1, half(t) / .08) * Math.sign(s) * Math.pow(Math.abs(s), .6), z + Math.max(.004, half(t) * k) * Math.cos(a)]; });
+    const ts = Array.from({ length: n + 1 }, (_, i) => Math.sin((i / n - .5) * Math.PI)); K.loft(ts.map(t => ring(t, 1, 0)), 0xfff4d8);
+    const band = (a, b, k, wd = 1.012) => K.loft(Array.from({ length: 9 }, (_, i) => { const t = a + (b - a) * i / 8; return ring(t, wd, 0).map(([x, yy, zz]) => [x, lift(t) + (yy - lift(t)) * 1.09, zz]); }), k);
+    band(-.62, -.42, 0xff5a4a); band(-.4, -.33, 0xffc23a); band(.33, .4, 0xffc23a); band(.42, .62, 0xff5a4a); K.loft(ts.map(t => ring(t * .97, .06, 0).map(([x, yy, zz]) => [x, lift(t) + (yy - lift(t)) * 1.1, zz])), 0x1fa7b8);
+    for (const s of [-1, 1]) K.post(s * spoilerFeet(c), y - .004, z, 'trim', .15); K.plate(0x1fa7b8, [[z + .06, y - .02], [z - .05, y - .02], [z - .1, y - .14], [z - .05, y - .13]], .016, -.78); } }
+};
+// one design's shapes for one car, made the first time they are needed
+function spoilerGeo(design, id) {
+  const g = designGeo[design], all = g.spoilers || (g.spoilers = {});
+  if (all[id]) return all[id];
+  const c = spoilerSpot(design), K = spoilerKit(c);
+  if (c.kind === 'cage') K.loft([-.66, .66].map(x => [[x, 1.77, .08], [x, 1.812, .08], [x, 1.812, -.68], [x, 1.77, -.68]]), 'trim');
+  SPOILERS[id].make(c, K);
+  const { paint, ...rest } = K.parts, geo = { glows: K.glows };
+  if (paint.length) geo.paint = mergeGeos(paint);
+  for (const k in rest) if (rest[k].length) geo[k] = mergeColoured(rest[k]);
+  return (all[id] = geo);
+}
+const spoilerGlow = new THREE.SpriteMaterial({ map: softDot, color: 0x3ff2ff, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false });
+// does this car come with a spoiler of its own?
+const hasStockSpoiler = design => !!designGeo[design].plain;
+// the body-coloured part of the spoiler a car wears, for vinyls and stripes to run over
+const spoilerPaint = m => { const s = SPOILERS[m.spoilerOn].make && spoilerGeo(m.design, m.spoilerOn); return s && s.paint ? s : null; };
+// put a spoiler on a car model: 'stock' (its own), 'none', or one of SPOILERS
+function applySpoiler(m, id) {
+  if (!SPOILERS[id]) id = 'stock';
+  if (m.spoilerOn === id) return;
+  const g = carShell(m.design, id !== 'stock');
+  m.spoilerOn = id;
+  for (const k in m.skin) m.skin[k].geometry = g[k] || g.parts[k];
+  if (m.spoiler) { m.chassis.remove(m.spoiler); m.spoiler = null; }
+  if (!SPOILERS[id].make) return;
+  const s = spoilerGeo(m.design, id), mats = { paint: m.paint, trim: m.parts.trim, chrome: m.parts.chrome, detail: detailMat, light: lightMat };
+  m.spoiler = new THREE.Group();
+  for (const k in mats) if (s[k]) { const o = new THREE.Mesh(s[k], mats[k]); o.castShadow = true; m.spoiler.add(o); }
+  for (const [x, y, z, w, h] of s.glows) { const o = new THREE.Sprite(spoilerGlow); o.position.set(x, y, z); o.scale.set(w, h, 1); m.spoiler.add(o); }
+  m.chassis.add(m.spoiler);
+}
 // ---------------------------------------------------------------- garage looks
 // A soft sky-and-ground picture the shiny paint finishes reflect.
 const envTex = (() => {
@@ -11876,7 +12533,7 @@ function drawDecal3(g, style, s, t) {
     g.font = font(800, two ? 42 : 52, true); g.fillStyle = ink; g.fillText(s, 64, 59);
   }
 }
-const DEFAULT_CUSTOM = { stripes: 'none', body: 0xffb23e, stripe: null, trim: null, chrome: null, rims: null, glass: null, finish: 'gloss', rim: 'stock', decal: 'none', num: 7, nitro: 'orange', glow: 'none', vhue: 0, vinyl: 'none', vinylc: null };
+const DEFAULT_CUSTOM = { stripes: 'none', body: 0xffb23e, stripe: null, trim: null, chrome: null, rims: null, glass: null, finish: 'gloss', rim: 'stock', decal: 'none', num: 7, nitro: 'orange', glow: 'none', vhue: 0, vinyl: 'none', vinylc: null, spoiler: 'stock', antenna: 'none', speedo: 'classic' };
 function setPartColour(mat, hex) {
   const vc = hex == null;
   if (mat.vertexColors !== vc) { mat.vertexColors = vc; mat.needsUpdate = true; }
@@ -11902,8 +12559,10 @@ function applyCustom(m, c) {
   const ugc = UNDERGLOW[c.glow] && UNDERGLOW[c.glow].c;
   m.ug.visible = !!ugc; m.glowAnim = UNDERGLOW[c.glow] && UNDERGLOW[c.glow].anim || null;
   if (ugc) { m.ugPool.color.setHex(ugc); m.ugStrip.color.setHex(ugc); }
-  applyStripes(m, c.stripes);           // painted stripes (12-12), see vinyls.js
+  applySpoiler(m, c.spoiler);           // before the art: vinyls and stripes run over it (12-24)
+  applyStripes(m, VINYLS[c.vinyl] ? 'none' : c.stripes);   // painted stripes (12-12), see vinyls.js; a car wears a vinyl or stripes, never both (Joshua 12-24)
   applyVinyl(m, c.vinyl, c.vinylc == null ? 0xf2efe6 : c.vinylc, c.vhue);
+  applyAntenna(m, c.antenna);           // antennas.js
   for (const d of m.decals) m.chassis.remove(d);
   m.decals = [];
   const dtex = c.decal !== 'none' ? numberTexture(c.decal, c.num) : null;
@@ -11933,6 +12592,211 @@ function shuffleField() {
   allRivals.forEach((car, i) => { car.name = names[i]; });
 }
 shuffleField();
+// ---------------------------------------------------------------- speedometers (SPEEDO cosmetic, Joshua 12-24)
+// Each style is one 380 x 112 rectangle holding speed, revs and nitro. The nitro always sits on the top or left,
+// the side nearest the middle of the screen, so nobody has to look far away from the road (Joshua 12-24).
+// back(g) = the parts that never change, painted once per size; live(g, s) = the parts that move.
+// s = { kmh, revs 0..1, gear 1..5, nitro 0..1, low (under the 20% needed to fire), boost, t seconds, dist metres }
+// A new style: add it here (name, back, live) and give it a price in CREDIT_LOOKS (career/career.js).
+const SPEEDO_W = 380, SPEEDO_H = 112;
+const SPEEDOS = (() => {
+  const W = SPEEDO_W, H = SPEEDO_H, TAU = Math.PI * 2, MIN = 0.2;   // MIN = NITRO_MIN (input/keyboard.js loads later)
+  const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
+  const ORB = 'Orbitron', TIT = '"Titillium Web"';
+  function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+  function panel(g, fill, r = 14, edge, lw = 2) { rr(g, 0, 0, W, H, r); g.fillStyle = fill; g.fill(); if (edge) { rr(g, lw / 2, lw / 2, W - lw, H - lw, r - lw / 2); g.lineWidth = lw; g.strokeStyle = edge; g.stroke(); } }
+  function txt(g, t, x, y, font, fill, align = 'left') { g.font = font; g.textAlign = align; g.fillStyle = fill; g.fillText(t, x, y); }
+  // numbers sit in fixed cells so they never jiggle as they change
+  function digits(g, n, right, y, cell, paint) { const t = String(Math.round(n)); for (let i = 0; i < t.length; i++) paint(t[i], right - (t.length - i - 0.5) * cell, y); }
+  function num(g, n, right, y, cell, font, fill) { g.font = font; g.textAlign = 'center'; g.fillStyle = fill; digits(g, n, right, y, cell, (c, x, yy) => g.fillText(c, x, yy)); }
+  function grad(g, x0, y0, x1, y1, ...st) { const q = g.createLinearGradient(x0, y0, x1, y1); st.forEach((c, i) => q.addColorStop(Array.isArray(c) ? c[0] : i / (st.length - 1), Array.isArray(c) ? c[1] : c)); return q; }
+  const rand = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const bolt = (g, x, y, k) => { g.beginPath(); [[2, -8], [-5, 1.5], [-0.5, 1.5], [-2, 8], [5, -1.5], [0.5, -1.5]].forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](x + a * k, y + b * k)); g.closePath(); };
+
+  // 1 ---------------------------------------------------------------- Classic
+  const classic = {
+    name: 'Classic', back(g) { panel(g, 'rgba(26,14,44,0.6)', 16); for (const y of [10, 36]) { rr(g, 10, y, 360, 20, 10); g.fillStyle = 'rgba(26,14,44,0.75)'; g.fill(); }
+      txt(g, 'KM/H', 226, 100, '600 13px ' + TIT, 'rgba(255,246,233,0.75)', 'right'); txt(g, 'GEAR', 16, 100, '600 13px ' + TIT, 'rgba(255,246,233,0.75)'); },
+    live(g, s) {
+      num(g, s.kmh, 368, 101, 45, '900 50px ' + ORB, '#fff6e9'); txt(g, s.gear, 54, 100, '900 26px ' + ORB, '#fff6e9');
+      const bar = (y, v, col, label, a) => { const w = 360 * cl(v); g.save(); rr(g, 10, y, 360, 20, 10); g.clip(); g.globalAlpha = a; g.fillStyle = col; g.fillRect(10, y, w, 20); g.globalAlpha = 1;
+        for (const [x0, x1, c] of [[10, w, '#1a0e2c'], [10 + w, 360 - w, 'rgba(255,246,233,0.85)']]) { g.save(); g.beginPath(); g.rect(x0, y, x1, 20); g.clip(); txt(g, label, 22, y + 14.5, '700 12px ' + TIT, c); g.restore(); } g.restore(); };
+      bar(36, s.revs, '#ffffff', 'RPM', 1); bar(10, s.nitro, '#4de1ff', 'NITRO', s.low ? 0.4 : 1);
+      g.fillStyle = 'rgba(255,255,255,0.75)'; g.fillRect(10 + 360 * MIN, 10, 2, 20);
+    } };
+
+  // 2 ---------------------------------------------------------------- Twin Dials
+  const A0 = Math.PI * 0.75, A1 = Math.PI * 2.25;
+  function dial(g, cx, cy, r, marks, zones) {
+    g.beginPath(); g.arc(cx, cy, r + 4, 0, TAU); g.fillStyle = grad(g, cx, cy - r, cx, cy + r, '#ffffff', '#8a8f9e', '#e6e8ee', '#6b6f7c'); g.fill();
+    g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fillStyle = '#fbf1d9'; g.fill();
+    for (const [a, b, c] of zones) { g.beginPath(); g.arc(cx, cy, r - 5, mix(A0, A1, a), mix(A0, A1, b)); g.lineWidth = 7; g.strokeStyle = c; g.stroke(); }
+    marks.forEach((m, i) => { const q = mix(A0, A1, i / (marks.length - 1)), c = Math.cos(q), n = Math.sin(q); g.beginPath(); g.moveTo(cx + c * (r - 2), cy + n * (r - 2)); g.lineTo(cx + c * (r - 10), cy + n * (r - 10)); g.lineWidth = 2.2; g.strokeStyle = '#2a211c'; g.stroke(); if (m !== '') txt(g, m, cx + c * (r - 17), cy + n * (r - 17) + 4, '700 11px ' + ORB, '#2a211c', 'center'); });
+  }
+  function needle(g, cx, cy, r, v, col) { const q = mix(A0, A1, cl(v)); g.save(); g.translate(cx, cy); g.rotate(q); g.beginPath(); g.moveTo(-9, -3); g.lineTo(r - 6, -1); g.lineTo(r - 6, 1); g.lineTo(-9, 3); g.closePath(); g.fillStyle = col; g.fill(); g.restore(); g.beginPath(); g.arc(cx, cy, 6, 0, TAU); g.fillStyle = '#2a211c'; g.fill(); }
+  const dials = {
+    name: 'Twin Dials', back(g) { panel(g, grad(g, 0, 0, 0, H, '#7b2a22', '#4b1512'), 16, '#d9b36a', 2.5);
+      dial(g, 323, 56, 46, [0, 1, 2, 3, 4, 5, 6, 7, 8], [[0.86, 1, '#e23b2e']]); dial(g, 57, 56, 46, ['E', '', '', '', 'F'], [[0, MIN, '#e23b2e'], [MIN, 1, '#23a6d9']]);
+      rr(g, 118, 16, 144, 62, 9); g.fillStyle = '#fbf1d9'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#d9b36a'; g.stroke();
+      txt(g, 'KM/H', 190, 98, '700 14px ' + TIT, '#ffe7b0', 'center'); txt(g, 'RPM', 323, 92, '700 10px ' + TIT, '#2a211c', 'center'); txt(g, 'NITRO', 57, 92, '700 10px ' + TIT, '#2a211c', 'center'); },
+    live(g, s) { const n = String(Math.round(s.kmh)).length; num(g, s.kmh, 190 + n * 22, 66, 44, '900 50px ' + ORB, '#2a211c');
+      needle(g, 323, 56, 46, s.revs + (s.revs > 0.95 ? Math.sin(s.t * 60) * 0.01 : 0), '#d8281c'); g.globalAlpha = s.low ? 0.45 : 1; needle(g, 57, 56, 46, s.nitro + (s.boost ? Math.sin(s.t * 70) * 0.012 : 0), '#0b6f9b'); g.globalAlpha = 1; } };
+
+  // 3 ---------------------------------------------------------------- Digital 86
+  const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' };
+  function seg7(g, ch, x, y, w, h, t, on, off) { const m = h / 2, k = t / 2, H_ = (yy) => [[x + k, yy], [x + t, yy - k], [x + w - t, yy - k], [x + w - k, yy], [x + w - t, yy + k], [x + t, yy + k]], V = (xx, a, b) => [[xx, a + 1], [xx + k, a + k + 1], [xx + k, b - k - 1], [xx, b - 1], [xx - k, b - k - 1], [xx - k, a + k + 1]];
+    const S = { a: H_(y + k), g: H_(y + m), d: H_(y + h - k), f: V(x + k, y + k, y + m), b: V(x + w - k, y + k, y + m), e: V(x + k, y + m, y + h - k), c: V(x + w - k, y + m, y + h - k) };
+    for (const q in S) { const lit = ch != null && SEG[ch].includes(q); if (!lit && !off) continue; g.beginPath(); S[q].forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p)); g.closePath(); g.fillStyle = lit ? on : off; g.fill(); } }
+  const N86 = 26, step86 = i => 12 + 30 * Math.pow(i / (N86 - 1), 1.5);
+  const digital = {
+    name: 'Digital 86', back(g) { panel(g, '#06110f', 10, '#2c4a46', 3); g.save(); g.transform(1, 0, -0.12, 1, 14, 28); for (let i = 0; i < 3; i++) seg7(g, null, 232 + i * 45, 12, 38, 62, 8.5, '', 'rgba(70,255,200,0.07)'); g.restore();
+      txt(g, 'KM/H', 222, 50, '700 13px ' + TIT, '#46ffc8', 'right'); txt(g, 'RPM', 14, 50, '700 12px ' + TIT, '#46ffc8'); txt(g, 'NITRO', 14, 22, '700 12px ' + TIT, '#ffb23e');
+      for (let i = 0; i < N86; i++) { const h = step86(i); g.fillStyle = 'rgba(70,255,200,0.1)'; g.fillRect(14 + i * 8, 102 - h, 6, h); } for (let i = 0; i < 20; i++) { g.fillStyle = 'rgba(255,178,62,0.13)'; g.fillRect(64 + i * 15, 11, 12.5, 13); } g.fillStyle = '#fff'; g.fillRect(122.5, 8, 2, 19); },
+    live(g, s) { g.save(); g.transform(1, 0, -0.12, 1, 14, 28); const t = String(Math.round(s.kmh)); for (let i = 0; i < t.length; i++) seg7(g, t[i], 232 + (3 - t.length + i) * 45, 12, 38, 62, 8.5, '#5cffd2'); g.restore();
+      const n = Math.round(s.revs * N86); for (let i = 0; i < n; i++) { const h = step86(i); g.fillStyle = i > N86 * 0.86 ? '#ff4b4b' : '#46ffc8'; g.fillRect(14 + i * 8, 102 - h, 6, h); }
+      g.globalAlpha = s.low ? 0.45 : 1; g.fillStyle = s.boost ? '#ffe08a' : '#ffb23e'; for (let i = 0; i < 20; i++) { const f = cl(s.nitro * 20 - i); if (f > 0.05) g.fillRect(64 + i * 15, 11, 12.5 * f, 13); } g.globalAlpha = 1; } };
+
+  // 4 ---------------------------------------------------------------- Neon City
+  const sky = (() => { const r = rand(77); return Array.from({ length: 17 }, (_, i) => ({ x: 12 + i * 11.6, w: 10, h: 12 + 28 * Math.pow(i / 16, 0.9) + r() * 7 - 3 })); })();
+  function tube(g, x0, x1, y, col, w = 6) { if (x1 - x0 < 1) return; g.lineCap = 'round'; for (const [k, a] of [[3, 0.16], [2, 0.28], [1, 1]]) { g.globalAlpha *= a; g.lineWidth = w * k; g.strokeStyle = col; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); g.globalAlpha /= a; } g.lineWidth = w * 0.35; g.strokeStyle = '#fff'; g.stroke(); }
+  const neon = {
+    name: 'Neon City', back(g) { panel(g, grad(g, 0, 0, 0, H, '#1b0b45', '#5a1470', '#1a0836'), 14); g.save(); rr(g, 0, 0, W, H, 14); g.clip();
+      g.beginPath(); g.arc(296, 98, 50, Math.PI, 0); g.fillStyle = grad(g, 0, 48, 0, 100, '#ffb347', '#ff2f8e'); g.globalAlpha = 0.5; g.fill(); g.globalAlpha = 1; g.fillStyle = '#4a1064'; for (let i = 0; i < 5; i++) g.fillRect(240, 72 + i * 6, 112, 1 + i * 0.5);
+      for (const b of sky) { g.fillStyle = '#12062e'; g.fillRect(b.x, 106 - b.h, b.w, b.h); g.fillStyle = 'rgba(255,255,255,0.13)'; for (let y = 109 - b.h; y < 103; y += 5) for (const dx of [2, 6]) g.fillRect(b.x + dx, y, 2, 2.4); }
+      rr(g, 1.5, 1.5, W - 3, H - 3, 12.5); g.lineWidth = 3; g.strokeStyle = '#ff3fa8'; g.stroke(); g.lineCap = 'round'; g.lineWidth = 8; g.strokeStyle = '#1d0a3c'; g.beginPath(); g.moveTo(68, 19); g.lineTo(362, 19); g.stroke(); g.restore();
+      txt(g, 'RPM', 12, 52, '700 11px ' + TIT, '#ff9bd6'); txt(g, 'NITRO', 14, 23, '700 12px ' + TIT, '#8ff0ff'); txt(g, 'KM/H', 208, 52, '700 11px ' + TIT, '#ffd3ee', 'right'); },
+    live(g, s) { const n = s.revs * sky.length; sky.forEach((b, i) => { const f = cl(n - i); if (!f) return; const hot = i > 14, y0 = 106 - b.h; g.globalAlpha = f; g.fillStyle = hot ? '#ff3b5c' : grad(g, 0, y0, 0, 106, '#ff62c0', '#7a2bd6'); g.fillRect(b.x, y0, b.w, b.h); g.fillStyle = '#fff3b8'; for (let y = 109 - b.h, k = 0; y < 103; y += 5, k++) for (const dx of [2, 6]) if ((i * 7 + k * 3 + dx) % 5) g.fillRect(b.x + dx, y, 2, 2.4); g.globalAlpha = 1; });
+      g.save(); g.lineJoin = 'round'; g.strokeStyle = 'rgba(30,6,60,0.9)'; g.lineWidth = 7; g.font = '900 54px ' + ORB; g.textAlign = 'center'; digits(g, s.kmh, 364, 100, 48, (c, x, y) => g.strokeText(c, x, y)); g.restore(); num(g, s.kmh, 364, 100, 48, '900 54px ' + ORB, '#ffffff');
+      g.globalAlpha = s.low ? 0.45 : s.boost ? 0.85 + 0.15 * Math.sin(s.t * 40) : 1; tube(g, 68, 68 + 294 * s.nitro, 19, '#2fe4ff', 7); g.globalAlpha = 1; g.fillStyle = '#fff'; g.fillRect(68 + 294 * MIN, 11, 2, 16); } };
+
+  // 5 ---------------------------------------------------------------- 8-Bit
+  const PX5 = { 0: ['01110', '11011', '11011', '11011', '11011', '11011', '01110'], 1: ['00110', '01110', '00110', '00110', '00110', '00110', '01111'], 2: ['01110', '11011', '00011', '00110', '01100', '11000', '11111'], 3: ['11110', '00011', '00011', '01110', '00011', '00011', '11110'], 4: ['11011', '11011', '11011', '11111', '00011', '00011', '00011'], 5: ['11111', '11000', '11110', '00011', '00011', '11011', '01110'], 6: ['01110', '11000', '11000', '11110', '11011', '11011', '01110'], 7: ['11111', '00011', '00110', '00110', '01100', '01100', '01100'], 8: ['01110', '11011', '11011', '01110', '11011', '11011', '01110'], 9: ['01110', '11011', '11011', '01111', '00011', '00011', '01110'],
+    K: ['10001', '10010', '11100', '10010', '10001'], M: ['10001', '11011', '10101', '10001', '10001'], H: ['10001', '10001', '11111', '10001', '10001'], '/': ['00001', '00010', '00100', '01000', '10000'], R: ['11110', '10001', '11110', '10010', '10001'], P: ['11110', '10001', '11110', '10000', '10000'], N: ['10001', '11001', '10101', '10011', '10001'], I: ['01110', '00100', '00100', '00100', '01110'], T: ['11111', '00100', '00100', '00100', '00100'], O: ['01110', '10001', '10001', '10001', '01110'] };
+  const px = (g, rows, x, y, k, c) => { g.fillStyle = c; rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] === '1') g.fillRect(x + i * k, y + j * k, k + 0.15, k + 0.15); }); };
+  const word = (g, t, x, y, k, c) => [...t].forEach((ch, i) => px(g, PX5[ch], x + i * 6 * k, y, k, c));
+  const PBOLT = ['000110', '001100', '011000', '111111', '000110', '001100', '011000'];
+  const pixel = {
+    name: '8-Bit', back(g) { g.fillStyle = '#fcfcfc'; g.fillRect(4, 0, W - 8, H); g.fillRect(0, 4, W, H - 8); g.fillStyle = '#101028'; g.fillRect(4, 4, W - 8, H - 8);
+      word(g, 'RPM', 14, 44, 2, '#fcfcfc'); word(g, 'NITRO', 14, 16, 2, '#fcfcfc'); word(g, 'KM/H', 172, 44, 2, '#fcfcfc'); for (let i = 0; i < 16; i++) { g.fillStyle = '#2a2a50'; g.fillRect(14 + i * 13, 60, 10, 36); } for (let i = 0; i < 10; i++) px(g, PBOLT, 84 + i * 28, 11, 3, '#2a2a50'); },
+    live(g, s) { digits(g, s.kmh, 366, 45, 42, (c, x, y) => { px(g, PX5[c], x - 14, y + 3, 7, '#b8281c'); px(g, PX5[c], x - 17, y, 7, '#fce03c'); });
+      const n = Math.round(s.revs * 16); for (let i = 0; i < n; i++) { g.fillStyle = i > 13 ? '#f83800' : i > 9 ? '#fca044' : '#58d854'; g.fillRect(14 + i * 13, 60, 10, 36); }
+      for (let i = 0; i < 10; i++) { const f = cl(s.nitro * 10 - i); if (f <= 0) continue; g.save(); g.beginPath(); g.rect(84 + i * 28, 5, 18 * Math.ceil(f * 6) / 6, 40); g.clip(); px(g, PBOLT, 84 + i * 28, 11 - (s.boost && (Math.floor(s.t * 12) + i) % 3 === 0 ? 3 : 0), 3, s.low ? '#2a7890' : '#3cdcfc'); g.restore(); } } };
+
+  // 6 ---------------------------------------------------------------- Pit Wheel
+  const pit = {
+    name: 'Pit Wheel', back(g) { panel(g, '#17181d', 12); g.save(); rr(g, 0, 0, W, H, 12); g.clip(); for (let y = 0; y < H; y += 8) for (let x = 0; x < W; x += 8) { g.fillStyle = (x + y) / 8 % 2 ? '#24262d' : '#1b1d23'; g.fillRect(x, y, 8, 8); g.fillStyle = 'rgba(255,255,255,0.03)'; g.fillRect(x, y, (x + y) / 8 % 2 ? 8 : 4, 4); } g.restore(); rr(g, 1, 1, W - 2, H - 2, 11); g.lineWidth = 2; g.strokeStyle = '#4b4f5c'; g.stroke();
+      for (let i = 0; i < 15; i++) { g.beginPath(); g.arc(22 + i * 24, 15, 7.5, 0, TAU); g.fillStyle = '#08090b'; g.fill(); }
+      rr(g, 10, 30, 360, 73, 6); g.fillStyle = '#04070c'; g.fill(); g.strokeStyle = '#2b3140'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = '#2b3140'; g.fillRect(154, 36, 1.5, 61); g.fillRect(216, 36, 1.5, 61);
+      txt(g, 'KM/H', 226, 44, '700 11px ' + TIT, '#9fb0c8'); txt(g, 'GEAR', 185.5, 44, '700 11px ' + TIT, '#9fb0c8', 'center'); txt(g, 'NITRO', 20, 44, '700 11px ' + TIT, '#9fb0c8');
+      rr(g, 20, 73, 124, 22, 4); g.fillStyle = '#17202e'; g.fill(); },
+    live(g, s) { const n = Math.round(s.revs * 15), flash = s.revs > 0.95 && Math.floor(s.t * 14) % 2; for (let i = 0; i < n; i++) { const c = flash ? '#4d8dff' : i < 5 ? '#35e06a' : i < 10 ? '#ff3b3b' : '#4d8dff'; g.beginPath(); g.arc(22 + i * 24, 15, 10, 0, TAU); g.fillStyle = c; g.globalAlpha = 0.25; g.fill(); g.globalAlpha = 1; g.beginPath(); g.arc(22 + i * 24, 15, 6.8, 0, TAU); g.fill(); g.beginPath(); g.arc(20 + i * 24, 13, 2, 0, TAU); g.fillStyle = 'rgba(255,255,255,0.7)'; g.fill(); }
+      num(g, s.kmh, 364, 95, 46, '400 56px Russo', '#ffffff'); txt(g, s.gear, 185.5, 95, '400 56px Russo', '#ffd21f', 'center');
+      const c = s.low ? '#27708a' : '#36d6ff'; txt(g, Math.round(s.nitro * 100) + '%', 144, 65, '400 24px Russo', s.low ? '#ff6a5c' : '#fff', 'right'); g.save(); rr(g, 20, 73, 124, 22, 4); g.clip(); g.fillStyle = c; g.fillRect(20, 73, 124 * s.nitro, 22); g.restore(); g.fillStyle = '#fff'; g.fillRect(20 + 124 * MIN, 71, 2, 26); } };
+
+  // 7 ---------------------------------------------------------------- Comic Pop
+  const boltBar = g => { g.beginPath(); [[14, 15], [120, 9], [114, 17], [236, 9], [229, 18], [366, 11], [250, 35], [257, 26], [130, 35], [137, 26], [14, 33]].forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p)); g.closePath(); };
+  const comic = {
+    name: 'Comic Pop', back(g) { panel(g, '#ffd21f', 6); g.save(); rr(g, 0, 0, W, H, 6); g.clip(); g.fillStyle = '#ffe98a'; for (let i = 0; i < 12; i++) { g.beginPath(); g.moveTo(290, 40); const a = i * TAU / 12; g.lineTo(290 + Math.cos(a) * 500, 40 + Math.sin(a) * 500); g.lineTo(290 + Math.cos(a + 0.26) * 500, 40 + Math.sin(a + 0.26) * 500); g.fill(); }
+      g.fillStyle = '#ff8a1f'; for (let y = 0; y < 13; y++) for (let x = 0; x < 22; x++) { const r = 3.6 - (x * 0.13 + (12 - y) * 0.17); if (r > 0.3) { g.beginPath(); g.arc(x * 9 + (y % 2) * 4.5, y * 9 + 4, r, 0, TAU); g.fill(); } } g.restore(); rr(g, 2, 2, W - 4, H - 4, 5); g.lineWidth = 4; g.strokeStyle = '#14101c'; g.stroke();
+      boltBar(g); g.fillStyle = '#fff'; g.fill(); txt(g, 'KM/H', 201, 102, 'italic 700 13px ' + TIT, '#14101c'); },
+    live(g, s) { for (let i = 0; i < 11; i++) { const h = 16 + i * 2.7, x = 14 + i * 16.2, on = s.revs * 11 - i > 0.4; g.beginPath(); g.moveTo(x, 103); g.lineTo(x + 5, 103 - h); g.lineTo(x + 17, 103 - h); g.lineTo(x + 12, 103); g.closePath(); g.fillStyle = on ? i > 8 ? '#ff2f3f' : '#fff' : '#c98a12'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#14101c'; g.lineJoin = 'round'; g.stroke(); }
+      txt(g, 'RPM', 14, 60, 'italic 700 13px ' + TIT, '#14101c');
+      g.save(); g.transform(1, -0.05, -0.14, 1, 9, 51); g.lineJoin = 'round'; g.font = '400 62px Anton'; g.textAlign = 'center'; digits(g, s.kmh, 362, 60, 40, (c, x, y) => { g.lineWidth = 11; g.strokeStyle = '#14101c'; g.strokeText(c, x + 2, y + 2); }); digits(g, s.kmh, 362, 60, 40, (c, x, y) => { g.fillStyle = s.boost ? '#2fc6ff' : '#ff2f3f'; g.fillText(c, x, y); }); g.restore();
+      g.save(); boltBar(g); g.clip(); g.fillStyle = s.low ? '#a9dcea' : '#19b9f2'; g.fillRect(14, 1, 352 * s.nitro, 40); g.restore(); boltBar(g); g.lineWidth = 3; g.strokeStyle = '#14101c'; g.lineJoin = 'round'; g.stroke(); g.fillStyle = '#14101c'; g.fillRect(14 + 352 * MIN, 12, 2.5, 21); txt(g, 'NITRO', 21, 29, 'italic 700 13px ' + TIT, '#14101c'); } };
+
+  // 8 ---------------------------------------------------------------- Jet HUD
+  const JG = '#7dff9a';
+  const jet = {
+    name: 'Jet HUD', back(g) { panel(g, 'rgba(4,22,14,0.62)', 4); g.strokeStyle = JG; g.lineWidth = 2.5; for (const [x, y, a, b] of [[2, 2, 1, 1], [W - 2, 2, -1, 1], [2, H - 2, 1, -1], [W - 2, H - 2, -1, -1]]) { g.beginPath(); g.moveTo(x + 18 * a, y); g.lineTo(x, y); g.lineTo(x, y + 18 * b); g.stroke(); }
+      txt(g, 'RPM', 14, 65, '700 12px ' + TIT, JG); txt(g, 'NITRO', 14, 23, '700 12px ' + TIT, JG); txt(g, 'KM/H', 352, 100, '700 12px ' + TIT, JG, 'right'); g.lineWidth = 1.5; g.strokeRect(14, 29, 220, 18); g.beginPath(); g.moveTo(14, 96); g.lineTo(234, 96); g.stroke(); },
+    live(g, s) { g.strokeStyle = JG; g.lineWidth = 1.5; for (let i = 0; i <= 40; i++) { const x = 14 + i * 5.5; g.beginPath(); g.moveTo(x, 96); g.lineTo(x, 96 - (i % 5 ? 5 : 9)); g.stroke(); }
+      const rx = 14 + 220 * cl(s.revs); g.fillStyle = s.revs > 0.93 ? '#ff6a5c' : 'rgba(125,255,154,0.45)'; g.fillRect(14, 74, rx - 14, 12); g.fillStyle = JG; g.beginPath(); g.moveTo(rx, 87); g.lineTo(rx - 6, 72); g.lineTo(rx + 6, 72); g.fill();
+      g.globalAlpha = s.low ? 0.4 : 1; g.fillStyle = JG; for (let i = 0; i < 20; i++) { const f = cl(s.nitro * 20 - i); if (f > 0) g.fillRect(16.5 + i * 10.85, 32, 8.6 * f, 12); } g.globalAlpha = 1; g.fillStyle = '#fff'; g.fillRect(14 + 220 * MIN, 25, 2, 25);
+      // scrolling speed tape down the right edge
+      g.save(); g.beginPath(); g.rect(358, 8, 20, 96); g.clip(); g.beginPath(); for (let k = Math.floor(s.kmh / 5) - 6; k < s.kmh / 5 + 7; k++) { const y = 52 - (k * 5 - s.kmh) * 1.9; g.moveTo(374, y); g.lineTo(k % 2 ? 367 : 361, y); } g.stroke(); g.restore();
+      g.beginPath(); g.moveTo(248, 22); g.lineTo(348, 22); g.lineTo(358, 52); g.lineTo(348, 82); g.lineTo(248, 82); g.closePath(); g.lineWidth = 2; g.fillStyle = 'rgba(4,22,14,0.6)'; g.fill(); g.stroke();
+      num(g, s.kmh, 348, 67, 33, '700 41px ' + ORB, '#eafff0'); } };
+
+  // 9 ---------------------------------------------------------------- Soda Fizz
+  const bottle = g => { g.beginPath(); g.moveTo(24, 8); g.lineTo(250, 8); g.bezierCurveTo(285, 8, 290, 16, 318, 16); g.lineTo(344, 16); g.lineTo(344, 32); g.lineTo(318, 32); g.bezierCurveTo(290, 32, 285, 40, 250, 40); g.lineTo(24, 40); g.quadraticCurveTo(14, 40, 14, 30); g.lineTo(14, 18); g.quadraticCurveTo(14, 8, 24, 8); g.closePath(); };
+  const fizz = {
+    name: 'Soda Fizz', back(g) { panel(g, grad(g, 0, 0, 0, H, '#fff4f6', '#ffd3dc'), 20, '#ff4d6d', 4); bottle(g); g.fillStyle = '#ffffff'; g.fill(); rr(g, 346, 13, 14, 22, 3); g.fillStyle = '#ff4d6d'; g.fill();
+      rr(g, 14, 72, 214, 18, 9); g.fillStyle = '#fff'; g.fill(); txt(g, 'RPM', 16, 65, '900 13px ' + TIT, '#b0203e'); txt(g, 'KM/H', 227, 65, '900 13px ' + TIT, '#b0203e', 'right'); },
+    live(g, s) { num(g, s.kmh, 366, 99, 43, '900 50px ' + ORB, '#8f1230');
+      g.save(); rr(g, 14, 72, 214, 18, 9); g.clip(); g.beginPath(); g.rect(14, 72, 214 * s.revs, 18); g.clip(); g.fillStyle = '#fff'; g.fillRect(14, 72, 214, 18); g.fillStyle = s.revs > 0.93 ? '#ff2020' : '#ff4d6d'; for (let i = -1; i < 14; i++) { const x = 14 + i * 18 + (s.t * 20 % 18); g.beginPath(); g.moveTo(x, 90); g.lineTo(x + 9, 90); g.lineTo(x + 19, 72); g.lineTo(x + 10, 72); g.fill(); } g.restore(); rr(g, 14, 72, 214, 18, 9); g.lineWidth = 2.5; g.strokeStyle = '#b0203e'; g.stroke();
+      const x1 = 14 + 330 * s.nitro; g.save(); bottle(g); g.clip(); g.beginPath(); g.moveTo(14, 8); g.lineTo(x1, 8); for (let y = 8; y <= 40; y += 2) g.lineTo(x1 + Math.sin(y * 0.28 + s.t * 7) * 3 * (s.boost ? 1.8 : 1), y); g.lineTo(14, 40); g.closePath(); g.fillStyle = s.low ? '#a5d8e6' : grad(g, 0, 8, 0, 40, '#34d3ff', '#0a93dd'); g.fill(); g.clip();
+      g.fillStyle = 'rgba(255,255,255,0.75)'; const sp = s.boost ? 46 : 16; for (let i = 0; i < 26; i++) { const bx = 20 + (i * 73 % 320), by = 40 - ((s.t * sp * (0.7 + i % 5 * 0.15) + i * 17) % 34); g.beginPath(); g.arc(bx + Math.sin(s.t * 3 + i) * 2, by, 1.2 + i % 3, 0, TAU); g.fill(); } g.restore();
+      bottle(g); g.lineWidth = 2.5; g.strokeStyle = '#0b5d8c'; g.stroke(); g.fillStyle = 'rgba(255,255,255,0.7)'; rr(g, 26, 12, 218, 4, 2); g.fill(); g.fillStyle = '#0b3f63'; g.fillRect(14 + 330 * MIN, 9, 2, 30); txt(g, 'NITRO', 23, 31, '900 15px ' + TIT, '#0b3f63'); } };
+
+  // 10 --------------------------------------------------------------- Mixtape
+  function reel(g, x, y, a, tape) { g.beginPath(); g.arc(x, y, tape, 0, TAU); g.fillStyle = '#4a2a1c'; g.fill(); g.beginPath(); g.arc(x, y, 11, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#1c2230'; for (let i = 0; i < 6; i++) { g.rotate(TAU / 6); g.fillRect(-1.8, 5, 3.6, 6); } g.beginPath(); g.arc(0, 0, 5, 0, TAU); g.fill(); g.restore(); }
+  const tape = {
+    name: 'Mixtape', back(g) { panel(g, '#1fa79b', 12); for (const [x, y] of [[9, 9], [W - 9, 9], [9, H - 9], [W - 9, H - 9]]) { g.beginPath(); g.arc(x, y, 3.2, 0, TAU); g.fillStyle = '#0c5c56'; g.fill(); }
+      rr(g, 18, 9, 344, 94, 7); g.fillStyle = '#fff3d6'; g.fill(); g.save(); g.clip(); ['#ff5a4d', '#ff9a2e', '#ffd23e'].forEach((c, i) => { g.fillStyle = c; g.fillRect(18, 35 + i * 3, 344, 3); }); g.fillStyle = '#26304a'; g.fillRect(18, 9, 344, 26); g.restore();
+      rr(g, 28, 51, 102, 46, 23); g.fillStyle = '#26304a'; g.fill(); txt(g, 'KM/H', 224, 61, '700 12px ' + TIT, '#26304a', 'right'); txt(g, 'NITRO', 28, 26, '700 12px ' + TIT, '#8fe9ff'); rr(g, 72, 14, 280, 13, 6.5); g.fillStyle = '#121829'; g.fill(); txt(g, 'RPM', 139, 61, '700 12px ' + TIT, '#26304a'); },
+    live(g, s) { const a = s.dist != null ? s.dist * 0.12 : s.t * 6; g.save(); rr(g, 28, 51, 102, 46, 23); g.clip(); reel(g, 53, 74, a, 13 + 12 * s.nitro); reel(g, 105, 74, a, 13 + 12 * (1 - s.nitro)); g.restore();
+      const n = 9; for (let i = 0; i < n; i++) { const on = s.revs * n - i > 0.35; g.fillStyle = on ? i > 7 ? '#ff3b30' : i > 4 ? '#ff9a2e' : '#1fa79b' : '#dccfae'; g.fillRect(139 + i * 9.6, 97 - 9 - i * 2.4, 7.6, 9 + i * 2.4); }
+      num(g, s.kmh, 354, 97, 41, '900 48px ' + ORB, '#26304a');
+      g.save(); rr(g, 72, 14, 280, 13, 6.5); g.clip(); g.fillStyle = s.low ? '#2b7488' : '#4de1ff'; g.fillRect(72, 14, 280 * s.nitro, 13); g.restore(); g.fillStyle = '#fff'; g.fillRect(72 + 280 * MIN, 12, 2, 17); } };
+
+  // 11 --------------------------------------------------------------- Street Sweep
+  // one long curve that climbs from the bottom left and runs flat along the top
+  const sweepPt = u => { const a = cl(u / 0.42), b = cl((u - 0.42) / 0.58); return u < 0.42 ? [16 + 92 * (1 - Math.cos(a * Math.PI / 2)), 104 - 60 * Math.sin(a * Math.PI / 2)] : [108 + 258 * b, 44 - 5 * b]; };
+  function sweep(g, u0, u1, dx, dy, w0, w1) { g.beginPath(); const N = 40, top = [], bot = []; for (let i = 0; i <= N; i++) { const u = mix(u0, u1, i / N), [x, y] = sweepPt(u), [x2, y2] = sweepPt(Math.min(1, u + 0.004)), [x3, y3] = sweepPt(Math.max(0, u - 0.004)), L = Math.hypot(x2 - x3, y2 - y3) || 1, nx = -(y2 - y3) / L, ny = (x2 - x3) / L, w = mix(w0, w1, u); top.push([x, y]); bot.push([x + nx * w, y + ny * w]); } top.concat(bot.reverse()).forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0] + dx, p[1] + dy)); g.closePath(); }
+  const street = {
+    name: 'Street Sweep', back(g) { panel(g, grad(g, 0, 0, W, 0, 'rgba(10,10,18,0.92)', 'rgba(34,10,20,0.92)'), 12, '#ff5a1f', 2); sweep(g, 0, 1, 0, 0, 7, 19); g.fillStyle = '#2c2c3a'; g.fill(); sweep(g, 0.86, 1, 0, 0, 7, 19); g.fillStyle = '#5c1620'; g.fill();
+      for (let i = 1; i <= 8; i++) { const u = i / 8 * 0.985, [x, y] = sweepPt(u); txt(g, i, i < 3 ? x - 8 : x - (i === 8 ? 5 : 0), y - (i < 3 ? 0 : 6), '700 12px ' + ORB, i > 6 ? '#ff5a5a' : '#fff', 'center'); }
+      txt(g, 'RPM', 62, 101, 'italic 700 13px ' + TIT, '#fff'); txt(g, 'KM/H', 366, 82, 'italic 700 13px ' + TIT, '#ffb08a', 'right'); txt(g, 'NITRO', 14, 20, 'italic 700 13px ' + TIT, '#6fe6ff');
+      g.beginPath(); g.moveTo(64, 23); g.lineTo(68, 8); g.lineTo(368, 8); g.lineTo(364, 23); g.closePath(); g.fillStyle = '#1c3340'; g.fill(); },
+    live(g, s) { sweep(g, 0, Math.max(0.01, s.revs), 0, 0, 7, 19); g.fillStyle = s.revs > 0.9 ? '#ff3344' : grad(g, 14, 0, 366, 0, '#ffd21f', '#ff8a1f', '#ff3b30'); g.fill();
+      const [x, y] = sweepPt(cl(s.revs)); g.strokeStyle = '#fff'; g.lineWidth = 3; g.lineCap = 'butt'; g.beginPath(); const flat = s.revs > 0.42; g.moveTo(x, y); g.lineTo(x + (flat ? 0 : mix(8, 2, s.revs / 0.42)), y + (flat ? mix(7, 19, s.revs) : mix(2, 12, s.revs / 0.42))); g.stroke();
+      g.save(); g.transform(1, 0, -0.16, 1, 16, 0); num(g, s.kmh, 326, 103, 42, '900 46px ' + ORB, '#ffffff'); g.restore();
+      g.save(); g.beginPath(); g.moveTo(64, 23); g.lineTo(68, 8); g.lineTo(368, 8); g.lineTo(364, 23); g.closePath(); g.clip(); g.fillStyle = s.low ? '#2a7488' : s.boost && Math.floor(s.t * 20) % 2 ? '#b8f6ff' : '#35dcff'; g.fillRect(64, 7, 304 * s.nitro, 18); g.restore(); g.fillStyle = '#fff'; g.fillRect(66 + 302 * MIN, 7, 2, 18); } };
+
+  // 12 --------------------------------------------------------------- Doodle
+  const HAND = { 0: [[[.5, 0], [.05, .25], [.05, .75], [.5, 1], [.95, .75], [.95, .25], [.5, 0]]], 1: [[[.2, .22], [.55, 0], [.55, 1]]], 2: [[[.05, .22], [.45, -.02], [.92, .22], [.75, .55], [.05, 1]], [[.05, 1], [.98, .97]]], 3: [[[.08, .1], [.55, -.02], [.9, .22], [.4, .46]], [[.4, .46], [.98, .6], [.75, .98], [.02, .92]]], 4: [[[.7, 1], [.72, 0]], [[.72, 0], [.02, .68]], [[.02, .68], [1, .66]]], 5: [[[.9, .02], [.18, .03]], [[.18, .03], [.12, .45]], [[.12, .45], [.7, .34], [1, .7], [.6, 1.02], [.03, .9]]], 6: [[[.82, .02], [.2, .35], [.05, .75], [.5, 1.02], [.93, .75], [.6, .46], [.08, .68]]], 7: [[[.03, .03], [.95, .02]], [[.95, .02], [.35, 1]]], 8: [[[.5, .46], [.08, .22], [.5, -.01], [.9, .22], [.5, .46], [.02, .76], [.5, 1.02], [.98, .76], [.5, .46]]], 9: [[[.9, .3], [.5, .52], [.08, .28], [.5, 0], [.92, .25], [.8, .7], [.4, 1.02]]] };
+  function curve(g, p) { g.moveTo(...p[0]); if (p.length === 2) return g.lineTo(...p[1]); for (let i = 1; i < p.length - 1; i++) { const e = i === p.length - 2; g.quadraticCurveTo(p[i][0], p[i][1], e ? p[i + 1][0] : (p[i][0] + p[i + 1][0]) / 2, e ? p[i + 1][1] : (p[i][1] + p[i + 1][1]) / 2); } }
+  const doodle = {
+    name: 'Doodle', back(g) { panel(g, '#fffdf4', 8); g.save(); rr(g, 0, 0, W, H, 8); g.clip(); g.strokeStyle = '#bcd9f2'; g.lineWidth = 1.2; for (let y = 14; y < H; y += 14) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); } g.strokeStyle = '#ff9aa5'; g.beginPath(); g.moveTo(24, 0); g.lineTo(24, H); g.stroke(); for (const y of [20, 56, 92]) { g.beginPath(); g.arc(12, y, 4.5, 0, TAU); g.fillStyle = '#6b6f86'; g.fill(); } g.restore();
+      // a school ruler for the revs
+      rr(g, 32, 62, 200, 26, 3); g.fillStyle = '#ffcf4a'; g.fill(); g.strokeStyle = '#2b2d42'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#ff8b7a'; g.fillRect(206, 63, 25, 24); for (let i = 0; i <= 40; i++) { g.beginPath(); g.moveTo(36 + i * 4.8, 63); g.lineTo(36 + i * 4.8, 63 + (i % 5 ? 5 : 10)); g.lineWidth = 1.3; g.stroke(); } for (let i = 1; i < 8; i++) txt(g, i, 36 + i * 24, 85, '700 11px ' + TIT, '#2b2d42', 'center');
+      txt(g, 'RPM', 32, 105, '700 13px ' + TIT, '#2b2d42'); txt(g, 'NITRO', 32, 26, '700 13px ' + TIT, '#2b2d42'); txt(g, 'KM/H', 232, 105, '700 13px ' + TIT, '#2b2d42', 'right'); },
+    live(g, s) { const q = Math.floor(s.t * 7), j = (a, b) => (Math.sin(a * 12.9 + b * 78.2 + q * 37.7) * 43758.5 % 1) * 1.1; g.lineCap = 'round'; g.lineJoin = 'round';
+      digits(g, s.kmh, 368, 51, 42, (c, x, y) => { for (const k of [0, 1]) { g.beginPath(); HAND[c].forEach((st, a) => curve(g, st.map((p, b) => [x - 15 + p[0] * 30 + j(a + k * 9, b) * 1.1, y + p[1] * 46 + j(b, a + k * 5) * 1.1]))); g.lineWidth = k ? 3 : 6.5; g.strokeStyle = '#2b2d42'; g.stroke(); } });
+      const rx = 36 + 192 * cl(s.revs); g.beginPath(); g.moveTo(rx, 72); g.lineTo(rx - 8, 54); g.lineTo(rx + 8, 54); g.closePath(); g.fillStyle = '#e8283f'; g.fill(); g.strokeStyle = '#2b2d42'; g.lineWidth = 2; g.stroke();
+      // highlighter strokes for the nitro, inside a pencilled box
+      const w = 288 * s.nitro; g.save(); g.beginPath(); g.rect(78, 10, w, 22); g.clip(); g.fillStyle = s.low ? '#bfeaf3' : '#35d3f5'; g.fillRect(78, 10, w, 22); g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 2.5; g.beginPath(); for (let i = 0; i < 26; i++) { g.moveTo(74 + i * 14 + j(i, 1), 33); g.lineTo(86 + i * 14 + j(i, 2), 9); } g.stroke(); g.restore();
+      g.strokeStyle = '#2b2d42'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(77 + j(1, 1), 10 + j(1, 2)); g.lineTo(367 + j(2, 1), 9 + j(2, 2)); g.lineTo(366 + j(3, 1), 32 + j(3, 2)); g.lineTo(78 + j(4, 1), 33 + j(4, 2)); g.closePath(); g.stroke(); g.beginPath(); g.moveTo(78 + 288 * MIN, 8); g.lineTo(78 + 288 * MIN + 1, 34); g.stroke(); } };
+
+  return { classic, dials, pixel, digital, doodle, tape, jet, pit, comic, street, fizz, neon };
+})();
+const speedoBacks = new Map();
+// paint a style into g, w pixels wide
+function drawSpeedo(g, id, s, w) {
+  const k = w / SPEEDO_W, h = Math.round(SPEEDO_H * k), key = id + w, style = SPEEDOS[id];
+  let back = speedoBacks.get(key);
+  if (!back) {
+    back = document.createElement('canvas'); back.width = w; back.height = h;
+    const b = back.getContext('2d'); b.scale(k, k); style.back(b);
+    speedoBacks.set(key, back);
+  }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.drawImage(back, 0, 0);
+  g.save(); g.scale(k, k); style.live(g, s); g.restore();
+}
+// a canvas only uses a font once it is loaded: load them all, then repaint the backs
+Promise.all(['900 20px Orbitron', '700 20px Orbitron', '600 20px "Titillium Web"', '700 20px "Titillium Web"', '900 20px "Titillium Web"',
+  'italic 700 20px "Titillium Web"', '20px Russo', '20px Anton'].map(f => document.fonts.load(f))).then(() => speedoBacks.clear(), () => {});
+// a made-up run through the gears for the Garage pictures
+function speedoDemo(t) {
+  const u = t % 9, v = 62 * (1 - Math.exp(-u / 2.6)), boost = u > 5 && u < 7.5, gear = gearOf(v);
+  return { kmh: v * 3.6, gear: gear + 1, revs: speedoRevs(v, gear, false), nitro: u < 5 ? 0.45 + u * 0.11 : boost ? 1 - (u - 5) * 0.36 : 0.1 + (u - 7.5) * 0.23, low: u >= 7.5 && u < 7.94, boost, t, dist: t * 45 };
+}
+// the revs you hear (same steps as the engine sound, audio/engines.js); speed in Medium m/s
+function speedoRevs(v, gear, electric) {
+  if (electric) return clamp(v / 72, 0, 1);
+  const { FLOOR } = engineKit, lo = GEARS[gear], hi = gear === FLOOR.length - 1 ? 68 : GEARS[gear + 1];
+  return clamp(Math.max(0.1, lerp(FLOOR[gear], 1, (v - lo) / (hi - lo))), 0, 1);
+}
 // ---------------------------------------------------------------- career
 // Credits buy cars, XP raises your driver level, and levels unlock looks
 // for the Garage (Joshua's numbers, 2026-11-29). Saved in this browser.
@@ -11969,6 +12833,20 @@ const OLD_UNLOCKS = [[2, 'decal', 'circle'], [3, 'finish', 'matte'], [4, 'glow',
   [24, 'rim', 'rally'], [26, 'glow', 'blue'], [28, 'rim', 'lattice'], [30, 'decal', 'star'], [32, 'glow', 'violet'], [34, 'nitro', 'white'], [36, 'rim', 'spiral'],
   [38, 'finish', 'chrome'], [40, 'glow', 'white'], [42, 'rim', 'starmesh'], [44, 'nitro', 'gold'], [46, 'nitro', 'rainbow'], [48, 'glow', 'rainbow']];
 const cosPrice = lv => 1000 + lv * 200;
+// Looks bought with credits alone, at any driver level: 'kind:id' -> price. This table is the whole rule: a look listed
+// here is for sale from the start, and lookPrice / hasCos do the rest. (Prices set by Claude at Joshua's request, 12-24; they will review the full price list later.)
+const CREDIT_LOOKS = {
+  // spoilers (Joshua 12-24); Default and None are free
+  'spoiler:whale': 3000, 'spoiler:twin': 4000, 'spoiler:fins': 5000, 'spoiler:drag': 5000, 'spoiler:hoop': 6000,
+  'spoiler:gull': 7000, 'spoiler:surf': 8000, 'spoiler:bat': 9000, 'spoiler:light': 12000,
+  'antenna:whip': 2000, 'antenna:twin': 3000, 'antenna:cone': 4000, 'antenna:snow': 4000, 'antenna:smile': 5000, 'antenna:ball': 5000,
+  'antenna:flag': 6000, 'antenna:star': 6000, 'antenna:bolt': 6000, 'antenna:buoy': 7000, 'antenna:tree': 7000, 'antenna:cactus': 7000,
+  'antenna:gift': 8000, 'antenna:santa': 8000, 'antenna:dice': 8000, 'antenna:pin': 9000, 'antenna:duck': 9000, 'antenna:n67': 10000,
+  'antenna:puppy': 10000, 'antenna:train': 12000, 'antenna:sun': 12000, 'antenna:led': 15000, 'antenna:crown': 20000,
+  'speedo:dials': 5000, 'speedo:pixel': 6000, 'speedo:digital': 7500, 'speedo:doodle': 8000, 'speedo:tape': 10000, 'speedo:jet': 10000,
+  'speedo:pit': 12000, 'speedo:comic': 12000, 'speedo:street': 15000, 'speedo:fizz': 15000, 'speedo:neon': 20000
+};
+const lookPrice = (kind, id) => CREDIT_LOOKS[kind + ':' + id] || cosPrice(unlockLevel(kind, id));
 // Achievement looks (Joshua 12-11): 4 vinyls, 4 finishes, 4 underglows, 4 decals.
 // Biome sweeps count every track in that folder (new tracks join automatically), both directions, on Hard.
 const ACHIEVEMENTS = [
@@ -12027,11 +12905,13 @@ function hasCos(kind, id) {
   const a = achFor(kind, id), pr = presFor(kind, id);
   if (a) return !!profile.ach[a.id];
   if (pr) return (profile.prestige || 0) >= pr.need;
-  return unlockLevel(kind, id) <= 1 || profile.cos.includes(kind + ':' + id);
+  return (unlockLevel(kind, id) <= 1 && !CREDIT_LOOKS[kind + ':' + id]) || profile.cos.includes(kind + ':' + id);
 }
-const KIND_NAMES = { finish: 'paint finish', decal: 'number decal', nitro: 'nitro colour', rim: 'rims', glow: 'underglow', vinyl: 'vinyl', stripes: 'stripes' };
+const KIND_NAMES = { finish: 'paint finish', decal: 'number decal', nitro: 'nitro colour', rim: 'rims', spoiler: 'spoiler', glow: 'underglow', vinyl: 'vinyl', stripes: 'stripes', antenna: 'antenna', speedo: 'speedometer' };
+// a car that comes without a spoiler has 'None' as its own look
+const spoilerName = id => id === 'stock' && !hasStockSpoiler(carType.id) ? 'None' : SPOILERS[id].name;
 function itemName(kind, id) {
-  return kind === 'finish' ? FINISHES[id].name : kind === 'nitro' ? NITRO_COLOURS[id].name : kind === 'decal' ? DECALS[id] : kind === 'rim' ? (RIM_NAMES[id] || id) : kind === 'glow' ? (UNDERGLOW[id] ? UNDERGLOW[id].name : id) : kind === 'vinyl' ? (VINYL_NAMES[id] || id) : kind === 'stripes' ? (STRIPES[id] || id) : id[0].toUpperCase() + id.slice(1);
+  return kind === 'speedo' ? SPEEDOS[id].name : kind === 'antenna' ? ANTENNAS[id].name : kind === 'finish' ? FINISHES[id].name : kind === 'nitro' ? NITRO_COLOURS[id].name : kind === 'decal' ? DECALS[id] : kind === 'rim' ? (RIM_NAMES[id] || id) : kind === 'spoiler' ? spoilerName(id) : kind === 'glow' ? (UNDERGLOW[id] ? UNDERGLOW[id].name : id) : kind === 'vinyl' ? (VINYL_NAMES[id] || id) : kind === 'stripes' ? (STRIPES[id] || id) : id[0].toUpperCase() + id.slice(1);
 }
 function unlockLevel(kind, id) { const u = UNLOCKS.find(x => x[1] === kind && x[2] === id); return u ? u[0] : achFor(kind, id) || presFor(kind, id) ? 0 : 1; }
 const xpToNext = level => 1000 + 500 * Math.floor((Math.min(level, LEVEL_MAX) - 1) / 10);   // Joshua 12-11: 1,000 XP a level for levels 1-10, 1,500 for 11-20, +500 every 10 levels (was 1,000 + 200 per level)
@@ -12217,10 +13097,11 @@ function loadCustom(id) {
   if (!RIBBONS[out.stripes]) { if (VINYLS[out.stripes] && out.vinyl === 'none') { out.vinyl = out.stripes; if (out.vinylc == null) out.vinylc = out.stripe; } out.stripes = 'none'; }
   if (!VINYL_NAMES[out.vinyl]) out.vinyl = 'none';
   // 12-12: retired or unknown looks fall back to the default (Side stripes became Bold, Twin + side became Twin)
-  for (const [k, list] of [['stripes', RIBBONS], ['finish', FINISHES], ['rim', RIM_STYLES], ['decal', DECALS], ['nitro', NITRO_COLOURS], ['glow', UNDERGLOW]])
+  for (const [k, list] of [['stripes', RIBBONS], ['finish', FINISHES], ['rim', RIM_STYLES], ['spoiler', SPOILERS], ['decal', DECALS], ['nitro', NITRO_COLOURS], ['glow', UNDERGLOW], ['antenna', ANTENNAS], ['speedo', SPEEDOS]])
     if (!(out[k] in list)) out[k] = DEFAULT_CUSTOM[k];
+  if (out.spoiler === 'none' && !hasStockSpoiler(id)) out.spoiler = 'stock';     // nothing to take off this car
   out.num = Math.max(1, Math.min(maxNum(), out.num | 0 || 1));
-  for (const [k, def] of [['stripes', 'none'], ['vinyl', 'none'], ['finish', 'gloss'], ['rim', 'stock'], ['decal', 'none'], ['nitro', 'orange'], ['glow', 'none']])
+  for (const [k, def] of [['stripes', 'none'], ['vinyl', 'none'], ['finish', 'gloss'], ['rim', 'stock'], ['spoiler', 'stock'], ['decal', 'none'], ['nitro', 'orange'], ['glow', 'none'], ['antenna', 'none'], ['speedo', 'classic']])
     if (!hasCos(k, out[k])) out[k] = def;              // only looks you have
   return out;
 }
@@ -12272,7 +13153,7 @@ function setCarType(type, keepSaved) {
   if (!keepSaved) store.set('car', type.id);
   const old = player.model;
   scene.remove(old.group);
-  old.paint.dispose();
+  old.paint.dispose(); applyAntenna(old, 'none');
   custom = loadCustom(type.id); player.colour = custom.body;
   player.model = makeCarModel(player.colour, type.id, custom);
   if (player.x != null) placeModel(player);
@@ -12839,7 +13720,6 @@ function setupCups(on) {
 // ---------------------------------------------------------------- input
 const keys = {};
 const NITRO_MIN = 0.2;      // minimum charge to start a boost
-$('nitromin').style.left = (100 * NITRO_MIN) + '%';
 const DRIVE_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'];
 // Developer tools (12-05): Track Test, the rivals' line info and Save/Load lines stay hidden until
 // you type "test" on the keyboard in the menus. Only for this visit: a reload hides them again.
@@ -13040,7 +13920,7 @@ window.addEventListener('keydown', startAudio, { once: true });
 // ---------------------------------------------------------------- version
 // Bump the number and give each update a one-word name (Joshua 12-04).
 // 0.x until the game is finished; 1.0 when it ships with Joshua's own soundtrack.
-const SC2_VERSION = { num: '0.17', name: 'Azure', date: '2026-12-15' };
+const SC2_VERSION = { num: '0.20', name: 'Garage', date: '2026-12-24' };
 document.title = 'Sunset Circuit 2 (v' + SC2_VERSION.num + ')';
 
 // ---------------------------------------------------------------- online leaderboard
@@ -13074,7 +13954,7 @@ function lbCleanName(s) { return String(s || '').replace(/[^A-Za-z0-9 ._-]/g, ''
 // customisation at the moment it was set. Anyone can write to the board, so a
 // look read back is rebuilt from known values only (anything else = default).
 const LB_COLOUR_KEYS = ['body', 'stripe', 'trim', 'chrome', 'rims', 'glass', 'vinylc'];
-const LB_PICK_KEYS = { stripes: () => STRIPES, vinyl: () => VINYL_NAMES, finish: () => FINISHES, rim: () => RIM_STYLES, decal: () => DECALS, nitro: () => NITRO_COLOURS, glow: () => UNDERGLOW };
+const LB_PICK_KEYS = { stripes: () => STRIPES, vinyl: () => VINYL_NAMES, finish: () => FINISHES, rim: () => RIM_STYLES, spoiler: () => SPOILERS, decal: () => DECALS, nitro: () => NITRO_COLOURS, glow: () => UNDERGLOW, antenna: () => ANTENNAS };
 function lbLookOut(c) {
   const out = {};
   for (const k of LB_COLOUR_KEYS) out[k] = c[k] == null ? null : c[k];
@@ -13308,7 +14188,7 @@ function rivalPreview(row) {
   r.render(stage, cam);
   const img = r.domElement.toDataURL();
   r.setSize(size.x, size.y, false); r.render(lbPod.scene, lbPod.cam);
-  m.paint.dispose(); m.glass.dispose();
+  m.paint.dispose(); m.glass.dispose(); applyAntenna(m, 'none');
   Object.values(m.parts).forEach(mat => mat.dispose());
   return img;
 }
@@ -13436,7 +14316,7 @@ function lbPodInit() {
 }
 function lbPodium(host, top3) {
   lbPodInit();
-  for (const m of lbPod.cars) lbPod.scene.remove(m.group);
+  for (const m of lbPod.cars) { lbPod.scene.remove(m.group); applyAntenna(m, 'none'); }
   lbPod.cars = top3.map((row, k) => {
     const m = makeCarModel(0xffffff, lbCarId(row.cid, row.car), lbLookIn(row.look));
     scene.remove(m.group);
@@ -13579,7 +14459,7 @@ async function ghostChoose(row, board) {
 // ---- the ghost car in a run
 function ghostClear() {
   if (!ghost) return;
-  scene.remove(ghost.model.group);
+  scene.remove(ghost.model.group); applyAntenna(ghost.model, 'none');
   ghost.mats.forEach(m => m.mat.dispose());
   ghost = null;
   document.body.classList.remove('ghoston');
@@ -14977,8 +15857,16 @@ let state = 'menu';            // menu, countdown, race, finished
 let paused = false;
 // C cycles the cameras. Chase cams: how far back and how high, and how far ahead they look.
 const CAMS = [{ name: 'Far chase', tilt: 1, fovFx: 0.5, back: 6.0, up: 3.0, ahead: 13, aim: 1.7, fov: 73 },
-              { name: 'Close chase', tilt: 2, fovFx: 1, back: 4.6, up: 2.2, ahead: 10, aim: 0.8, fov: 72 },
+              { name: 'Close chase', tilt: 2, fovFx: 1, back: 4.6, up: 2.45, ahead: 10, aim: 0.79, fov: 72 },   // 0.25 m higher, 1 degree further down (Joshua 12-24)
               { name: 'Hood' }];
+// Taller cars lift the close chase camera more: 0 on the shortest car to CAM_TALL metres on the tallest (Joshua 12-24).
+// The aim point stays put, so the lift also tips the view up to 1 degree further down. Heights in metres, by car id,
+// are typed in without spoilers or other cosmetics, so changing a look never moves the camera. New car: add its height.
+const CAR_HEIGHTS = { volta: 1.188, zeno: 1.209, mallardo: 1.226, omega: 1.237, donza: 1.314, minos: 1.348, kuruma: 1.348, drifter: 1.373,
+  raijin: 1.393, ampera: 1.4, gt: 1.414, buck: 1.418, eagle: 1.451, rocket: 1.461, watta: 1.553, rally: 1.679, dyna: 1.76, oasis: 1.941,
+  dune: 1.965, scorpion: 2.077 };
+const CAM_TALL = 0.25, CAR_LOW = Math.min(...Object.values(CAR_HEIGHTS)), CAR_HIGH = Math.max(...Object.values(CAR_HEIGHTS));
+const camUp = cam => cam.up + (cam === CAMS[1] ? CAM_TALL * ((CAR_HEIGHTS[carType.id] || CAR_LOW) - CAR_LOW) / (CAR_HIGH - CAR_LOW) : 0);
 let camMode = clamp(+store.get('camera') || 0, 0, CAMS.length - 1);
 let raceTime = 0, countdown = 0, flashTime = 0, shake = 0, clock = 0, smokeTimer = 0;
 let bestLap = null;
@@ -15247,7 +16135,7 @@ let peekOwn = null, peekArmed = false;
 function peekCar(c, armed) {
   peekArmed = !!(c && armed);
   if (c === carPeek) return;
-  if (peekOwn) { scene.remove(player.model.group); player.model.paint.dispose(); player.model = peekOwn; peekOwn.group.visible = true; peekOwn = null; }
+  if (peekOwn) { scene.remove(player.model.group); player.model.paint.dispose(); applyAntenna(player.model, 'none'); player.model = peekOwn; peekOwn.group.visible = true; peekOwn = null; }
   carPeek = c;
   if (!c) return;
   peekOwn = player.model; peekOwn.group.visible = false;
@@ -15271,7 +16159,7 @@ function buyCar(c) {
   if (na.length || ml.length) { toast = (na.length ? 'Achievement: ' + na.map(a => a.name).join(', ') + '! ' : '') + (ml.length ? 'Milestone: +' + money(milesCr(ml)) : ''); toastTime = 4; }
   return true;
 }
-let profileRename = false;
+let profileRename = false, profileFrom = 'title';   // profileFrom: the menu the profile was opened from
 const MI = {                           // menu icons (24x24 line drawings)
   gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5l1.6 2.4 2.8-.8.6 2.8 2.7 1-.9 2.7 1.9 2.2-2.2 1.9.9 2.7-2.7 1-.6 2.8-2.8-.8L12 21.5l-1.6-2.4-2.8.8-.6-2.8-2.7-1 .9-2.7L3.3 11.2l2.2-1.9-.9-2.7 2.7-1 .6-2.8 2.8.8z"/>',
   trophy: '<path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3M12 14v4M8 21h8M9 18h6"/>',
@@ -15298,8 +16186,11 @@ const MI = {                           // menu icons (24x24 line drawings)
   sticker: '<path d="M4 4h16v10l-6 6H4z"/><path d="M14 20v-6h6"/><path d="M7.5 13c1.5-3.5 4.5-5.5 8.5-5.5"/>',
   stripes: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 5v14M14 5v14"/>',
   rim: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.6"/><path d="M12 3v6.4M12 14.6V21M3.4 10l6.1 1.3M14.5 12.7l6.1 1.3M6.3 18.9l4.1-4.7M13.6 9.8l4.1-4.7"/>',
+  spoiler: '<path d="M3 4.5v7M21 4.5v7M3 6.5c6-1.6 12-1.6 18 0v2.8c-6-1.6-12-1.6-18 0z"/><path d="M8.5 8.6L8 14M15.5 8.6L16 14M3.5 19.5l1.5-5.5h14l1.5 5.5"/>',
   decal: '<circle cx="12" cy="12" r="9"/><path d="M10.5 7.5l-1.2 9M14.9 7.5l-1.2 9M7.6 10.4h9M7.2 13.8h9"/>',
+  antenna: '<path d="M12 21V11M7.5 21h9M10.5 18h3M10.5 16h3"/><circle cx="12" cy="7" r="4"/>',
   flame: '<path d="M12 2.5c.6 3.6 5.5 5.6 5.5 11a5.5 5.5 0 01-11 0c0-2.6 1.3-4.3 2.6-5.3-.1 2 .8 3.4 2.1 3.6.2-3.2-1-6 .8-9.3z"/>',
+  gauge: '<path d="M4.2 18a9 9 0 1115.6 0z"/><path d="M12 14l4-5M6.5 13h1M12 7.5v1"/>',
   glow: '<path d="M4 13l2-5h11l3 5v3H4z"/><circle cx="7.5" cy="16" r="1.6"/><circle cx="16.5" cy="16" r="1.6"/><path d="M2.5 20.5h19M5.5 18.5L4 21M18.5 18.5L20 21"/>',
   rotate: '<path d="M20 12a8 8 0 01-14.6 4.5M4 12a8 8 0 0114.6-4.5"/><path d="M19 3.5v4.3h-4.3M5 20.5v-4.3h4.3"/>',
   sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
@@ -15347,12 +16238,13 @@ function milesHTML() {
 }
 function topBar(step, title, crumb) {
   const need = xpToNext(profile.level), pct = Math.round(100 * profile.xp / need);
-  const left = step === 'title'
-    ? '<button type="button" class="mchip mprofile" id="profilebtn" aria-label="Your profile"><span class="mring" style="--p:' + pct + '%"><b>' + profile.level + '</b>' + starsHTML() + '</span>' +
-      '<span class="mxp">' + lbEsc(lbName() || 'Driver') + ' <em>VIEW &#8250;</em><small>' + profile.xp.toLocaleString('en-US') + ' / ' + need.toLocaleString('en-US') + ' XP</small></span></button>'
+  // your profile sits beside the credits on every menu but Settings (Joshua 12-24); on its own screen it is not a button
+  const here = step === 'profile', tag = here ? 'div' : 'button';
+  const me = step === 'settings' ? '' : '<' + tag + (here ? '' : ' type="button" id="profilebtn" aria-label="Your profile"') + ' class="mchip mprofile"><span class="mring" style="--p:' + pct + '%"><b>' + profile.level + '</b>' + starsHTML() + '</span>' +
+    '<span class="mxp"><span><b>' + lbEsc(lbName() || 'Driver') + '</b>' + (here ? '' : ' <em>VIEW &#8250;</em>') + '</span><small>' + profile.xp.toLocaleString('en-US') + ' / ' + need.toLocaleString('en-US') + ' XP</small></span></' + tag + '>';
+  const left = step === 'title' ? ''
     : '<button type="button" class="mround" id="back" aria-label="Back">' + mi('back') + '</button><div class="mttl"><h1>' + title + '</h1>' + (crumb || '') + '</div>';
-  return '<div class="mtop">' + left + '<span class="mchip mcred">' + coin + Math.round(profile.credits).toLocaleString('en-US') + '</span><span class="msp"></span>' +
-    '<button type="button" class="mround" id="lbbtn" aria-label="Leaderboard">' + mi('trophy', 'gold') + '<span class="mtip">RANKS</span></button>' +
+  return '<div class="mtop' + (step === 'title' ? '' : ' titled') + '">' + left + me + '<span class="mchip mcred">' + coin + Math.round(profile.credits).toLocaleString('en-US') + '</span><span class="msp"></span>' +
     (step === 'title' && touch.on && canFull() ? '<button type="button" class="mround" id="fullbtn" aria-label="' + (isFull() ? 'Leave full screen' : 'Full screen') + '">' + mi(isFull() ? 'unfull' : 'full') + '<span class="mtip">' + (isFull() ? 'EXIT FULL' : 'FULL SCREEN') + '</span></button>' : '') +
     (step === 'settings' ? '' : '<button type="button" class="mround" id="settings" aria-label="Settings">' + mi('gear') + '<span class="mtip">SETTINGS</span></button>') + '</div>';
 }
@@ -15385,14 +16277,15 @@ function returnToMenu() {
   const step = menuStep;
   if (step === 'title') { if (modesOpen) showModes(false); return; }
   if (step === 'garage' && garageView) { garageViewOff(); return; }          // VIEW -> back to the page you were on
-  if (step === 'garage' && garageTab === 'look' && garageSub) { closePage(); return; }   // a cosmetics page -> the buttons
+  if (step === 'garage' && garageTab === 'look' && garageSub) { closePage(); return; }   // Esc or gamepad B: a cosmetics page -> the buttons
   if (step === 'garage') { showMenu(garageFrom, true); focusSel(garageFrom === 'car' ? (garageTab === 'perf' ? '#togarage' : '#topaint') : '#garage'); return; }
   if (step === 'miles') { showMenu('profile', true); focusSel('#milesbtn'); return; }
+  if (step === 'profile') { showMenu(profileFrom, true); focusSel('#profilebtn'); return; }
   if (step === 'cups' && cupWin) { showCup(false); return; }
   if (step === 'car') { showMenu(carFrom, true); focusSel(carFrom === 'title' ? '#garage' : '#go'); return; }
   modesOpen = step === 'cups' || (step === 'setup' && mode !== 'test');       // a mode -> the window it was picked in
   showMenu('title', true);
-  focusSel(step === 'settings' ? '#settings' : step === 'profile' ? '#profilebtn' : step === 'cups' ? '#cupsbtn' : modesOpen ? '[data-mode="' + mode + '"]' : '#play');
+  focusSel(step === 'settings' ? '#settings' : step === 'cups' ? '#cupsbtn' : modesOpen ? '[data-mode="' + mode + '"]' : '#play');
 }
 // PLAY opens this window over the home screen: Championship, Single Race or Time Trial (Joshua 12-23)
 function modesHTML() {
@@ -15415,7 +16308,8 @@ function showModes(open) {
 function popWindow() {
   if (!quietMenus.matches) $('panel').querySelector('.modeBox').animate([{ transform: 'scale(.94)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' });
 }
-// Leaderboard from the trophy: any track, normal or reverse, Medium or Hard
+// Leaderboard page: any track, normal or reverse, Medium or Hard. Its trophy button left the top bar (Joshua 12-24);
+// nothing opens it until its new menu is made. A button with id lbbtn would open it.
 let ranks = null;
 function ranksOpen() {
   if (!ranks) ranks = { i: Math.max(0, TRACKS.indexOf(TRACK.base || TRACK)), rev: reverseOn, diff: TRIAL_DIFFS.includes(difficulty) ? difficulty : TRIAL_DIFFS[0] };
@@ -15762,7 +16656,8 @@ function showMenu(step, back) {
   on('#forget', () => { store.set('line-' + TRACK.id, ''); showMenu('setup'); focusSel('#go'); });
   on('#export', exportLines);
   on('#import', importLines);
-  on('#back', menuBack);
+  const leave = () => { if (step === 'garage') { endPeek(); garageSub = null; } menuBack(); };   // the back arrow and DONE leave the Garage from any page (Joshua 12-24)
+  on('#back', leave);
   on('#cupsbtn', () => { startAudio(); menuWipe(() => { if (mode !== 'race') setMode('race'); showMenu('cups'); cupFocus(); }, 'cups'); });
   if (step === 'cups') setupCups(on);
   if (step === 'garage') setupGarage();
@@ -15770,9 +16665,9 @@ function showMenu(step, back) {
   on('#fullbtn', toggleFull);
   if (step === 'settings') bindSettings(on, sel => { showMenu('settings'); focusSel(sel); });
   on('#settings', () => { startAudio(); showMenu('settings'); focusSel('#musicvol'); });
-  on('#profilebtn', () => menuWipe(() => { showMenu('profile'); focusSel('#back'); }, 'profile'));
+  on('#profilebtn', () => { if (step === 'miles') { menuBack(); return; } menuWipe(() => { profileFrom = step; showMenu('profile'); focusSel('#back'); }, 'profile'); });
   on('#lbbtn', () => { ranks = null; ranksOpen(); });
-  on('#done', menuBack);
+  on('#done', leave);
   on('#milesbtn', () => { showMenu('miles'); focusSel('#back'); });
   on('#prestige', () => {
     if (!prestigeSure) { prestigeSure = true; showMenu('profile'); focusSel('#prestige'); return; }
@@ -16017,7 +16912,13 @@ function partColour(k) {
 // another section or picking anything else puts your own looks back.
 let garagePeek = null;                 // 'kind:id' of the look being previewed
 const peekParts = () => { if (!garagePeek) return null; const i = garagePeek.indexOf(':'); return [garagePeek.slice(0, i), garagePeek.slice(i + 1)]; };
-function wearLooks() { const p = peekParts(); applyCustom(player.model, p ? Object.assign({}, custom, { [p[0]]: p[1] }) : custom); }
+// Stripes are choices on the Vinyl page, and a car wears a vinyl or stripes, never both (Joshua 12-24). They are still
+// saved as two looks (custom.stripes, custom.vinyl); in saves and rival cars that hold both, the vinyl shows.
+const wearing = (kind, id) => kind === 'vinyl' ? { vinyl: id, stripes: 'none' } : kind === 'stripes' ? { stripes: id, vinyl: 'none' } : { [kind]: id };
+const wears = (kind, id) => kind === 'vinyl' ? custom.vinyl === id && (id !== 'none' || custom.stripes === 'none')
+  : kind === 'stripes' ? custom.vinyl === 'none' && custom.stripes === id : custom[kind] === id;
+const stripeName = id => STRIPES[id] + ' Stripes';
+function wearLooks() { const p = peekParts(); applyCustom(player.model, p ? Object.assign({}, custom, wearing(p[0], p[1])) : custom); }
 function endPeek() { peekTag(); if (!garagePeek) return; garagePeek = null; applyCustom(player.model, custom); }
 // the label sits on the page (not in the menu panel) so it floats over the car
 function peekTag(html) { const old = document.querySelector('body > .gpeek'); if (old) old.remove(); if (html) document.body.insertAdjacentHTML('beforeend', html); }
@@ -16027,7 +16928,7 @@ function peekBuy(kind, id) {
   if (a) return { ok: false, why: 'Achievement look: ' + a.desc };
   if (pr) return { ok: false, why: 'Prestige look: reach prestige ' + pr.need };
   if (unlockLv() < lv) return { ok: false, why: 'Unlocks at driver level ' + lv };
-  const price = cosPrice(lv);
+  const price = lookPrice(kind, id);
   if (profile.credits < price) return { ok: false, poor: true, price, why: 'Need ' + money(price - profile.credits) + ' more' };
   return { ok: true, price };
 }
@@ -16079,7 +16980,7 @@ function peekBanner() {
     (b.ok ? 'Tap it again to buy · ' + money(b.price) : b.why + (b.poor ? ' · costs ' + money(b.price) : '')) + '</em></div>';
 }
 function lockedChip(kind, id, attr, label) {
-  const lv = unlockLevel(kind, id), on = custom[kind] === id, have = hasCos(kind, id), a = achFor(kind, id), peek = !have && garagePeek === kind + ':' + id;
+  const lv = unlockLevel(kind, id), on = wears(kind, id), have = hasCos(kind, id), a = achFor(kind, id), peek = !have && garagePeek === kind + ':' + id;
   let cls = '', tip = '', tag = '';
   if (peek) {
     const b = peekBuy(kind, id);
@@ -16090,7 +16991,7 @@ function lockedChip(kind, id, attr, label) {
     else if (presFor(kind, id)) { const pr = presFor(kind, id); cls = ' lockedchip achchip'; tip = 'Prestige ' + pr.need + ' look'; tag = ' <small>&#9733;' + pr.need + '</small>'; }
     else if (unlockLv() < lv) { cls = ' lockedchip'; tip = 'Unlocks at driver level ' + lv; tag = ' <small>' + mi('lock') + 'Lv ' + lv + '</small>'; }
     else {
-      const price = cosPrice(lv);
+      const price = lookPrice(kind, id);
       cls = ' buychip' + (profile.credits < price ? ' poor' : '');
       tip = 'Tap to preview, ' + money(price);
       tag = ' <small>' + price.toLocaleString('en-US') + ' cr</small>';
@@ -16110,6 +17011,7 @@ function refreshPerf(sel) {
   if (!box) { showMenu('garage'); focusSel(sel); return; }
   box.outerHTML = perfHTML();
   const tabs = $('panel').querySelector('.gtabs'); if (tabs) { tabs.outerHTML = garageTabs(); bindTabs(); }
+  const pl = $('panel').querySelector('.gplate'); if (pl) pl.outerHTML = plateHTML();
   const cr = $('panel').querySelector('.mcred'); if (cr) cr.innerHTML = coin + Math.round(profile.credits).toLocaleString('en-US');
   bindPerf();
   const el = $('panel').querySelector(sel);
@@ -16145,7 +17047,7 @@ function perfHTML() {
 }
 // chips in level order (free first), achievement looks last (Joshua 12-11)
 // prestige looks come after those, and stay hidden until your first prestige
-const sortKey = (kind, id) => presFor(kind, id) ? 2e3 + presFor(kind, id).need : achFor(kind, id) ? 1e3 : unlockLevel(kind, id);
+const sortKey = (kind, id) => presFor(kind, id) ? 2e3 + presFor(kind, id).need : achFor(kind, id) ? 1e3 : CREDIT_LOOKS[kind + ':' + id] ? 200 + CREDIT_LOOKS[kind + ':' + id] / 1000 : unlockLevel(kind, id);
 const byLevel = (kind, ids) => ids.filter(id => !presFor(kind, id) || prestiged()).map((id, i) => [id, i]).sort((a, b) => {
   const la = sortKey(kind, a[0]), lb = sortKey(kind, b[0]);
   return la - lb || a[1] - b[1];
@@ -16156,23 +17058,27 @@ let garageTab = 'look';                // 'cars', 'perf' or 'look'
 const GARAGE_TABS = ['cars', 'perf', 'look'];
 const garageScroll = {};               // each page keeps its scroll position while you tap around in it
 // Cosmetics v2 (Joshua 12-12): big buttons, one per kind of look. Body holds the four colour-only parts
-// (Chassis, Trim, Chrome, Windows). A page shows its colour bars (not Paint finish, Number decal, Nitro or
-// Underglow) and its looks. Inside a page BACK (bottom right, Esc, gamepad B) returns to the buttons.
+// (Chassis, Trim, Chrome, Windows). A page shows its colour bars (not Number decal, Nitro or
+// Underglow) and its looks. Paint finishes sit under Chassis on the Body page (Joshua 12-24).
+// Antennas (antennas.js) go between Rims and Number decal (Joshua 12-24). Inside a page BACK TO COSMETICS (top of the panel),
+// the COSMETICS tab, Esc or gamepad B return to the buttons; DONE and the top left arrow leave the Garage (Joshua 12-24).
 let garageSub = null, bodyPart = 'body';
 const BODY_PARTS = [['body', 'Chassis'], ['trim', 'Trim'], ['chrome', 'Chrome'], ['glass', 'Windows']];
 const COS_PAGES = [
-  ['finish', 'PAINT FINISH', 'drop', () => FINISHES[custom.finish].name],
-  ['body', 'BODY', 'car', () => 'Chassis, trim, chrome, windows'],
-  ['vinyl', 'VINYL', 'sticker', () => VINYL_NAMES[custom.vinyl]],
-  ['stripes', 'STRIPES', 'stripes', () => STRIPES[custom.stripes]],
+  ['body', 'BODY', 'car', () => 'Colours and paint finish'],
+  ['vinyl', 'VINYL', 'sticker', () => custom.vinyl === 'none' && custom.stripes !== 'none' ? stripeName(custom.stripes) : VINYL_NAMES[custom.vinyl]],
   ['rim', 'RIMS', 'rim', () => itemName('rim', custom.rim)],
+  ['spoiler', 'SPOILER', 'spoiler', () => itemName('spoiler', custom.spoiler)],
+  ['antenna', 'ANTENNAS', 'antenna', () => ANTENNAS[custom.antenna].name],
   ['decal', 'NUMBER DECAL', 'decal', () => custom.decal === 'none' ? 'None' : DECALS[custom.decal] + ' #' + custom.num],
   ['nitro', 'NITRO COLOUR', 'flame', () => NITRO_COLOURS[custom.nitro].name],
   ['glow', 'UNDERGLOW', 'glow', () => UNDERGLOW[custom.glow].name],
+  ['speedo', 'SPEEDO', 'gauge', () => SPEEDOS[custom.speedo].name],
   ['ach', 'ACHIEVEMENTS', 'medal', () => ACHIEVEMENTS.filter(a => profile.ach[a.id]).length + ' / ' + ACHIEVEMENTS.length + ' earned']
 ];
-const PAGE_PART = { vinyl: 'vinylc', stripes: 'stripe', rim: 'rims' };        // the part the colour bars paint on each page
-const pagePart = () => garageSub === 'body' ? bodyPart : PAGE_PART[garageSub] || null;
+// the part the colour bars paint on each page (Vinyl: the stripes or the vinyl, whichever is on the car or previewed)
+const stripesOn = () => { const p = peekParts(); return p ? p[0] === 'stripes' : custom.vinyl === 'none' && custom.stripes !== 'none'; };
+const pagePart = () => garageSub === 'body' ? bodyPart : garageSub === 'vinyl' ? (stripesOn() ? 'stripe' : 'vinylc') : garageSub === 'rim' ? 'rims' : null;
 const gkey = () => garageTab === 'look' && garageSub ? 'look:' + garageSub : garageTab;
 // VIEW (Joshua 12-12): hides the menu and lets you turn the camera round the car (drag, pinch or wheel to zoom,
 // gamepad sticks + triggers); BACK returns to the page you were on
@@ -16185,21 +17091,28 @@ function garageTabs() {
   return '<div class="gtabs"><kbd class="gpadk">LB</kbd>' + t('cars', 'car', 'CARS', 'Pick &amp; buy') + t('perf', 'bolt', 'PERFORMANCE', 'PI ' + piOf(carType.stats) + ' · upgrades', free) +
     t('look', 'brush', 'COSMETICS', 'Paint &amp; looks') + '<kbd class="gpadk">RB</kbd></div>';
 }
+// the car's name, tier and PI over the car (Joshua 12-24); a car being previewed shows its own
+function plateHTML() {
+  const c = carPeek || carType;
+  return '<div class="gplate"><div><b>' + c.makeName + ' ' + c.name + '</b><span class="mtier">TIER ' + c.tier + '</span><em>PI ' + piOf(c.stats) + '</em></div></div>';
+}
 function garageHTML() {
   if (garageView) return '<div class="gvhint">' + mi('rotate') + (touch.on ? 'Drag to look around · pinch to zoom' : 'Drag to look around · scroll to zoom') + '</div>' +
     '<div class="mgo"><button id="gvback" type="button" class="mbtn">' + mi('back') + 'BACK</button></div>';
   const page = garageTab === 'look' && garageSub;
-  return topBar('garage', 'GARAGE') + garageTabs() +
-    '<div class="gpanel mpop"><div class="gbody"><div class="gcar"><b>' + carType.makeName + ' ' + carType.name + '</b><span class="mtier">TIER ' + carType.tier + '</span>' +
+  if (page && pagePart()) garagePart = pagePart();
+  return topBar('garage', 'GARAGE') + garageTabs() + plateHTML() +
+    '<div class="gpanel mpop"><div class="gbody"><div class="gcar">' + (page ? '<button id="gback" type="button" class="mbtn small">' + mi('back') + 'BACK TO COSMETICS</button>' : '') +
       '<small>Driver level ' + profile.level + '</small></div>' +
       (garageTab === 'cars' ? carsHTML() : garageTab === 'perf' ? perfHTML() : lookHTML()) + '</div></div>' +
     '<div class="mgo"><button id="gviewbtn" class="mround big" type="button" aria-label="View: turn the camera round the car">' + mi('rotate') + '<span class="mtip">VIEW</span></button>' +
-      (page ? '<button id="gback" type="button" class="mbtn">' + mi('back') + 'BACK</button>' : '<button id="done" type="button" class="mbtn">' + mi('check') + 'DONE</button>') + '</div>';
+      '<button id="done" type="button" class="mbtn">' + mi('check') + 'DONE</button></div>';
 }
 // switch tabs (tap, or LB / RB on a gamepad)
 function garageTabTo(id) {
-  if (id === garageTab || menuStep !== 'garage' || buyAsk || garageView) return;
-  endPeek(); garageTab = id; garageScroll[gkey()] = 0;
+  if (menuStep !== 'garage' || buyAsk || garageView) return;
+  if (id === garageTab) { if (id === 'look' && garageSub) closePage(); return; }   // COSMETICS again: back to its buttons
+  endPeek(); garageTab = id; garageSub = null; garageScroll[gkey()] = 0;
   if (id === 'cars') menuMake = carType.make;
   showMenu('garage', false); focusSel('[data-gtab="' + id + '"]');
 }
@@ -16251,8 +17164,8 @@ function openGarage(from, tab) {
   showMenu('garage'); focusSel(garageTab === 'cars' ? '[data-gcar].on, [data-gtab="cars"]' : garageTab === 'perf' ? '[data-gtab="perf"]' : '[data-gpage]');
 }
 function openPage(id) {
-  endPeek(); garageSub = id;
-  if (pagePart()) garagePart = pagePart();
+  endPeek(); garageSub = id; bodyPart = 'body';
+  if (id === 'spoiler') studioAngle = null;     // turn a car that was dragged round back to show its tail
   garageScroll[gkey()] = 0;
   showMenu('garage', false); focusSel('.gbody [data-part], .gbody input, .gbody .chip, #gback');
 }
@@ -16297,30 +17210,34 @@ function barsHTML() {
     '</div>';
 }
 // every option shows a picture of the look (Joshua 12-23, look-pics.js)
-const chipsOf = (kind, ids, label) => '<div class="looks">' + byLevel(kind, ids).map(id => lockedChip(kind, id, kind, label(id))).join('') + '</div>';
+// (second: more options, put after the first one)
+const chipsOf = (kind, ids, label, second = '') => '<div class="looks">' + byLevel(kind, ids).map((id, i) => lockedChip(kind, id, kind, label(id)) + (i ? '' : second)).join('') + '</div>';
 const colourThen = looks => '<div class="label">Colour</div>' + barsHTML() + '<div class="label">Styles</div>' + looks;
 function pageHTML(id) {
-  if (id === 'finish') return chipsOf('finish', Object.keys(FINISHES), k => FINISHES[k].name);
   if (id === 'body') return '<div class="gparts">' + BODY_PARTS.map(([k, label]) => '<button type="button" class="chip look' + (k === bodyPart ? ' on' : '') + '" data-part="' + k + '" aria-pressed="' + (k === bodyPart) + '">' +
-      lookSlot('part:' + k) + '<span>' + label + '</span></button>').join('') + '</div>' + barsHTML();
-  if (id === 'vinyl') return colourThen(chipsOf('vinyl', Object.keys(VINYL_NAMES), k => VINYL_NAMES[k] + (VINYLS[k] && VINYLS[k].fixed ? ' &#127912;' : '')));
-  if (id === 'stripes') return colourThen(chipsOf('stripes', Object.keys(STRIPES), k => STRIPES[k]));
+      lookSlot('part:' + k) + '<span>' + label + '</span></button>').join('') + '</div>' + barsHTML() +
+      (bodyPart === 'body' ? '<div class="label finishes">Paint finish</div>' + chipsOf('finish', Object.keys(FINISHES), k => FINISHES[k].name) : '');
+  if (id === 'vinyl') return colourThen(chipsOf('vinyl', Object.keys(VINYL_NAMES), k => VINYL_NAMES[k] + (VINYLS[k] && VINYLS[k].fixed ? ' &#127912;' : ''),
+    Object.keys(STRIPES).filter(k => k !== 'none').map(k => lockedChip('stripes', k, 'stripes', stripeName(k))).join('')));
   if (id === 'rim') return colourThen(chipsOf('rim', Object.keys(RIM_STYLES), k => itemName('rim', k)));
+  if (id === 'antenna') return '<p class="lineinfo">Antennas sway as you drive. Buy them with credits, at any driver level.</p>' + chipsOf('antenna', antIds(), k => ANTENNAS[k].name);
+  if (id === 'spoiler') return chipsOf('spoiler', Object.keys(SPOILERS).filter(k => k !== 'none' || hasStockSpoiler(carType.id)), k => itemName('spoiler', k));
   if (id === 'decal') return chipsOf('decal', Object.keys(DECALS), k => DECALS[k]) +
       '<label class="num">No. <input type="number" id="c_num" min="1" max="' + maxNum() + '" value="' + custom.num + '" aria-label="Car number"> <small>up to ' + maxNum() + ' (your level)</small></label>';
   if (id === 'nitro') return '<p class="lineinfo">Your car is boosting so you can see the flame. Tap a colour to try it.</p>' + chipsOf('nitro', Object.keys(NITRO_COLOURS), k => NITRO_COLOURS[k].name);
   if (id === 'glow') return chipsOf('glow', Object.keys(UNDERGLOW), k => UNDERGLOW[k].name);
+  if (id === 'speedo') return '<p class="lineinfo">Your speedometer in races: speed, revs and nitro. Buy them with credits, at any driver level.</p>' + lookSlot('speedo:now') + chipsOf('speedo', Object.keys(SPEEDOS), k => SPEEDOS[k].name);
   return '<div class="achlist">' + ACHIEVEMENTS.map(a => { const [d, t] = achProgress(a), done = !!profile.ach[a.id];
     return '<button type="button" class="ach' + (done ? ' done' : '') + '" data-achgo="' + a.kind + ':' + a.item + '">' + lookSlot(a.kind + ':' + a.item) + '<b>' + (done ? '&#9733; ' : '') + a.name + '</b><span>' + a.desc + '</span><em>' + itemName(a.kind, a.item) + ' ' + KIND_NAMES[a.kind] +
       (done ? ' · earned' : ' · ' + d + ' / ' + t) + '</em><s><u style="width:' + Math.round(100 * Math.min(1, d / Math.max(1, t))) + '%"></u></s></button>'; }).join('') + '</div>';
 }
 // an achievement card opens its look's page and puts the look on the car (Joshua 12-12)
-const KIND_PAGE = { vinyl: 'vinyl', finish: 'finish', glow: 'glow', decal: 'decal', stripes: 'stripes', rim: 'rim', nitro: 'nitro' };
+const KIND_PAGE = { vinyl: 'vinyl', finish: 'body', glow: 'glow', decal: 'decal', stripes: 'vinyl', rim: 'rim', spoiler: 'spoiler', nitro: 'nitro', antenna: 'antenna', speedo: 'speedo' };
 function achGo(key) {
   const i = key.indexOf(':'), kind = key.slice(0, i), id = key.slice(i + 1), page = KIND_PAGE[kind];
   if (!page) return;
   openPage(page);
-  if (hasCos(kind, id)) { if (custom[kind] !== id) { setCustom({ [kind]: id }); showMenu('garage'); } }
+  if (hasCos(kind, id)) { if (!wears(kind, id)) { setCustom(wearing(kind, id)); showMenu('garage'); } }
   else { garagePeek = key; showMenu('garage'); }
   const el = $('panel').querySelector('[data-' + kind + '="' + id + '"]');
   if (el) { el.focus(); el.scrollIntoView({ block: 'center' }); }
@@ -16361,7 +17278,7 @@ function setupGarage() {
   }
   const on = (sel, fn) => $('panel').querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
   const redo = sel => { showMenu('garage'); focusSel(sel); };
-  on('[data-part]', b => { bodyPart = garagePart = b.dataset.part; redo('[data-part="' + garagePart + '"]'); });
+  on('[data-part]', b => { endPeek(); bodyPart = garagePart = b.dataset.part; redo('[data-part="' + garagePart + '"]'); });
   on('[data-gpage]', b => openPage(b.dataset.gpage));
   on('[data-achgo]', b => achGo(b.dataset.achgo));
   on('#gback', closePage);
@@ -16379,20 +17296,23 @@ function setupGarage() {
       askBuy(itemName(kind, id), KIND_NAMES[kind].replace(/^./, ch => ch.toUpperCase()), b.price, () => {
         if (hasCos(kind, id) || profile.credits < b.price) return;
         profile.credits -= b.price; profile.cos.push(key); saveProfile();
-        garagePeek = null; setCustom({ [kind]: id }); if (after) after(); redo(sel);
+        garagePeek = null; setCustom(wearing(kind, id)); if (after) after(); redo(sel);
       }, () => focusSel(sel));
       return;
     }
     garagePeek = null;
-    setCustom({ [kind]: id }); if (after) after(); redo(sel);
+    setCustom(wearing(kind, id)); if (after) after(); redo(sel);
   };
   on('[data-stripes]', b => pick('stripes', b.dataset.stripes));
   on('[data-vinyl]', b => pick('vinyl', b.dataset.vinyl));
   on('[data-finish]', b => pick('finish', b.dataset.finish));
   on('[data-rim]', b => pick('rim', b.dataset.rim));
+  on('[data-antenna]', b => { pick('antenna', b.dataset.antenna); flickAntenna(player.model); });
+  on('[data-spoiler]', b => pick('spoiler', b.dataset.spoiler));
   on('[data-decal]', b => pick('decal', b.dataset.decal));
   on('[data-glow]', b => pick('glow', b.dataset.glow));
   on('[data-nitro]', b => pick('nitro', b.dataset.nitro, () => { nitroPreview = 2.5; }));
+  on('[data-speedo]', b => pick('speedo', b.dataset.speedo));
   bindPerf();
   if ($('c_num')) $('c_num').addEventListener('change', e => { const n = Math.max(1, Math.min(maxNum(), Math.round(+e.target.value) || 1)); e.target.value = n; setCustom({ num: n }); });
 }
@@ -17804,10 +18724,22 @@ function collideCars() {
 // ---------------------------------------------------------------- camera
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), camOff = new THREE.Vector3(), camOffNow = new THREE.Vector3();
 let camHeading = 0;
+// Close chase: standing still, the car looks as far away as it once did at CAM_IDLE km/h. With speed and nitro it draws
+// away by CAM_PULL of what the widening view alone would give (Joshua 12-24). The camera makes up the difference: further
+// back while the view is narrow, closer in when it is wide. Worked out from the view itself, so the two always move
+// together. The height, the angle, the zoom and the other cameras are not touched.
+const CAM_IDLE = 150, CAM_REAR = 1.9;            // CAM_REAR: from the car's centre to just inside its tail, m, the part kept the same size
+const CAM_PULL = 0.5;                            // 0: the car always looks as far away as at idle, 1: the full pull-away
+function camBack(cam, widen, boost = 0) {        // widen: degrees the view is wider than at a standstill (speedFov); boost: the nitro's extra degrees
+  if (cam !== CAMS[1]) return cam.back;
+  const kmh = clamp(widen, 0, 20) * 250 / 20, top = Math.min(250, VMAX * carType.topSpeed * speedScale() * 3.6), idle = Math.min(CAM_IDLE, top);
+  const looks = Math.max(kmh, idle + (top - idle) * kmh / top), half = (v, n) => Math.tan((cam.fov + v * 20 / 250 + n) * Math.PI / 360);
+  return CAM_REAR + (cam.back - CAM_REAR) * lerp(half(idle, 0), half(looks, boost), CAM_PULL) / half(kmh, boost);
+}
 function snapCamera() {
   camHeading = player.heading;
-  const c0 = CAMS[Math.min(camMode, 1)];
-  camPos.set(player.x - Math.sin(camHeading) * c0.back, player.y + c0.up, player.z - Math.cos(camHeading) * c0.back);
+  const c0 = CAMS[Math.min(camMode, 1)], back = camBack(c0, speedFov(player));
+  camPos.set(player.x - Math.sin(camHeading) * back, player.y + camUp(c0), player.z - Math.cos(camHeading) * back);
   camera.position.copy(camPos);
   camOffNow.set(camPos.x - player.x, camPos.y - player.y, camPos.z - player.z);
 }
@@ -18156,28 +19088,30 @@ function updateCamera(dt) {
     while (turn > Math.PI) turn -= Math.PI * 2;
     while (turn < -Math.PI) turn += Math.PI * 2;
     camHeading += turn * Math.min(1, 5.5 * dt);
-    const cam = CAMS[camMode];
+    const cam = CAMS[camMode], up = camUp(cam);
     // The camera rides along with the car: only its offset is smoothed, so it
     // no longer trails further behind as you speed up.
-    const back = cam.back + Math.abs(p.speed) * .001 + chaseMotion.surge;   // 0.1 cm per m/s: distance barely changes, arcade style (Joshua 12-05)
+    const nitroFov = cam.fovFx * (NITRO_KICK * (p.nKick || 0) + NITRO_RAMP * (p.nRamp || 0));
+    const wide = (camFovBase || cam.fov) - cam.fov, far = camBack(cam, wide), near = camBack(cam, wide, nitroFov) - far, ahead = cam.ahead - (far + near - cam.back);     // further back at low speed, at the same downward angle
+    const back = far + Math.abs(p.speed) * .001 + chaseMotion.surge;   // 0.1 cm per m/s: distance barely changes, arcade style (Joshua 12-05)
     // Keep the view level on slopes (no pitching). Going downhill the road behind
     // is higher, so lift the camera and its aim point together to stay above it.
     const lift = Math.max(0, -p.grade) * back;
     const rise = gfx.motion && !quietMenus.matches ?
       -.38 * smooth01(p.speed / 69) - chaseMotion.dip : .2 * clamp(Math.abs(p.speed) / 69,0,1);
-    camOff.set(-Math.sin(camHeading) * back, cam.up + lift + rise, -Math.cos(camHeading) * back);
+    camOff.set(-Math.sin(camHeading) * back, up + lift + rise, -Math.cos(camHeading) * back);
     camOffNow.lerp(camOff, Math.min(1, 14 * dt));
     const nfx = camMode === 0 ? 0.7 : 1;            // far chase: nitro camera effects 30% softer (Joshua 12-05)
-    const lag = (gfx.boostFX && !quietMenus.matches ? NITRO_LAG : .1) * nfx * (p.nLag || 0);         // nitro: the camera trails for a moment, the car lurches away
+    const lag = (gfx.boostFX && !quietMenus.matches ? NITRO_LAG : .1) * nfx * (p.nLag || 0) + near;  // near: moves in at once with the nitro zoom. Nitro: the camera trails for a moment, the car lurches away
     camera.position.set(p.x + camOffNow.x - Math.sin(camHeading) * lag, p.y + camOffNow.y, p.z + camOffNow.z - Math.cos(camHeading) * lag);
-    camLook.set(p.x + Math.sin(aimHeading) * cam.ahead, p.y + cam.aim + camOffNow.y - cam.up - rise, p.z + Math.cos(aimHeading) * cam.ahead);
+    camLook.set(p.x + Math.sin(aimHeading) * ahead, p.y + cam.aim + camOffNow.y - up - rise, p.z + Math.cos(aimHeading) * ahead);
     camera.lookAt(camLook);
     camera.rotateX(cam.tilt * Math.PI / 180);       // positive tilt raises the view above the aim point
     camera.rotateZ(chaseMotion.roll);
     // nitro: the kick (nitroPulse) sits on top of the smoothed speed FOV, so it lands at once
     // far chase: every FOV change (speed widening and nitro) at half strength (Joshua 12-05)
     camFovBase = lerp(camFovBase || camera.fov, cam.fov + speedFov(p) * cam.fovFx, Math.min(1, 4 * dt));
-    camera.fov = camFovBase + cam.fovFx * (NITRO_KICK * (p.nKick || 0) + NITRO_RAMP * (p.nRamp || 0));
+    camera.fov = camFovBase + nitroFov;
   }
   if (cineOn && state === 'countdown') cineCamera();
   if (state !== 'menu') updateTunnel(dt);
@@ -18391,6 +19325,30 @@ function drawMap() {
   g.restore();
 }
 
+// the speedometer you picked in the Garage (custom.speedo, hud/speedos.js), 30 times a second
+const speedoPic = $('speedoPic').getContext('2d');
+let speedoTick = 0, speedoDist = 0, speedoSized = false;       // resize() clears speedoSized
+function sizeSpeedo() {                                // as sharp as the screen
+  const shown = speedoPic.canvas.clientWidth;
+  if (!shown) return;                                  // hidden for now: measure it once it shows
+  speedoSized = true;
+  const w = Math.round(clamp(shown * uiS * Math.min(3, window.devicePixelRatio || 1), 175, 1140));
+  if (w === speedoPic.canvas.width) return;
+  speedoPic.canvas.width = w; speedoPic.canvas.height = Math.round(SPEEDO_H * w / SPEEDO_W);
+  speedoBacks.clear();
+}
+function updateSpeedo(dt) {
+  if (state === 'menu' || state === 'loading' || paused) return;
+  const v = Math.abs(player.speed || 0), gear = player.gear || 0;
+  speedoDist += v * dt; speedoTick -= dt;
+  if (speedoTick > 0) return;
+  speedoTick = 1 / 30;
+  if (!speedoSized) sizeSpeedo();
+  const nitro = mode === 'test' ? 0 : player.nitro;     // Track Test has no nitro
+  drawSpeedo(speedoPic, custom.speedo, { kmh: v * 3.6, gear: gear + 1, revs: speedoRevs(v / speedScale(), gear, ENGINE_VOICES[(ENGINE_TUNES[carType.id] || ENGINE_TUNES.minos)[0]].electric),
+    nitro, low: nitro < NITRO_MIN && !player.nitroOn, boost: !!player.nitroOn, t: clock, dist: speedoDist }, speedoPic.canvas.width);
+}
+
 let hudTick = 0, toast = '', toastTime = 0;
 let nextMapFrame = 0;
 function updateHud(dt, now) {
@@ -18402,13 +19360,11 @@ function updateHud(dt, now) {
     const period = 1000 / 60;
     nextMapFrame = now - nextMapFrame >= period ? now + period : nextMapFrame + period;
   }
+  updateSpeedo(dt);
   hudTick -= dt;
   if (hudTick > 0) return;
   hudTick = 0.05;
-  $('speed').textContent = Math.round(Math.abs(player.speed) * 3.6);
-  $('nitrofill').style.transform = 'scaleX(' + player.nitro.toFixed(3) + ')';
   $('slipTag').style.opacity = player.inTow && state === 'race' ? 1 : (player.tow || 0) * 0.5;
-  $('nitrobar').classList.toggle('low', player.nitro < NITRO_MIN && !player.nitroOn);   // not enough to fire yet
   { const n = standings().indexOf(player) + 1, o = ordinal(n); $('pos').textContent = n; $('posSuf').textContent = o.slice(String(n).length); }
   $('lap').textContent = clamp(player.lapsDone + 1, 1, LAPS);
   $('t_race').textContent = fmt(player.finish != null ? player.finish : raceTime);
@@ -18456,6 +19412,7 @@ function resize() {
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  speedoSized = false;                 // the speedometer re-measures itself before its next drawing
 }
 window.addEventListener('resize', resize);
 
@@ -18488,7 +19445,6 @@ function renderMirror() {
   $('notice').style.top = show ? 'calc(15% + 70px)' : '';
   const cw = canvas.clientWidth || window.innerWidth, ch = canvas.clientHeight || window.innerHeight;
   const w = Math.round(Math.min(360 * uiS, cw * 0.3)), h = Math.round(w * 0.29), top = 13;   // bigger on big screens (uiS)
-  $('slipTag').style.top = show ? ((10 + h + 6 + 6) / uiS) + 'px' : '';   // just below the mirror (the tag is zoomed by --ui)
   const alpha = hudAlpha();
   if (!show || alpha <= 0) return;
   box.style.width = (w + 6) + 'px'; box.style.height = (h + 6) + 'px';
@@ -19181,6 +20137,8 @@ function drawShowroom(dt) {
   const w = canvas.clientWidth, h = canvas.clientHeight;
   const garage = menuStep === 'garage', view = garage && garageView;
   const nitro = garage && garageTab === 'look' && garageSub === 'nitro';
+  const rear = garage && garageTab === 'look' && garageSub === 'antenna';      // antennas sit at the back, on the right
+  const tail = garage && garageTab === 'look' && garageSub === 'spoiler';     // the Spoiler page looks at the car from behind
   const slot = $('carSpace').getBoundingClientRect(), pose = studioPose;
   const t = !showroom.background || quietMenus.matches ? 1 : 1 - Math.exp(-10 * dt);
   const target = (k, value) => { pose[k] = lerp(pose[k], value, t); };
@@ -19190,9 +20148,9 @@ function drawShowroom(dt) {
   target('span', setup ? Math.min(1.31, 3 / (w / h)) : Math.min(slot.width / w, slot.height * 1.95 / w));
   if (!view && !setup) studioAutoSpin(dt);
   const orbit = quietMenus.matches ? 0 : 0.23 * Math.sin(clock * 0.32);
-  const yaw = view ? gview.yaw : setup ? Math.PI / 2 : studioAngle ?? (nitro ? 2.73 : (garage ? 1.18 : 0.91) + orbit);
+  const yaw = view ? gview.yaw : setup ? Math.PI / 2 : studioAngle ?? (nitro ? 2.73 : rear ? 3.75 + orbit : tail ? 2.45 + orbit : (garage ? 1.18 : 0.91) + orbit);
   target('yaw', pose.yaw + Math.atan2(Math.sin(yaw - pose.yaw), Math.cos(yaw - pose.yaw)));
-  target('pitch', view ? gview.pitch : setup ? .045 : nitro ? 0.12 : 0.2);
+  target('pitch', view ? gview.pitch : setup ? .045 : nitro ? 0.12 : tail ? 0.27 : 0.2);
   const dist = view ? gview.dist : 5.65 / (Math.max(0.05, pose.span) * w / h * 0.517);
   const radius = dist * Math.cos(pose.pitch);
   showroomCam.position.set(Math.sin(pose.yaw) * radius, 0.81 + dist * Math.sin(pose.pitch), Math.cos(pose.yaw) * radius);
@@ -19314,7 +20272,7 @@ function rwWear(r, k) {
   if (l) r.glow = rwGlowOn(l.kind);
   rewardEl.querySelectorAll('.rwLook').forEach((el, n) => { el.classList.toggle('on', n === k); el.setAttribute('aria-pressed', n === k); });
   rewardEl.querySelectorAll('.rwDot').forEach(el => {
-    const kind = el.dataset.part, fresh = !!l && l.kind === kind, name = itemName(kind, r.worn[kind]);
+    const kind = el.dataset.part, fresh = !!l && l.kind === kind, name = kind === 'vinyl' && r.worn.vinyl === 'none' && r.worn.stripes !== 'none' ? stripeName(r.worn.stripes) : itemName(kind, r.worn[kind]);
     el.classList.toggle('new', fresh);
     el.innerHTML = '<span>' + (fresh ? '<em>New</em>' : '') + '<small>' + KIND_NAMES[kind][0].toUpperCase() + KIND_NAMES[kind].slice(1) + '</small><b>' + name[0].toUpperCase() + name.slice(1) + '</b></span>';
   });
@@ -19589,7 +20547,8 @@ const LOOK_DAY = lookSky('#8596b8', '#d3dbe7'), LOOK_NIGHT = lookSky('#262b4d', 
 // where the camera stands for each kind: yaw (0 = in front), pitch, distance, and the point it looks at
 const LOOK_VIEWS = {
   finish: [0.8, 0.3, 3.9, 0.1, 0.66, 0.75], vinyl: [1.36, 0.16, 5, 0, 0.62, 0], stripes: [0.55, 0.72, 5.6, 0, 0.6, 0],
-  part: [0.95, 0.24, 5.6, 0, 0.62, 0], glow: [0.62, 0.34, 4.3, 0.1, 0.32, 1.25], rim: [1.2, 0.06, 1.5, 0, 0, 0]
+  part: [0.95, 0.24, 5.6, 0, 0.62, 0], glow: [0.62, 0.34, 4.3, 0.1, 0.32, 1.25], rim: [1.2, 0.06, 1.5, 0, 0, 0],
+  spoiler: [2.5, 0.3, 3.5, 0, 0, 0]       // (aimed at the car's own tail, see takeLook)
 };
 // finishes that change as the car turns: their picture swings the car a little
 const LOOK_TURNS = ['chameleon', 'holo', 'opal', 'flake', 'gilded'], LOOK_TURN_STEPS = 8;
@@ -19601,7 +20560,7 @@ const lookTint = lookCanvas().getContext('2d'), lookDecal = document.createEleme
 lookDecal.canvas.width = lookDecal.canvas.height = 128;
 
 // what a kind's pictures depend on besides the look itself; when it changes they are taken again
-const lookSigOf = kind => [carType.id, custom.body].concat(kind === 'decal' ? custom.num : [custom.trim, custom.chrome, custom.rims, custom.glass],
+const lookSigOf = kind => kind === 'speedo' ? custom.speedo + garagePeek : [carType.id, custom.body].concat(kind === 'decal' ? custom.num : [custom.trim, custom.chrome, custom.rims, custom.glass],
   kind === 'vinyl' ? [custom.vinylc, custom.vhue] : kind === 'stripes' ? custom.stripe : []).join();
 
 // put the pictures into a freshly drawn Garage page
@@ -19617,6 +20576,7 @@ function mountLookPics() {
     let p = lookPics.get(key);
     if (!p) {
       const el = lookCanvas();
+      if (key.startsWith('speedo:')) { el.width = key === 'speedo:now' ? SPEEDO_W * 2 : SPEEDO_W; el.height = SPEEDO_H * el.width / SPEEDO_W; }
       p = { el, g: el.getContext('2d'), kind: key.slice(0, i), id: key.slice(i + 1), sig: null, near: true, frames: null };
       el.look = p; lookPics.set(key, p);
     }
@@ -19632,7 +20592,7 @@ function freeLookModel() {
   if (!lookModel) return;
   const m = lookModel;
   lookStage.remove(m.group);
-  applyStripes(m, 'none');
+  applyStripes(m, 'none'); applyAntenna(m, 'none');
   [m.paint, m.glass, m.flame, m.flameCore, m.brakeMat, m.glowMat, m.ugPool, m.ugStrip, m.beam.material, ...Object.values(m.parts), ...lookTrash].forEach(x => x.dispose());
   lookTrash = []; lookModel = null;
 }
@@ -19713,6 +20673,7 @@ const LOOK_CLAY = 0x4a5168;             // Body page: the rest of the car in pla
 function takeLook(p, sig) {
   const { kind, id, g } = p;
   p.sig = sig; p.frames = null;
+  if (kind === 'speedo') { playLook(p, quietMenus.matches ? 4 : clock); return; }
   if (kind === 'decal' || kind === 'glow' || kind === 'nitro') {
     if (kind === 'glow') glowLights(sig); else if (kind === 'nitro') nitroLights(sig);
     playLook(p, 0);
@@ -19735,7 +20696,7 @@ function takeLook(p, sig) {
     looks[id] = custom[id];
     if (id === 'body') Object.assign(looks, { finish: 'gloss' });
     m = lookCar(looks);
-  } else m = lookCar(kind === 'finish' ? { finish: id } : kind === 'stripes' ? { stripes: id, stripe: custom.stripe } : {});
+  } else m = lookCar(kind === 'finish' ? { finish: id } : kind === 'stripes' ? { stripes: id, stripe: custom.stripe } : kind === 'antenna' ? { antenna: id } : kind === 'spoiler' ? { spoiler: id } : {});
   let tex = null;
   if (kind === 'vinyl' && VINYLS[id]) {                               // half-size art, freed straight away
     tex = canvasTexture(VW / 2, VH / 2, t => { t.scale(0.5, 0.5); paintVinyl(t, id); });
@@ -19744,10 +20705,12 @@ function takeLook(p, sig) {
   }
   if (kind === 'finish' && LOOK_TURNS.includes(id) && !quietMenus.matches)
     p.frames = Array.from({ length: LOOK_TURN_STEPS }, (_, i) => lookShot(LOOK_VIEWS.finish, LOOK_DAY, 0.6 * (i / (LOOK_TURN_STEPS - 1) - 0.5)));
-  g.drawImage(p.frames ? p.frames[LOOK_TURN_STEPS >> 1] : lookShot(LOOK_VIEWS[kind], LOOK_DAY), 0, 0);
+  let view = kind === 'antenna' ? antennaView(m.design) : LOOK_VIEWS[kind];
+  if (kind === 'spoiler') { const at = spoilerSpot(m.design); view = view.slice(); view[4] = at.top + 0.05; view[5] = at.zr + 0.35; }
+  g.drawImage(p.frames ? p.frames[LOOK_TURN_STEPS >> 1] : lookShot(view, LOOK_DAY), 0, 0);
   if (tex) { applyVinyl(m, 'none'); tex.dispose(); }
 }
-const lookMoves = p => p.kind === 'nitro' || p.kind === 'glow' && UNDERGLOW[p.id].anim || p.kind === 'decal' && DECAL_ANIM.includes(p.id) || p.frames;
+const lookMoves = p => p.kind === 'nitro' || p.kind === 'speedo' || p.kind === 'glow' && UNDERGLOW[p.id].anim || p.kind === 'decal' && DECAL_ANIM.includes(p.id) || p.frames;
 const _lookGlow = { ugPool: { color: new THREE.Color(), opacity: 1 }, ugStrip: { color: new THREE.Color() } };
 // draw a moving look at time t (and the still ones of the kinds that are painted in 2D)
 function playLook(p, t) {
@@ -19755,6 +20718,9 @@ function playLook(p, t) {
   if (p.frames) {
     const n = LOOK_TURN_STEPS - 1, k = Math.floor(t * 7) % (2 * n);
     g.drawImage(p.frames[k > n ? 2 * n - k : k], 0, 0);
+  } else if (kind === 'speedo') {                                     // 'now' = the big one at the top: the style worn or previewed
+    const peek = peekParts(), show = id !== 'now' ? id : peek && peek[0] === 'speedo' ? peek[1] : custom.speedo;
+    drawSpeedo(g, show, speedoDemo(t), p.el.width);
   } else if (kind === 'nitro') {
     const set = lookLights.nitro.flicker, n = NITRO_COLOURS[id];
     _ga.setHex(n.outer); _gb.setHex(n.core);
@@ -19854,6 +20820,7 @@ function frame(now) {
         if (state === 'race' || state === 'finished') { collideCars(); cars.forEach(placeModel); }
       }
     }
+    swayAntenna(state === 'menu' || rewardOn || pod?.on ? { model: player.model, heading: 0 } : player, gdt);
     checkRaceProgress();
     ghostUpdate(dt);
     updateSmoke(gdt);

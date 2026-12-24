@@ -95,6 +95,30 @@ function drawMap() {
   g.restore();
 }
 
+// the speedometer you picked in the Garage (custom.speedo, hud/speedos.js), 30 times a second
+const speedoPic = $('speedoPic').getContext('2d');
+let speedoTick = 0, speedoDist = 0, speedoSized = false;       // resize() clears speedoSized
+function sizeSpeedo() {                                // as sharp as the screen
+  const shown = speedoPic.canvas.clientWidth;
+  if (!shown) return;                                  // hidden for now: measure it once it shows
+  speedoSized = true;
+  const w = Math.round(clamp(shown * uiS * Math.min(3, window.devicePixelRatio || 1), 175, 1140));
+  if (w === speedoPic.canvas.width) return;
+  speedoPic.canvas.width = w; speedoPic.canvas.height = Math.round(SPEEDO_H * w / SPEEDO_W);
+  speedoBacks.clear();
+}
+function updateSpeedo(dt) {
+  if (state === 'menu' || state === 'loading' || paused) return;
+  const v = Math.abs(player.speed || 0), gear = player.gear || 0;
+  speedoDist += v * dt; speedoTick -= dt;
+  if (speedoTick > 0) return;
+  speedoTick = 1 / 30;
+  if (!speedoSized) sizeSpeedo();
+  const nitro = mode === 'test' ? 0 : player.nitro;     // Track Test has no nitro
+  drawSpeedo(speedoPic, custom.speedo, { kmh: v * 3.6, gear: gear + 1, revs: speedoRevs(v / speedScale(), gear, ENGINE_VOICES[(ENGINE_TUNES[carType.id] || ENGINE_TUNES.minos)[0]].electric),
+    nitro, low: nitro < NITRO_MIN && !player.nitroOn, boost: !!player.nitroOn, t: clock, dist: speedoDist }, speedoPic.canvas.width);
+}
+
 let hudTick = 0, toast = '', toastTime = 0;
 let nextMapFrame = 0;
 function updateHud(dt, now) {
@@ -106,13 +130,11 @@ function updateHud(dt, now) {
     const period = 1000 / 60;
     nextMapFrame = now - nextMapFrame >= period ? now + period : nextMapFrame + period;
   }
+  updateSpeedo(dt);
   hudTick -= dt;
   if (hudTick > 0) return;
   hudTick = 0.05;
-  $('speed').textContent = Math.round(Math.abs(player.speed) * 3.6);
-  $('nitrofill').style.transform = 'scaleX(' + player.nitro.toFixed(3) + ')';
   $('slipTag').style.opacity = player.inTow && state === 'race' ? 1 : (player.tow || 0) * 0.5;
-  $('nitrobar').classList.toggle('low', player.nitro < NITRO_MIN && !player.nitroOn);   // not enough to fire yet
   { const n = standings().indexOf(player) + 1, o = ordinal(n); $('pos').textContent = n; $('posSuf').textContent = o.slice(String(n).length); }
   $('lap').textContent = clamp(player.lapsDone + 1, 1, LAPS);
   $('t_race').textContent = fmt(player.finish != null ? player.finish : raceTime);

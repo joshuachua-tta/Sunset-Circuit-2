@@ -29,7 +29,7 @@ function lbCleanName(s) { return String(s || '').replace(/[^A-Za-z0-9 ._-]/g, ''
 // customisation at the moment it was set. Anyone can write to the board, so a
 // look read back is rebuilt from known values only (anything else = default).
 const LB_COLOUR_KEYS = ['body', 'stripe', 'trim', 'chrome', 'rims', 'glass', 'vinylc'];
-const LB_PICK_KEYS = { stripes: () => STRIPES, vinyl: () => VINYL_NAMES, finish: () => FINISHES, rim: () => RIM_STYLES, decal: () => DECALS, nitro: () => NITRO_COLOURS, glow: () => UNDERGLOW };
+const LB_PICK_KEYS = { stripes: () => STRIPES, vinyl: () => VINYL_NAMES, finish: () => FINISHES, rim: () => RIM_STYLES, spoiler: () => SPOILERS, decal: () => DECALS, nitro: () => NITRO_COLOURS, glow: () => UNDERGLOW, antenna: () => ANTENNAS };
 function lbLookOut(c) {
   const out = {};
   for (const k of LB_COLOUR_KEYS) out[k] = c[k] == null ? null : c[k];
@@ -263,7 +263,7 @@ function rivalPreview(row) {
   r.render(stage, cam);
   const img = r.domElement.toDataURL();
   r.setSize(size.x, size.y, false); r.render(lbPod.scene, lbPod.cam);
-  m.paint.dispose(); m.glass.dispose();
+  m.paint.dispose(); m.glass.dispose(); applyAntenna(m, 'none');
   Object.values(m.parts).forEach(mat => mat.dispose());
   return img;
 }
@@ -391,7 +391,7 @@ function lbPodInit() {
 }
 function lbPodium(host, top3) {
   lbPodInit();
-  for (const m of lbPod.cars) lbPod.scene.remove(m.group);
+  for (const m of lbPod.cars) { lbPod.scene.remove(m.group); applyAntenna(m, 'none'); }
   lbPod.cars = top3.map((row, k) => {
     const m = makeCarModel(0xffffff, lbCarId(row.cid, row.car), lbLookIn(row.look));
     scene.remove(m.group);

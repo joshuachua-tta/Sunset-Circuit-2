@@ -1,10 +1,22 @@
 // ---------------------------------------------------------------- camera
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), camOff = new THREE.Vector3(), camOffNow = new THREE.Vector3();
 let camHeading = 0;
+// Close chase: standing still, the car looks as far away as it once did at CAM_IDLE km/h. With speed and nitro it draws
+// away by CAM_PULL of what the widening view alone would give (Joshua 12-24). The camera makes up the difference: further
+// back while the view is narrow, closer in when it is wide. Worked out from the view itself, so the two always move
+// together. The height, the angle, the zoom and the other cameras are not touched.
+const CAM_IDLE = 150, CAM_REAR = 1.9;            // CAM_REAR: from the car's centre to just inside its tail, m, the part kept the same size
+const CAM_PULL = 0.5;                            // 0: the car always looks as far away as at idle, 1: the full pull-away
+function camBack(cam, widen, boost = 0) {        // widen: degrees the view is wider than at a standstill (speedFov); boost: the nitro's extra degrees
+  if (cam !== CAMS[1]) return cam.back;
+  const kmh = clamp(widen, 0, 20) * 250 / 20, top = Math.min(250, VMAX * carType.topSpeed * speedScale() * 3.6), idle = Math.min(CAM_IDLE, top);
+  const looks = Math.max(kmh, idle + (top - idle) * kmh / top), half = (v, n) => Math.tan((cam.fov + v * 20 / 250 + n) * Math.PI / 360);
+  return CAM_REAR + (cam.back - CAM_REAR) * lerp(half(idle, 0), half(looks, boost), CAM_PULL) / half(kmh, boost);
+}
 function snapCamera() {
   camHeading = player.heading;
-  const c0 = CAMS[Math.min(camMode, 1)];
-  camPos.set(player.x - Math.sin(camHeading) * c0.back, player.y + c0.up, player.z - Math.cos(camHeading) * c0.back);
+  const c0 = CAMS[Math.min(camMode, 1)], back = camBack(c0, speedFov(player));
+  camPos.set(player.x - Math.sin(camHeading) * back, player.y + camUp(c0), player.z - Math.cos(camHeading) * back);
   camera.position.copy(camPos);
   camOffNow.set(camPos.x - player.x, camPos.y - player.y, camPos.z - player.z);
 }

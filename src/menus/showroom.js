@@ -137,6 +137,8 @@ function drawShowroom(dt) {
   const w = canvas.clientWidth, h = canvas.clientHeight;
   const garage = menuStep === 'garage', view = garage && garageView;
   const nitro = garage && garageTab === 'look' && garageSub === 'nitro';
+  const rear = garage && garageTab === 'look' && garageSub === 'antenna';      // antennas sit at the back, on the right
+  const tail = garage && garageTab === 'look' && garageSub === 'spoiler';     // the Spoiler page looks at the car from behind
   const slot = $('carSpace').getBoundingClientRect(), pose = studioPose;
   const t = !showroom.background || quietMenus.matches ? 1 : 1 - Math.exp(-10 * dt);
   const target = (k, value) => { pose[k] = lerp(pose[k], value, t); };
@@ -146,9 +148,9 @@ function drawShowroom(dt) {
   target('span', setup ? Math.min(1.31, 3 / (w / h)) : Math.min(slot.width / w, slot.height * 1.95 / w));
   if (!view && !setup) studioAutoSpin(dt);
   const orbit = quietMenus.matches ? 0 : 0.23 * Math.sin(clock * 0.32);
-  const yaw = view ? gview.yaw : setup ? Math.PI / 2 : studioAngle ?? (nitro ? 2.73 : (garage ? 1.18 : 0.91) + orbit);
+  const yaw = view ? gview.yaw : setup ? Math.PI / 2 : studioAngle ?? (nitro ? 2.73 : rear ? 3.75 + orbit : tail ? 2.45 + orbit : (garage ? 1.18 : 0.91) + orbit);
   target('yaw', pose.yaw + Math.atan2(Math.sin(yaw - pose.yaw), Math.cos(yaw - pose.yaw)));
-  target('pitch', view ? gview.pitch : setup ? .045 : nitro ? 0.12 : 0.2);
+  target('pitch', view ? gview.pitch : setup ? .045 : nitro ? 0.12 : tail ? 0.27 : 0.2);
   const dist = view ? gview.dist : 5.65 / (Math.max(0.05, pose.span) * w / h * 0.517);
   const radius = dist * Math.cos(pose.pitch);
   showroomCam.position.set(Math.sin(pose.yaw) * radius, 0.81 + dist * Math.sin(pose.pitch), Math.cos(pose.yaw) * radius);

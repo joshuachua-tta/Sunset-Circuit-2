@@ -16,7 +16,8 @@ const LOOK_DAY = lookSky('#8596b8', '#d3dbe7'), LOOK_NIGHT = lookSky('#262b4d', 
 // where the camera stands for each kind: yaw (0 = in front), pitch, distance, and the point it looks at
 const LOOK_VIEWS = {
   finish: [0.8, 0.3, 3.9, 0.1, 0.66, 0.75], vinyl: [1.36, 0.16, 5, 0, 0.62, 0], stripes: [0.55, 0.72, 5.6, 0, 0.6, 0],
-  part: [0.95, 0.24, 5.6, 0, 0.62, 0], glow: [0.62, 0.34, 4.3, 0.1, 0.32, 1.25], rim: [1.2, 0.06, 1.5, 0, 0, 0]
+  part: [0.95, 0.24, 5.6, 0, 0.62, 0], glow: [0.62, 0.34, 4.3, 0.1, 0.32, 1.25], rim: [1.2, 0.06, 1.5, 0, 0, 0],
+  spoiler: [2.5, 0.3, 3.5, 0, 0, 0]       // (aimed at the car's own tail, see takeLook)
 };
 // finishes that change as the car turns: their picture swings the car a little
 const LOOK_TURNS = ['chameleon', 'holo', 'opal', 'flake', 'gilded'], LOOK_TURN_STEPS = 8;
@@ -28,7 +29,7 @@ const lookTint = lookCanvas().getContext('2d'), lookDecal = document.createEleme
 lookDecal.canvas.width = lookDecal.canvas.height = 128;
 
 // what a kind's pictures depend on besides the look itself; when it changes they are taken again
-const lookSigOf = kind => [carType.id, custom.body].concat(kind === 'decal' ? custom.num : [custom.trim, custom.chrome, custom.rims, custom.glass],
+const lookSigOf = kind => kind === 'speedo' ? custom.speedo + garagePeek : [carType.id, custom.body].concat(kind === 'decal' ? custom.num : [custom.trim, custom.chrome, custom.rims, custom.glass],
   kind === 'vinyl' ? [custom.vinylc, custom.vhue] : kind === 'stripes' ? custom.stripe : []).join();
 
 // put the pictures into a freshly drawn Garage page
@@ -44,6 +45,7 @@ function mountLookPics() {
     let p = lookPics.get(key);
     if (!p) {
       const el = lookCanvas();
+      if (key.startsWith('speedo:')) { el.width = key === 'speedo:now' ? SPEEDO_W * 2 : SPEEDO_W; el.height = SPEEDO_H * el.width / SPEEDO_W; }
       p = { el, g: el.getContext('2d'), kind: key.slice(0, i), id: key.slice(i + 1), sig: null, near: true, frames: null };
       el.look = p; lookPics.set(key, p);
     }
@@ -59,7 +61,7 @@ function freeLookModel() {
   if (!lookModel) return;
   const m = lookModel;
   lookStage.remove(m.group);
-  applyStripes(m, 'none');
+  applyStripes(m, 'none'); applyAntenna(m, 'none');
   [m.paint, m.glass, m.flame, m.flameCore, m.brakeMat, m.glowMat, m.ugPool, m.ugStrip, m.beam.material, ...Object.values(m.parts), ...lookTrash].forEach(x => x.dispose());
   lookTrash = []; lookModel = null;
 }
@@ -140,6 +142,7 @@ const LOOK_CLAY = 0x4a5168;             // Body page: the rest of the car in pla
 function takeLook(p, sig) {
   const { kind, id, g } = p;
   p.sig = sig; p.frames = null;
+  if (kind === 'speedo') { playLook(p, quietMenus.matches ? 4 : clock); return; }
   if (kind === 'decal' || kind === 'glow' || kind === 'nitro') {
     if (kind === 'glow') glowLights(sig); else if (kind === 'nitro') nitroLights(sig);
     playLook(p, 0);
@@ -162,7 +165,7 @@ function takeLook(p, sig) {
     looks[id] = custom[id];
     if (id === 'body') Object.assign(looks, { finish: 'gloss' });
     m = lookCar(looks);
-  } else m = lookCar(kind === 'finish' ? { finish: id } : kind === 'stripes' ? { stripes: id, stripe: custom.stripe } : {});
+  } else m = lookCar(kind === 'finish' ? { finish: id } : kind === 'stripes' ? { stripes: id, stripe: custom.stripe } : kind === 'antenna' ? { antenna: id } : kind === 'spoiler' ? { spoiler: id } : {});
   let tex = null;
   if (kind === 'vinyl' && VINYLS[id]) {                               // half-size art, freed straight away
     tex = canvasTexture(VW / 2, VH / 2, t => { t.scale(0.5, 0.5); paintVinyl(t, id); });
@@ -171,10 +174,12 @@ function takeLook(p, sig) {
   }
   if (kind === 'finish' && LOOK_TURNS.includes(id) && !quietMenus.matches)
     p.frames = Array.from({ length: LOOK_TURN_STEPS }, (_, i) => lookShot(LOOK_VIEWS.finish, LOOK_DAY, 0.6 * (i / (LOOK_TURN_STEPS - 1) - 0.5)));
-  g.drawImage(p.frames ? p.frames[LOOK_TURN_STEPS >> 1] : lookShot(LOOK_VIEWS[kind], LOOK_DAY), 0, 0);
+  let view = kind === 'antenna' ? antennaView(m.design) : LOOK_VIEWS[kind];
+  if (kind === 'spoiler') { const at = spoilerSpot(m.design); view = view.slice(); view[4] = at.top + 0.05; view[5] = at.zr + 0.35; }
+  g.drawImage(p.frames ? p.frames[LOOK_TURN_STEPS >> 1] : lookShot(view, LOOK_DAY), 0, 0);
   if (tex) { applyVinyl(m, 'none'); tex.dispose(); }
 }
-const lookMoves = p => p.kind === 'nitro' || p.kind === 'glow' && UNDERGLOW[p.id].anim || p.kind === 'decal' && DECAL_ANIM.includes(p.id) || p.frames;
+const lookMoves = p => p.kind === 'nitro' || p.kind === 'speedo' || p.kind === 'glow' && UNDERGLOW[p.id].anim || p.kind === 'decal' && DECAL_ANIM.includes(p.id) || p.frames;
 const _lookGlow = { ugPool: { color: new THREE.Color(), opacity: 1 }, ugStrip: { color: new THREE.Color() } };
 // draw a moving look at time t (and the still ones of the kinds that are painted in 2D)
 function playLook(p, t) {
@@ -182,6 +187,9 @@ function playLook(p, t) {
   if (p.frames) {
     const n = LOOK_TURN_STEPS - 1, k = Math.floor(t * 7) % (2 * n);
     g.drawImage(p.frames[k > n ? 2 * n - k : k], 0, 0);
+  } else if (kind === 'speedo') {                                     // 'now' = the big one at the top: the style worn or previewed
+    const peek = peekParts(), show = id !== 'now' ? id : peek && peek[0] === 'speedo' ? peek[1] : custom.speedo;
+    drawSpeedo(g, show, speedoDemo(t), p.el.width);
   } else if (kind === 'nitro') {
     const set = lookLights.nitro.flicker, n = NITRO_COLOURS[id];
     _ga.setHex(n.outer); _gb.setHex(n.core);

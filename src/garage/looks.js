@@ -406,7 +406,7 @@ function drawDecal3(g, style, s, t) {
     g.font = font(800, two ? 42 : 52, true); g.fillStyle = ink; g.fillText(s, 64, 59);
   }
 }
-const DEFAULT_CUSTOM = { stripes: 'none', body: 0xffb23e, stripe: null, trim: null, chrome: null, rims: null, glass: null, finish: 'gloss', rim: 'stock', decal: 'none', num: 7, nitro: 'orange', glow: 'none', vhue: 0, vinyl: 'none', vinylc: null };
+const DEFAULT_CUSTOM = { stripes: 'none', body: 0xffb23e, stripe: null, trim: null, chrome: null, rims: null, glass: null, finish: 'gloss', rim: 'stock', decal: 'none', num: 7, nitro: 'orange', glow: 'none', vhue: 0, vinyl: 'none', vinylc: null, spoiler: 'stock', antenna: 'none', speedo: 'classic' };
 function setPartColour(mat, hex) {
   const vc = hex == null;
   if (mat.vertexColors !== vc) { mat.vertexColors = vc; mat.needsUpdate = true; }
@@ -432,8 +432,10 @@ function applyCustom(m, c) {
   const ugc = UNDERGLOW[c.glow] && UNDERGLOW[c.glow].c;
   m.ug.visible = !!ugc; m.glowAnim = UNDERGLOW[c.glow] && UNDERGLOW[c.glow].anim || null;
   if (ugc) { m.ugPool.color.setHex(ugc); m.ugStrip.color.setHex(ugc); }
-  applyStripes(m, c.stripes);           // painted stripes (12-12), see vinyls.js
+  applySpoiler(m, c.spoiler);           // before the art: vinyls and stripes run over it (12-24)
+  applyStripes(m, VINYLS[c.vinyl] ? 'none' : c.stripes);   // painted stripes (12-12), see vinyls.js; a car wears a vinyl or stripes, never both (Joshua 12-24)
   applyVinyl(m, c.vinyl, c.vinylc == null ? 0xf2efe6 : c.vinylc, c.vhue);
+  applyAntenna(m, c.antenna);           // antennas.js
   for (const d of m.decals) m.chassis.remove(d);
   m.decals = [];
   const dtex = c.decal !== 'none' ? numberTexture(c.decal, c.num) : null;

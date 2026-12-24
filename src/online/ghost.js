@@ -117,7 +117,7 @@ async function ghostChoose(row, board) {
 // ---- the ghost car in a run
 function ghostClear() {
   if (!ghost) return;
-  scene.remove(ghost.model.group);
+  scene.remove(ghost.model.group); applyAntenna(ghost.model, 'none');
   ghost.mats.forEach(m => m.mat.dispose());
   ghost = null;
   document.body.classList.remove('ghoston');
