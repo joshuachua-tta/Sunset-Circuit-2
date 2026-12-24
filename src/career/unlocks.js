@@ -7,9 +7,6 @@
 // (profile.tmedals) and the layouts of beaten championships (profile.passed). profile.allTracks opens everything.
 const TEACHER_CODE = 'openroad';           // Settings > Teacher code (or type it in the menus) opens every track
 if (!profile.passed || typeof profile.passed !== 'object') profile.passed = {};
-// Players from before the locks keep every track.
-if (profile.allTracks == null)
-  profile.allTracks = profile.stats.races > 0 || profile.stats.trialLaps > 0 || profile.xp > 0 || profile.level > 1 || prestiged();
 saveProfile();
 const trackCleared = def => !!profile.passed[def.id] || MEDAL_DIFFS.some(d => profile.stats.best[def.id + '|' + d] <= 3 || ownMedal(def.id, d) >= 3);
 const levelIn = (folder, level) => coursesIn(folder).find(t => t.level === level);
@@ -63,12 +60,6 @@ function payFirstClears(layouts) {
   return cr;
 }
 if (!profile.firsts || typeof profile.firsts !== 'object') profile.firsts = {};
-// Until 12-24 each difficulty paid its own part ('layoutId|Difficulty'): a layout that paid any part is done.
-for (const key in profile.firsts) if (key.includes('|')) { profile.firsts[key.split('|')[0]] = 1; delete profile.firsts[key]; }
-{
-  const cr = payFirstClears(ALL_TRACKS);                   // podiums from before the bonus
-  if (cr) setTimeout(() => { toast = 'First clear bonus for your earlier podiums: +' + money(cr) + '!'; toastTime = 5; }, milesBoot ? 7000 : 1500);
-}
 function openAllTracks() {
   profile.allTracks = true; saveProfile();
   toast = 'Every track is open'; toastTime = 2.5; levelChime();

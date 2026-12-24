@@ -10,7 +10,7 @@ window.addEventListener('keydown', e => {
   devTyped = (devTyped + e.code.slice(3).toLowerCase()).slice(-4);
   if (devTyped === 'test') { devTools = true; toast = 'Test tools are in Settings'; toastTime = 1.5; showMenu(menuStep); }
 });
-// The teacher code also works typed in the menus. The credits code was taken out (Joshua 12-24, career/credit-reset.js).
+// The teacher code also works typed in the menus.
 let codeTyped = '';
 window.addEventListener('keydown', e => {
   if (state !== 'menu' || !/^Key[A-Z]$/.test(e.code) || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) return;

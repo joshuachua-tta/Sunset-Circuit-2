@@ -74,16 +74,16 @@ const RIVAL_STATS = {
   Hard:   { top: 7, accel: 7, handle: 8, drift: 7, nitro: 7, brake: 8, offroad: 8 },  // 88 PI
   Apex:   { top: 9, accel: 9, handle: 9, drift: 9, nitro: 9, brake: 10, offroad: 10 }  // 110 PI
 };
-// Rivals keep the older refill (Drift raises all of it, small tanks fill sooner), as their pace was tuned with it (12-24).
-function rivalRefill(spec) { spec.idleGain = spec.nitroGain; spec.fillTank = spec.nitroTank; return spec; }
+// Rivals keep the older tank (1.8 s at Nitro 1 to 3.3 s at 10) and the older refill (Drift raises all of it, small tanks
+// fill sooner), as their pace was tuned with them (12-24).
+function rivalRefill(spec, share = 1) { spec.nitroTank = (1 - 0.05 * (10 - spec.stats.nitro)) * share; spec.idleGain = spec.nitroGain; spec.fillTank = spec.nitroTank; return spec; }
 function rivalSpec(type, testLevel = null) {
   const spec = { ...type };
   if (testLevel) {
     spec.testLevel = testLevel;
     spec.stats = { ...RIVAL_STATS[testLevel] };
     deriveCar(spec, spec.stats);
-    if (testLevel === 'Hard') spec.nitroTank *= .5;
-    return rivalRefill(spec);
+    return rivalRefill(spec, testLevel === 'Hard' ? .5 : 1);
   }
   if (mode === 'race') {
     spec.stats = { ...RIVAL_STATS[sunsetDuel?.apex ? 'Apex' : difficulty] };
@@ -94,8 +94,7 @@ function rivalSpec(type, testLevel = null) {
     }
   }
   // Only the unlocked biome duel matches the player’s full tank capacity.
-  if (!sunsetDuel?.apex) spec.nitroTank *= .5;
-  return rivalRefill(spec);
+  return rivalRefill(spec, sunsetDuel?.apex ? 1 : .5);
 }
 
 // Corner entry speeds are driving advice only. Solve the player's steering

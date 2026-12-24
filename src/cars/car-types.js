@@ -89,12 +89,13 @@ const CAR_TYPES = [
   { id: 'omega', make: 'volta', name: 'Omega', tier: 4, stats: { top: 8, accel: 9, handle: 6, drift: 2, nitro: 9, brake: 5, offroad: 6 },
     blurb: 'An electric hypercar with air tunnels through its tail. Brutal launch and the longest nitro in the game.' }
 ];
+// Nitro (Joshua 12-24): a full tank burns for 2.0 s + 0.1 s a point, so 2.1 s at 1, 2.5 s at 5 and 3.0 s at 10.
 // physics settings from a set of stats (base, or base + the player's upgrades)
 function deriveCar(c, k) {
   const t = (k.drift - 1) / 9;
   Object.assign(c, {
     topSpeed: 1.01 * (1 - 0.015 * (10 - k.top)), accel: 1 - 0.02 * (10 - k.accel), hiTurn: 1 + 0.7 * (k.handle - 1) / 9,
-    nitroGain: 1 + 0.06 * (k.drift - 5), nitroTank: 1 - 0.05 * (10 - k.nitro), idleGain: 1, fillTank: 1, brakePower: 1 + 0.06 * (k.brake - 6),
+    nitroGain: 1 + 0.06 * (k.drift - 5), nitroTank: 0.6 + 0.03 * k.nitro, idleGain: 1, fillTank: 1, brakePower: 1 + 0.06 * (k.brake - 6),
     dirtLoss: (STAT_MAX - k.offroad) * 0.1,
     driftHold: 0.2 + 0.08 * (k.drift - 1) });    // seconds a handbrake slide holds before it starts to recover
   for (const [key, [mesa, peg]] of Object.entries(DRIFT_ENDS)) c[key] = mesa + (peg - mesa) * t;

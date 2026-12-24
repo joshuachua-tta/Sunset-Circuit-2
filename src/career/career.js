@@ -24,15 +24,8 @@ const UNLOCK_ORDER = [
   ['vinyl', 'wings'], ['finish', 'chrome'], ['nitro', 'aurora'], ['rim', 'starmesh'], ['decal', 'gold'], ['glow', 'rainbow'], ['vinyl', 'camo'],
   ['nitro', 'rainbow']
 ];
-// the levels before 12-11: anything a driver could already use stays theirs for free
-const OLD_UNLOCKS = [[2, 'decal', 'circle'], [3, 'finish', 'matte'], [4, 'glow', 'orange'], [5, 'nitro', 'blue'], [6, 'rim', 'split'], [7, 'decal', 'square'],
-  [8, 'glow', 'pink'], [9, 'nitro', 'green'], [10, 'finish', 'metallic'], [11, 'rim', 'six'], [12, 'glow', 'red'], [13, 'rim', 'dial'], [14, 'nitro', 'purple'],
-  [15, 'glow', 'cyan'], [16, 'decal', 'bold'], [17, 'rim', 'threepiece'], [18, 'glow', 'lime'], [19, 'finish', 'pearl'], [20, 'nitro', 'pink'], [22, 'glow', 'gold'],
-  [24, 'rim', 'rally'], [26, 'glow', 'blue'], [28, 'rim', 'lattice'], [30, 'decal', 'star'], [32, 'glow', 'violet'], [34, 'nitro', 'white'], [36, 'rim', 'spiral'],
-  [38, 'finish', 'chrome'], [40, 'glow', 'white'], [42, 'rim', 'starmesh'], [44, 'nitro', 'gold'], [46, 'nitro', 'rainbow'], [48, 'glow', 'rainbow']];
 const nice = cr => Math.floor(cr / 500) * 500;           // Joshua 12-24: every price goes in steps of 500, rounded in the player's favour
 const cosPrice = i => nice(1600 + i * 300);             // place i in UNLOCK_ORDER: 1,500 to 31,000 (Joshua 12-24: about 1.5x what they were)
-const oldCosPrice = lv => 1000 + lv * 200;              // until 12-24 (one look per level, 2-100): for refunds and the credit check
 // Looks with a price of their own: 'kind:id' -> price. A look listed here joins the level unlocks by itself, cheapest
 // first (UNLOCKS), and lookPrice / hasCos do the rest. (Prices set by Claude at Joshua's request, 12-24; they will review the full price list later.)
 const CREDIT_LOOKS = {
@@ -124,18 +117,18 @@ function unlockLevel(kind, id) { const u = UNLOCKS.find(x => x[1] === kind && x[
 // Joshua 12-24: rises evenly from 1,320 XP (1 to 2) to double that (49 to 50), about 97,000 in all to level 50, the same
 // as before; every level past 50 takes the same as 49 to 50
 const xpToNext = level => 1320 + 10 * Math.round(132 * (Math.min(level, LEVELS_PER_STAR - 1) - 1) / (LEVELS_PER_STAR - 2));
-const oldXpToNext = level => 1000 + 500 * Math.floor((Math.min(level, 100) - 1) / 10);      // until 12-24: levels 1-100, then a prestige by hand
 let profile = null;
 try { profile = JSON.parse(store.get('profile')); } catch (err) {}
-if (!profile || typeof profile.credits !== 'number') profile = { credits: 0, xp: 0, level: 1, owned: [] };
+// a save without this era's mark is from before the fresh start (an old version still open in another tab can write one)
+if (!profile || profile.era !== SAVE_ERA || typeof profile.credits !== 'number') profile = { era: SAVE_ERA, credits: 0, xp: 0, level: 1, owned: [] };
+if (freshStart) setTimeout(() => { toast = 'Fresh start! Everyone begins again at level 1, with new leaderboards.'; toastTime = 8; }, 2500);
 for (const c of CAR_TYPES) if (c.tier === 1 && !profile.owned.includes(c.id)) profile.owned.push(c.id);
 // 12-11: stats (for achievements and the profile screen), achievements, bought looks
 profile.stats = Object.assign({ races: 0, wins: 0, podiums: 0, overtakes: 0, distance: 0, trialLaps: 0, topSpeed: 0, time: 0,
   byTrack: {}, byCar: {}, hardWins: {}, streak: 0, bestStreak: 0 }, profile.stats || {});
 profile.ach = profile.ach || {};
 // Track medals (Joshua 12-11): best Race finish per layout ('trackId|Difficulty', reverse ids end in -rev).
-// Old saves only know Hard wins, so those count as Hard golds.
-if (!profile.stats.best) { profile.stats.best = {}; for (const id in profile.stats.hardWins) profile.stats.best[id + '|Hard'] = 1; }
+if (!profile.stats.best) profile.stats.best = {};
 const MEDAL_DIFFS = ['Easy', 'Medium', 'Hard'];
 // the place to show: your own best, lifted by any podium on a harder difficulty of the same layout
 // (b = where to look: track medals, or championship trophies in profile.cups)
@@ -144,36 +137,7 @@ function medalPos(id, diff, b = profile.stats.best) {
   for (const d of MEDAL_DIFFS.slice(MEDAL_DIFFS.indexOf(diff) + 1)) { const q = b[id + '|' + d]; if (q <= 3 && (p == null || q < p)) p = q; }
   return p;
 }
-if (Array.isArray(profile.cos)) profile.cos = profile.cos.map(k => /^stripes:/.test(k) && !RIBBONS[k.slice(8)] ? 'vinyl:' + k.slice(8) : k);
-if (!Array.isArray(profile.cos)) {               // first run of the 12-11 garage: keep every look this driver had already unlocked
-  profile.cos = OLD_UNLOCKS.filter(u => u[0] <= profile.level).map(u => u[1] + ':' + u[2]);
-}
-// 12-12 rebalance: these looks were taken out. Anyone who bought one gets the credits back (price at its old level).
-const RETIRED = { 'vinyl:hash': 3, 'vinyl:dots': 22, 'vinyl:swoosh': 34, 'vinyl:pixels': 38, 'vinyl:hex': 40, 'glow:coral': 26, 'glow:lemon': 51,
-  'decal:neon': 91, 'decal:badge': 97 };      // 12-13: Neon and Rosette became achievement looks
-{
-  const back = profile.cos.filter(k => RETIRED[k]);
-  if (back.length) {
-    const cr = back.reduce((t, k) => t + oldCosPrice(RETIRED[k]), 0);
-    profile.credits += cr; profile.cos = profile.cos.filter(k => !RETIRED[k]); saveProfile();
-    setTimeout(() => { toast = 'Some looks changed: ' + cr.toLocaleString('en-US') + ' cr refunded'; toastTime = 6; }, 2500);
-  }
-}
-// Levels from before 12-24 (1-100, prestige by hand): all the XP a driver ever earned is counted again on the new
-// curve. Its first levels cost more, so a driver who would drop keeps the old level and the same share of the next one.
-const oldDriver = profile.levels50 ? null : { level: profile.level, xp: profile.xp, prestige: Math.max(0, Math.floor(+profile.prestige) || 0) };   // credit-reset.js needs it
-if (oldDriver) {
-  const upTo = level => { let t = 0; for (let l = 1; l < level; l++) t += oldXpToNext(l); return t; };
-  profile.xp += oldDriver.prestige * upTo(100) + upTo(profile.level);
-  profile.level = 1; profile.levels50 = 1; delete profile.prestige;
-}
-levelUp();
-if (oldDriver && profile.level <= oldDriver.level && !oldDriver.prestige) {
-  const share = Math.floor(Math.min(0.99, oldDriver.xp / oldXpToNext(oldDriver.level)) * xpToNext(oldDriver.level));
-  profile.xp = Math.max(profile.level === oldDriver.level ? profile.xp : 0, share); profile.level = oldDriver.level;
-}
-if (oldDriver && starsAt(profile.level) > oldDriver.prestige)
-  setTimeout(() => { toast = 'Prestige is automatic now: you are ' + levelText() + '!'; toastTime = 6; }, 4500);
+if (!Array.isArray(profile.cos)) profile.cos = [];
 // turn spare XP into levels
 function levelUp() {
   while (profile.level < LEVEL_MAX && profile.xp >= xpToNext(profile.level)) { profile.xp -= xpToNext(profile.level); profile.level++; }

@@ -7,10 +7,11 @@
 const LB = {
   key: 'AIzaSyCun4cbi1HaHyk-dFYFQMgAF70oekCQ43I',      // web API key: a public project id, not a secret
   project: 'sunset-circuit-2',
-  top: 10
+  top: 10,
+  era: 'e2-'            // in front of every board's name; a new one starts all boards and ghosts empty (Joshua 12-24)
 };
 LB.docs = 'https://firestore.googleapis.com/v1/projects/' + LB.project + '/databases/(default)/documents';
-const lbBoard = (def, diff) => trialId((def || TRACK).id) + '_' + (diff || difficulty);
+const lbBoard = (def, diff) => LB.era + trialId((def || TRACK).id) + '_' + (diff || difficulty);
 const lbEsc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const lbJSON = k => { try { return JSON.parse(store.get(k) || 'null'); } catch (err) { return null; } };
 function lbName() { return store.get('lbName') || ''; }

@@ -20,6 +20,7 @@ function load() {
   // The player's nitro: corner bonus, and refill while boosting.
   swap('(!p.nitroOn || p.isPlayer)', 'true');
   swap('const fullLock = p.isPlayer && vf', 'const fullLock = vf');
+  swap('p.isPlayer ? dirtNitro(vf, side, 45) : .22', 'dirtNitro(vf, side, 45)');
   // Lines that run close to a wall need the same extra room the Hard rivals get, or the car brakes to a crawl.
   swap('apex ? 0 : tuning?.room', 'tuning?.room');
   // One careful driver on both difficulties. PEN is the medal's speed penalty.

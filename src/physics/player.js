@@ -73,10 +73,10 @@ function locateVehicle(p) {
 // Off-road nitro refill (Joshua 12-23): only the slide angle counts, not steering lock or the
 // handbrake. The full-lock rate at 10 degrees, rising evenly to 3x that at 60. It always stays
 // under the .3 burn, so a boost can no longer pay for itself.
-function dirtNitro(forward, sideways) {
+function dirtNitro(forward, sideways, full = 60) {      // full: the angle that pays the most
   if (forward <= 0 || Math.hypot(forward, sideways) < 8) return 0;
   const angle = Math.atan2(Math.abs(sideways), forward) * 57.3;
-  return angle < 10 ? 0 : .055 * lerp(1, 3, Math.min(1, (angle - 10) / 50));
+  return angle < 10 ? 0 : .055 * lerp(1, 3, Math.min(1, (angle - 10) / (full - 10)));
 }
 
 // Both human and AI drivers supply pedal and steering inputs to this same integrator.
@@ -114,8 +114,10 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
     const realSlide = p.drifting && (p.tyreGrip ?? 1) < .9;
     // Full lock at speed earns the corner bonus even before the tyres slide.
     const fullLock = p.isPlayer && vf > 12 && Math.abs(p.steer) >= .95;
-    const roadGain = Math.max(realSlide ? .22 : p.drifting ? .055 : 0, fullLock ? .055 : 0);
-    const slideGain = loose ? lerp(roadGain, dirtNitro(vf, p.vx * fz - p.vz * fx), loose) : roadGain;
+    const side = p.vx * fz - p.vz * fx;
+    // A handbrake drift on road pays by its angle like a dirt slide, but is full at 45 degrees (Joshua 12-25). Rivals keep the flat .22.
+    const roadGain = Math.max(p.drifting ? .055 : 0, realSlide ? (p.isPlayer ? dirtNitro(vf, side, 45) : .22) : 0, fullLock ? .055 : 0);
+    const slideGain = loose ? lerp(roadGain, dirtNitro(vf, side), loose) : roadGain;
     // The Drift stat raises only the nitro earned by drifting, not the slow refill or the slipstream (Joshua 12-24).
     gain = ((p.nitroOn ? 0 : .05) + (p.inTow ? .055 : 0)) * carType.idleGain + slideGain * carType.nitroGain;
   }
