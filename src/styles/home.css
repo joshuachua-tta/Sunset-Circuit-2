@@ -67,7 +67,7 @@ svg.mi.gold { color: var(--accent); }
 .mbtn.cool { background: linear-gradient(#9ef0ff, var(--cool)); box-shadow: 0 5px 0 var(--coolD), 0 10px 20px rgba(0, 0, 0, 0.3); }
 .mbtn.hot { color: #fff; background: linear-gradient(#ff7d95, var(--hot)); box-shadow: 0 6px 0 var(--hotD), 0 12px 24px rgba(0, 0, 0, 0.35); }
 .mbtn.small { font-size: 13px; padding: 9px 14px; border-radius: 12px; gap: 6px; }
-.mbtn:disabled { filter: grayscale(0.8); opacity: 0.6; cursor: default; }
+.mbtn:is(:disabled, [aria-disabled="true"]) { filter: grayscale(0.8); opacity: 0.6; cursor: default; }
 .mplay { width: 100%; font-size: 46px; padding: 22px 30px; border-radius: 24px; }
 .mplay svg.mi { font-size: 40px; }
 .mplay:not(:active) { animation: mpop 0.22s var(--mease) both, mpulse 1.6s ease-in-out 0.4s infinite; }
@@ -392,6 +392,28 @@ body .gpeek { top: calc(160px + env(safe-area-inset-top)); bottom: auto; right: 
 @keyframes bafade { from { opacity: 0; } } @keyframes bapop { from { opacity: 0; transform: scale(0.88); } }
 @media (max-height: 500px) { .bacard { padding: 14px 18px; } .bacard h2 { font-size: 21px; margin-top: 4px; } .basub { margin-bottom: 8px; }
   .barows { gap: 5px; padding: 8px 12px; } .babtns { margin-top: 12px; } .babtns .mbtn { padding: 10px 12px; } }
+/* the Garage cart (12-24, garage/cart.js) */
+#cartwin { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.cartcard { justify-self: center; width: min(560px, 100%); max-height: 100%; display: flex; flex-direction: column; background: #161a30f5; }
+.cartlist { min-height: 0; overflow-y: auto; margin: 6px -8px 12px; padding: 0 8px; text-align: left; }
+.cartlist h3 { margin: 10px 0 6px; font: 900 12px var(--display); letter-spacing: 0.12em; color: var(--dim); }
+.cartrow { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; padding: 6px 6px 6px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.07); }
+.cartrow > svg.mi { flex: none; font-size: 22px; color: #ff9a9a; }
+.cartrow > span { flex: 1; min-width: 0; } .cartrow span b { font: 700 16px var(--display); color: var(--ink); } .cartrow span small { margin-left: 8px; font: 600 13px var(--body); color: var(--dim); }
+.cartrow.shake { animation: cartshake 0.45s; } .cartrow.shake .cartx { background: #ff7a7a; color: #1a1408; }
+@keyframes cartshake { 15%, 55% { transform: translateX(-7px); } 35%, 75% { transform: translateX(7px); } 90% { transform: translateX(-3px); } }
+@media (prefers-reduced-motion: reduce) { .cartrow.shake { animation: none; } }
+.cartrow em { display: block; font: 600 13px var(--body); color: #ff9a9a; }
+.cartrow strong { display: inline-flex; align-items: center; gap: 6px; font: 900 16px var(--display); color: var(--ink); white-space: nowrap; }
+.cartx { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 10px; background: rgba(255, 255, 255, 0.08); color: var(--ink); font-size: 20px; cursor: pointer; }
+.cartx:hover { background: #ff7a7a; color: #1a1408; }
+.cartsum { flex: none; grid-template-columns: repeat(3, 1fr); } .cartsum div { flex-direction: column; gap: 2px; font-size: 13px; }
+.barows.cartsum .bal { padding-top: 0; border-top: 0; } .barows.cartsum .short b { color: #ff8aa0; }
+.cartbtns { flex: none; flex-wrap: wrap; row-gap: 14px; } .cartbtns .mbtn { flex: 1 1 40%; font-size: 14px; } .cartbtns #cartpay { flex-basis: 100%; font-size: 18px; }
+@media (max-width: 500px) { .cartcard { padding-left: 14px; padding-right: 14px; } .cartsum b, .barows.cartsum .bal b { font-size: 13px; } .cartsum .mcoin { display: none; } .cartbtns .mbtn { font-size: 12px; padding: 12px 8px; } }
+@media (max-height: 500px) { .cartcard { width: min(680px, 100%); } .cartlist { margin-bottom: 8px; } .cartlist h3 { margin: 4px 0; } .cartrow { padding-top: 3px; padding-bottom: 3px; margin-bottom: 4px; }
+  .cartsum div { flex-direction: row; justify-content: center; gap: 8px; font-size: 12px; } .cartsum b, .barows.cartsum .bal b { font-size: 14px; }
+  .cartbtns { flex-wrap: nowrap; margin-top: 8px; gap: 8px; } .cartbtns .mbtn, .cartbtns #cartpay { flex: 1 1 0; font-size: 12px; } }
 /* fake transaction spinner + "Purchase Successful!" flash (12-12) */
 .baspin { width: 54px; height: 54px; margin: 18px auto 14px; border-radius: 50%; border: 5px solid rgba(255, 255, 255, 0.14); border-top-color: var(--accent); border-right-color: var(--accent);
   animation: baspin 0.55s linear infinite; }
@@ -450,12 +472,12 @@ button.mcarplate:active { transform: translateY(3px) scale(0.98); box-shadow: 0 
   .mcarplate { display: flex; left: 26px; right: 26px; bottom: 236px; } .mcarplate .mgar { margin-left: auto; }
 }
 
-/* Garage looks (Joshua 12-23): every option shows a picture of itself (look-pics.js), locked ones just as clearly */
+/* Garage looks (Joshua 12-23): every option shows a picture of itself (look-pics.js, which also adds the picture sheets), locked ones just as clearly */
 .looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 10px; margin-top: 10px; }
 .lookpic { display: block; aspect-ratio: 8 / 5; border-radius: 9px; overflow: hidden; background: #262b4d; }
-.lookpic canvas { display: block; width: 100%; height: 100%; }
 /* SPEEDO page: wide pictures, two to a row, under a big one of the style worn or previewed */
-.lookpic[data-look^="speedo:"] { aspect-ratio: 380 / 112; }
+canvas.lookpic { width: 100%; }
+.lookpic[data-look^="speedo:"], .bigspeedo { aspect-ratio: 380 / 112; }
 .gbody > .lookpic { margin-top: 10px; }
 .looks:has([data-speedo]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .gbody .chip.look { display: flex; flex-direction: column; align-items: stretch; gap: 5px; min-width: 0; margin: 0; padding: 4px 4px 7px; border-radius: 13px; font-size: 13px; line-height: 1.15; text-align: center; opacity: 1; }

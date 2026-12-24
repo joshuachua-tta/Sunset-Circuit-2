@@ -182,6 +182,9 @@ body.inmenu #topleft, body.inmenu #times, body.inmenu #map, body.inmenu #speedo,
 .gpeek b { font: 900 13px var(--display); letter-spacing: 0.18em; color: #ffd23a; }
 .gpeek span { font: 700 17px var(--display); color: #fff; }
 .gpeek em { font: 600 14px var(--body); font-style: normal; color: #ffd23a; }
+button.gpeek { text-align: left; pointer-events: auto; cursor: pointer; }
+.gpeek.buy em { display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 6px; padding: 7px 14px; border-radius: 9px; background: #ffd23a; color: #1a1408; font-weight: 700; }
+.gpeek.buy:hover em { background: #ffe27a; } .gpeek.buy:active { transform: translateY(2px); }
 .gpeek.no { border-color: #ff7a7a; } .gpeek.no b, .gpeek.no em { color: #ff9a9a; }
 @keyframes gpeekin { from { opacity: 0; transform: translateY(8px); } }
 @media (max-height: 500px) {   /* phones: a small label at the top right, clear of the chips */

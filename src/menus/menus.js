@@ -77,6 +77,7 @@ const MI = {                           // menu icons (24x24 line drawings)
   play: '<path d="M7 4.5v15a1 1 0 001.5.9l12-7.5a1 1 0 000-1.7l-12-7.5A1 1 0 007 4.5z"/>',
   back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
   flag: '<path d="M5 21V4M5 4h13l-2.5 4L18 12H5"/>', check: '<path d="M4.5 12.5l5 5 10-11"/>',
+  cart: '<path d="M2.5 4h3l2.6 11h10l2.4-8H6.4"/><circle cx="9.5" cy="19" r="1.6"/><circle cx="17" cy="19" r="1.6"/>',
   lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 018 0v3"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',
   moon: '<path d="M20 14.5A8 8 0 119.5 4a6.5 6.5 0 0010.5 10.5z"/>',
@@ -177,6 +178,7 @@ function setDriverName(n) {             // same rules as the leaderboard's own n
 }
 // back one screen (Esc, gamepad B, the back arrow)
 function menuBack() {
+  if (menuStep === 'garage' && !garageView && !(garageTab === 'look' && garageSub) && cartReady().length) { openCart(); return; }   // never lose a cart without asking
   const place = wipeBack();
   if (place) return menuWipe(returnToMenu, place, { back: true });
   returnToMenu();
@@ -191,6 +193,7 @@ function returnToMenu() {
   if (step === 'profile') { showMenu(profileFrom, true); focusSel('#profilebtn'); return; }
   if (step === 'cups' && cupWin) { showCup(false); return; }
   if (step === 'car') { showMenu(carFrom, true); focusSel(carFrom === 'title' ? '#garage' : '#go'); return; }
+  if (step === 'settings' && cart.length) { showMenu('garage', true); focusSel('#settings'); return; }   // opened from the Garage with looks in the cart
   modesOpen = step === 'cups' || (step === 'setup' && mode !== 'test');       // a mode -> the window it was picked in
   showMenu('title', true);
   focusSel(step === 'settings' ? '#settings' : step === 'cups' ? '#cupsbtn' : modesOpen ? '[data-mode="' + mode + '"]' : '#play');
@@ -341,7 +344,8 @@ function showMenu(step, back) {
   if (sunsetDuel && step === 'title') leaveSunsetDuel();
   const moved = step !== menuStep || state !== 'menu' || back !== undefined;
   if (step !== 'car' && !(step === 'garage' && garageTab === 'cars')) peekCar(null);
-  if (step !== 'garage') endPeek();
+  if (step !== 'garage') { endPeek(); closeCart(); }
+  if (!['garage', 'settings', 'profile', 'miles'].includes(step)) emptyCart();      // a look at Settings or your profile keeps the cart
   closeBuy();
   if (step !== 'profile') profileRename = false;
   if (step !== 'profile') prestigeSure = false;
@@ -564,7 +568,7 @@ function showMenu(step, back) {
   on('#forget', () => { store.set('line-' + TRACK.id, ''); showMenu('setup'); focusSel('#go'); });
   on('#export', exportLines);
   on('#import', importLines);
-  const leave = () => { if (step === 'garage') { endPeek(); garageSub = null; } menuBack(); };   // the back arrow and DONE leave the Garage from any page (Joshua 12-24)
+  const leave = () => { if (step !== 'garage') menuBack(); else if (cartReady().length) openCart(); else leaveGarage(); };   // the back arrow and DONE leave the Garage from any page; looks for sale in the cart open it first (Joshua 12-24)
   on('#back', leave);
   on('#cupsbtn', () => { startAudio(); menuWipe(() => { if (mode !== 'race') setMode('race'); showMenu('cups'); cupFocus(); }, 'cups'); });
   if (step === 'cups') setupCups(on);
@@ -575,7 +579,7 @@ function showMenu(step, back) {
   on('#settings', () => { startAudio(); showMenu('settings'); focusSel('#musicvol'); });
   on('#profilebtn', () => { if (step === 'miles') { menuBack(); return; } menuWipe(() => { profileFrom = step; showMenu('profile'); focusSel('#back'); }, 'profile'); });
   on('#lbbtn', () => { ranks = null; ranksOpen(); });
-  on('#done', leave);
+  on('#done', () => { if (step === 'garage' && cart.length) openCart(); else leave(); });
   on('#milesbtn', () => { showMenu('miles'); focusSel('#back'); });
   on('#prestige', () => {
     if (!prestigeSure) { prestigeSure = true; showMenu('profile'); focusSel('#prestige'); return; }

@@ -13,6 +13,7 @@ function tapKey(code) {
 function padContainer() {
   if (paused) return $('tmenu');
   if (buyAsk) return $('buyask');
+  if (cartOpen) return $('cartwin');
   if (rewardOn) return $('rewards');
   if (state === 'loading') return $('loading');
   if (!$('lbview').classList.contains('hidden')) return $('lbview');
@@ -88,7 +89,7 @@ function pollPad() {
     const gi = GARAGE_TABS.indexOf(garageTab);                 // LB / RB step through Cars / Performance / Cosmetics
     if (hit(4) && gi > 0) garageTabTo(GARAGE_TABS[gi - 1]);
     if (hit(5) && gi < GARAGE_TABS.length - 1) garageTabTo(GARAGE_TABS[gi + 1]);
-    if (garageView && !buyAsk) {                           // VIEW: either stick turns the camera, triggers zoom
+    if (garageView && !buyAsk && !cartOpen) {                           // VIEW: either stick turns the camera, triggers zoom
       const tx = sx || deadzone(gp.axes[2] || 0, 0.2), ty = sy || deadzone(gp.axes[3] || 0, 0.2);
       gview.yaw -= tx * 0.05; gview.pitch = clamp(gview.pitch + ty * 0.03, 0.03, 1.35);
       gview.dist = clamp(gview.dist * (1 + (val(6) - val(7)) * 0.03), 3.5, 14);

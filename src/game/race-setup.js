@@ -34,7 +34,7 @@ function testCar() { const c = { ...CAR_TYPES.find(t => t.id === 'drifter') }; O
 function setCustom(changes) {
   Object.assign(custom, changes);
   player.colour = custom.body;
-  applyCustom(player.model, custom);
+  wearLooks();                           // with the cart's looks on top, in the Garage
   saveCustom();
 }
 let cars = [];

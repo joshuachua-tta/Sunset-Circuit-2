@@ -433,7 +433,3 @@ function swayAntenna(car, dt) {
 }
 // a flick when it goes on in the Garage
 function flickAntenna(m) { const a = m.antenna; if (a) { a.vx = 1.1 * Math.sqrt(a.base); a.vz = -0.6 * Math.sqrt(a.base); } }
-// where the Garage picture's camera stands: behind the car, far enough back to fit the whole antenna, from its foot to the
-// top of the tallest topper (ANT_TALL above the mast)
-const ANT_TALL = 0.45;
-const antennaView = design => { const [z, y, x, len] = ANT_AT[design], h = len + ANT_TALL; return [3.75, 0.1, 2.15 * h + 0.2, x, y + h / 2, z]; };
