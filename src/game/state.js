@@ -3,7 +3,7 @@ let state = 'menu';            // menu, countdown, race, finished
 let paused = false;
 // C cycles the cameras. Chase cams: how far back and how high, and how far ahead they look.
 const CAMS = [{ name: 'Far chase', tilt: 1, fovFx: 0.5, back: 6.0, up: 3.0, ahead: 13, aim: 1.7, fov: 73 },
-              { name: 'Close chase', tilt: 2, fovFx: 1, back: 4.6, up: 2.45, ahead: 10, aim: 0.79, fov: 72 },   // 0.25 m higher, 1 degree further down (Joshua 12-24)
+              { name: 'Close chase', tilt: 2, fovFx: 0.5, back: 4.6, up: 2.45, ahead: 10, aim: 0.79, fov: 72 },   // 0.25 m higher, 1 degree further down; view widens half as much, fovFx was 1 (Joshua 12-24)
               { name: 'Hood' }];
 // Taller cars lift the close chase camera more: 0 on the shortest car to CAM_TALL metres on the tallest (Joshua 12-24).
 // The aim point stays put, so the lift also tips the view up to 1 degree further down. Heights in metres, by car id,
