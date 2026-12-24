@@ -56,6 +56,7 @@ function frame(now) {
     }
     swayAntenna(state === 'menu' || rewardOn || pod?.on ? { model: player.model, heading: 0 } : player, gdt);
     checkRaceProgress();
+    updateSplits(dt);
     ghostUpdate(dt);
     updateSmoke(gdt);
     updateSparks(gdt);

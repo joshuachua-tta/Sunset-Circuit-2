@@ -55,7 +55,7 @@ node build.js --check   # fails if index.html is stale or was hand-edited
 | Menus | `menus/menus.js` (showMenu, menuBack, topBar, ranksOpen leaderboard card, profile screen, minimap previews), `ui/sc2-logo.html` (Sundown logo symbols `#sc2-logo`, `#sc2-icon`), `ui/favicon.html` (tab icon from `assets/icons/sc2-icon.png`), `menus/track-model.js` (the 3D model of the picked track under the preview video, one full turn every 10 s, drag to turn it, built from the track's own data; mountTrackModel(box, def) puts it in any menu box), `menus/paint-picker.js`, `menus/results.js` (placement, then the rewards one by one with credits and driver gauge), `menus/rewards.js` (level-up and achievement showcase on a stage with the player's car, parts to hover or tap), `menus/podium.js` (fade to blue, the car drives onto a podium and turns beside the results) |
 | Physics | `physics/player.js` (updatePlayer: grip, drift, nitro, rally), `physics/contact.js` (car hitboxes, bumps) |
 | Camera | `camera/camera.js` (CAMS), `camera/race-start.js` (START_SHOTS before the race, 3-2-1-GO: startBeat / startGo, flight into the driving view, chase camera), `camera/finish-show.js` (the 5 s after the line: 1/50 speed, still camera, place titles, confetti) |
-| HUD | `hud/hud.js` (minimap, speed, position), `hud/speedos.js` (the 12 Speedo styles: add a style there and its price in CREDIT_LOOKS), `hud/mirror-and-plates.js` |
+| HUD | `hud/hud.js` (minimap, speed, position), `hud/speedos.js` (the 12 Speedo styles: add a style there and its price in CREDIT_LOOKS), `hud/splits.js` (race split times at checkpoints and laps, lap record notice), `hud/mirror-and-plates.js` |
 | Main loop | `main/resize.js`, `main/loop.js` (frame(), boot, window.SunsetCircuit test hooks) |
 | Assets | `assets/three.min.js` (Three.js, MIT, kept verbatim), `assets/fonts/*.woff2` (OFL), `assets/icons/biome-*.png`, `assets/sounds/screech-*.mp3` (Joshua's royalty-free recordings), `assets/music/pine-circuit.mp3` (Sunset Circuit song from its real intro to the loop end, 128 kbps; cut points in `audio/music.js`) |
 
@@ -81,6 +81,7 @@ Gameplay and scope
 - Rivals keep open gaps, so players overtake one car at a time (Joshua 12-23):
   SPACING in ai/rivals.js. The AI is there for the feel of racing, not to block.
 - The race display (HUD, mirror, name plates) stays hidden until 1 s after GO, then fades in over 1 s (Joshua 12-23): hudAlpha in race-start.js. Phone driving buttons are there at GO.
+- Races show split times (Joshua 12-24): at every checkpoint and new lap, the gap to 1st place, or the lead over 2nd. Beating your own best lap shows a notice.
 - Rivals keep racing after the finish line, theirs or the player's (Joshua 12-23). Only the player's car cools down, and they drive round it, until the podium.
 - After the finish line (Joshua 12-24), in real seconds: cut on the finish frame to a trackside camera just past the line that never moves, 0-3 s at 1/50 speed, 3-5 s at normal
   speed. The song's ending (sting) plays from the line. At 5 s the song starts from its beginning and loops on, with a fade to the blue podium and the race muted.

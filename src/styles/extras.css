@@ -45,9 +45,14 @@ table.lbt tr.gap td { text-align: center; color: var(--dim); border: 0; }
 #split { bottom: calc(60% + 11px); left: 0; right: 0; text-align: center; font-size: 34px; font-weight: 900; opacity: 0; color: var(--ink); }
 #split small { display: block; font-family: var(--body); font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); }
 #split.faster { color: #5dff8a; } #split.slower { color: var(--hot); }
+/* races: the gap to 1st, and beside it a new lap record (hud/splits.js) */
+#split .pair { display: flex; justify-content: center; gap: 10px; }
+#split .pair > div { padding: 5px 14px 6px; border-radius: 10px; background: rgba(20, 10, 36, 0.72); line-height: 1.15; }   /* dark behind, to read on any sky */
+#split .faster { color: #5dff8a; } #split .slower { color: #ff8096; } #split .record { color: #ffe27a; }
+body.paused #split.show { animation-play-state: paused; }
 #split.show { animation: splitShow 2.2s ease-out forwards; }
 @keyframes splitShow { 0% { opacity: 0; transform: translateY(6px); } 8% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; } }
-@media (max-height: 500px) { #split { font-size: 26px; } }
+@media (max-height: 500px) { #split { font-size: 26px; } #split .pair > div { padding: 2px 10px 3px; } #split .pair small { font-size: 10px; } }
 /* leaderboard ghosts (Joshua 12-12): pick one row's ghost on the Time Trial setup screen */
 table.lbt.pick td:nth-child(4) { text-align: right; font-family: var(--display); }
 table.lbt td.lbg { width: 38px; text-align: center; padding: 2px 0 2px 6px; }

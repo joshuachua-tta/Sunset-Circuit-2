@@ -167,6 +167,7 @@ function checkSplits(p) {
 // Called for every car after it moves: counts laps and records times.
 function countLaps(car) {
   if (car.isPlayer) { checkSplits(car); ghostRecTick(car); }
+  timeGates(car);                        // race split times (hud/splits.js)
   // rolling start: the clock for lap 1 starts when you cross the line
   if (car.isPlayer && rolling() && !car.timing && state === 'race' && car.prog >= 0) {
     car.timing = true; car.lapStart = raceTime; flash('Timing', 0.8);
@@ -198,6 +199,7 @@ function countLaps(car) {
   if (car.isPlayer) {
     const clean = player.rec.clean, drift = mode === 'test' && player.rec.drift;
     if ((clean || mode === 'race') && (bestLap == null || lapTime < bestLap)) {   // invalid laps never set a best
+      if (bestLap != null && mode !== 'test') lapRecord(lapTime);      // the first lap ever sets the time to beat, without a notice
       bestLap = lapTime;
       store.set(bestKey(TRACK), bestLap);
       if (mode !== 'race' && player.splits && player.splits.length === CP_AT.length) store.set(cpKey(), JSON.stringify(player.splits));   // this lap's checkpoint times are the new targets

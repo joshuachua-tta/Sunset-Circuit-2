@@ -514,9 +514,14 @@ table.lbt tr.gap td { text-align: center; color: var(--dim); border: 0; }
 #split { bottom: calc(60% + 11px); left: 0; right: 0; text-align: center; font-size: 34px; font-weight: 900; opacity: 0; color: var(--ink); }
 #split small { display: block; font-family: var(--body); font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); }
 #split.faster { color: #5dff8a; } #split.slower { color: var(--hot); }
+/* races: the gap to 1st, and beside it a new lap record (hud/splits.js) */
+#split .pair { display: flex; justify-content: center; gap: 10px; }
+#split .pair > div { padding: 5px 14px 6px; border-radius: 10px; background: rgba(20, 10, 36, 0.72); line-height: 1.15; }   /* dark behind, to read on any sky */
+#split .faster { color: #5dff8a; } #split .slower { color: #ff8096; } #split .record { color: #ffe27a; }
+body.paused #split.show { animation-play-state: paused; }
 #split.show { animation: splitShow 2.2s ease-out forwards; }
 @keyframes splitShow { 0% { opacity: 0; transform: translateY(6px); } 8% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; } }
-@media (max-height: 500px) { #split { font-size: 26px; } }
+@media (max-height: 500px) { #split { font-size: 26px; } #split .pair > div { padding: 2px 10px 3px; } #split .pair small { font-size: 10px; } }
 /* leaderboard ghosts (Joshua 12-12): pick one row's ghost on the Time Trial setup screen */
 table.lbt.pick td:nth-child(4) { text-align: right; font-family: var(--display); }
 table.lbt td.lbg { width: 38px; text-align: center; padding: 2px 0 2px 6px; }
@@ -17523,6 +17528,7 @@ function startRace(keepGrid = false) {
   if (cupOn) cupGrid(); else if (!keepGrid) shuffleField();
   chooseField();
   gridReset();
+  resetSplits();
   furthestProgress = player.prog; lastProgressTime = 0;
   startRecording();
   player.laps = [];
@@ -17568,7 +17574,7 @@ function finishRace(timedOut = false) {
   } else if (sunsetDuel) {
     const rival = cars[0];
     $('panel').innerHTML = '<h1>' + (standings()[0] === player ? 'You win!' : 'Apex wins') + '</h1>' +
-      '<p class="lineinfo">Apex duel · Best laps</p><p>You ' + fmt(player.best) + ' &nbsp; · &nbsp; Apex ' + fmt(rival.best) + '</p>' + again;
+      '<p class="lineinfo">Apex duel · Best laps</p><p>You ' + fmt(player.best) + ' &nbsp; · &nbsp; Apex ' + fmt(rival.best) + '</p>' + recordNote() + again;
   } else if (mode === 'trial') {
     const okLaps = player.laps.filter(l => l.clean), best = okLaps.length ? Math.min(...okLaps.map(l => l.t)) : null;
     const rows = player.laps.map((l, i) => '<tr' + (l.t === best ? ' class="me"' : '') + '><td>Lap ' + (i + 1) + '</td><td>' +
@@ -17609,9 +17615,9 @@ function finishRace(timedOut = false) {
       [passed + (passed === 1 ? ' place gained' : ' places gained'), '', r.overtakes, true], ['Championship podium', cup ? cup.cup.name : '', r.cup, true], ['First clear bonus', TRACK.name, first, false]], newMiles);
     const pay = () => showRewards('Race rewards', rows, before, up, newAch, cup);
     if (cup) { showPlacement(order, place, () => cupStandings(cup, pay), unlockCandidate && apexUnlocked(TRACK),
-      '<p class="lineinfo"><b>+' + cup.me.gain + ' point' + (cup.me.gain > 1 ? 's' : '') + '</b></p>' + newLayoutsHTML(won)); startFinishShow(order, place); return; }
+      '<p class="lineinfo"><b>+' + cup.me.gain + ' point' + (cup.me.gain > 1 ? 's' : '') + '</b></p>' + recordNote() + newLayoutsHTML(won)); startFinishShow(order, place); return; }
     showPlacement(order, place, pay, unlockCandidate && apexUnlocked(TRACK),
-      newLayoutsHTML(won) || (place > 3 ? clearHint() : ''));
+      recordNote() + (newLayoutsHTML(won) || (place > 3 ? clearHint() : '')));
     startFinishShow(order, place);
     return;
   }
@@ -17905,6 +17911,7 @@ function checkSplits(p) {
 // Called for every car after it moves: counts laps and records times.
 function countLaps(car) {
   if (car.isPlayer) { checkSplits(car); ghostRecTick(car); }
+  timeGates(car);                        // race split times (hud/splits.js)
   // rolling start: the clock for lap 1 starts when you cross the line
   if (car.isPlayer && rolling() && !car.timing && state === 'race' && car.prog >= 0) {
     car.timing = true; car.lapStart = raceTime; flash('Timing', 0.8);
@@ -17936,6 +17943,7 @@ function countLaps(car) {
   if (car.isPlayer) {
     const clean = player.rec.clean, drift = mode === 'test' && player.rec.drift;
     if ((clean || mode === 'race') && (bestLap == null || lapTime < bestLap)) {   // invalid laps never set a best
+      if (bestLap != null && mode !== 'test') lapRecord(lapTime);      // the first lap ever sets the time to beat, without a notice
       bestLap = lapTime;
       store.set(bestKey(TRACK), bestLap);
       if (mode !== 'race' && player.splits && player.splits.length === CP_AT.length) store.set(cpKey(), JSON.stringify(player.splits));   // this lap's checkpoint times are the new targets
@@ -19614,6 +19622,68 @@ function updateHud(dt, now) {
 
 }
 
+// ---------------------------------------------------------------- race split times and lap records (Joshua 12-24)
+// At every checkpoint and every time you start a new lap, a race shows how far you are behind 1st place, or, while you
+// lead, how far ahead of 2nd you are. Both cars are timed at the same spot on the road, so in the lead the time comes
+// up when 2nd place gets there. Beating your own best lap shows a notice too, in races and in Time Trial.
+// Looks only: this reads the cars and never changes them. Time Trial's own checkpoint times are in menus/results.js.
+const SPLIT_SHOW = 2.2;                       // seconds, as long as splitShow in extras.css
+let splitWait = {}, splitLeft = 0, splitOn = false, gapAsks = [];
+function resetSplits() {                      // called by startRace, once the grid is set
+  for (const car of cars) { car.gates = []; car.gateAt = null; }
+  player.record = null;
+  splitWait = {}; splitLeft = 0; gapAsks = [];
+  hideSplit();
+}
+function hideSplit() { splitOn = false; $('split').className = 'hud'; }
+// The timing spots of a race, counted from the start: each lap's checkpoints, then the start line. In track samples.
+function gatePos(n) {
+  const per = CP_AT.length + 1, lap = Math.floor(n / per), k = n % per;
+  return lap * SAMPLES + (k < CP_AT.length ? CP_AT[k] : SAMPLES);
+}
+// Called for every car after it moves (countLaps).
+function timeGates(car) {
+  if (mode !== 'race' || state !== 'race' || !car.gates) return;
+  if (car.gateAt == null) car.gateAt = gatePos(car.gates.length);
+  while (car.prog >= car.gateAt && car.gates.length < LAPS * (CP_AT.length + 1) - 1) {      // the finish line is not one of them
+    const n = car.gates.length, i = wrap(car.gateAt);
+    // progress counts whole samples, so work out when the car was exactly on the line
+    const past = ((car.x - PX[i]) * TX[i] + (car.z - PZ[i]) * TZ[i]) / Math.max(5, Math.abs(car.speed || 0));
+    car.gates.push(raceTime - clamp(past, -0.2, 0.2));
+    car.gateAt = gatePos(n + 1);
+    if (car.isPlayer) {
+      gapAsks.push(n);
+      if (n % (CP_AT.length + 1) < CP_AT.length) beep(880, 0.07);
+    }
+  }
+}
+// your best lap so far has just been beaten
+function lapRecord(time) {
+  player.record = time;
+  splitWait.record = '<div class="record"><small>New lap record</small>' + fmt(time) + '</div>';
+}
+const recordNote = () => player.record == null ? '' : '<p class="lineinfo"><b>New lap record ' + fmt(player.record) + '</b></p>';
+// once a frame, after every car has moved
+function updateSplits(dt) {
+  if (state !== 'race') { if (splitOn) hideSplit(); return; }
+  if (paused) return;
+  gapAsks = gapAsks.filter(n => {
+    const mine = player.gates[n], there = cars.filter(c => !c.isPlayer && c.gates[n] != null).sort((a, b) => a.gates[n] - b.gates[n]);
+    if (!there.length) return true;           // you got there first: wait for 2nd place
+    const lead = standings()[0], first = !lead.isPlayer && lead.gates[n] <= mine ? lead : there[0], gap = mine - first.gates[n];
+    splitWait.gap = '<div class="' + (gap < 0 ? 'faster' : 'slower') + '"><small>' + (gap < 0 ? 'Ahead of 2nd' : 'Behind 1st') + '</small>' + (gap < 0 ? '\u2212' : '+') + Math.abs(gap).toFixed(2) + '</div>';
+    return false;
+  });
+  splitLeft -= dt;
+  if (splitLeft > 0 || !(splitWait.gap || splitWait.record)) return;
+  // "Final lap" and the lap time use the same part of the screen, and on phones so does the message line
+  if (flashTime > 0 || (toastTime > 0 && window.innerHeight <= 500)) return;
+  const el = $('split');
+  if (splitWait.record) beep(1560, 0.12);
+  el.innerHTML = '<div class="pair">' + (splitWait.gap || '') + (splitWait.record || '') + '</div>';
+  el.className = 'hud'; void el.offsetWidth; el.classList.add('show');
+  splitWait = {}; splitLeft = SPLIT_SHOW; splitOn = true;
+}
 // ---------------------------------------------------------------- menu + HUD size
 // Big screens and TVs (Joshua 12-14: buttons tiny on a 4K TV). The menus and
 // HUD were laid out for about 1920x1080, so Auto grows them with the screen
@@ -21097,6 +21167,7 @@ function frame(now) {
     }
     swayAntenna(state === 'menu' || rewardOn || pod?.on ? { model: player.model, heading: 0 } : player, gdt);
     checkRaceProgress();
+    updateSplits(dt);
     ghostUpdate(dt);
     updateSmoke(gdt);
     updateSparks(gdt);

@@ -520,6 +520,7 @@ function startRace(keepGrid = false) {
   if (cupOn) cupGrid(); else if (!keepGrid) shuffleField();
   chooseField();
   gridReset();
+  resetSplits();
   furthestProgress = player.prog; lastProgressTime = 0;
   startRecording();
   player.laps = [];
@@ -565,7 +566,7 @@ function finishRace(timedOut = false) {
   } else if (sunsetDuel) {
     const rival = cars[0];
     $('panel').innerHTML = '<h1>' + (standings()[0] === player ? 'You win!' : 'Apex wins') + '</h1>' +
-      '<p class="lineinfo">Apex duel · Best laps</p><p>You ' + fmt(player.best) + ' &nbsp; · &nbsp; Apex ' + fmt(rival.best) + '</p>' + again;
+      '<p class="lineinfo">Apex duel · Best laps</p><p>You ' + fmt(player.best) + ' &nbsp; · &nbsp; Apex ' + fmt(rival.best) + '</p>' + recordNote() + again;
   } else if (mode === 'trial') {
     const okLaps = player.laps.filter(l => l.clean), best = okLaps.length ? Math.min(...okLaps.map(l => l.t)) : null;
     const rows = player.laps.map((l, i) => '<tr' + (l.t === best ? ' class="me"' : '') + '><td>Lap ' + (i + 1) + '</td><td>' +
@@ -606,9 +607,9 @@ function finishRace(timedOut = false) {
       [passed + (passed === 1 ? ' place gained' : ' places gained'), '', r.overtakes, true], ['Championship podium', cup ? cup.cup.name : '', r.cup, true], ['First clear bonus', TRACK.name, first, false]], newMiles);
     const pay = () => showRewards('Race rewards', rows, before, up, newAch, cup);
     if (cup) { showPlacement(order, place, () => cupStandings(cup, pay), unlockCandidate && apexUnlocked(TRACK),
-      '<p class="lineinfo"><b>+' + cup.me.gain + ' point' + (cup.me.gain > 1 ? 's' : '') + '</b></p>' + newLayoutsHTML(won)); startFinishShow(order, place); return; }
+      '<p class="lineinfo"><b>+' + cup.me.gain + ' point' + (cup.me.gain > 1 ? 's' : '') + '</b></p>' + recordNote() + newLayoutsHTML(won)); startFinishShow(order, place); return; }
     showPlacement(order, place, pay, unlockCandidate && apexUnlocked(TRACK),
-      newLayoutsHTML(won) || (place > 3 ? clearHint() : ''));
+      recordNote() + (newLayoutsHTML(won) || (place > 3 ? clearHint() : '')));
     startFinishShow(order, place);
     return;
   }
