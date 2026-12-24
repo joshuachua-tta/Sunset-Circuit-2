@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sunset Circuit sound test</title>
+<meta name="claude:search" content="A sound test page for an arcade racing game. Pick a car, play a scripted lap launch or drive with gas and brake, and compare finish line, level-up, menu, wind and road, nitro, crash, race start and transition sounds, five drift sounds, six engine styles and six gear shift sounds, then copy your picks. It also lists every sound in the game today with play buttons. Magenta and plum look with a large rev counter.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Titillium+Web:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--plum:#2b0f27;--deep:#1d0a1b;--hot:#c42a66;--sun:#ffb04f;--ink:#fff4ee;--soft:#dcbccb;--line:#5a2c4f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--plum);color:var(--ink);font:17px/1.5 'Titillium Web',system-ui,sans-serif;overflow-x:clip}
+h1,h2,#gear,#kmh{font-family:Orbitron,'Titillium Web',sans-serif;font-weight:900;line-height:1.05;margin:0}
+h1{font-size:clamp(28px,5vw,46px)}h2{font-size:clamp(22px,3vw,30px)}
+p{margin:.5em 0;max-width:66ch}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+.hot{background:var(--hot)}.deep{background:var(--deep)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center}
+svg{width:100%;height:auto;display:block}
+button,select{font:600 16px 'Titillium Web',system-ui,sans-serif;color:var(--ink);background:var(--deep);border:2px solid transparent;border-radius:8px;min-height:46px;padding:8px 16px;cursor:pointer;touch-action:manipulation}
+button:hover{border-color:var(--sun)}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button.go{background:var(--ink);color:#3a0f2c}
+button.pedal{flex:1;min-height:64px;font-size:19px;user-select:none;-webkit-user-select:none;touch-action:none}
+button.pedal.on{background:var(--sun);color:#35100a}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.row select{flex:1}
+label{display:block;font-weight:600}
+input[type=range]{width:100%;height:36px;accent-color:var(--sun)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;margin-top:18px}
+.opt{background:var(--deep);border:2px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column}
+.opt.live{border-color:var(--sun)}.opt b{font-size:20px}.opt p{margin:4px 0 12px;color:var(--soft);flex:1}
+.opt .row{margin:0}.opt button{background:var(--plum);flex:1}
+.opt button.picked{background:var(--sun);color:#35100a}
+.off .opt{opacity:.45}
+.snd{display:grid;grid-template-columns:84px minmax(0,1.1fr) minmax(0,2fr) 116px;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.snd p{margin:0;color:var(--soft)}.snd button{padding:6px 10px}
+.tag{font-weight:700}.tag.Keep{color:#fff}.tag.Redesign{color:var(--sun)}.tag.Removed{color:#ff8fb4}.tag.Above{color:var(--sun)}#wipeView{width:100%;height:150px;border-radius:10px;background:var(--deep);display:block;margin-top:18px}
+pre{white-space:pre-wrap;background:var(--plum);border-radius:10px;padding:16px;font:16px/1.6 'Titillium Web',system-ui,sans-serif;margin:16px 0}
+#msg{min-height:1.5em;font-weight:600}
+@media(max-width:720px){.top{grid-template-columns:minmax(0,1fr)}.snd{grid-template-columns:76px minmax(0,1fr) auto}.snd p,.snd .tag{grid-column:2/4}.dial{max-width:380px;margin:auto}}
+</style>
+</head>
+<body>
+<section class="band hot"><div class="in top">
+  <div class="dial"><svg viewBox="10 -24 380 320" role="img" aria-label="Rev counter">
+    <path d="M58 258A170 170 0 1 1 342 258" fill="none" stroke="#8d1746" stroke-width="30"/>
+    <path id="arc" d="M58 258A170 170 0 1 1 342 258" fill="none" stroke="#ffb04f" stroke-width="30" pathLength="100" stroke-dasharray="0 100"/>
+    <path d="M58 258A170 170 0 1 1 342 258" fill="none" stroke="#fff4ee" stroke-width="30" pathLength="100" stroke-dasharray="0 90 1 9"/>
+    <text id="gear" x="200" y="190" text-anchor="middle" font-size="104" fill="#fff4ee">1</text>
+    <text id="kmh" x="200" y="236" text-anchor="middle" font-size="28" fill="#fff4ee">0 km/h</text>
+    <text id="who" x="200" y="284" text-anchor="middle" font-size="19" font-weight="600" fill="#fff4ee"></text>
+  </svg></div>
+  <div>
+    <h1>Pick the finish and menu sounds</h1>
+    <p>The finish line, level-ups, menu beeps, and wind and road. Press Play on each option below. The race sounds play over this car's engine, at the volumes the game has now.</p>
+    <div class="row"><select id="car" aria-label="Car"></select><button class="go" id="run">Play</button></div>
+    <div class="row"><button class="pedal" id="brake">Brake</button><button class="pedal" id="drift">Drift</button><button class="pedal" id="nitro">Nitro</button><button class="pedal" id="gas">Gas</button></div>
+    <p>Or drive it yourself: hold Gas, then hold Drift or Nitro. On a keyboard, use W, S, Space and Shift.</p>
+    <div class="row"><button id="music" aria-pressed="false">Add the Pine Circuit music</button></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2>Finish line</h2>
+  <p>Each run crosses the line twice: first as the winner, then in 5th place. Second and third get a smaller version of the win. Everything slows down for 3 seconds at the line, then the cars drive on until the podium at 5 seconds.</p>
+  <p><b>Changed on 24 December:</b> the ending music is back. With the music on, it plays from the line for about 4 seconds, and the song starts from its beginning with the podium. If you picked a finish sound before this, play it again with the music on. Your picks are still here.</p>
+  <div class="opts" id="fx-finish"></div>
+  <div class="opts"><label>Finish volume<input type="range" data-fvol="finish" min="0.2" max="2" step="0.05" value="1"></label></div>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2>Level-ups and achievements</h2>
+  <p>Each run fills the XP bar twice, as if for two rewards, with a level-up on the way. Then it shows the level-up card and an achievement card.</p>
+  <div class="opts" id="fx-reward"></div>
+  <div class="opts"><label>Level-up volume<input type="range" data-fvol="reward" min="0.2" max="2" step="0.05" value="1"></label></div>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2>Menu and garage beeps</h2>
+  <p>Each run picks a car, tunes up twice, tunes down once, buys something, then tries something that is not allowed.</p>
+  <div class="opts" id="fx-menu"></div>
+  <div class="opts"><label>Menu beep volume<input type="range" data-fvol="menu" min="0.2" max="2" step="0.05" value="1"></label></div>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2>Wind and road</h2>
+  <p>Each run speeds up on tarmac, passes close to a wall at 3 seconds, then drives on dirt from 5 seconds and wooden planks from 7.</p>
+  <div class="opts" id="fx-air"></div>
+  <div class="opts"><label>Wind and road volume<input type="range" data-fvol="air" min="0.2" max="2" step="0.05" value="1"></label></div>
+</div></section>
+
+<section class="band deep"><div class="in">
+  <h2>Already in the game</h2>
+  <p>Everything from here down is your earlier picks. Change one if you want something different after driving it.</p>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2>Nitro</h2>
+  <p>Each run fires the nitro, burns it for three seconds, then ends with your warning beeps and run-out sound, which stay as they are.</p>
+  <div class="opts" id="fx-nitro"></div>
+  <div class="opts"><label>Nitro volume<input type="range" data-fvol="nitro" min="0.2" max="2" step="0.05" value="1"></label></div>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2>Crashes</h2>
+  <p>Each run has a light bump, a hard hit on a rival, then a wall hit and a scrape along the barrier.</p>
+  <div class="opts" id="fx-crash"></div>
+  <div class="opts"><label>Crash volume<input type="range" data-fvol="crash" min="0.2" max="2" step="0.05" value="1"></label></div>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2>3, 2, 1, GO</h2>
+  <p>Each run revs on the grid, counts down and launches.</p>
+  <div class="opts" id="fx-count"></div>
+  <div class="opts"><label>Countdown volume<input type="range" data-fvol="count" min="0.2" max="2" step="0.05" value="1"></label></div>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2>Transition screens</h2>
+  <p>Each run goes into a menu and comes back out, with the coloured bars below moving at the game's speed.</p>
+  <canvas id="wipeView" aria-hidden="true"></canvas>
+  <div class="opts" id="fx-wipe"></div>
+  <div class="opts"><label>Transition volume<input type="range" data-fvol="wipe" min="0.2" max="2" step="0.05" value="1"></label></div>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2>Drift sounds</h2>
+  <p>Your picks are in the game now. Change one here if you want something different after driving it.</p>
+  <div class="opts" id="drifts"></div>
+  <div class="opts"><label>Drift volume against the engine<input type="range" id="dvol" min="0.2" max="2" step="0.05" value="1"></label></div>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2>Engine styles</h2>
+  <p>Your picks are in the game now. Change one here if you want something different after driving it.</p>
+  <div class="opts" id="engines"></div>
+  <div class="opts">
+    <label>Pitch of this car<input type="range" id="pitch" min="-6" max="6" step="1" value="0"><span id="pitchT"></span></label>
+    <label>Engine volume against the music<input type="range" id="vol" min="0.2" max="1.6" step="0.05" value="0.8"></label>
+  </div>
+</div></section>
+
+<section class="band deep" id="shiftBand"><div class="in">
+  <h2>Gear shifts</h2>
+  <p id="shiftNote">Play puts the shift into the run with the engine style you have on now.</p>
+  <div class="opts" id="shifts"></div>
+</div></section>
+
+<section class="band hot"><div class="in">
+  <h2>Your picks</h2>
+  <pre id="picks"></pre>
+  <div class="row"><button class="go" id="copy">Copy my picks</button><button id="all">Use this make's picks for every make</button><button id="clear">Reset to the game</button></div>
+  <p id="msg" role="status"></p>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2>Every sound on the list</h2>
+  <p>Press Hear it to check which sound is which. Done means your pick is in the game.</p>
+  <div id="audit" style="margin-top:18px"></div>
+</div></section>
+<audio id="ending" preload="none"><source src="../assets/music/pine-circuit-finish.mp3"><source src="pine-circuit-finish.mp3"></audio>
+<audio id="song" loop preload="none"><source src="../assets/music/pine-circuit.mp3"><source src="pine-circuit.mp3"></audio>
+
+<script>
+{
+const $ = id => document.getElementById(id), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
+const smooth = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+
+// ---------------------------------------------------------------- cars: [id, name, make, now: gain, low Hz, high Hz, curve, stats top, accel]
+const CARS = [
+  ['minos','Minos','shinobi',.75,86,259,1.12,5,4],['kuruma','Kuruma','shinobi',.85,67,212,1.05,6,6],['drifter','Pegasus','shinobi',.8,98,302,.87,8,8],['raijin','Raijin','shinobi',.9,82,279,1.19,9,9],
+  ['mallardo','Mallardo','tempo',.8,73,238,1.08,5,4],['zeno','Zeno','tempo',.85,64,220,.94,6,5],['donza','Donza','tempo',.95,83,288,1.23,8,7],['volta','Lambda','tempo',.9,90,273,1.04,9,8],
+  ['oasis','Oasis','sand',.7,114,326,.82,4,5],['dune','Dune','sand',.8,69,228,.91,5,6],['rally','Mesa','sand',.85,49,145,.89,7,8],['scorpion','Scorpion','sand',.9,65,207,.84,8,9],
+  ['buck','Buck','patriot',.9,47,163,1.16,4,5],['gt','Stallion','patriot',.85,55,192,1.03,5,6],['eagle','Eagle','patriot',.9,71,250,1.15,7,8],['rocket','Rocket','patriot',1,51,181,.92,8,9],
+  ['dyna','Dyna','volta',.12,87,204,.84,4,5],['watta','Watta','volta',.15,106,244,.95,5,6],['ampera','Ampera','volta',.25,97,288,1.07,7,8],['omega','Omega','volta',.3,80,316,1.18,8,9]
+].map(([id,name,make,gain,low,high,curve,top,accel]) => ({ id,name,make,gain,low,high,curve,top:60*1.01*(1-.015*(10-top)),accel:1-.02*(10-accel) }));
+// firing pattern of each make: strength of every cylinder over one engine cycle, and how far off the beat it fires
+const MAKES = {
+  shinobi: { name:'Shinobi', kind:'high-revving four', idle:1250, red:8600, fire:[1,.86,.95,.82], skew:[0,.02,0,-.02] },
+  tempo:   { name:'Tempo', kind:'V12', idle:1150, red:8800, fire:[1,.62,.9,.66,.96,.6,.92,.64,1,.58,.9,.66], skew:[0,.05,0,.05,0,.05,0,.05,0,.05,0,.05] },
+  sand:    { name:'Sand Lover', kind:'boxer four', idle:950, red:6900, fire:[1,.5,.88,.44], skew:[0,.2,0,.2] },
+  patriot: { name:'Patriot', kind:'big V8', idle:800, red:6500, fire:[1,.5,.72,.95,.45,.8,.55,.9], skew:[0,.12,-.08,0,.1,0,-.1,.05] },
+  volta:   { name:'Volta', kind:'electric motor', idle:700, red:9000, electric:true }
+};
+for (const c of CARS) {
+  const mates = CARS.filter(k => k.make === c.make);
+  const mid = Math.exp(mates.reduce((a, k) => a + Math.log(k.high), 0) / mates.length);
+  c.tune = Math.pow(c.high / mid, .7);             // keeps the pitch order the cars have today
+}
+
+// ---------------------------------------------------------------- engine styles
+// tau: length of one exhaust pulse (s); noise, rough: air and unevenness; forms: exhaust resonances [Hz, Q, gain];
+// tone: clean note mixed in; saw: synth voices; drive: distortion; low, open: tone filter at idle and flat out
+const STYLES = {
+  now: { name:'The old engine', text:'What the game had before: two soft oscillators, a quiet hum at cruise.' },
+  stock: { name:'Stock Car Roar', text:'A loud, gritty racing V8 for every petrol car, with gearbox whine as speed builds. Aimed at the 90s arcade stock car feel you named.',
+    tau:.0009, noise:.38, rough:.17, forms:[[260,2.4,1],[640,2.6,1.35],[1350,2.6,1.6],[2700,2.2,1.1]], tone:.18, drive:3, low:900, open:6800, dip:.045, whine:1, crackle:.7,
+    v8: { shinobi:1.12, tempo:1.22, sand:.9, patriot:1 } },
+  punch: { name:'Arcade Punch', text:'Bright and clean with a clear note that climbs through each gear. Built to sit on top of music.',
+    tau:.0011, noise:.12, rough:.06, forms:[[420,2,1],[1150,2.4,1.3],[2500,2,1.2]], tone:.6, drive:1.7, low:900, open:7500, dip:.05 },
+  rasp: { name:'Street Rasp', text:'Tuned exhaust: raspy and buzzy, a turbo whistle under power, crackles when you lift off.',
+    tau:.0007, noise:.5, rough:.2, forms:[[310,3,.8],[1750,3,1.2],[3400,2.5,.9]], tone:0, drive:3.4, low:1300, open:9500, dip:.03, turbo:1, crackle:.8 },
+  thunder: { name:'Big Thunder', text:'Heavy and low, with a chesty growl and deep pops when you lift off.',
+    tau:.0026, noise:.3, rough:.26, forms:[[95,2.2,1.6],[215,2.5,1.3],[620,2,.6]], tone:0, drive:2.8, low:520, open:3200, dip:.04, crackle:1.2, deep:true },
+  neon: { name:'Neon Synth', text:'Not a real engine: a retro synth that revs, to match a sunset soundtrack.',
+    saw:true, drive:1.3, low:420, open:5200, q:5, dip:.07 }
+};
+const SHIFTS = {
+  now: { name:'The old shift', text:'What the game had before: a soft thud with a little noise.' },
+  snap: { name:'Quick Snap', text:'A tight click and thump. Short, so it never covers the engine.' },
+  pop: { name:'Exhaust Pop', text:'A crack from the exhaust and two smaller pops after it.' },
+  blow: { name:'Turbo Blow-off', text:'The "pshh" of a turbo letting go, with a flutter at the end.' },
+  clunk: { name:'Metal Clunk', text:'A heavy race gearbox: a ringing metal hit with weight behind it.' },
+  zip: { name:'Arcade Zip', text:'A quick electronic chirp upward. The most video-game option.' }
+};
+const DRIFTS = {
+  now: { name:'The old squeal', text:'What the game had before: one of three versions of your squeal, picked at random for each slide.' },
+  pass: { name:'Mountain Pass', text:'High, long and singing, and it bends upward as the slide gets deeper. Closest to the anime mountain drift feel.' },
+  twin: { name:'Twin Tyres', text:'Two squeals a little apart, one on each side, drifting in and out of tune.' },
+  smoke: { name:'Smoky Slide', text:'Lower and thicker, with a rubber scrub under the squeal.' },
+  bite: { name:'Sharp Bite', text:'A hard chirp as the slide starts, a raspy squeal, and another chirp as the tyres grip again.' }
+};
+// loudness trims, measured on the scripted run so that all styles play equally loud
+const TRIM = {now:{shinobi:0.276,tempo:0.277,sand:0.276,patriot:0.29,volta:0.28},stock:{shinobi:0.723,tempo:0.594,sand:0.61,patriot:0.729,volta:0.721},punch:{shinobi:0.764,tempo:0.784,sand:0.742,patriot:0.798,volta:0.721},rasp:{shinobi:0.728,tempo:0.635,sand:0.659,patriot:0.692,volta:0.725},thunder:{shinobi:0.905,tempo:0.651,sand:0.821,patriot:0.702,volta:0.792},neon:{shinobi:0.686,tempo:0.653,sand:0.7,patriot:0.704,volta:0.66}};
+
+// ---------------------------------------------------------------- making the loops
+const SR = 44100;
+function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+// One seamless engine loop at one rev count. Exhaust pulses are laid round a circle, then run through the pipe.
+function renderLoop(st, mk, rpm, on) {
+  const cyc = 120 / rpm, M = Math.max(2, Math.round(.75 / cyc)), N = Math.round(M * cyc * SR), x = new Float32Array(N), r = rng(Math.round(rpm) * 7 + (on ? 1 : 2));
+  const fires = mk.electric ? 4 : mk.fire.length, f0 = M * fires / N;       // firing frequency, cycles per sample
+  if (st.saw) {
+    const base = mk.electric ? M * 4 : M * (fires > 6 ? fires / 2 : fires);
+    for (const [mult, det, a] of [[1,0,1],[1,1,.7],[1,-1,.7],[.5,0,.8],[1.5,1,on ? .45 : .2],[2,-1,on ? .4 : .12]]) {
+      const c = Math.max(1, Math.round(base * mult) + det), top = Math.min(40, Math.floor(.42 * N / c));
+      for (let h = 1; h <= top; h++) { const w = 2 * Math.PI * c * h / N, g = a / h; for (let i = 0; i < N; i++) x[i] += g * Math.sin(w * i); }
+    }
+  } else if (mk.electric) {
+    // motor whine: whole multiples of the shaft speed, spread to suit the style
+    const parts = st.turbo ? [[2,.6],[7,.5],[13,.5],[19,.35],[26,.2]] : st.deep ? [[1,1],[2,.9],[3,.5],[6,.3],[9,.12]] : [[2,.7],[4,.8],[6,.5],[12,.35],[16,.15]];
+    for (const [o, a] of parts) { const c = M * 2 * o; if (c / N > .4) continue; const w = 2 * Math.PI * c / N, ph = r() * 6; for (let i = 0; i < N; i++) x[i] += a * (1 + .25 * Math.sin(2 * Math.PI * M * 2 * i / N)) * Math.sin(w * i + ph); }
+    let lp = 0; for (let p = 0; p < 2; p++) for (let i = 0; i < N; i++) { lp += .08 * ((r() * 2 - 1) - lp); if (p) x[i] += st.noise * 1.2 * lp; }
+  } else {
+    const gap = cyc / fires, tau = Math.min(st.tau, gap * .4), len = Math.min(N, Math.ceil(Math.max(9 * tau, .004) * SR));
+    for (let m = 0; m < M; m++) for (let k = 0; k < fires; k++) {
+      const at = ((m + (k + mk.skew[k]) / fires) / M * N + N) % N, a = mk.fire[k] * (1 + st.rough * (on ? 1 : 2.2) * (r() - .5)), i0 = Math.ceil(at);
+      for (let j = 0; j < len; j++) {
+        const t = (j + i0 - at) / SR, e = Math.exp(-t / tau);
+        x[(i0 + j) % N] += a * ((1 - Math.exp(-t / .00012)) * (e - .42 * Math.exp(-t / (2.4 * tau))) + st.noise * (r() * 2 - 1) * Math.exp(-t / (1.8 * tau)) * (on ? 1 : .6));
+      }
+    }
+    if (st.tone) for (let h = 1; h <= 7; h++) { const c = M * fires * h / (fires > 6 ? 2 : 1), w = 2 * Math.PI * c / N, g = st.tone * [0,.5,.42,.3,.2,.14,.1,.07][h]; if (c / N < .4) for (let i = 0; i < N; i++) x[i] += g * Math.sin(w * i); }
+    const y = x.slice().map(v => v * .55);
+    for (const [hz, q, g] of st.forms) {              // two laps round the loop, so the filters settle and the seam is clean
+      const w = 2 * Math.PI * hz / SR, al = Math.sin(w) / (2 * q), a0 = 1 + al, b0 = al / a0, a1 = -2 * Math.cos(w) / a0, a2 = (1 - al) / a0;
+      let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+      for (let p = 0; p < 2; p++) for (let i = 0; i < N; i++) { const o = b0 * (x[i] - x2) - a1 * y1 - a2 * y2; x2 = x1; x1 = x[i]; y2 = y1; y1 = o; if (p) y[i] += 2 * g * o; }
+    }
+    x.set(y);
+  }
+  const rms = () => { let m = 0, e = 0; for (const v of x) m += v; m /= N; for (let i = 0; i < N; i++) { x[i] -= m; e += x[i] * x[i]; } return Math.sqrt(e / N) || 1; };
+  let k = .3 * (on ? st.drive : st.drive * .55) / rms();
+  for (let i = 0; i < N; i++) x[i] = Math.tanh(x[i] * k);
+  if (!on) { let lp = 0; for (let p = 0; p < 2; p++) for (let i = 0; i < N; i++) { const inp = x[i]; lp += .16 * (inp - lp); if (p) x[i] = lp; } }
+  k = .2 / rms(); for (let i = 0; i < N; i++) x[i] *= k;
+  return x;
+}
+// Stock Car Roar gives every petrol car the same V8, revving higher or lower by make
+const motor = (style, make) => { const k = STYLES[style].v8?.[make]; return k ? { ...MAKES.patriot, idle: 950 * k, red: 8000 * k } : MAKES[make]; };
+const POINTS = [0, .2, .42, .68, 1], loops = new Map();
+function loopSet(style, make) {
+  const key = style + make;
+  if (!loops.has(key)) {
+    const mk = motor(style, make);
+    loops.set(key, POINTS.map(p => { const rpm = mk.idle + p * (mk.red - mk.idle); return { rpm, on: renderLoop(STYLES[style], mk, rpm, true), off: renderLoop(STYLES[style], mk, rpm, false) }; }));
+  }
+  return loops.get(key);
+}
+
+// ---------------------------------------------------------------- players
+const GEARS = [0, 17, 31, 45, 56, 999], NOW_FLOOR = [0, .39, .54, .65, .73], NEW_FLOOR = [0, .36, .47, .56, .63], SHIFT_TIME = .08;
+function noiseBuf(ctx) { const b = ctx.createBuffer(1, SR * 2, SR), d = b.getChannelData(0), r = rng(77); for (let i = 0; i < d.length; i++) d[i] = r() * 2 - 1; return b; }
+function env(p, t, a, peak, d) { p.setValueAtTime(.0001, t); p.exponentialRampToValueAtTime(peak, t + a); p.exponentialRampToValueAtTime(.0001, t + a + d); }
+function burst(ctx, out, noise, t, type, f0, f1, q, peak, d, at = .003) {
+  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noise; f.type = type; f.Q.value = q;
+  f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + d); env(g.gain, t, at, peak, d);
+  s.connect(f); f.connect(g); g.connect(out); s.start(t, (t * 7.3) % 1.4); s.stop(t + at + d + .02); return g;
+}
+function ping(ctx, out, t, type, f0, f1, peak, d) {
+  const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d);
+  env(g.gain, t, .002, peak, d); o.connect(g); g.connect(out); o.start(t); o.stop(t + d + .03);
+}
+// levels measured against the engine; the first keeps the balance it has in the game
+const SHIFT_LEVEL = { now: 2.4, snap: 1.45, pop: 1, blow: 1.9, clunk: .6, zip: 1.45 };
+const SHIFT_PLAY = {
+  now(c, o, n, t) { burst(c, o, n, t, 'bandpass', 900, 900, 1.2, .16, .07, .001); ping(c, o, t, 'sine', 135, 64, .3, .09); },
+  snap(c, o, n, t) { burst(c, o, n, t, 'bandpass', 3200, 1800, 1.5, .42, .03, .001); ping(c, o, t + .012, 'triangle', 210, 70, .5, .08); },
+  pop(c, o, n, t) { for (const [d, k] of [[.02,1],[.095,.5],[.16,.3]]) { burst(c, o, n, t + d, 'lowpass', 5200, 500, .8, .6 * k, .06, .001); ping(c, o, t + d, 'triangle', 190, 52, .6 * k, .1); } },
+  blow(c, o, n, t) { burst(c, o, n, t + .01, 'bandpass', 5200, 1700, 1.1, .5, .26, .012); for (let i = 0; i < 5; i++) burst(c, o, n, t + .16 + i * .042, 'bandpass', 2300 - i * 160, 1500, 2, .3 * (1 - i * .16), .03, .004); },
+  clunk(c, o, n, t) { ping(c, o, t, 'sine', 118, 48, .75, .14); for (const [f, a] of [[640,.16],[1130,.12],[1870,.08],[2960,.05]]) ping(c, o, t, 'sine', f, f * .985, a, .13); burst(c, o, n, t, 'bandpass', 1500, 900, .9, .35, .04, .001); },
+  zip(c, o, n, t) { ping(c, o, t, 'square', 480, 1500, .1, .075); ping(c, o, t + .05, 'square', 960, 2100, .07, .07); ping(c, o, t, 'triangle', 170, 70, .4, .08); }
+};
+// ---------------------------------------------------------------- drift: everything comes from Joshua's two recordings
+const SQUEAL = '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', CHIRP = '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JBwK6CYz6A0EMRHjKSYeJjAgsvzGYATlQdgR+vYEkUy4GyIyTg1UHxyJwDikOzQlIySYuwHLuRjiOsCGTdo+IKgnF0mrTpOJKw+2teaMn1rrJyYmIEfxj///q1cKJjYITDCiQomN/qsq+qxtRJgiBJUctG8TEHBDHQ3NT4iaYnm5UnHFmXFlFsU8blTRpoEegv/7cMTsg9OZHRoN4ezCWqMjQbYXUPNyqdnZ2dinjZqaNNKvEkaNOOPjc2acSIJoLUkaUzs8bNfc3Kk40oo8y1bNGlsTQWiSNFCjzLMgIXZxY0BQqKCxr4sLsxYV/iotTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+3LE4QAPVREaDbBzQbUgnFz2GBJVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVQ==';
+let tapes = null;
+function loadTapes() {
+  const bytes = b => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
+  // the game's own way of making a seamless, level-matched loop (makeLoop in src/audio/sound.js)
+  const loop = (buf, from, to, back) => {
+    const rate = buf.sampleRate, part = buf.getChannelData(0).slice(Math.floor(from * rate), Math.floor(to * rate)); if (back) part.reverse();
+    const F = Math.floor(rate * .2), n = part.length - F, o = part.slice(0, n); let e = 0;
+    for (let i = 0; i < F; i++) { const t = i / F; o[i] = part[i] * Math.sqrt(t) + part[n + i] * Math.sqrt(1 - t); }
+    for (const v of o) e += v * v; const k = .34 / Math.sqrt(e / n); return { rate, data: o.map(v => v * k) };
+  };
+  return tapes ||= (async () => {
+    const c = new OfflineAudioContext(1, 1, SR), [a, b] = await Promise.all([c.decodeAudioData(bytes(SQUEAL)), c.decodeAudioData(bytes(CHIRP))]);
+    return { steady: loop(a, 0, a.duration), back: loop(a, 0, a.duration, true), sharp: loop(b, .06, .9), chirp: { rate: b.sampleRate, data: b.getChannelData(0).slice() } };
+  })();
+}
+// layers: [recording, speed, extra speed at full slide, strength, pan, wobble depth, wobble Hz];  eq: [filter, Hz, gain]
+const DRIFT_MIX = {
+  pass: { layers: [['steady',1.3,.22,1,0,.012,5.2],['back',1.62,.28,.45,0,.016,4.3]], eq: ['peaking',2600,6], attack: .09, chirp: .5, chirpRate: 1.25 },
+  twin: { layers: [['steady',1.02,.12,.8,-.6,.02,.9],['sharp',1.1,.12,.8,.6,.024,1.3]], eq: ['peaking',1800,3], attack: .05, chirp: .7, chirpRate: 1.05 },
+  smoke: { layers: [['back',.74,.08,1,0,.01,1.1],['sharp',.66,.06,.5,0,.01,.7]], eq: ['lowpass',2300,0], attack: .1, chirp: .4, chirpRate: .8, scrub: .5 },
+  bite: { layers: [['sharp',1.0,.2,1,0,.008,7]], eq: ['peaking',3200,4], attack: .02, chirp: 1.5, chirpRate: 1.1, out: .8 }
+};
+const DRIFT_TRIM = { now: 1, pass: .749, twin: 1.066, smoke: .963, bite: .735 };
+function driftVoice(ctx, out, id, noise, t) {
+  const mix = DRIFT_MIX[id] || { layers: [['steady',1,0,1,0,0,1],['sharp',.94,0,1,0,0,1],['back',1.07,0,1,0,0,1]], attack: .06, chirp: .83, chirpRate: 1, random: true };
+  const main = ctx.createGain(), eq = ctx.createBiquadFilter(), one = ctx.createGain(); main.gain.value = 0; one.gain.value = 1; eq.type = mix.eq?.[0] || 'allpass'; eq.frequency.value = mix.eq?.[1] || 1000; eq.gain.value = mix.eq?.[2] || 0; eq.Q.value = .8;
+  eq.connect(main); main.connect(out); one.connect(out);
+  const buffer = x => { const b = ctx.createBuffer(1, x.data.length, x.rate); b.copyToChannel(x.data, 0); return b; }, all = [];
+  const layers = mix.layers.map(([tape, rate, bend, a, pan, wob, hz], i) => {
+    const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buffer(tapes.now[tape]); s.loop = true; g.gain.value = mix.random && i ? 0 : a; s.connect(g);
+    if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(eq); } else g.connect(eq);
+    s.start(t, .13 * i); all.push(s); return { s, g, rate, bend, wob, hz };
+  });
+  if (mix.scrub) { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noise; s.loop = true; f.type = 'bandpass'; f.frequency.value = 480; f.Q.value = .7; g.gain.value = mix.scrub; s.connect(f); f.connect(g); g.connect(main); s.start(t); all.push(s); }
+  const chirpBuf = buffer(tapes.now.chirp), chirp = (at, k, rate) => { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = chirpBuf; s.playbackRate.value = rate; g.gain.value = k; s.connect(g); g.connect(one); s.start(at); };
+  let cur = 0, quiet = 9, on = false, turn = 0;
+  return {
+    stop(at) { main.gain.setTargetAtTime(0, at, .03); one.gain.setTargetAtTime(0, at, .03); all.forEach(s => s.stop(at + .3)); },
+    update(now, slide, speed, dt) {
+      if (slide > .15 && !on && quiet > .25) {
+        on = true; chirp(now, mix.chirp, mix.chirpRate * (.95 + .004 * Math.min(40, speed)));
+        if (mix.random) { cur = (cur + 1 + (turn++ % 2)) % 3; layers.forEach((l, i) => l.g.gain.setTargetAtTime(i === cur ? 1 : 0, now, .02)); }
+      }
+      if (slide < .1 && on) { on = false; quiet = 0; if (mix.out) chirp(now, mix.out, mix.chirpRate * 1.12); }
+      quiet += dt;
+      main.gain.setTargetAtTime(slide, now, slide > .02 ? mix.attack : .12);
+      for (const l of layers) l.s.playbackRate.setTargetAtTime(l.rate * (mix.random ? .9 + .15 * slide + .004 * Math.min(40, speed) : 1 + l.bend * (slide - .5) + .003 * (Math.min(40, speed) - 30)) * (1 + l.wob * Math.sin(2 * Math.PI * l.hz * now)), now, .05);
+    }
+  };
+}
+// three slides at speed: a quick flick, a long held corner, then left into right
+const SLIDES = 9.5, slideAt = t => { const hump = (a, b, k) => k * smooth((t - a) / .25) * smooth((b - t) / .45); return Math.max(hump(.8, 1.8, .7), hump(2.6, 5.6, .75 + .25 * Math.sin((t - 2.6) * 1.1)), hump(6.4, 7.4, .85), hump(7.45, 8.7, 1)); };
+const slideGas = t => t < .7 ? 1 : slideAt(t) > .2 ? (Math.sin(t * 5) > -.5 ? 1 : 0) : .8;
+// ---------------------------------------------------------------- nitro, crashes, countdown and transitions
+// Levels are in engine units: a game level divided by .265, the engine level in src/audio/engines.js.
+const FX = {
+  finish: {
+    now: { name:'In the game now', text:'No sound of its own, only the engine.' },
+    boom: { name:'Slow-Mo Boom', text:'A deep film-trailer hit as time slows, then air rushing back as the cars speed up again.' },
+    crowd: { name:'Crowd Roar', text:'The stands go wild. The better your place, the bigger the cheer.' },
+    fanfare: { name:'Arcade Fanfare', text:'A quick synth fanfare that climbs for a win and stays short for the rest.' },
+    party: { name:'Confetti Cannons', text:'Pops from both sides and a shower of sparkle, then more pops with the confetti for the top three.' }
+  },
+  reward: {
+    now: { name:'In the game now', text:'Soft rising ticks and a four-note chime.' },
+    jackpot: { name:'Jackpot', text:'Bright arcade notes that race upward, like winning on a machine.' },
+    boost: { name:'Power Up', text:'A charge that builds and lands on a heavy synth hit.' },
+    bells: { name:'Crystal Bells', text:'Clear, glassy bells. The gentlest option.' },
+    brass: { name:'Podium Brass', text:'Drums and big synth brass, like a trophy ceremony.' }
+  },
+  menu: {
+    now: { name:'The old beeps', text:'Plain beeps at different heights.' },
+    soft: { name:'Soft Taps', text:'Round, quiet notes. Up goes up, down goes down.' },
+    shop: { name:'Workshop', text:'Ratchet clicks for tuning, an air gun when you buy, a dull knock for "not allowed".' },
+    synth: { name:'Synth Taps', text:'Short synth chords that match the race music.' },
+    coin: { name:'Arcade Coins', text:'Old-school game blips, a coin sound when you buy, and a buzz for "not allowed".' }
+  },
+  air: {
+    now: { name:'In the game now', text:'Set for the old, quieter engines.' },
+    loud: { name:'Same but Louder', text:'The same wind and road at twice the level, so you can hear them over the new engines.' },
+    rush: { name:'Rushing Air', text:'Brighter wind that whistles at top speed and beside walls. The road stays in the back.' },
+    road: { name:'Road Feel', text:'More tyre than wind: a hum that rises with speed, gritty dirt and knocking planks.' }
+  },
+  nitro: {
+    now: { name:'The old nitro', text:'A falling hiss with a low thump, then steady noise.' },
+    jet: { name:'Jet Burner', text:'A deep boom, then a roar that fills in behind the engine.' },
+    bottle: { name:'Gas Blast', text:'A sharp, bright "tssh" and a fluttering stream of gas.' },
+    turbine: { name:'Turbine', text:'A whistle that keeps climbing for as long as the nitro burns.' },
+    surge: { name:'Power Surge', text:'A synth sweep upward into a buzzing chord. The most video-game option.' }
+  },
+  crash: {
+    now: { name:'The old crash', text:'A dull thud on rivals. Walls are silent.' },
+    thump: { name:'Heavy Thump', text:'Big, low and round. You feel the weight more than the metal.' },
+    metal: { name:'Crumpled Metal', text:'A crunch with ringing panels, and a bright grinding scrape.' },
+    bounce: { name:'Bumper Bounce', text:'Rubbery and playful, like bumper cars.' },
+    smash: { name:'Arcade Smash', text:'A punchy, gritty hit from the 90s arcade.' }
+  },
+  count: {
+    now: { name:'In the game now', text:'Three plain beeps and a longer high one.' },
+    tower: { name:'Race Tower', text:'Clean, round pips and a long bright tone on GO.' },
+    drum: { name:'Big Drums', text:'A drum hit on each number, then drums and a cymbal on GO.' },
+    stabs: { name:'Arcade Stabs', text:'Synth chords that step upward and burst open on GO.' },
+    horn: { name:'Air Horn', text:'Short toots, then a full blast on GO.' }
+  },
+  wipe: {
+    now: { name:'No sound', text:'Silent, apart from the button click.' },
+    pass: { name:'Fast Pass', text:'Air rushing past from one side to the other, following the bars.' },
+    shutter: { name:'Shutters', text:'Ten quick clicks as the bars slam across, with a thud when they close.' },
+    synth: { name:'Synth Sweep', text:'A sweep up into a soft chord going in, and down again coming out.' },
+    rev: { name:'Rev and Shift', text:'A quick engine blip and a gear clunk as the screen closes.' }
+  }
+};
+// a held note or chord that fades out: notes in Hz, lowpass from f0 to f1
+function chord(c, o, t, type, notes, f0, f1, peak, d, attack = .006) {
+  const f = c.createBiquadFilter(), g = c.createGain(); f.type = 'lowpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + d * .6); env(g.gain, t, attack, peak / notes.length, d); f.connect(g); g.connect(o);
+  for (const hz of notes) for (const cents of [-7, 7]) { const x = c.createOscillator(); x.type = type; x.frequency.value = hz; x.detune.value = cents; x.connect(f); x.start(t); x.stop(t + attack + d + .02); }
+}
+const pips = (c, o, t, type, f, v, len) => { const x = c.createOscillator(), g = c.createGain(); x.type = type; x.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.setValueAtTime(v, t + len - .05); g.gain.linearRampToValueAtTime(0, t + len); x.connect(g); g.connect(o); x.start(t); x.stop(t + len + .02); };
+// a stereo lane that moves from side to side
+function lane(c, o, t, from, to, d) { if (!c.createStereoPanner) return o; const p = c.createStereoPanner(); p.pan.setValueAtTime(from, t); p.pan.linearRampToValueAtTime(to, t + d); p.connect(o); return p; }
+const NITRO_FIRE = {
+  now(c, o, n, t) { burst(c, o, n, t, 'bandpass', 4200, 1300, 1.4, .53, .38, .02); ping(c, o, t, 'sine', 90, 45, .57, .28); },
+  jet(c, o, n, t) { ping(c, o, t, 'sine', 120, 34, 1.5, .5); burst(c, o, n, t, 'lowpass', 2600, 260, .7, 1.1, .6, .012); burst(c, o, n, t, 'bandpass', 900, 2400, .8, .5, .35, .05); },
+  bottle(c, o, n, t) { burst(c, o, n, t, 'highpass', 2400, 5200, .7, .8, .22, .002); burst(c, o, n, t + .04, 'bandpass', 6800, 3000, 1.6, .6, .5, .02); ping(c, o, t, 'triangle', 260, 80, .6, .09); },
+  turbine(c, o, n, t) { ping(c, o, t, 'sine', 140, 50, .9, .25); ping(c, o, t, 'triangle', 320, 1500, .4, .5); burst(c, o, n, t, 'bandpass', 700, 3800, 1.2, .8, .45, .08); },
+  surge(c, o, n, t) { chord(c, o, t, 'sawtooth', [110, 220, 330], 300, 6000, .9, .5, .03); ping(c, o, t, 'square', 220, 1760, .18, .28); ping(c, o, t, 'sine', 110, 45, .8, .22); }
+};
+// steady sounds. noise: [filter, Hz, extra Hz per m/s, Q, level]; notes: [wave, Hz, how far it climbs, level]; flutter: [depth, Hz]
+const NITRO_RUSH = {
+  now: { noise: [['bandpass', 900, 25, .9, .347]] },
+  jet: { level: 1.2, noise: [['lowpass', 380, 7, .8, .8], ['bandpass', 1500, 18, .7, .28]], notes: [['sine', 58, .15, .25]], flutter: [.14, 9] },
+  bottle: { level: .65, noise: [['highpass', 4200, 20, .7, .2], ['bandpass', 2600, 30, 1.4, .35]], flutter: [.3, 12] },
+  turbine: { noise: [['bandpass', 1200, 25, .9, .3]], notes: [['triangle', 620, 1.5, .1], ['sine', 1240, 1.5, .06]] },
+  surge: { level: 2.1, noise: [['bandpass', 1800, 20, 1, .14]], notes: [['sawtooth', 110, .5, .07], ['sawtooth', 165.6, .5, .06], ['square', 220.8, .5, .03]], flutter: [.35, 11] }
+};
+const SCRAPE = {
+  now: {}, thump: { level: 1.9, noise: [['bandpass', 260, 4, .8, .9], ['lowpass', 120, 1, .7, .8]], flutter: [.25, 8] }, metal: { level: .59, noise: [['bandpass', 1700, 14, 4, .8], ['bandpass', 3100, 20, 6, .7]], flutter: [.35, 13] },
+  bounce: { level: 1.3, noise: [['bandpass', 620, 5, 2.5, .8]], flutter: [.4, 7] }, smash: { level: .9, noise: [['bandpass', 1100, 10, 1.2, .5], ['highpass', 3500, 0, .7, .14]], flutter: [.5, 12] }
+};
+// k is how hard the hit is, 0 to 1. wall is true for barriers.
+const HIT = {
+  now(c, o, n, t, k, wall) { if (wall) return; const v = (.05 + .11 * k) / .265; burst(c, o, n, t, 'lowpass', 1200, 1200, .7, v * .7, .1, .001); ping(c, o, t, 'sine', 130, 55, v * 1.4, .2); },
+  thump(c, o, n, t, k, wall) { const v = .35 + .65 * k; ping(c, o, t, 'sine', wall ? 95 : 125, wall ? 32 : 40, 1.5 * v, .2 + .2 * k); ping(c, o, t, 'triangle', 210, 60, .6 * v, .09); burst(c, o, n, t, 'lowpass', wall ? 1100 : 1700, 180, .7, 1.1 * v, .13 + .14 * k, .001); },
+  metal(c, o, n, t, k, wall) {
+    const v = .35 + .65 * k; ping(c, o, t, 'sine', 120, 48, .8 * v, .16);
+    for (const [d, a] of [[0, 1], [.035, .6], [.08, .4 * k]]) if (a) burst(c, o, n, t + d, 'bandpass', 2600, 900, .8, 1.1 * a * v, .07, .001);
+    (wall ? [310, 560, 905, 1480, 2210] : [410, 733, 1170, 1890, 2740]).forEach((f, i) => ping(c, o, t, 'sine', f, f * .97, .2 * v / (1 + i * .35), .12 + .3 * k));
+  },
+  bounce(c, o, n, t, k, wall) { const v = .4 + .6 * k; ping(c, o, t, 'sine', wall ? 230 : 300, 80, 1.1 * v, .09); ping(c, o, t + .06, 'sine', 105, wall ? 210 : 270, .8 * v, .16); if (k > .5) ping(c, o, t + .2, 'sine', 130, 230, .35 * v, .13); burst(c, o, n, t, 'lowpass', 900, 300, .8, .5 * v, .05, .001); },
+  smash(c, o, n, t, k, wall) { const v = .35 + .65 * k; ping(c, o, t, 'square', wall ? 260 : 340, 45, .4 * v, .16 + .1 * k); ping(c, o, t, 'sine', 150, 42, 1.1 * v, .2); burst(c, o, n, t, 'bandpass', 3400, 500, .6, 1.2 * v, .12 + .16 * k, .001); if (k > .5) burst(c, o, n, t + .09, 'lowpass', 2400, 300, .8, .6 * v, .22, .002); }
+};
+// i counts 0, 1, 2 for the numbers 3, 2, 1. go plays on GO.
+const BEAT = {
+  now: { beat(c, o, n, t) { pips(c, o, t, 'square', 523, .264, .2); }, go(c, o, n, t) { pips(c, o, t, 'square', 1046, .264, .55); } },
+  tower: { beat(c, o, n, t) { for (const [f, a] of [[660, .5], [1320, .16], [1980, .06]]) pips(c, o, t, 'sine', f, a, .24); }, go(c, o, n, t) { for (const [f, a] of [[1320, .45], [1980, .16], [2640, .1], [660, .25]]) pips(c, o, t, 'sine', f, a, .9); } },
+  drum: {
+    beat(c, o, n, t, i) { ping(c, o, t, 'sine', 170 + 18 * i, 58 + 5 * i, 1.4, .34); ping(c, o, t, 'triangle', 340, 120, .5, .07); burst(c, o, n, t, 'bandpass', 2100, 1300, .7, .5, .12, .001); },
+    go(c, o, n, t) { for (const [d, a] of [[0, 1], [.13, .6], [.26, .8]]) { ping(c, o, t + d, 'sine', 210, 62, 1.3 * a, .34); burst(c, o, n, t + d, 'bandpass', 2400, 1300, .7, .6 * a, .14, .001); } burst(c, o, n, t, 'highpass', 5200, 3600, .6, .5, 1.1, .002); }
+  },
+  stabs: {
+    beat(c, o, n, t, i) { const b = [130.8, 146.8, 164.8][i]; chord(c, o, t, 'sawtooth', [b, b * 1.5, b * 2, b * 3], 5200, 700, 1.1, .32); ping(c, o, t, 'sine', 120, 50, .7, .14); },
+    go(c, o, n, t) { chord(c, o, t, 'sawtooth', [98, 196, 392, 493.9, 587.3, 784], 1200, 7500, 1.7, 1.1); ping(c, o, t, 'sine', 150, 44, 1, .3); burst(c, o, n, t, 'highpass', 6000, 4200, .6, .3, .7, .003); }
+  },
+  horn: { beat(c, o, n, t) { for (const f of [370, 466]) pips(c, o, t, 'sawtooth', f, .16, .17); }, go(c, o, n, t) { for (const f of [370, 466, 554]) { pips(c, o, t, 'sawtooth', f, .14, .95); pips(c, o, t, 'square', f * 1.004, .05, .95); } } }
+};
+// the bars close by .5 s and open again from .7 s. back is the mirror image, coming out.
+const WIPE_PLAY = {
+  now() {},
+  pass(c, o, n, t, back) { const l = lane(c, o, t, back ? .9 : -.9, back ? -.9 : .9, .9), [a, b] = back ? [1500, 420] : [420, 2600]; burst(c, l, n, t, 'bandpass', a, b, .9, .9, .42, .2); burst(c, l, n, t + .62, 'bandpass', back ? 900 : 2200, 260, .9, .6, .3, .1); },
+  shutter(c, o, n, t, back) { for (let i = 0; i < 10; i++) { const x = (back ? 1 : -1) * (.8 - i * .17), l = lane(c, o, t, x, x, .1); burst(c, l, n, t + .02 + i * .036, 'bandpass', 2300 + 130 * i, 1500, 2, .5, .03, .001); ping(c, l, t + .02 + i * .036, 'triangle', 240 + 14 * i, 120, .2, .035); if (i % 2) burst(c, l, n, t + .7 + i * .025, 'bandpass', 2600, 1700, 2, .25, .025, .001); } ping(c, o, t + .42, 'sine', back ? 95 : 120, 45, 1, .2); },
+  synth(c, o, n, t, back) { const l = lane(c, o, t, back ? .6 : -.6, back ? -.6 : .6, .8); ping(c, l, t, 'triangle', back ? 1100 : 180, back ? 180 : 1100, .5, .45); burst(c, l, n, t, 'bandpass', back ? 4000 : 600, back ? 600 : 4000, 1.4, .35, .4, .1); chord(c, o, t + .4, 'sawtooth', back ? [196, 293.7, 392] : [261.6, 392, 523.3, 659.3], 600, 3200, .5, .6, .03); },
+  rev(c, o, n, t, back) { chord(c, lane(c, o, t, back ? .7 : -.7, 0, .4), t, 'sawtooth', back ? [96, 144, 192] : [74, 111, 148], 500, 3000, .1, .4, .1); for (const m of [1, 1.5, 2]) { const x = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter(), b = back ? 150 : 70; f.type = 'lowpass'; f.frequency.value = 2400; x.type = 'sawtooth'; x.frequency.setValueAtTime(b * m, t); x.frequency.exponentialRampToValueAtTime((back ? 70 : 190) * m, t + .38); env(g.gain, t, .08, .3, .34); x.connect(f); f.connect(g); g.connect(o); x.start(t); x.stop(t + .5); } SHIFT_PLAY.clunk(c, o, n, t + .42); }
+};
+const bell = (c, o, t, f, v, d) => { for (const [m, a, k] of [[1, 1, 1], [2.76, .35, .6], [5.4, .14, .35]]) ping(c, o, t, 'sine', f * m, f * m * .999, v * a, d * k); };
+const drum = (c, o, n, t, v) => { ping(c, o, t, 'sine', 180, 52, 1.2 * v, .32); burst(c, o, n, t, 'bandpass', 2200, 1200, .7, .5 * v, .13, .001); };
+// a cheering crowd made from noise: a wide roar that swells and wavers, with whistles and shouts in it
+function cheer(c, o, n, t, v, d) {
+  for (const [hz, q, a, pan] of [[520, .9, .9, -.5], [980, 1.1, 1, .4], [1750, 1.3, .5, 0]]) { const l = lane(c, o, t, pan, -pan, d); for (let i = 0; i < 3; i++) burst(c, l, n, t + i * d * .16, 'bandpass', hz * (1 + .1 * i), hz * .85, q, a * v * [.8, 1, .6][i], d * .75, .16 + .1 * i); }
+  const r = rng(41); for (let i = 0; i < 9 * v; i++) { const at = t + .15 + r() * d * .6, f = 700 + 900 * r(), x = r() * 1.6 - .8; ping(c, lane(c, o, at, x, x, .3), at, 'sine', f, f * (1.2 + .5 * r()), .07 * v, .22); }
+}
+// place: 1, 2, 3 or lower
+const FINISH_PLAY = {
+  now() {},
+  boom(c, o, n, t, place) { const v = place === 1 ? 1 : place < 4 ? .8 : .55; ping(c, o, t, 'sine', 100, 27, 1.7 * v, 1.3); burst(c, o, n, t, 'lowpass', 2200, 90, .7, 1.1 * v, .7, .002); chord(c, o, t + .02, 'sawtooth', place === 1 ? [65.4, 130.8, 196, 329.6] : [65.4, 98, 130.8], 1800, 220, .7 * v, 1.2, .02); burst(c, o, n, t + 2.35, 'bandpass', 300, 3600, 1, .8 * v, .35, .68); },
+  crowd(c, o, n, t, place) { const v = place === 1 ? 1 : place < 4 ? .8 : .62; cheer(c, o, n, t, v, place === 1 ? 4 : place < 4 ? 3.2 : 2); if (place < 4) drum(c, o, n, t, .9 * v); },
+  fanfare(c, o, n, t, place) {
+    const run = place === 1 ? [[0, 392], [.13, 523.3], [.26, 659.3], [.39, 784]] : place < 4 ? [[0, 392], [.13, 523.3]] : [[0, 392]], end = place === 1 ? [.58, [523.3, 659.3, 784, 1046.5], 1.3] : place < 4 ? [.28, [392, 523.3, 659.3], .9] : [.15, [261.6, 392], .5], v = place === 1 ? 1 : place < 4 ? .85 : .55;
+    for (const [d, f] of run) chord(c, o, t + d, 'sawtooth', [f, f / 2], 4800, 1400, .8 * v, .16); chord(c, o, t + end[0], 'sawtooth', end[1], 1600, 6200, 1.3 * v, end[2], .015); ping(c, o, t + end[0], 'sine', 130, 60, .8 * v, .25); if (place === 1) burst(c, o, n, t + end[0], 'highpass', 6000, 4200, .6, .3, .8, .003);
+  },
+  party(c, o, n, t, place) {
+    const pops = place === 1 ? [[0, -.7], [.09, .7], [.3, -.4], [.42, .5], [3, -.7], [3.08, .7]] : place < 4 ? [[0, -.7], [.09, .7], [3, -.7], [3.08, .7]] : [[0, 0]], v = place < 4 ? 1 : .6;
+    for (const [d, x] of pops) { const l = lane(c, o, t + d, x, x, .1); burst(c, l, n, t + d, 'bandpass', 3000, 700, .7, 1.1 * v, .13, .001); ping(c, l, t + d, 'sine', 420, 80, 1.1 * v, .12); }
+    const r = rng(23), many = place === 1 ? 34 : place < 4 ? 20 : 7; for (let i = 0; i < many; i++) { const at = t + .15 + r() * (place === 1 ? 1.7 : 1.1), f = [1568, 1976, 2349, 3136, 3951][Math.floor(r() * 5)], x = r() * 1.6 - .8; ping(c, lane(c, o, at, x, x, .2), at, 'sine', f, f, .1, .25); }
+  }
+};
+// tick: f is how full the XP bar is. level: the number changes. show: a card is lit up; ach is true for an achievement
+const REWARD_PLAY = {
+  now: { tick(c, o, n, t, f) { ping(c, o, t, 'triangle', 1500 + 900 * f, 1500 + 900 * f, .19, .065); }, level(c, o, n, t) { [784, 988, 1175, 1568].forEach((f, i) => { ping(c, o, t + i * .08, 'sine', f, f, .34, 1.1); ping(c, o, t + i * .08, 'triangle', f * 2, f * 2, .094, 1.1); }); }, show(c, o, n, t) { this.level(c, o, n, t); } },
+  jackpot: { tick(c, o, n, t, f) { ping(c, o, t, 'square', 900 + 1100 * f, 950 + 1150 * f, .07, .045); }, level(c, o, n, t) { [523.3, 659.3, 784, 1046.5, 1318.5].forEach((f, i) => pips(c, o, t + i * .06, 'square', f, .12, i === 4 ? .32 : .07)); }, show(c, o, n, t, ach) { const m = ach ? 1.335 : 1; [392, 523.3, 659.3, 784, 1046.5, 1318.5, 1568, 2093].forEach((f, i) => { pips(c, o, t + i * .055, 'square', f * m, .11, i === 7 ? .5 : .065); ping(c, o, t + i * .055, 'triangle', f * m / 2, f * m / 2, .22, .16); }); for (let i = 0; i < 6; i++) ping(c, o, t + .5 + i * .07, 'square', (i % 2 ? 2637 : 2093) * m, (i % 2 ? 2637 : 2093) * m, .05, .1); } },
+  boost: { tick(c, o, n, t, f) { ping(c, o, t, 'triangle', 260 + 700 * f, 330 + 900 * f, .75, .055); }, level(c, o, n, t) { ping(c, o, t, 'sawtooth', 160, 640, .16, .22); chord(c, o, t + .18, 'sawtooth', [196, 293.7, 392, 587.3], 5200, 700, .8, .6); ping(c, o, t + .18, 'sine', 140, 45, .9, .25); }, show(c, o, n, t, ach) { const m = ach ? 1.122 : 1; ping(c, o, t, 'sine', 170, 36, 1.4, .55); burst(c, o, n, t, 'lowpass', 3800, 200, .7, .7, .35, .001); chord(c, o, t, 'sawtooth', [98, 196, 293.7, 392, 493.9].map(f => f * m), 6800, 600, 1.4, 1.4); chord(c, o, t + .24, 'sawtooth', [392, 587.3, 784].map(f => f * m), 900, 5200, .5, 1, .1); } },
+  bells: { tick(c, o, n, t, f) { ping(c, o, t, 'sine', 1400 + 1300 * f, 1400 + 1300 * f, .13, .09); }, level(c, o, n, t) { [784, 1046.5, 1318.5].forEach((f, i) => bell(c, o, t + i * .09, f, .3, 1)); }, show(c, o, n, t, ach) { const m = ach ? 1.335 : 1; [392, 523.3, 659.3, 784, 1046.5].forEach((f, i) => bell(c, o, t + i * .07, f * m, .3, 1.7)); burst(c, o, n, t, 'highpass', 7000, 5000, .6, .07, 1.1, .25); } },
+  brass: { tick(c, o, n, t, f) { burst(c, o, n, t, 'bandpass', 2200 + 1200 * f, 1800 + 900 * f, 2, 1.5, .03, .001); }, level(c, o, n, t) { chord(c, o, t, 'sawtooth', [261.6, 329.6, 392], 3400, 1200, .8, .13); chord(c, o, t + .17, 'sawtooth', [293.7, 392, 493.9, 587.3], 3800, 1500, 1, .5); drum(c, o, n, t + .17, .6); }, show(c, o, n, t, ach) { const m = ach ? 1.122 : 1; for (const [d, notes, len] of [[0, [196, 293.7, 392], .12], [.17, [196, 293.7, 392], .12], [.34, [196, 293.7, 392, 493.9, 587.3, 784], 1.2]]) { chord(c, o, t + d, 'sawtooth', notes.map(f => f * m), 4600, 1700, 1.2, len, .012); drum(c, o, n, t + d, len > 1 ? 1 : .6); } burst(c, o, n, t + .34, 'highpass', 5600, 3800, .6, .35, 1, .002); } }
+};
+const MENU_PLAY = {
+  now: { pick(c, o, n, t) { pips(c, o, t, 'square', 1100, .264, .055); }, up(c, o, n, t) { pips(c, o, t, 'square', 1100, .264, .055); }, down(c, o, n, t) { pips(c, o, t, 'square', 700, .264, .055); }, buy(c, o, n, t) { pips(c, o, t, 'square', 988, .264, .07); pips(c, o, t + .11, 'square', 1480, .264, .12); }, no(c, o, n, t) { pips(c, o, t, 'square', 330, .264, .08); } },
+  soft: { pick(c, o, n, t) { ping(c, o, t, 'sine', 740, 740, .5, .12); ping(c, o, t, 'triangle', 1480, 1480, .1, .06); }, up(c, o, n, t) { ping(c, o, t, 'sine', 587, 587, .4, .08); ping(c, o, t + .05, 'sine', 880, 880, .45, .13); }, down(c, o, n, t) { ping(c, o, t, 'sine', 587, 587, .4, .08); ping(c, o, t + .05, 'sine', 440, 440, .5, .13); }, buy(c, o, n, t) { [587, 740, 1175].forEach((f, i) => bell(c, o, t + i * .07, f, .4, .5)); }, no(c, o, n, t) { ping(c, o, t, 'sine', 247, 233, .7, .1); ping(c, o, t + .11, 'sine', 208, 196, .7, .16); } },
+  shop: {
+    pick(c, o, n, t) { burst(c, o, n, t, 'bandpass', 1700, 900, 1, .6, .035, .001); ping(c, o, t, 'sine', 190, 80, .7, .08); ping(c, o, t, 'sine', 1240, 1220, .12, .12); },
+    up(c, o, n, t) { for (let i = 0; i < 4; i++) { burst(c, o, n, t + i * .032, 'bandpass', 2300 + 350 * i, 1800, 3, 1.6, .018, .001); ping(c, o, t + i * .032, 'triangle', 420 + 90 * i, 300, .6, .02); } },
+    down(c, o, n, t) { for (let i = 0; i < 3; i++) { burst(c, o, n, t + i * .042, 'bandpass', 2500 - 450 * i, 1300, 3, 1.7, .02, .001); ping(c, o, t + i * .042, 'triangle', 520 - 100 * i, 220, .65, .025); } },
+    buy(c, o, n, t) { for (let i = 0; i < 9; i++) burst(c, o, n, t + i * .024, 'bandpass', 1500 + 90 * i, 1200, 2, .6, .018, .001); ping(c, o, t, 'sawtooth', 130, 260, .16, .22); SHIFT_PLAY.clunk(c, o, n, t + .25); bell(c, o, t + .28, 1568, .22, .6); },
+    no(c, o, n, t) { for (const d of [0, .12]) { ping(c, o, t + d, 'sine', 150, 70, .9, .08); burst(c, o, n, t + d, 'lowpass', 700, 250, .8, .5, .05, .001); } }
+  },
+  synth: { pick(c, o, n, t) { chord(c, o, t, 'sawtooth', [392, 587.3], 4200, 900, .5, .1); }, up(c, o, n, t) { chord(c, o, t, 'sawtooth', [440, 659.3], 3000, 5200, .5, .1); }, down(c, o, n, t) { chord(c, o, t, 'sawtooth', [293.7, 440], 3400, 700, .5, .11); }, buy(c, o, n, t) { chord(c, o, t, 'sawtooth', [392, 493.9, 587.3], 4200, 1500, .6, .09); chord(c, o, t + .12, 'sawtooth', [493.9, 587.3, 784, 987.8], 2600, 6200, .7, .45); }, no(c, o, n, t) { chord(c, o, t, 'sawtooth', [146.8, 155.6], 1500, 400, .55, .18); } },
+  coin: { pick(c, o, n, t) { pips(c, o, t, 'square', 880, .13, .055); }, up(c, o, n, t) { [660, 880, 1175].forEach((f, i) => pips(c, o, t + i * .035, 'square', f, .12, .055)); }, down(c, o, n, t) { [880, 660, 494].forEach((f, i) => pips(c, o, t + i * .035, 'square', f, .12, .055)); }, buy(c, o, n, t) { pips(c, o, t, 'square', 988, .13, .08); ping(c, o, t + .08, 'square', 1319, 1319, .14, .5); }, no(c, o, n, t) { pips(c, o, t, 'sawtooth', 131, .2, .2); pips(c, o, t, 'square', 139, .1, .2); } }
+};
+// wind: [filter, strength]; whistle: [strength, Hz]; tyres: strength; hum: strength of a note that rises with speed; planks: how hard they knock
+const AIR = {
+  now: { wind: 1, tyres: 1, knock: 1 }, loud: { wind: 2, tyres: 2, knock: 2 },
+  rush: { wind: 1.9, tyres: 1.2, knock: 1.2, bright: 1.7, whistle: .5 }, road: { wind: 1, tyres: 2.4, knock: 3.4, hum: .1, grit: .3 }
+};
+const AIR_AT = { wall: [3, 4.4], dirt: 5, planks: 7 };
+// the game's own wind and tyre noise (speedSound in src/audio/sound.js), with extra layers
+function airVoice(c, o, n, id) {
+  const a = AIR[id], all = [], loop = (type, q, at) => { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = n; s.loop = true; f.type = type; f.Q.value = q; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(o); s.start(0, at); all.push(s); return { s, f: f.frequency, g: g.gain }; };
+  const wind = loop('lowpass', .76, .2), tyres = loop('bandpass', .76, 1.1), whistle = a.whistle && loop('bandpass', 9, .6), grit = a.grit && loop('highpass', .7, .9); let hum = null;
+  if (a.hum) { const x = c.createOscillator(), g = c.createGain(); x.type = 'triangle'; g.gain.value = 0; x.connect(g); g.connect(o); x.start(); all.push(x); hum = { f: x.frequency, g: g.gain }; }
+  let run = 0;
+  return { stop(t) { all.forEach(x => x.stop(t + .3)); }, update(now, t, speed, dt) {
+    const k = clamp(speed / 70, 0, 1.2), [w0, w1] = AIR_AT.wall, wall = smooth((t - w0) / .4) * smooth((w1 - t) / .4), planks = t >= AIR_AT.planks, dirt = t >= AIR_AT.dirt && !planks; run += speed * dt;
+    const joints = planks ? .13 * a.knock * Math.max(0, Math.cos(run * Math.PI / 3)) ** 4 : 0;
+    wind.f.setTargetAtTime((250 + 1150 * k + 650 * wall) * (a.bright || 1), now, .09); wind.g.setTargetAtTime(k * k * (.135 + .12 * wall) / .265 * a.wind, now, .1);
+    tyres.s.playbackRate.setTargetAtTime(.42 + k, now, .06); tyres.f.setTargetAtTime((planks ? 155 : dirt ? 810 : 230) * (.55 + k), now, .07); tyres.g.setTargetAtTime(k * ((planks ? .17 : dirt ? .125 : .075) * a.tyres + joints) / .265, now, .025);
+    if (whistle) { whistle.f.setTargetAtTime(1300 + 1500 * k + 700 * wall, now, .12); whistle.g.setTargetAtTime(a.whistle * k ** 3 * (1 + 1.2 * wall), now, .12); }
+    if (hum) { hum.f.setTargetAtTime(60 + 2.6 * speed, now, .05); hum.g.setTargetAtTime(dirt || planks ? 0 : a.hum * k, now, .08); }
+    if (grit) { grit.f.setTargetAtTime(2600, now, .1); grit.g.setTargetAtTime(dirt ? a.grit * k * (.5 + .5 * Math.random()) : 0, now, .02); }
+  } };
+}
+const NO_CAR = ['wipe', 'reward', 'menu'];
+// trims, measured so that the new options in each group are equally loud
+const FX_TRIM = { finish: { boom: .4, crowd: 1.2, fanfare: 1, party: 1.5 }, reward: { jackpot: 2, boost: .41, bells: .95, brass: .58 }, menu: { soft: 1, shop: 1, synth: 1.15, coin: 1.3 }, air: {}, nitro: { jet:.57, bottle:1.17, turbine:1.24, surge:1.01 }, crash: { thump:.75, metal:1.63, bounce:1.55, smash:1.11 }, count: { tower:.9, drum:.76, stabs:.78, horn:2.3 }, wipe: { pass:2.9, shutter:.7, synth:1.6, rev:1.06 } };
+const FX_LEN = { finish: 16, reward: 7.8, menu: 3.4, air: 8.6, nitro: 6.2, crash: 6.2, count: 6.4, wipe: 3.2 }, LINES = [1, 9], SLOW = 3, PODIUM = 5, sinceLine = t => t - (LINES.filter(l => t >= l).pop() ?? 99), BURN = [1, 4.4], SCRAPES = [3.75, 5.1], HITS = [[.9, .3, false, .95], [2.2, 1, false, .75], [3.7, .8, true, .7]], BEATS = [.6, 1.6, 2.6, 3.6];
+function steady(c, o, n, spec) {
+  const g = c.createGain(), all = []; g.gain.value = 0; g.connect(o);
+  const noise = (spec.noise || []).map(([type, hz, k, q, a]) => { const s = c.createBufferSource(), f = c.createBiquadFilter(), v = c.createGain(); s.buffer = n; s.loop = true; f.type = type; f.Q.value = q; f.frequency.value = hz; v.gain.value = a; s.connect(f); f.connect(v); v.connect(g); s.start(0, all.length * .37); all.push(s); return [f.frequency, hz, k]; });
+  const notes = (spec.notes || []).map(([type, hz, rise, a]) => { const x = c.createOscillator(), v = c.createGain(); x.type = type; x.frequency.value = hz; v.gain.value = a; x.connect(v); v.connect(g); x.start(); all.push(x); return [x.frequency, hz, rise]; });
+  let held = 0;
+  return { stop(t) { all.forEach(s => s.stop(t + .3)); }, update(now, on, speed, dt) {
+    held = on ? held + dt : 0; const [depth, hz] = spec.flutter || [0, 1];
+    g.gain.setTargetAtTime(on ? (spec.level || 1) * (1 + depth * Math.sin(2 * Math.PI * hz * now)) : 0, now, on ? .03 : .1);
+    for (const [f, base, k] of noise) f.setTargetAtTime(base + k * speed, now, .1);
+    if (on) for (const [f, base, rise] of notes) f.setTargetAtTime(base * (1 + rise * (1 - Math.exp(-held / 1.6))), now, .05);
+  } };
+}
+const fxGain = (g, id) => (pick.fvol[g] ?? 1) * (FX_TRIM[g][id] ?? 1);
+// everything one option plays in its run, on its own volume so it can be stopped at once
+function fxRun(c, out, n, group, id, t0, gain, extras = true) {
+  const bus = c.createGain(), keep = c.createGain(); bus.gain.value = gain; bus.connect(out); keep.connect(out); let hold = null, from = 0, to = 0, done = 0;
+  if (group === 'nitro') {
+    NITRO_FIRE[id](c, bus, n, t0 + BURN[0]); hold = steady(c, bus, n, NITRO_RUSH[id]); [from, to] = BURN;
+    if (extras) {                                       // the game's own warning beeps and run-out, unchanged
+      for (let t = 3.3, i = 0; t < BURN[1]; i++) { pips(c, keep, t0 + t, 'square', 1320, .264, .06); t += .08 + .22 * Math.max(0, 1 - (t - 3.3) / 1.1); }
+      for (const [d, f, v] of [[0, 185, .22], [.082, 142, .11], [.196, 108, .06]]) ping(c, keep, t0 + BURN[1] + d, 'triangle', f, 42, v / .265, .17);
+      burst(c, keep, n, t0 + BURN[1], 'lowpass', 5200, 210, .8, 1.1, .5, .002);
+    }
+  }
+  if (group === 'finish') { FINISH_PLAY[id](c, bus, n, t0 + LINES[0], 1); FINISH_PLAY[id](c, bus, n, t0 + LINES[1], 5); }
+  if (group === 'reward') { const x = REWARD_PLAY[id]; for (let t = .2; t < .8; t += .058) x.tick(c, bus, n, t0 + t, .4 + .4 * (t - .2)); for (let t = 1.7; t < 2.5; t += .058) if (Math.abs(t - 2.1) > .04) x.tick(c, bus, n, t0 + t, t < 2.1 ? .64 + .9 * (t - 1.7) : (t - 2.1) * .5); x.level(c, bus, n, t0 + 2.1); x.show(c, bus, n, t0 + 3.6, false); x.show(c, bus, n, t0 + 5.7, true); }
+  if (group === 'menu') [['pick', .2], ['up', .75], ['up', 1.05], ['down', 1.4], ['buy', 1.95], ['no', 2.8]].forEach(([k, t]) => MENU_PLAY[id][k](c, bus, n, t0 + t));
+  if (group === 'air') { const v = airVoice(c, bus, n, id); hold = { stop: v.stop, update: (now, on, speed, dt) => v.update(now, now - t0, speed, dt) }; }
+  if (group === 'crash') { for (const [t, k, wall] of HITS) HIT[id](c, bus, n, t0 + t, k, wall); hold = steady(c, bus, n, SCRAPE[id]); [from, to] = SCRAPES; }
+  if (group === 'count') BEATS.forEach((t, i) => i < 3 ? BEAT[id].beat(c, bus, n, t0 + t, i) : BEAT[id].go(c, bus, n, t0 + t));
+  if (group === 'wipe') { WIPE_PLAY[id](c, bus, n, t0 + .2, false); WIPE_PLAY[id](c, bus, n, t0 + 1.8, true); }
+  return { bus, burning: t => group === 'nitro' && t > from && t < to, stop(t) { for (const g of [bus, keep]) g.gain.setTargetAtTime(0, t, .03); hold?.stop(t); setTimeout(() => { bus.disconnect(); keep.disconnect(); }, 400); },
+    update(now, t, car, dt) { hold?.update(now, t > from && t < to, car.v, dt); if (group === 'crash') while (HITS[done] && t >= HITS[done][0]) car.v *= HITS[done++][3]; } };
+}
+async function renderFx(group, id) {
+  const c = new OfflineAudioContext(2, SR * FX_LEN[group], SR), f = fxRun(c, c.destination, noiseBuf(c), group, id, 0, FX_TRIM[group][id] ?? 1, false), car = { v: 45 };
+  for (let t = 0; t < FX_LEN[group]; t += 1 / 60) f.update(t, t, car, 1 / 60);
+  return c.startRendering();
+}
+// the game's own bars (src/menus/wipe.js), drawn small
+function drawWipe(t) {
+  const cv = $('wipeView'), w = cv.width = cv.clientWidth * devicePixelRatio, h = cv.height = 150 * devicePixelRatio, x = cv.getContext('2d'); if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const back = t > 1.8, at = (t - (back ? 1.8 : .2)) * 1000; if (at < 0 || at > 1000) return;
+  const g = x.createLinearGradient(0, 0, w, h); ['#d9c174', '#ffa047', '#dc3b77'].forEach((k, i) => g.addColorStop(i / 2, k)); x.fillStyle = g;
+  [4,0,7,2,8,3,6,1,9,5].forEach((k, i) => { const right = 1 - (1 - clamp((at - k * 5) / (220 + k * 7), 0, 1)) ** 3, left = clamp((at - 706 - k * 5) / (195 + k * 6), 0, 1) ** 2, a = left * w, wide = right * w - a, y = Math.round(i * h / 10); x.fillRect(back ? w - a - wide : a, y, wide, Math.round((i + 1) * h / 10) - y); });
+}
+// The game's old engine, copied from src/audio/sound.js (driveEngine)
+function nowEngine(ctx, out, car) {
+  const osc = ctx.createOscillator(), sub = ctx.createOscillator(), filter = ctx.createBiquadFilter(), gain = ctx.createGain(), sg = ctx.createGain();
+  const h = new Float32Array([0,1,.54,.32,.12,.17,.06,.04]); osc.setPeriodicWave(ctx.createPeriodicWave(new Float32Array(h.length), h));
+  sub.type = 'triangle'; filter.type = 'lowpass'; filter.frequency.value = 900; filter.Q.value = .7; sg.gain.value = .45; gain.gain.value = 0;
+  osc.connect(filter); sub.connect(sg); sg.connect(filter); filter.connect(gain); gain.connect(out); osc.start(); sub.start();
+  const el = MAKES[car.make].electric; let pull = 0;
+  return { stop(t) { gain.gain.setTargetAtTime(0, t, .03); osc.stop(t + .3); sub.stop(t + .3); }, crack() {}, shift() {},
+    update(now, s, dt, bend) {
+      const lo = GEARS[s.gear], hi = s.gear === 4 ? 74 : GEARS[s.gear + 1];
+      const limiter = el ? 0 : smooth((s.free - .84) / .15) * (.5 + .5 * Math.sin(now * 39));
+      const road = el ? clamp(s.v / 74, 0, 1.08) : lerp(NOW_FLOOR[s.gear], 1, clamp((s.v - lo) / (hi - lo), -.14, 1.08));
+      const revs = Math.max(road, s.free * (el ? .65 : .97 - .085 * limiter));
+      pull = lerp(pull, clamp(s.acc / 9, 0, 1), 1 - Math.exp(-dt * 9));
+      const load = Math.max(s.gas * (.32 + .68 * pull), s.free * (1 - .32 * limiter));
+      const f = (lerp(car.low, car.high, Math.pow(Math.max(0, revs), car.curve)) + (el ? 2 : 9) * load) * bend, cut = s.cut > 0 && !el;
+      osc.frequency.setTargetAtTime(f, now, cut ? .035 : .025); sub.frequency.setTargetAtTime(f * .5, now, .045);
+      sg.gain.setTargetAtTime(.65 - .3 * revs, now, .06); filter.frequency.setTargetAtTime(245 + 210 * revs + load * (330 + 520 * revs), now, .055);
+      gain.gain.setTargetAtTime((el ? Math.max(smooth(s.v / 6), s.free) : 1) * (cut ? .24 : .36 + .55 * load + .09 * revs), now, cut ? .015 : .06);
+      return revs;
+    } };
+}
+function newEngine(ctx, out, car, styleId, noise) {
+  const st = STYLES[styleId], mk = motor(styleId, car.make), el = mk.electric, set = loopSet(styleId, car.make), t0 = ctx.currentTime;
+  const tone = ctx.createBiquadFilter(), gain = ctx.createGain(); tone.type = 'lowpass'; tone.Q.value = st.q || .6; gain.gain.value = 0; tone.connect(gain); gain.connect(out);
+  const voices = set.flatMap(p => ['on','off'].map(w => {
+    const b = ctx.createBuffer(1, p[w].length, SR), s = ctx.createBufferSource(), g = ctx.createGain(); b.copyToChannel(p[w], 0);
+    s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(tone); s.start(t0); return { s, g, rpm: p.rpm, on: w === 'on' };
+  }));
+  let whistle, wg, boost = 0;
+  if (st.turbo && !el) { whistle = ctx.createOscillator(); wg = ctx.createGain(); wg.gain.value = 0; whistle.connect(wg); wg.connect(out); whistle.start(); }
+  let gearO, gearG;
+  if (st.whine && !el) { gearO = ctx.createOscillator(); gearO.type = 'triangle'; gearG = ctx.createGain(); gearG.gain.value = 0; gearO.connect(gearG); gearG.connect(out); gearO.start(); }
+  let load = 0, since = 9, lastGas = 0, revNow = 0;
+  return {
+    stop(t) { gain.gain.setTargetAtTime(0, t, .03); voices.forEach(v => v.s.stop(t + .3)); if (whistle) { wg.gain.setTargetAtTime(0, t, .03); whistle.stop(t + .3); } if (gearO) { gearG.gain.setTargetAtTime(0, t, .03); gearO.stop(t + .3); } },
+    shift() { since = 0; boost *= .35; },
+    crack(t) {                                           // pops from the exhaust when you lift off at high revs
+      if (!st.crackle || el) return;
+      const r = rng(Math.round(t * 1000) + 11), n = 4 + Math.floor(r() * 3);
+      for (let i = 0, at = t + .06; i < n; i++, at += .05 + r() * .12) { const a = st.crackle * .2 * (.4 + .6 * r()); burst(ctx, out, noise, at, 'lowpass', st.deep ? 1500 : 4800, 400, .8, a, st.deep ? .09 : .045, .001); ping(ctx, out, at, 'triangle', st.deep ? 120 : 210, 48, a * (st.deep ? 1.3 : .6), .08); }
+    },
+    update(now, s, dt, bend) {
+      const lo = GEARS[s.gear], hi = s.gear === 4 ? 68 : GEARS[s.gear + 1];
+      let road = el ? clamp(s.v / 66, 0, 1.08) : lerp(NEW_FLOOR[s.gear], 1, clamp((s.v - lo) / (hi - lo), -.14, 1.06));
+      if (!el && s.gear === 0) road = Math.max(road, .3 * s.gas * smooth(s.v / 1.5));             // the clutch bites on launch
+      const limit = el ? 0 : smooth((s.free - .86) / .12) * (Math.sin(now * 75) > 0 ? 1 : 0);
+      let revs = Math.max(road, s.free * (el ? .5 : .98 - .09 * limit));
+      since += dt; if (!el) revs += st.dip * Math.exp(-since / .13) * Math.sin(since * 48);        // the revs flick as the gear catches
+      load = lerp(load, Math.max(s.gas * clamp(.55 + s.acc / 18, 0, 1), s.free * (1 - .6 * limit)), 1 - Math.exp(-dt * 16));
+      const cut = s.cut > 0 && !el, tc = cut ? .028 : .02, rpm = lerp(mk.idle, mk.red, Math.max(0, revs)) * car.tune * bend, look = clamp(revs, 0, 1);
+      let k = 0; while (k < POINTS.length - 2 && look > POINTS[k + 1]) k++;
+      const mix = clamp((look - POINTS[k]) / (POINTS[k + 1] - POINTS[k]), 0, 1);
+      voices.forEach((v, i) => {
+        const p = i >> 1, w = p === k ? Math.cos(mix * Math.PI / 2) : p === k + 1 ? Math.sin(mix * Math.PI / 2) : 0;
+        v.s.playbackRate.setTargetAtTime(rpm / v.rpm, now, tc); v.g.gain.setTargetAtTime(w * Math.sqrt(v.on ? load : 1 - load), now, .02);
+      });
+      tone.frequency.setTargetAtTime(Math.min(16000, lerp(st.low, st.open, clamp(.12 + .4 * revs + .48 * load * (.35 + .65 * revs), 0, 1))), now, .03);
+      const moving = el ? Math.max(smooth(s.v / 6), s.free) : 1;
+      gain.gain.setTargetAtTime(moving * (cut ? .3 : .36 + .44 * load + .2 * revs), now, cut ? .01 : .035);
+      if (gearO) { gearO.frequency.setTargetAtTime((240 + 21 * s.v) * bend, now, .03); gearG.gain.setTargetAtTime(.03 * smooth(s.v / 45) * (.5 + .5 * load), now, .06); }
+      if (whistle) { boost = lerp(boost, s.gas * revs, 1 - Math.exp(-dt * (s.gas ? 2.2 : 8))); whistle.frequency.setTargetAtTime(2600 + 5200 * boost, now, .05); wg.gain.setTargetAtTime(.022 * boost * boost, now, .05); }
+      return revs;
+    } };
+}
+// The same arcade acceleration and shift points as the game (src/physics/player.js, src/core/settings.js), on a straight road
+function newCar() { return { v: 0, gear: 0, cut: 0, free: 0, gas: 0, acc: 0, held: true }; }
+function step(s, car, gas, brake, held, dt) {
+  const before = s.v; let up = false; s.gas = held ? 0 : gas;
+  s.free = held || (s.v < .5 && brake) ? lerp(s.free, gas, 1 - Math.exp(-(gas > s.free ? 5 : 3.8) * dt)) : lerp(s.free, 0, 1 - Math.exp(-9 * dt));
+  if (held || (s.v < .5 && brake)) { s.v = 0; s.gas = 0; }
+  else {
+    s.v += 21 * (1 - smooth(s.cut / SHIFT_TIME)) * gas * car.accel * Math.max(0, 1 - s.v / car.top) * dt;
+    if (brake) s.v = Math.max(0, s.v - 38 * dt); if (!gas && !brake) s.v -= s.v * .1 * dt;
+  }
+  s.cut = Math.max(0, s.cut - dt); s.acc = (s.v - before) / dt;
+  let g = 0; while (s.v >= GEARS[g + 1]) g++;
+  if (g > s.gear) { s.gear = g; if (gas) { s.cut = SHIFT_TIME; up = true; } }
+  else if (g < s.gear && s.v < GEARS[s.gear] - 2) { s.gear = 0; while (s.v + 2 >= GEARS[s.gear + 1]) s.gear++; }
+  return up;
+}
+// the scripted run: two revs on the grid, launch, up through the gears, lift, brake, power again
+const RUN = 16.2, plan = t => t < .35 ? [1,0,1] : t < .8 ? [0,0,1] : t < 1.7 ? [1,0,1] : t < 11.6 ? [1,0,0] : t < 12.5 ? [0,0,0] : t < 13.3 ? [0,1,0] : t < 15.9 ? [1,0,0] : [0,0,0];
+function rig(ctx, out, car, style, shift, noise, drift, dgain = 1) {
+  const eng = ctx.createGain(), sh = ctx.createGain(), e = style === 'now' ? nowEngine(ctx, eng, car) : newEngine(ctx, eng, car, style, noise), s = newCar();
+  eng.gain.value = TRIM[style]?.[car.make] ?? 1; sh.gain.value = SHIFT_LEVEL[shift]; eng.connect(out); sh.connect(out);
+  // in the game today the squeal plays at .06 against an engine level of .265
+  const dg = ctx.createGain(), d = drift && tapes?.now ? driftVoice(ctx, dg, drift, noise, ctx.currentTime) : null; dg.gain.value = dgain * DRIFT_TRIM[drift || 'now'] * .06 / .265; dg.connect(out);
+  let last = 0;
+  return { s, dg, quiet(t, on) { eng.gain.setTargetAtTime(on ? 0 : TRIM[style]?.[car.make] ?? 1, t, .06); }, stop(t) { e.stop(t); d?.stop(t); }, tick(now, gas, brake, held, dt, bend, slide = 0) {
+    d?.update(now, s.v > 6 ? slide : 0, s.v, dt); if (slide > .2) { s.v -= s.v * .22 * slide * dt; }
+    const up = step(s, car, gas, brake, held, dt);
+    if (up && !MAKES[car.make].electric) { e.shift(); SHIFT_PLAY[shift](ctx, sh, noise, now); }
+    const revs = e.update(now, s, dt, bend);
+    if (last > .5 && gas < .5 && !held && revs > .5) e.crack(now); last = gas;
+    return revs;
+  } };
+}
+// Offline copy of the run, for measuring loudness
+async function renderRun(carId, style, shift = 'now') {
+  const ctx = new OfflineAudioContext(1, SR * RUN, SR), r = rig(ctx, ctx.destination, CARS.find(c => c.id === carId), style, shift, noiseBuf(ctx)), trace = [];
+  for (let t = 0; t < RUN; t += 1 / 60) trace.push([t, r.tick(t, ...plan(t), 1 / 60, 1), r.s.v, r.s.gear]);
+  return { data: (await ctx.startRendering()).getChannelData(0), trace };
+}
+async function renderDrift(id, alone = true) {
+  tapes.now = await loadTapes();
+  const ctx = new OfflineAudioContext(1, SR * SLIDES, SR), n = noiseBuf(ctx), g = ctx.createGain(); g.gain.value = DRIFT_TRIM[id] * .06 / .265; g.connect(ctx.destination);
+  const d = driftVoice(ctx, g, id, n, 0); for (let t = 0; t < SLIDES; t += 1 / 60) d.update(t, slideAt(t), 32, 1 / 60);
+  return (await ctx.startRendering()).getChannelData(0);
+}
+window.soundTest = { renderFx, FX, FX_TRIM, renderDrift, DRIFT_MIX, loadTapes, slideAt, renderRun, renderLoop, loopSet, STYLES, MAKES, CARS, TRIM, SHIFT_PLAY, noiseBuf };
+
+// ---------------------------------------------------------------- page state
+const KEY = 'sc2-sound-test'; let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+const GAME = { engine: { shinobi:'rasp', tempo:'thunder', sand:'punch', patriot:'stock', volta:'thunder' }, shift: { shinobi:'snap', tempo:'clunk', sand:'pop', patriot:'blow' },
+  pitch: { minos:-6, kuruma:-3, raijin:3, mallardo:-6, zeno:-3, donza:-1, volta:1, oasis:-6, dune:-4, rally:-2, buck:-5, gt:-3, eagle:-1, rocket:2, dyna:-5, watta:-2, ampera:1, omega:4 }, vol: .9,
+  drift: { shinobi:'pass', tempo:'bite', sand:'smoke', patriot:'smoke', volta:'twin' }, dvol: 1.4, fx: { finish:'now', reward:'now', menu:'soft', air:'now', nitro:'jet', crash:'thump', count:'now', wipe:'pass' }, fvol: { crash: 1.05, count: .9 } };   // what is in the game
+const pick = { ...structuredClone(GAME), ...saved }, keep = () => { try { localStorage.setItem(KEY, JSON.stringify(pick)); } catch {} };
+let car = CARS[2], style = pick.engine[car.make] || 'stock', shift = pick.shift[car.make] || 'now', drift = pick.drift[car.make] || 'pass', fx = { finish:'boom', reward:'jackpot', menu:'soft', air:'loud', nitro:'jet', crash:'thump', count:'now', wipe:'pass' }, group = 'finish', show = null, slide = 0, driftOn = false, nitroOn = false, audio = null, live = null, mode = null, t0 = 0, last = 0, gasOn = false, brakeOn = false;
+const bend = () => 2 ** ((pick.pitch[car.id] || 0) / 12);
+function start() {
+  if (!audio) {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)(), out = ctx.createGain(), lim = ctx.createDynamicsCompressor();
+    lim.threshold.value = -6; lim.ratio.value = 12; lim.attack.value = .002; out.gain.value = pick.vol; out.connect(lim); lim.connect(ctx.destination);
+    audio = { ctx, out, lim, noise: noiseBuf(ctx) };
+  }
+  if (audio.ctx.state !== 'running') audio.ctx.resume();
+  return audio;
+}
+async function play(m) {
+  const a = start();
+  try { loadTapes(); tapes.now ||= await tapes; } catch { $('msg').textContent = 'The drift recordings did not load.'; }
+  slide = 0; if (live) live.stop(a.ctx.currentTime); show?.stop(a.ctx.currentTime); show = null;
+  live = rig(a.ctx, a.out, car, style, shift, a.noise, drift, pick.dvol); mode = m; if (m === 'slides') Object.assign(live.s, { v: 33, gear: 2 }); t0 = last = a.ctx.currentTime + .05;
+  if (m === 'nitro') Object.assign(live.s, { v: 36, gear: 2 }); if (m === 'crash') Object.assign(live.s, { v: 48, gear: 3 }); if (m === 'finish') Object.assign(live.s, { v: 52, gear: 3 }); if (m === 'air') Object.assign(live.s, { v: 30, gear: 1 });
+  if (FX[m]) { group = m; if (NO_CAR.includes(m)) { live.stop(a.ctx.currentTime); live = { s: newCar(), dg: a.ctx.createGain(), stop() {}, tick: () => 0 }; } show = fxRun(a.ctx, a.out, a.noise, m, fx[m], t0, fxGain(m, fx[m])); }
+  if (m === 'drive') { const b = a.ctx.createGain(), hold = steady(a.ctx, b, a.noise, NITRO_RUSH[fx.nitro]); b.gain.value = fxGain('nitro', fx.nitro); b.connect(a.out); let was = false; group = 'nitro'; show = { bus: b, burning: () => nitroOn && live.s.v > 1, stop(t) { b.gain.setTargetAtTime(0, t, .03); hold.stop(t); }, update(now, t, car, dt) { const on = this.burning(); if (on && !was) NITRO_FIRE[fx.nitro](a.ctx, b, a.noise, now); was = on; hold.update(now, on, car.v, dt); } }; } draw(); requestAnimationFrame(frame);
+}
+let running = false, hushed = false;
+// the race song stops at the finish line, the song's ending plays, and the song starts from its beginning with the podium
+function hushSong(on) { if (on === hushed) return; hushed = on; const a = $('song'), e = $('ending'); if (!on) e.pause(); if ($('music').getAttribute('aria-pressed') !== 'true') return; if (on) { a.pause(); e.volume = .5; e.currentTime = 0; e.play().catch(() => {}); } else { a.currentTime = 0; a.play().catch(() => {}); } }
+function frame() { if (running) return; running = true; loop(); }
+function loop() {
+  if (!live) { running = false; hushSong(false); return; }
+  const now = audio.ctx.currentTime; const dt = Math.min(1, now - last), n = Math.ceil(dt * 60);
+  if (dt > 0) {
+    last = now; const t = now - t0, p = mode === 'run' ? plan(t) : mode === 'slides' ? [slideGas(t), 0, 0] : mode === 'count' ? (t < 3.6 ? [+(Math.sin(t * 4.2) > -.3), 0, 1] : [1, 0, 0]) : FX[mode] ? [1, 0, 0] : [+gasOn, +brakeOn, 0];
+    const u = mode === 'finish' ? sinceLine(t) : -1, slow = u >= 0 && u < SLOW ? 1 / 50 : 1; hushSong(u >= 0 && u < PODIUM); if (mode === 'finish') live.quiet(now, u >= PODIUM && u < PODIUM + 2);
+    let revs = 0; for (let i = 0; i < n; i++) { slide = mode === 'slides' ? slideAt(t) : lerp(slide, driftOn ? 1 : 0, 1 - Math.exp(-dt / n * 7)); revs = live.tick(now, p[0], p[1], p[2], dt / n * slow, bend(), slide); show?.update(now, t, live.s, dt / n); if (show?.burning(t)) live.s.v = Math.min(car.top * 1.18, live.s.v + 13 * dt / n); } if (mode === 'wipe') drawWipe(t);   // small steps, so a slow screen still drives at full speed
+    $('arc').setAttribute('stroke-dasharray', clamp(revs, 0, 1) * 100 + ' 100'); $('gear').textContent = MAKES[car.make].electric ? 'E' : live.s.gear + 1; $('kmh').textContent = Math.round(live.s.v * 3.6) + ' km/h';
+    if (mode === 'run' && t > RUN || mode === 'slides' && t > SLIDES || FX[mode] && t > FX_LEN[mode]) { live.stop(now); show?.stop(now); show = null; live = null; mode = null; $('arc').setAttribute('stroke-dasharray', '0 100'); draw(); }
+  }
+  requestAnimationFrame(loop);
+}
+function draw() {
+  const mk = MAKES[car.make], el = mk.electric, on = !!live;
+  $('who').textContent = on && !FX[mode] && mode !== 'drive' ? car.name + ', ' + (mode === 'run' ? STYLES[style] : DRIFTS[drift]).name : car.name + ', ' + FX[group][fx[group]].name; $('run').textContent = on && mode !== 'drive' ? 'Stop' : 'Play';
+  const card = (o, group, cur) => Object.entries(o).map(([id, x]) => { const mine = pick[group][car.make] === id; return `<div class="opt ${on && cur === id ? 'live' : ''}"><b>${x.name}</b><p>${x.text}</p><div class="row"><button id="${group}-play-${id}" data-play="${group}" data-id="${id}">Play</button><button id="${group}-pick-${id}" data-pick="${group}" data-id="${id}" class="${mine ? 'picked' : ''}" aria-pressed="${mine}">${mine ? 'Picked for ' : 'Pick for '}${mk.name}</button></div></div>`; }).join('');
+  const focus = document.activeElement?.id;
+  for (const g in FX) $('fx-' + g).innerHTML = Object.entries(FX[g]).map(([id, x]) => { const mine = pick.fx[g] === id; return `<div class="opt ${on && mode === g && fx[g] === id ? 'live' : ''}"><b>${x.name}</b><p>${x.text}</p><div class="row"><button id="${g}-play-${id}" data-play="${g}" data-id="${id}">Play</button><button id="${g}-pick-${id}" data-fx="${g}" data-id="${id}" class="${mine ? 'picked' : ''}" aria-pressed="${mine}">${mine ? 'Picked' : 'Pick'}</button></div></div>`; }).join('');
+  $('drifts').innerHTML = card(DRIFTS, 'drift', drift); $('engines').innerHTML = card(STYLES, 'engine', style); $('shifts').innerHTML = card(SHIFTS, 'shift', shift); $('shiftBand').classList.toggle('off', !!el);
+  $('shiftNote').textContent = el ? 'Volta cars are electric and have no gears, so pick another make to hear these.' : 'Play puts the shift into the run with the engine style you have on now: ' + STYLES[style].name + '.';
+  const n = pick.pitch[car.id] || 0; $('pitch').value = n; $('pitchT').textContent = car.name + ': ' + (n ? Math.abs(n) + (Math.abs(n) > 1 ? ' semitones ' : ' semitone ') + (n > 0 ? 'higher' : 'lower') : 'as suggested');
+  const tuned = CARS.filter(c => pick.pitch[c.id]);
+  const vol = g => Math.round((pick.fvol[g] ?? 1) * 100) + '%';
+  $('picks').textContent = 'Sound picks\n' + [['finish', 'Finish line'], ['reward', 'Level-ups'], ['menu', 'Menu beeps'], ['air', 'Wind and road'], ['nitro', 'Nitro'], ['crash', 'Crashes'], ['count', '3-2-1-GO'], ['wipe', 'Transitions']].map(([g, n]) => n + ': ' + (FX[g][pick.fx[g]]?.name || 'not picked') + ', volume ' + vol(g)).join('\n') + '\n' + Object.entries(MAKES).map(([id, m]) => m.name + ' (' + m.kind + '): engine ' + (STYLES[pick.engine[id]]?.name || 'not picked') + (m.electric ? '' : ', shift ' + (SHIFTS[pick.shift[id]]?.name || 'not picked')) + ', drift ' + (DRIFTS[pick.drift[id]]?.name || 'not picked')).join('\n') +
+    '\nPitch changes: ' + (tuned.map(c => c.name + ' ' + (pick.pitch[c.id] > 0 ? '+' : '') + pick.pitch[c.id]).join(', ') || 'none') + '\nEngine volume: ' + Math.round(pick.vol * 100) + '%, drift volume: ' + Math.round(pick.dvol * 100) + '%';
+  if (focus && document.activeElement?.id !== focus) $(focus)?.focus({ preventScroll: true });
+}
+$('car').innerHTML = Object.entries(MAKES).map(([id, m]) => `<optgroup label="${m.name}, ${m.kind}">` + CARS.filter(c => c.make === id).map(c => `<option value="${c.id}">${c.name}</option>`).join('') + '</optgroup>').join('');
+$('car').value = car.id; $('vol').value = pick.vol; $('dvol').value = pick.dvol;
+for (const e of document.querySelectorAll('[data-fvol]')) { const g = e.dataset.fvol; e.value = pick.fvol[g] ?? 1; e.oninput = () => { pick.fvol[g] = +e.value; if (show && group === g) show.bus.gain.setTargetAtTime(fxGain(g, fx[g]), audio.ctx.currentTime, .03); keep(); draw(); }; }
+$('car').onchange = e => { car = CARS.find(c => c.id === e.target.value); style = pick.engine[car.make] || style; shift = pick.shift[car.make] || shift; drift = pick.drift[car.make] || drift; if (live) play(mode); else draw(); };
+$('run').onclick = () => { if (live && mode !== 'drive') { live.stop(audio.ctx.currentTime); show?.stop(audio.ctx.currentTime); show = null; live = null; mode = null; $('wipeView').width = 0; draw(); } else play(group); };
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-play],[data-pick],[data-fx],[data-snd]'); if (!b) return; const { id } = b.dataset;
+  if (b.dataset.play) { const g = b.dataset.play; if (FX[g]) { fx[g] = id; play(g); return; } if (g === 'drift') drift = id; else if (g === 'engine') style = id; else shift = id; play(g === 'drift' ? 'slides' : 'run'); }
+  else if (b.dataset.pick) { const g = pick[b.dataset.pick]; if (g[car.make] === id) delete g[car.make]; else g[car.make] = id; keep(); draw(); }
+  else if (b.dataset.fx) { const g = b.dataset.fx; if (pick.fx[g] === id) delete pick.fx[g]; else pick.fx[g] = id; keep(); draw(); }
+  else hear(+b.dataset.snd);
+});
+$('pitch').oninput = e => { pick.pitch[car.id] = +e.target.value; if (!+e.target.value) delete pick.pitch[car.id]; keep(); draw(); };
+$('vol').oninput = e => { pick.vol = +e.target.value; if (audio) audio.out.gain.setTargetAtTime(pick.vol, audio.ctx.currentTime, .03); keep(); draw(); };
+$('dvol').oninput = e => { pick.dvol = +e.target.value; live?.dg.gain.setTargetAtTime(pick.dvol * DRIFT_TRIM[drift] * .06 / .265, audio.ctx.currentTime, .03); keep(); draw(); };
+$('all').onclick = () => { for (const g of ['engine', 'shift', 'drift']) for (const m in MAKES) if (pick[g][car.make]) pick[g][m] = pick[g][car.make]; keep(); draw(); $('msg').textContent = 'Copied ' + MAKES[car.make].name + '\'s picks to every make.'; };
+$('clear').onclick = () => { Object.assign(pick, structuredClone(GAME)); $('vol').value = pick.vol; $('dvol').value = pick.dvol; for (const e of document.querySelectorAll('[data-fvol]')) e.value = pick.fvol[e.dataset.fvol] ?? 1; keep(); draw(); $('msg').textContent = 'Back to what is in the game.'; };
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('picks').textContent); $('msg').textContent = 'Copied. Paste it into the chat.'; } catch { getSelection().selectAllChildren($('picks')); $('msg').textContent = 'Could not copy by itself. The text is selected, so copy it by hand.'; } };
+$('music').onclick = e => { const a = $('song'), on = e.target.getAttribute('aria-pressed') !== 'true'; a.volume = .5; if (on && a.currentTime < 34) a.currentTime = 34; if (on && hushed) {} else if (on) a.play().catch(() => { $('msg').textContent = 'The music file did not load.'; }); else { a.pause(); $('ending').pause(); } e.target.setAttribute('aria-pressed', on); e.target.textContent = on ? 'Stop the music' : 'Add the Pine Circuit music'; };
+const pedal = (which, on) => { if (which === 'gas') gasOn = on; else if (which === 'drift') driftOn = on; else if (which === 'nitro') nitroOn = on; else brakeOn = on; $(which).classList.toggle('on', on); if (on && mode !== 'drive') play('drive'); };
+for (const id of ['gas', 'brake', 'drift', 'nitro']) { const b = $(id); b.onpointerdown = e => { b.setPointerCapture(e.pointerId); pedal(id, true); }; b.onpointerup = b.onpointercancel = () => pedal(id, false); b.oncontextmenu = e => e.preventDefault(); }
+const KEYS = { KeyW:'gas', ArrowUp:'gas', KeyS:'brake', ArrowDown:'brake', Space:'drift', ShiftLeft:'nitro', ShiftRight:'nitro' };
+addEventListener('keydown', e => { const k = KEYS[e.code]; if (!k || e.repeat && !e.code.startsWith('Arrow') || /SELECT|INPUT/.test(e.target.tagName) || k === 'drift' && !gasOn && e.target.tagName === 'BUTTON') return; e.preventDefault(); if (!e.repeat) pedal(k, true); });
+addEventListener('keyup', e => { if (KEYS[e.code]) pedal(KEYS[e.code], false); });
+addEventListener('blur', () => { if (gasOn) pedal('gas', false); if (brakeOn) pedal('brake', false); if (driftOn) pedal('drift', false); if (nitroOn) pedal('nitro', false); });
+
+// ---------------------------------------------------------------- audit: copies of the game's one-shots, played 2x louder than in a race so they are easy to judge
+const file = name => (c, o) => { const a = new Audio(); a.innerHTML = `<source src="../assets/sounds/${name}"><source src="${name}">`; a.volume = .5; a.play().catch(() => {}); };
+const tone = (c, o, t, type, f, v, len) => { const x = c.createOscillator(), g = c.createGain(); x.type = type; x.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.setValueAtTime(v, t + len - .05); g.gain.linearRampToValueAtTime(0, t + len); x.connect(g); g.connect(o); x.start(t); x.stop(t + len + .02); };
+const whoosh = v => (c, o, n, t) => { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = n; f.type = 'bandpass'; f.Q.value = .72; f.frequency.setValueAtTime(1950, t); f.frequency.exponentialRampToValueAtTime(240, t + .32); g.gain.setValueAtTime(.001, t); g.gain.exponentialRampToValueAtTime(v, t + .045); g.gain.exponentialRampToValueAtTime(.001, t + .35); s.connect(f); f.connect(g); g.connect(o); s.start(t); s.stop(t + .36); };
+const hum = (type, f, v) => (c, o, n, t) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = n; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = .8; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .4); g.gain.setValueAtTime(v, t + 1.6); g.gain.linearRampToValueAtTime(0, t + 2); s.connect(b); b.connect(g); g.connect(o); s.start(t); s.stop(t + 2.05); };
+const SOUNDS = [
+  ['Whoosh past objects', 'Tunnel entrances, overhead bridges, roadside gates and the start line. No longer in the game.', 'Removed', whoosh(.18)],
+  ['Whoosh past cars', 'The same whoosh, a little louder, each time you and a rival passed each other. No longer in the game.', 'Removed', whoosh(.21)],
+  ['Tyre squeal', 'Your recording, which every drift sound is made from.', 'Done', file('screech-loop.mp3')],
+  ['Handbrake chirp', 'Your second recording, once as each slide starts.', 'Done', file('screech-chirp.mp3')],
+  ['Nitro fires', 'A falling hiss with a low thump.', 'Done', (c, o, n, t) => { burst(c, o, n, t, 'bandpass', 4200, 1300, 1.4, .14, .38, .02); ping(c, o, t, 'sine', 90, 45, .15, .28); }],
+  ['Nitro rush', 'Steady filtered noise while nitro burns.', 'Done', hum('bandpass', 2400, .092)],
+  ['Nitro warning beeps', 'Faster and faster below 20% of the tank.', 'Keep', (c, o, n, t) => { for (let i = 0, d = 0; i < 9; i++) { tone(c, o, t + d, 'square', 1320, .07, .06); d += .08 + .22 * (1 - i / 9); } }],
+  ['Nitro runs out', 'A low crack, two misfires and escaping air.', 'Keep', (c, o, n, t) => { for (const [d, f, v] of [[0,185,.22],[.082,142,.11],[.196,108,.06]]) ping(c, o, t + d, 'triangle', f, 42, v, .17); burst(c, o, n, t, 'lowpass', 5200, 210, .8, .3, .5, .002); }],
+  ['Hitting another car', 'A dull thud, at most twice a second.', 'Done', (c, o, n, t) => { burst(c, o, n, t, 'lowpass', 1200, 1200, .8, .12, .12, .001); ping(c, o, t, 'sine', 130, 55, .17, .2); }],
+  ['Hitting a wall', 'Was silent. Heavy Thump now, with a rumble when you scrape along it.', 'Done'],
+  ['3, 2, 1, GO', 'Three plain beeps and a longer high one.', 'Done', (c, o, n, t) => { for (const d of [0, .7, 1.4]) tone(c, o, t + d, 'square', 523, .07, .2); tone(c, o, t + 2.1, 'square', 1046, .07, .55); }],
+  ['Transition screens', 'Were silent, apart from the button click that opens them.', 'Done'],
+  ['Button press', 'One recorded click for every button.', 'Your call', file('menu-press.mp3')],
+  ['Wind', 'Low noise that grows with speed, more beside a wall.', 'Done', hum('lowpass', 1400, .135)],
+  ['Road under the tyres', 'Noise that changes on tarmac, dirt, sand and planks.', 'Done', hum('bandpass', 810, .125)],
+  ['Rivals nearby', 'A quiet copy of the engine sound with a tyre rumble, within 35 m. It uses your engine picks now.', 'Done'],
+  ['Menu and garage beeps', 'Short beeps for tuning, buying and "not allowed".', 'Done', (c, o, n, t) => { tone(c, o, t, 'square', 1100, .07, .055); tone(c, o, t + .4, 'square', 988, .07, .07); tone(c, o, t + .51, 'square', 1480, .07, .12); tone(c, o, t + 1, 'square', 330, .07, .08); }],
+  ['Results: XP count and level up', 'Rising ticks, then a four-note chime.', 'Done', (c, o, n, t) => { for (let i = 0; i < 12; i++) ping(c, o, t + i * .06, 'triangle', 1500 + 75 * i, 1500 + 75 * i, .05, .065); [784,988,1175,1568].forEach((f, i) => ping(c, o, t + .9 + i * .08, 'sine', f, f, .09, 1.1)); }],
+  ['Finish line', 'No sound of its own today.', 'Done'],
+  ['Train horn', 'Canyon track, as the train appears within 150 m.', 'Your call', (c, o, n, t) => { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1400; f.connect(o); for (const h of [311,370,466]) { tone(c, f, t, 'sawtooth', h, .05, .7); tone(c, f, t + .75, 'sawtooth', h, .05, 1.4); } }],
+  ['Tunnel echo', 'A short echo on all car sounds inside tunnels.', 'Your call']
+];
+$('audit').innerHTML = SOUNDS.map(([n, d, k, f], i) => `<div class="snd">${f ? `<button id="snd-${i}" data-snd="${i}" aria-label="Hear ${n}">Hear it</button>` : '<span></span>'}<b>${n}</b><p>${d}</p><span class="tag ${k}">${k}</span></div>`).join('');
+let auditOut;
+function hear(i) { const a = start(); if (!auditOut) { auditOut = a.ctx.createGain(); auditOut.gain.value = 2; auditOut.connect(a.lim); } SOUNDS[i][3](a.ctx, auditOut, a.noise, a.ctx.currentTime + .03); }
+draw();
+}
+</script>
+</body>
+</html>

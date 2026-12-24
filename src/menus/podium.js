@@ -21,6 +21,7 @@ function startPodium(place, parked = false) {
 function podiumOn() {
   const m = player.model;
   pod.on = true; pod.t = 0;
+  player.lightMode = 0;                       // it may have been braking when the race faded out
   document.body.classList.remove('podwait');
   document.body.classList.add('podium');
   for (const f of m.flames) f.visible = false;

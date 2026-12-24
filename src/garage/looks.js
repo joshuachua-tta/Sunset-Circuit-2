@@ -406,7 +406,6 @@ function drawDecal3(g, style, s, t) {
     g.font = font(800, two ? 42 : 52, true); g.fillStyle = ink; g.fillText(s, 64, 59);
   }
 }
-const decalGeo = new THREE.PlaneGeometry(1, 1);
 const DEFAULT_CUSTOM = { stripes: 'none', body: 0xffb23e, stripe: null, trim: null, chrome: null, rims: null, glass: null, finish: 'gloss', rim: 'stock', decal: 'none', num: 7, nitro: 'orange', glow: 'none', vhue: 0, vinyl: 'none', vinylc: null };
 function setPartColour(mat, hex) {
   const vc = hex == null;
@@ -440,15 +439,8 @@ function applyCustom(m, c) {
   const dtex = c.decal !== 'none' ? numberTexture(c.decal, c.num) : null;
   useDecalTex(m, dtex);                  // animated decals (12-13) keep count of who wears them
   if (dtex) {
-    const mat = new THREE.MeshBasicMaterial({ map: dtex, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false });
-    for (const sp of decalSpots(m.design)) {
-      const d = new THREE.Mesh(decalGeo, mat);
-      d.position.copy(sp.p).addScaledVector(sp.n, 0.012);
-      d.lookAt(d.position.clone().add(sp.n));
-      if (sp.roof) d.rotation.set(-Math.PI / 2, 0, Math.PI);   // reads the right way up from behind
-      d.scale.setScalar(sp.size);
-      m.chassis.add(d); m.decals.push(d);
-    }
+    const d = new THREE.Mesh(numberGeo(m.design), new THREE.MeshBasicMaterial({ map: dtex, transparent: true, depthWrite: false, ...onPaint(3) }));
+    m.chassis.add(d); m.decals.push(d);
   }
 }
 

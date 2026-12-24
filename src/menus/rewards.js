@@ -56,7 +56,7 @@ function closeRewards() {
 // ---- the parts of the car (Joshua 12-24): point at one, or tap it, and it says what it is and what you have on it.
 // The part with the new look keeps its label and glows slowly. A dot marks each part, so phones need no hover.
 const RW_PARTS = ['finish', 'vinyl', 'decal', 'glow', 'nitro', 'rim'], RW_BLINK = 2.4;      // seconds for one slow blink
-const rwAt = new THREE.Vector3(), rwRay = new THREE.Raycaster();
+const rwAt = new THREE.Vector3();
 // where a part is on this car, on the side the camera (at x, z) is on; null when it can't be seen from there
 function rwSpot(m, kind, cx, cz) {
   const g = designGeo[m.design], side = cx < 0 ? -1 : 1, spots = decalSpots(m.design);
@@ -65,11 +65,10 @@ function rwSpot(m, kind, cx, cz) {
   if (kind === 'nitro') { const e = (g.exhaust || [])[0]; return e && cz < 0.5 ? rwAt.set(e[0], e[1], e[2]) : null; }
   const door = spots.find(s => s.n.x === side);
   if (kind === 'decal') return door ? rwAt.copy(door.p) : null;
-  if (g.rwHood === undefined) {                 // the paint above a front wheel, and the bodywork behind the door
-    const mesh = new THREE.Mesh(g.paint, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), hit = (x, y, z, dx, dy) => {
-      rwRay.set(new THREE.Vector3(x, y, z), new THREE.Vector3(dx, dy, 0)); const h = rwRay.intersectObject(mesh)[0]; return h ? h.point.clone() : null; };
-    g.rwHood = hit(0.25, 3, m.wheelZ * 0.95, 0, -1); g.rwRear = hit(3, 0.72, -m.wheelZ * 0.98, -1, 0);
-    mesh.material.dispose();
+  if (g.rwHood === undefined) {                 // the paint above a front wheel, and the bodywork just over a back wheel
+    const z = m.wheelZ * 0.95, y = skinHit([g.paint], 1, 1, 0.25, z), zr = -m.wheelZ * 0.98, side = h => skinHit([g.paint], 0, 1, zr, h);
+    const over = [0.72, 0.78, 0.84, 0.9, 0.96, 1.02].find(h => side(h) > 0.4);
+    g.rwHood = y === null ? null : new THREE.Vector3(0.25, y, z); g.rwRear = over ? new THREE.Vector3(side(over), over, zr) : null;
   }
   const at = kind === 'finish' ? g.rwHood : g.rwRear;
   return at ? rwAt.set(at.x * side, at.y, at.z) : null;
@@ -78,7 +77,7 @@ function rwSpot(m, kind, cx, cz) {
 function rwGlowOn(kind) {
   const m = player.model, tone = rewardEl.classList.contains('level') ? 0x68eee3 : 0xffca73;
   const light = map => {
-    const mat = new THREE.MeshBasicMaterial({ color: tone, map: map || null, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    const mat = new THREE.MeshBasicMaterial({ color: tone, map: map || null, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, ...onPaint(4) });
     // decals and vinyls: only the shape of the art, whatever its colours
     if (map) mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.a *= texture2D(map, vUv).a;'); };
     return mat;
@@ -174,6 +173,7 @@ const RW_DARK = 0.5, RW_SWAP = 0.22, RW_HOLD = 2.2;
 function drawRewards(dt) {
   const r = rewardOn, card = r.cards[r.i], s = rewardStage(), m = player.model, w = canvas.clientWidth, h = canvas.clientHeight, up = card.type === 'level';
   r.t += dt; r.lookT += dt;
+  setTailLights(m, 0);                         // the podium may still have been braking when this opened
   const dark = r.look <= 0 ? RW_DARK : RW_SWAP;
   if (r.look < 0 || (card.looks.length > 1 && !r.hands && r.lookT > dark + RW_HOLD)) {   // several new looks take turns until you pick one
     rwWear(r, (r.look + 1) % Math.max(1, card.looks.length)); if (r.shown) r.lookT = 0;

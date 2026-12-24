@@ -1,0 +1,448 @@
+// ---------------------------------------------------------------- car skin (12-24)
+// Every car is one closed skin with its windows let into it. Before, the windows were plates and the
+// wheel arches were tunnels laid over simple blocks, so glass floated, arches tore open where the
+// bonnet was low, and parts flickered through each other. Now:
+// - bodyShell: the body with round arches, closed dark wheel wells (deep enough for a turned wheel) and,
+//   where a design has them, wings that rise out of the body over the wheels.
+// - glazedCabin: the cabin with its panes cut into the paint and a thin rubber seal round each one,
+//   so glass is always flush, on every car and from every angle.
+// Side-view outlines are lists of [z, y], from the nose up over the roof and down the tail.
+const ARCH_GAP = 0.06, ARCH_SKIN = 0.05, ARCH_LIP = 0.02;      // room round the tyre, bodywork over the arch, rounding of the arch edge
+const SEAL = 0.018;                                            // width of the rubber round a window
+// Cars squeezed under 4.5 m get their arches pre-stretched along z, so they are round again after the squeeze.
+let ARCH_KZ = 1;
+// ---- side-view lines
+// a closed outline grown outwards by d (corners mitred, like the bevel of an extruded shape)
+function growLine(pts, d) {
+  const n = pts.length, out = pts.map(([z, y], i) => { const [z1, y1] = pts[(i + 1) % n], l = Math.hypot(z1 - z, y1 - y) || 1; return [(y1 - y) / l, (z - z1) / l]; });
+  return pts.map(([z, y], i) => {
+    const a = out[(i + n - 1) % n], b = out[i], k = d / Math.max(0.01, 1 + a[0] * b[0] + a[1] * b[1]);
+    const mz = (a[0] + b[0]) * k, my = (a[1] + b[1]) * k, cut = Math.min(1, Math.abs(d) * Math.SQRT2 / (Math.hypot(mz, my) || 1));
+    return [z + mz * cut, y + my * cut];
+  });
+}
+// the same inwards; a corner too tight for it closes to a point instead of turning inside out
+function shrinkLine(pts, d) {
+  const n = pts.length, q = growLine(pts, -d), at = i => ((i % n) + n) % n;
+  const flips = i => { const a = at(i), b = at(i + 1); return (q[b][0] - q[a][0]) * (pts[b][0] - pts[a][0]) + (q[b][1] - q[a][1]) * (pts[b][1] - pts[a][1]) < -1e-10; };
+  for (let pass = 0; pass < 12; pass++) {
+    let i = 0;
+    while (i < n && !flips(i)) i++;
+    if (i === n) break;
+    let s = i, e = i + 1;
+    while (e - s < n - 3 && flips(e)) e++;
+    while (e - s < n - 3 && flips(s - 1)) s--;
+    for (let grow = 0; grow < 6; grow++) {            // where the edges on both sides of the corner meet
+      const a = q[at(s - 1)], b = q[at(e + 1)], uz = pts[at(s)][0] - pts[at(s - 1)][0], uy = pts[at(s)][1] - pts[at(s - 1)][1], vz = pts[at(e)][0] - pts[at(e + 1)][0], vy = pts[at(e)][1] - pts[at(e + 1)][1];
+      const den = uz * vy - uy * vz, t = den ? ((b[0] - a[0]) * vy - (b[1] - a[1]) * vz) / den : -1, w = den ? ((b[0] - a[0]) * uy - (b[1] - a[1]) * uz) / den : -1;
+      if (t >= 0 && w >= 0) { for (let k = s; k <= e; k++) q[at(k)] = [a[0] + uz * t, a[1] + uy * t]; break; }
+      if (t < 0) s--;
+      if (w < 0) e++;
+      if (e - s >= n - 3) break;
+    }
+  }
+  return q;
+}
+// leave out points that lie on a straight run, so a flat face stays one face
+function tidyLine(pts, closed) {
+  const out = [];
+  pts.forEach((p, i) => {
+    const a = out.length ? out[out.length - 1] : closed ? pts[pts.length - 1] : null, b = pts[i + 1] || (closed ? pts[0] : null);
+    if (a && Math.hypot(p[0] - a[0], p[1] - a[1]) < 1e-5) return;
+    if (a && b) {
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, off = ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / l;
+      if (Math.abs(off) < 1e-5 && (p[0] - a[0]) * (b[0] - p[0]) + (p[1] - a[1]) * (b[1] - p[1]) > 0) return;
+    }
+    out.push(p);
+  });
+  return out;
+}
+// round the corners of a closed outline; radius may be a function of the corner's number
+function roundLine(pts, radius) {
+  const n = pts.length;
+  return pts.flatMap((p, i) => {
+    const r = typeof radius === 'function' ? radius(i) : radius;
+    if (!r) return [p];
+    const to = q => { const t = Math.min(0.4, r / Math.hypot(q[0] - p[0], q[1] - p[1])); return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; };
+    const a = to(pts[(i + n - 1) % n]), b = to(pts[(i + 1) % n]);
+    return [a, [(a[0] + 2 * p[0] + b[0]) / 4, (a[1] + 2 * p[1] + b[1]) / 4], b];
+  });
+}
+const lineArea = pts => pts.reduce((s, [z, y], i) => { const [z1, y1] = pts[(i + 1) % pts.length]; return s + z * y1 - z1 * y; }, 0) / 2;
+// the height of an open line at z
+function lineAt(pts, z) {
+  for (let k = 0; k + 1 < pts.length; k++) {
+    const [z0, y0] = pts[k], [z1, y1] = pts[k + 1];
+    if (z0 !== z1 && (z - z0) * (z - z1) <= 0) return y0 + (y1 - y0) * (z - z0) / (z1 - z0);
+  }
+  return null;
+}
+// A wing on a body line: wherever `wing` rises out of the line, the line climbs over it and back down.
+// Points of the body's own line carry their place on it (p.t); points on a wing carry none.
+function climb(line, wing) {
+  const hits = [];
+  for (let j = 0; j + 1 < wing.length; j++) for (let i = 0; i + 1 < line.length; i++) {
+    const [az, ay] = line[i], [bz, by] = line[i + 1], [cz, cy] = wing[j], [dz, dy] = wing[j + 1];
+    const den = (bz - az) * (dy - cy) - (by - ay) * (dz - cz);
+    if (Math.abs(den) < 1e-12) continue;
+    const u = ((cz - az) * (dy - cy) - (cy - ay) * (dz - cz)) / den, v = ((cz - az) * (by - ay) - (cy - ay) * (bz - az)) / den;
+    if (u < 0 || u >= 1 || v < 0 || v >= 1) continue;
+    const p = [az + (bz - az) * u, ay + (by - ay) * u], t0 = line[i].t, t1 = line[i + 1].t;
+    if (t0 !== undefined && t1 !== undefined) p.t = t0 + (t1 - t0) * u;
+    p.cross = true;
+    hits.push({ i, u, j, v, p });
+  }
+  hits.sort((a, b) => a.j + a.v - b.j - b.v);
+  let out = line;
+  for (let k = hits.length - hits.length % 2 - 2; k >= 0; k -= 2) {
+    const a = hits[k], b = hits[k + 1];
+    if (a.i + a.u > b.i + b.u) continue;
+    out = out.slice(0, a.i + 1).concat([a.p], wing.slice(a.j + 1, b.j + 1).map(p => p.slice()), [b.p], out.slice(b.i + 1));
+  }
+  return out;
+}
+// ease the corner at point k of a line over the length d on both sides
+function easeLine(line, k, d) {
+  const walk = step => {
+    let left = d, i = k;
+    for (;;) {
+      const p = line[i], q = line[i + step];
+      if (!q || !line[i + 2 * step] || q.cross) { const e = p === line[k] && q ? [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2] : p.slice(); if (e.t === undefined && p.t !== undefined && q && q.t !== undefined) e.t = p === line[k] ? (p.t + q.t) / 2 : p.t; return [i, e]; }
+      const l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (l >= left) { const u = left / l, e = [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u]; if (p.t !== undefined && q.t !== undefined) e.t = p.t + (q.t - p.t) * u; return [i, e]; }
+      left -= l; i += step;
+    }
+  };
+  const [i, a] = walk(-1), [j, b] = walk(1), x = line[k];
+  let curve = [a, ...[0.25, 0.5, 0.75].map(s => [0, 1].map(q => a[q] * (1 - s) * (1 - s) + 2 * x[q] * s * (1 - s) + b[q] * s * s)), b];
+  const old = line.slice(Math.max(0, i - 1), j + 2);
+  if (old.every((p, n) => !n || p[0] < old[n - 1][0] - 1e-6)) {      // it never dips under the line it eases
+    for (const p of curve) p[1] = Math.max(p[1], lineAt(old, p[0]) || 0);
+    for (const p of old) if (p !== x && p[0] < a[0] && p[0] > b[0] && p[1] > lineAt(curve, p[0]) + 1e-6) curve = curve.concat([[p[0], p[1]]]).sort((p, q) => q[0] - p[0]);
+  }
+  return line.slice(0, i).concat(curve, line.slice(j + 1));
+}
+// ---- wheel wells
+// The arch over a wheel, as points from the back of the opening over the top to the front.
+const ARCH_N = 16;
+function archLine(wz, R, r, y) {
+  const a0 = Math.asin(clamp((y - R) / r, -1, 1)), out = [];
+  for (let k = 0; k <= ARCH_N; k++) { const a = Math.PI - a0 + (2 * a0 - Math.PI) * k / ARCH_N; out.push([wz + r * ARCH_KZ * Math.cos(a), R + r * Math.sin(a)]); }
+  return out;
+}
+// Take away the part of loose triangles that would show inside a wheel well (P.wells, set by bodyShell).
+function outsideWells(P, pos) {
+  if (!P.wells) return pos;
+  const { zones } = P.wells, out = [];
+  const cut = (poly, d) => {                         // split a polygon by the sign of d(point): [outside, inside]
+    const a = [], b = [];
+    poly.forEach((p, i) => {
+      const q = poly[(i + 1) % poly.length], dp = d(p), dq = d(q);
+      (dp >= 0 ? a : b).push(p);
+      if ((dp >= 0) !== (dq >= 0)) { const t = dp / (dp - dq), m = [0, 1, 2].map(k => p[k] + (q[k] - p[k]) * t); a.push(m); b.push(m); }
+    });
+    return [a, b];
+  };
+  const add = poly => { for (let k = 1; k + 1 < poly.length; k++) out.push(...poly[0], ...poly[k], ...poly[k + 1]); };
+  for (let i = 0; i < pos.length; i += 9) {
+    let polys = [[pos.slice(i, i + 3), pos.slice(i + 3, i + 6), pos.slice(i + 6, i + 9)]];
+    for (const { x, lines } of zones) for (const line of lines) for (const s of [-1, 1]) {
+      const z0 = line[0][0], z1 = line[ARCH_N][0], y1 = Math.max(...line.map(p => p[1])), next = [];
+      for (const poly of polys) {
+        if (poly.every(p => p[0] * s <= x) || poly.every(p => p[2] <= z0) || poly.every(p => p[2] >= z1) || poly.every(p => p[1] >= y1)) { next.push(poly); continue; }
+        let rest = poly, part;
+        [part, rest] = cut(rest, p => x - p[0] * s);
+        if (part.length > 2) next.push(part);
+        for (let k = 0; k < ARCH_N && rest.length > 2; k++) {
+          const [az, ay] = line[k], [bz, by] = line[k + 1], l = Math.hypot(bz - az, by - ay);
+          [part, rest] = cut(rest, p => ((bz - az) * (p[1] - ay) - (by - ay) * (p[2] - az)) / l);
+          if (part.length > 2) next.push(part);
+        }
+      }
+      polys = next;
+    }
+    polys.forEach(add);
+  }
+  return out;
+}
+// Cut the wheel arches out of a closed outline, `more` further out than the arch (a panel's own bevel).
+// The outline must cross an arch twice, or not at all.
+function overArch(P, pts, more = 0) {
+  if (!P.wells) return pts;
+  const { R, r, wz: mid } = P.wells, q = r + more;
+  for (const wz of [-mid, mid]) {
+    const far = p => Math.hypot((p[0] - wz) / ARCH_KZ, p[1] - R) - q, n = pts.length;
+    const start = pts.findIndex((p, i) => far(p) >= 0 && (far(pts[(i + 1) % n]) < 0 || far(pts[(i + n - 1) % n]) < 0));
+    if (start < 0) continue;
+    const seq = pts.slice(start).concat(pts.slice(0, start)), meet = (a, b) => { let lo = 0, hi = 1; for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2, p = [a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m]; if (far(p) >= 0) lo = m; else hi = m; } return [a[0] + (b[0] - a[0]) * lo, a[1] + (b[1] - a[1]) * lo]; };
+    const ins = seq.findIndex(p => far(p) < 0), last = seq.length - 1 - seq.slice().reverse().findIndex(p => far(p) < 0);
+    const a = meet(seq[(ins + n - 1) % n], seq[ins]), b = meet(seq[(last + 1) % n], seq[last]);
+    const ang = p => Math.atan2(p[1] - R, (p[0] - wz) / ARCH_KZ), A = ang(a), B = ang(b), steps = Math.max(1, Math.round(Math.abs(B - A) / Math.PI * ARCH_N)), arc = [];
+    for (let k = 0; k <= steps; k++) { const t = A + (B - A) * k / steps; arc.push([wz + Math.cos(t) * q * ARCH_KZ, R + Math.sin(t) * q]); }
+    pts = seq.slice(0, ins).concat(arc, seq.slice(last + 1));
+  }
+  return pts;
+}
+// a window: the outline of its rubber and of the glass inside it
+function paneOf(pts, round) {
+  const line = roundLine(lineArea(pts) < 0 ? pts.slice().reverse() : pts, round);
+  return { rim: growLine(line, SEAL / 2), pane: growLine(line, -SEAL / 2) };
+}
+// ---- the skin itself: loose triangles by material, each turned to face the way `ref` points
+function skinMaker() {
+  const soup = { paint: [], glass: [], seal: [], dark: [] };
+  function tri(kind, a, b, c, ref) {
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    if (nx * nx + ny * ny + nz * nz < 1e-18) return;            // (thin slivers stay: the shading counts them)
+    if (nx * ref[0] + ny * ref[1] + nz * ref[2] < 0) soup[kind].push(...a, ...c, ...b); else soup[kind].push(...a, ...b, ...c);
+  }
+  // four corners, folded along the shorter diagonal so the shine on a curved strip has no teeth
+  const far = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+  const quad = (kind, a, b, c, d, ref) => { if (far(b, d) < far(a, c) - 1e-9) [a, b, c, d] = [b, c, d, a]; tri(kind, a, b, c, ref); tri(kind, a, c, d, ref); };
+  // a flat face, with windows in it. at(u, v): where a point of the face is on the car
+  function face(loop, panes, at, ref, kind = 'paint') {
+    const v2 = l => l.map(([u, v]) => new THREE.Vector2(u, v));
+    const fill = (k, line, holes) => {
+      const all = [].concat(line, ...holes);
+      for (const [i, j, l] of THREE.ShapeUtils.triangulateShape(v2(line), holes.map(v2))) tri(k, at(...all[i]), at(...all[j]), at(...all[l]), ref);
+    };
+    fill(kind, loop, panes.map(p => p.rim));
+    for (const { rim, pane } of panes) {
+      rim.forEach((a, i) => { const j = (i + 1) % rim.length; quad('seal', at(...a), at(...rim[j]), at(...pane[j]), at(...pane[i]), ref); });
+      fill('glass', pane, []);
+    }
+  }
+  // the rounded edge between a side face (line `inside` at x = half) and the skin across the car
+  // (line `outside`, `bevel` further in)
+  function edge(inside, outside, half, bevel, steps, skip) {
+    const ring = k => { const t = k / steps * Math.PI / 2, s = Math.sin(t); return [half - bevel + bevel * Math.cos(t), inside.map(([z, y], i) => [z + (outside[i][0] - z) * s, y + (outside[i][1] - y) * s])]; };
+    for (let k = 0; k < steps; k++) {
+      const [xa, A] = ring(k), [xb, B] = ring(k + 1);
+      for (let i = 0; i < A.length; i++) {
+        if (skip && skip(i)) continue;
+        const j = (i + 1) % A.length, nz = outside[j][1] - outside[i][1], ny = outside[i][0] - outside[j][0], l = Math.hypot(nz, ny) || 1;
+        for (const s of [-1, 1]) quad('paint', [s * xa, A[i][1], A[i][0]], [s * xb, B[i][1], B[i][0]], [s * xb, B[j][1], B[j][0]], [s * xa, A[j][1], A[j][0]], [s, ny / l, nz / l]);
+      }
+    }
+  }
+  const make = list => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(list, 3)); g.computeVertexNormals(); return g; };
+  function done(P, soften, trimmed) {
+    const geo = list => { const g = make(trimmed ? outsideWells(P, list) : list); g.skin = true; return g; };
+    const paint = geo(soup.paint);
+    P.paint.push(soften ? soften(paint, true) : paint);
+    (P.shell = P.shell || []).push(paint);
+    if (soup.glass.length) P.glass.push(geo(soup.glass));
+    if (soup.seal.length) P.detail.push([geo(soup.seal), COL.grille]);
+    if (soup.dark.length) P.detail.push([geo(soup.dark), COL.grille]);
+  }
+  return { tri, quad, face, edge, done, geo: kind => make(soup[kind]) };
+}
+// Windows in the skin that runs across the car (windscreen, rear glass, roof glass). Each is written as
+// [z1, y1, z2, y2, width], and goes into the flat part of the line it lies on.
+// deck(z): the bodywork in front of or behind the cabin; the glass starts where the two meet.
+function overPanes(line, over, hw, deck) {
+  const at = new Map();
+  for (const [z1, y1, z2, y2, width] of over || []) {
+    const mz = (z1 + z2) / 2, my = (y1 + y2) / 2;
+    let best = -1, dist = 9;
+    for (let i = 0; i < line.length - 1; i++) {
+      const [za, ya] = line[i], [zb, yb] = line[i + 1], l = Math.hypot(zb - za, yb - ya);
+      if (l < 0.2) continue;
+      const t = clamp(((mz - za) * (zb - za) + (my - ya) * (yb - ya)) / (l * l), 0, 1), d = Math.hypot(za + (zb - za) * t - mz, ya + (yb - ya) * t - my);
+      if (d < dist) { dist = d; best = i; }
+    }
+    const [za, ya] = line[best], [zb, yb] = line[best + 1], l = Math.hypot(zb - za, yb - ya), ez = (zb - za) / l, ey = (yb - ya) / l;
+    const along = [(z1 - za) * ez + (y1 - ya) * ey, (z2 - za) * ez + (y2 - ya) * ey].sort((p, q) => p - q);
+    let lo = Math.max(along[0], SEAL / 2 + 0.004), hi = Math.min(along[1], l - SEAL / 2 - 0.004);
+    if (deck) {                                     // the part of the face that shows above the deck
+      const shows = v => { const y = deck(za + ez * v); return y == null || ya + ey * v > y; };
+      while (lo < hi && !shows(lo)) lo += 0.002;
+      while (hi > lo && !shows(hi)) hi -= 0.002;
+      if (lo > along[0] + 0.003) lo += SEAL * 0.35;
+      if (hi < along[1] - 0.003) hi -= SEAL * 0.35;
+    }
+    const w = Math.min(width / 2, hw - SEAL / 2 - 0.004);
+    if (!at.has(best)) at.set(best, []);
+    at.get(best).push(paneOf([[-w, lo], [w, lo], [w, hi], [-w, hi]], 0.035));
+  }
+  return at;
+}
+// one strip of skin across the car between two points of the line, from x0 to x1, with its windows
+function skinAcross(skin, p, q, x0, x1, panes) {
+  const l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+  if (l < 1e-6) return;
+  const ez = (q[0] - p[0]) / l, ey = (q[1] - p[1]) / l, ref = [0, -ez, ey];
+  if (panes) skin.face([[x0, 0], [x1, 0], [x1, l], [x0, l]], panes, (u, v) => v === l ? [u, q[1], q[0]] : [u, p[1] + ey * v, p[0] + ez * v], ref);
+  else skin.quad('paint', [x0, p[1], p[0]], [x1, p[1], p[0]], [x1, q[1], q[0]], [x0, q[1], q[0]], ref);
+}
+// The main body: its side view over the full width, with wheel arches. R is the wheel, archR the arch.
+// A design can set, before it calls this:
+// - P.wings: side-view lines of raised bodywork along both sides (wheel pods, fender ridges, box flares,
+//   a lorry's bed), each starting and ending inside the body; P.wingX: how far out from the middle they start.
+// - P.edge: the rounding of a winged body's long outer edges; P.archSkin: how high a low car's wings stand
+//   over the wheel arch.
+// - P.panes = { side, over }: windows cut straight into the body (the Scorpion, whose cabin is part of it).
+// Where the bonnet or deck is lower than the arch (low-nosed supercars) a wing rises over each wheel by
+// itself. Joshua (12-12): rounded in the side view only, crisp across the car.
+function bodyShell(P, top, y0, WZ, archR, R, width, bevel) {
+  const b = bevel || 0, half = width / 2, skin = skinMaker(), kz = ARCH_KZ, bend = (l, n = P.smooth) => tidyLine(n ? smoothLine(l, n) : l);
+  top = bend(top);
+  const hull = [[top[0][0], y0], ...top, [top[top.length - 1][0], y0]], grown = growLine(hull, b), deck = grown.slice(1, -1);
+  const arch = (z, r) => Math.max(...[-WZ, WZ].map(wz => { const d = (z - wz) / (r * kz); return Math.abs(d) < 1 ? R + r * Math.sqrt(1 - d * d) : -9; }));
+  const overWheels = fn => { let m = 9; for (const wz of [-WZ, WZ]) for (let k = -20; k <= 20; k++) m = Math.min(m, fn(wz + k / 20 * 0.99 * (R + 0.08) * kz)); return m; };
+  let lip = Math.max(archR, R + ARCH_GAP);
+  P.wings = (P.wings || []).map(l => bend(l, l.length > 8 ? 1 : P.smooth));      // a line written point by point is nearly smooth already
+  const low = overWheels(z => lineAt(deck, z) - arch(z, lip)) < ARCH_SKIN, wings = P.wings.slice();
+  if (low) for (const wz of [WZ, -WZ]) {
+    const r = lip + (P.archSkin || ARCH_SKIN);
+    wings.unshift(Array.from({ length: 19 }, (_, k) => { const a = Math.PI * k / 18; return [wz + r * kz * Math.cos(a), R + r * Math.sin(a)]; }));
+  }
+  let side = grown, sideIn = hull, round = b, steps = 2, archIn = lip + Math.min(b, ARCH_LIP);
+  if (wings.length) {
+    side = grown.map((p, i) => { const q = p.slice(); q.t = i; return q; });
+    for (const w of wings) side = climb(side, w);
+    for (let k = side.length - 2; k > 0; k--) if (side[k].cross) side = easeLine(side, k, P.ease || 0.06);
+    round = P.edge || 0.01; steps = round > 0.02 ? 2 : 1; archIn = lip + Math.min(round, ARCH_LIP);
+    sideIn = shrinkLine(side, round);
+  } else {
+    // the rounded arch edge must stay under the bonnet line on the side face
+    const room = overWheels(z => lineAt(hull.slice(1, -1), z) - arch(z, archIn));
+    if (room < 0.006) { lip = Math.max(R + 0.045, lip - (0.006 - room)); archIn = lip + Math.min(b, ARCH_LIP); }
+  }
+  // a closed side outline: tail, floor, rear arch, floor, front arch, floor, nose, then over the top
+  const N = ARCH_N, closed = (h, r) => [h[h.length - 1], ...archLine(-WZ, R, r, h[0][1]), ...archLine(WZ, R, r, h[0][1]), ...h.slice(0, -1)];
+  const outside = closed(side, lip), inside = closed(sideIn, archIn);
+  const panes = P.panes || {}, sidePanes = (panes.side || []).map(p => paneOf(p, 0.035));
+  for (const s of [-1, 1]) skin.face(inside, sidePanes, (z, y) => [s * half, y, z], [s, 0, 0]);
+  skin.edge(inside, outside, half, round, steps);
+  // across the car: nose, bonnet, deck and tail
+  const hw = half - round, first = 2 * (N + 1) + 1, tyreIn = P.wheel.x - 0.1 - P.wheel.w / 2, xi = P.wingX || tyreIn - 0.06;
+  if (wings.length) {
+    const runs = [];
+    for (let k = 0; k < side.length; k++) if (side[k].t !== undefined && side[k + 1] && side[k + 1].t === undefined) {
+      let e = k + 1; while (side[e].t === undefined) e++;
+      runs.push([k, e]); k = e - 1;
+    }
+    // the body's own line, across the whole car, or only between the wings where there are any (a touch under
+    // their inner edge). Its points are the same with or without wings, so their shading stays off the bonnet.
+    const lap = xi + 0.004, beside = i => runs.some(([k, e]) => side[k].t < i + 1 - 1e-9 && side[e].t > i + 1e-9);
+    for (let i = 0; i + 1 < grown.length; i++) {
+      const p = grown[i], q = grown[i + 1];
+      if (beside(i)) { skinAcross(skin, p, q, -lap, lap); continue; }
+      const across = next => beside(next) ? [-hw, -lap, -xi, xi, lap, hw] : [-hw, -xi, xi, hw];      // meets the strips of the next stretch point by point
+      const A = across(i - 1), B = across(i + 1), ref = [0, p[0] - q[0], q[1] - p[1]], a = x => [x, p[1], p[0]], b = x => [x, q[1], q[0]];
+      for (let j = 0, k = 0; j + 1 < A.length || k + 1 < B.length;) {
+        if (k + 1 === B.length || (j + 1 < A.length && A[j + 1] - B[k] < B[k + 1] - A[j] - 1e-9)) skin.tri('paint', a(A[j]), a(A[++j]), b(B[k]), ref);
+        else skin.tri('paint', a(A[j]), b(B[k + 1]), b(B[k++]), ref);
+      }
+    }
+    // and the flat bits outside a wing's ends
+    for (let k = 0; k + 1 < side.length; k++) {
+      const p = side[k], q = side[k + 1];
+      if (p.t === undefined || q.t === undefined || !beside(Math.floor(p.t + 1e-9))) continue;
+      for (const s of [-1, 1]) skinAcross(skin, p, q, s * xi, s * hw);
+    }
+    for (const [k, e] of runs) {
+      // the wing's top, a small rounding along its inner edge, and the wall down to the body
+      const run = side.slice(k, e + 1), foot = grown.filter((p, i) => i > run[0].t + 1e-9 && i < run[run.length - 1].t - 1e-9);
+      const base = [run[0], ...foot, run[run.length - 1]], off = p => Math.min(...base.slice(1).map((q, i) => {
+        const a = base[i], l = (q[0] - a[0]) ** 2 + (q[1] - a[1]) ** 2 || 1, u = clamp(((p[0] - a[0]) * (q[0] - a[0]) + (p[1] - a[1]) * (q[1] - a[1])) / l, 0, 1);
+        return Math.hypot(a[0] + (q[0] - a[0]) * u - p[0], a[1] + (q[1] - a[1]) * u - p[1]);
+      }));
+      // a low hump swells out of the bonnet in a soft curve; anything taller gets a wall
+      const rise = p => { const y = lineAt(base, p[0]); return y == null ? 0 : Math.max(0, p[1] - y); };
+      if (Math.max(...run.map(rise)) < 0.062 && run.every((p, i) => !i || p[0] < run[i - 1][0] - 1e-6)) {
+        const bow = (p, q) => p && q ? Math.max(0, ...foot.filter(f => f[0] < p[0] && f[0] > q[0]).map(f => f[1] - lineAt([[p[0], p[1] - rise(p)], [q[0], q[1] - rise(q)]], f[0]))) : 0;
+        const row = run.map((p, i) => {
+          const o = rise(p), w = Math.min(0.11, o * 2.2), y = p[1] - o + Math.min(o, 0.0003 + Math.max(bow(run[i - 1], p), bow(p, run[i + 1])));
+          return [[xi - w - Math.min(0.02, o * 2), y], [xi - w, y], ...[1, 2, 3, 4, 5].map(k => { const t = k / 6; return [xi - w * (1 - t), p[1] - o + o * t * t * (3 - 2 * t)]; }), [xi, p[1]], [hw, p[1]]];
+        });
+        for (let i = 0; i + 1 < run.length; i++) {
+          const p = run[i], q = run[i + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, ref = [0, (p[0] - q[0]) / l, (q[1] - p[1]) / l], A = row[i], B = row[i + 1];
+          for (const s of [-1, 1]) for (let j = 0; j + 1 < A.length; j++)
+            skin.quad('paint', [s * A[j][0], A[j][1], p[0]], [s * A[j + 1][0], A[j + 1][1], p[0]], [s * B[j + 1][0], B[j + 1][1], q[0]], [s * B[j][0], B[j][1], q[0]], ref);
+        }
+        continue;
+      }
+      const c = run.map(p => Math.min(0.016, off(p) * 0.4));
+      const wall = run.map((p, i) => {
+        const a = run[Math.max(0, i - 1)], q = run[Math.min(run.length - 1, i + 1)], l = Math.hypot(q[0] - a[0], q[1] - a[1]) || 1;
+        return [p[0] - (q[1] - a[1]) / l * c[i], p[1] + (q[0] - a[0]) / l * c[i]];
+      });
+      for (const s of [-1, 1]) {
+        for (let i = 0; i + 1 < run.length; i++) {
+          const p = run[i], q = run[i + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, ref = [0, (p[0] - q[0]) / l, (q[1] - p[1]) / l], X = [xi + c[i], xi + c[i + 1]];
+          skin.quad('paint', [s * X[0], p[1], p[0]], [s * hw, p[1], p[0]], [s * hw, q[1], q[0]], [s * X[1], q[1], q[0]], ref);
+          skin.quad('paint', [s * xi, wall[i][1], wall[i][0]], [s * X[0], p[1], p[0]], [s * X[1], q[1], q[0]], [s * xi, wall[i + 1][1], wall[i + 1][0]], [-s, ref[1], ref[2]]);
+        }
+        skin.face(tidyLine(wall.concat(foot.slice().reverse()), true), [], (z, y) => [s * xi, y, z], [-s, 0, 0]);
+      }
+    }
+  } else {
+    const ring = outside.slice(first).concat([outside[0]]), over = overPanes(ring, panes.over, hw);
+    for (let i = 0; i + 1 < ring.length; i++) skinAcross(skin, ring[i], ring[i + 1], -hw, hw, over.get(i));
+  }
+  // dark, closed wheel wells and a plain floor between them, so no daylight shows through the car
+  const deep = tyreIn + P.wheel.w * 0.043 - R * 0.408 - 0.015, xm = low ? xi + 0.005 : deep, floor = outside[0][1], down = [0, -1, 0];
+  const flat = (za, zb, x) => skin.quad('dark', [-x, floor, za], [x, floor, za], [x, floor, zb], [-x, floor, zb], down);
+  flat(outside[0][0], outside[1][0], hw); flat(outside[N + 1][0], outside[N + 2][0], hw); flat(outside[2 * N + 2][0], outside[first][0], hw);
+  const zones = [{ x: xm, lines: [] }];
+  if (low) zones.push({ x: deep, lines: [] });
+  P.wells = { wz: WZ, R, r: lip, floor, zones };
+  [-WZ, WZ].forEach((wz, w) => {
+    const line = outside.slice(1 + w * (N + 1), 1 + (w + 1) * (N + 1));
+    flat(line[0][0], line[N][0], deep);
+    // under a low bonnet the inner half of the well stays below it
+    const under = low ? line.map(([z, y]) => [z, Math.min(y, lineAt(deck, z) - 0.03)]) : line;
+    zones[0].lines.push(line);
+    if (low) zones[1].lines.push(under);
+    for (const s of [-1, 1]) {
+      const tube = (l, xa, xb) => { for (let k = 0; k < N; k++) skin.quad('dark', [s * xa, l[k][1], l[k][0]], [s * xb, l[k][1], l[k][0]], [s * xb, l[k + 1][1], l[k + 1][0]], [s * xa, l[k + 1][1], l[k + 1][0]], [0, R - (l[k][1] + l[k + 1][1]) / 2, wz - (l[k][0] + l[k + 1][0]) / 2]); };
+      tube(line, hw, xm);
+      if (low) {
+        for (let k = 0; k < N; k++) skin.quad('dark', [s * xm, line[k][1], line[k][0]], [s * xm, line[k + 1][1], line[k + 1][0]], [s * xm, under[k + 1][1], under[k + 1][0]], [s * xm, under[k][1], under[k][0]], [s, 0, 0]);
+        tube(under, xm, deep);
+      }
+      for (let k = 1; k < N; k++) skin.tri('dark', [s * deep, under[0][1], under[0][0]], [s * deep, under[k][1], under[k][0]], [s * deep, under[k + 1][1], under[k + 1][0]], [s, 0, 0]);
+    }
+  });
+  P.line = deck;
+  P.deck = z => lineAt(deck, z);
+  P.sideX = half;
+  skin.done(P);
+}
+// A cabin with its windows let into it.
+//   roof: its side view, from the foot of the windscreen over the top to the foot of the rear window
+//   side: outlines of the side windows; over: windscreen, rear and roof glass (see overPanes)
+function glazedCabin(P, roof, width, bevel, round, side, over, soften) {
+  const skin = skinMaker(), half = width / 2, hw = half - bevel, n = roof.length;
+  let pts = roof.map(p => p.slice());
+  // run the windscreen and the rear slope on under the bodywork, so their feet are never seen
+  const sink = (from, foot) => {
+    const dz = foot[0] - from[0], dy = foot[1] - from[1], l = Math.hypot(dz, dy), nz = Math.abs(dy) / l * Math.sign(dz), ny = Math.abs(dz) / l;
+    for (let t = 0; t < 0.45; t += 0.01) {
+      const z = foot[0] + dz / l * t, y = foot[1] + dy / l * t, d = P.deck(z + nz * bevel);
+      if (d == null) return null;
+      if (y + ny * bevel < d - 0.03) return [z, y];
+    }
+    return null;
+  };
+  const sunk = new Set();
+  if (P.deck) {
+    const a = sink(pts[1], pts[0]);
+    if (a) { pts[0] = a; sunk.add(0); }
+    let k = n - 1;                                  // the last sloping edge; anything after it is the wall under it
+    while (k > 1 && !(pts[k - 1][0] - pts[k][0] > 0.15)) k--;
+    const c = sink(pts[k - 1], pts[k]);
+    if (c) { pts = pts.slice(0, k).concat([c, [c[0], Math.min(c[1] - 0.05, pts[n - 1][1])]]); sunk.add(k); sunk.add(k + 1); }
+  }
+  const inside = tidyLine(roundLine(pts, i => sunk.has(i) ? 0 : round), true), outside = growLine(inside, bevel);
+  const panes = (side || []).map(p => paneOf(p, 0.04)), last = inside.length - 1;
+  for (const s of [-1, 1]) skin.face(inside, panes, (z, y) => [s * half, y, z], [s, 0, 0]);
+  skin.edge(inside, outside, half, bevel, 2, i => i === last);
+  const glass = overPanes(outside, over, hw, P.deck);
+  for (let i = 0; i < last; i++) skinAcross(skin, outside[i], outside[i + 1], -hw, hw, glass.get(i));
+  skin.done(P, soften, true);
+  P.cabinX = half;
+}

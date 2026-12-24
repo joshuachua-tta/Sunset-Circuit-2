@@ -234,7 +234,7 @@ function gridReset() {
       if (sunsetDuel) car.name = 'Apex';
     }
     car.wallHits = 0; car.inWall = false;
-    car.speed = 0;
+    car.speed = 0; car.lightMode = 0; car.brakeHold = 0;      // brake lights never carry over from the last race
     car.finish = null;
     car.best = null;
     car.lapStart = 0;

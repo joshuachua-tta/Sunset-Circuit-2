@@ -2,27 +2,32 @@
 // Vinyls: art painted on a 1024x1024 canvas atlas and wrapped onto the paint body
 // by projection. Top half of the canvas = the car's sides (x: nose -> tail,
 // y: roof -> ground, same art on both sides). Bottom half = bonnet/roof/boot seen
-// from above (x: nose -> tail, y: left -> right). Front/back faces stay clear.
+// from above (x: nose -> tail, y: left -> right). The nose and the tail stay clear.
+// The art is fitted to the body and cabin (designGeo.body). Parts outside them (a wing, mirrors) take the
+// art next to them, folded back at the edge.
 // White pixels take the Vinyl colour, dark pixels stay dark (outlines); 'fixed'
 // designs keep their own colours.
 const VW = 1024, VH = 1024, SIDE_H = 500, TOP_Y = 532, TOP_H = 492;
+// Art lies exactly on the paint: level 1 a vinyl, 2 stripes, 3 a number, 4 the glow on the reward stage. The offset is
+// only just enough to win from the paint itself, so door lines, vents and lamps stay on top of it at any distance (12-24).
+const onPaint = level => ({ polygonOffset: true, polygonOffsetFactor: -0.12 * level, polygonOffsetUnits: -2 * level });
 function liveryGeo(design) {
   const g = designGeo[design];
   if (g.livery) return g.livery;
   const src = g.paint.index ? g.paint.toNonIndexed() : g.paint.clone();
-  src.computeBoundingBox();
-  const b = src.boundingBox, P = src.attributes.position, uv = [];
-  const L = b.max.z - b.min.z, H = b.max.y - b.min.y, W = b.max.x - b.min.x;
+  const b = g.body, P = src.attributes.position, uv = [];
+  const L = b.max.z - b.min.z, H = b.max.y - b.min.y, W = b.max.x - b.min.x, fold = t => clamp(t < 0 ? -t : t > 1 ? 2 - t : t, 0, 1);
   const a = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3(), n = new THREE.Vector3();
   for (let i = 0; i < P.count; i += 3) {
     a.fromBufferAttribute(P, i); c.fromBufferAttribute(P, i + 1); d.fromBufferAttribute(P, i + 2);
     n.copy(c).sub(a).cross(d.clone().sub(a)).normalize();
     const ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z);
+    const end = az > 0.82 && Math.min(b.max.z - a.z, a.z - b.min.z) < 0.35;     // nose and tail faces: clear strip
     for (const p of [a, c, d]) {
-      const u = (b.max.z - p.z) / L;
-      if (az > 0.82) uv.push(0.5, 1 - (SIDE_H + 16) / VH);                      // nose / tail faces: clear strip
-      else if (ax >= ay * 0.9) uv.push(u, 1 - (1 - (p.y - b.min.y) / H) * SIDE_H / VH);
-      else uv.push(u, 1 - (TOP_Y + (p.x - b.min.x) / W * TOP_H) / VH);
+      const u = fold((b.max.z - p.z) / L);
+      if (end) uv.push(0.5, 1 - (SIDE_H + 16) / VH);
+      else if (ax > 0.3 && ax >= ay * 0.9) uv.push(u, 1 - (1 - fold((p.y - b.min.y) / H)) * SIDE_H / VH);
+      else uv.push(u, 1 - (TOP_Y + fold((p.x - b.min.x) / W) * TOP_H) / VH);
     }
   }
   src.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
@@ -71,7 +76,7 @@ const VINYLS = {
   twotone: { name: 'Two-Tone', side: g => { vPoly(g, [[0, 330], [1024, 290], [1024, 500], [0, 500]]); fillOut(g, 0); g.fillStyle = V_OUT; g.fillRect(0, 0, 0, 0);
     g.strokeStyle = V_OUT; g.lineWidth = 6; g.beginPath(); g.moveTo(0, 330); g.lineTo(1024, 290); g.stroke(); } },
   chequer: { name: 'Chequer Fade', side: g => {
-    for (let x = 0; x < 1024; x += 32) for (let y = 236; y < 450; y += 32) if (((x + y) / 32) % 2 === 0) {
+    for (let x = 0; x < 1024; x += 32) for (let y = 236; y < 450; y += 32) if ((x + y - 236) / 32 % 2 === 0) {
       const t = 1 - x / 1024, s = 32 * Math.min(1, t * 1.5); if (s > 3) { g.fillStyle = '#fff'; g.fillRect(x + (32 - s) / 2, y + (32 - s) / 2, s, s); }
     }
   }, top: g => { for (let x = 0; x < 320; x += 36) for (let y = 0; y < 492; y += 36) if (((x + y) / 36) % 2 === 0) { const s = 36 * Math.min(1, (1 - x / 320) * 1.6); g.fillStyle = '#fff'; g.fillRect(x + (36 - s) / 2, y + (36 - s) / 2, s, s); } } },
@@ -210,8 +215,7 @@ function applyVinyl(m, id, colour, hue, tex) {        // tex: other art than the
   if (m.vinylMesh) { m.chassis.remove(m.vinylMesh); m.vinylMesh = null; }
   if (!VINYLS[id]) return;
   const v = VINYLS[id];
-  const mat = new THREE.MeshPhongMaterial({ map: tex || vinylTexture(id), color: v.fixed ? 0xffffff : colour, transparent: true, depthWrite: false, specular: 0x404040, shininess: 50,
-    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const mat = new THREE.MeshPhongMaterial({ map: tex || vinylTexture(id), color: v.fixed ? 0xffffff : colour, transparent: true, depthWrite: false, specular: 0x404040, shininess: 50, ...onPaint(1) });
   if (v.fixed) {               // full-colour vinyls (Joshua 12-11): one Hue slider turns the whole palette round the colour wheel
     mat.userData.hue = { value: (hue || 0) * Math.PI / 180 };
     mat.onBeforeCompile = sh => {
@@ -232,15 +236,14 @@ function stripeShell(design) {
   const g = designGeo[design];
   if (g.stripeShell) return g.stripeShell;
   const src = liveryGeo(design), P = src.attributes.position, UV = src.attributes.uv;
-  src.computeBoundingBox();
-  const b = src.boundingBox, halfW = (b.max.x - b.min.x) / 2, pos = [], uv = [];
+  const b = g.body, halfW = (b.max.x - b.min.x) / 2, pos = [], uv = [];
   const a = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3(), n = new THREE.Vector3();
   for (let i = 0; i < P.count; i += 3) {
     a.fromBufferAttribute(P, i); c.fromBufferAttribute(P, i + 1); d.fromBufferAttribute(P, i + 2);
     n.copy(c).sub(a).cross(d.clone().sub(a)).normalize();
     const ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z);
-    if (az > 0.82) continue;
-    if (ax >= ay * 0.9 && Math.abs(a.x + c.x + d.x) / 3 < halfW * 0.75) continue;
+    if (az > 0.82 && Math.min(b.max.z - a.z, a.z - b.min.z) < 0.35) continue;
+    if (ax > 0.3 && ax >= ay * 0.9 && Math.abs(a.x + c.x + d.x) / 3 < halfW * 0.75) continue;
     for (let k = i; k < i + 3; k++) { pos.push(P.getX(k), P.getY(k), P.getZ(k)); uv.push(UV.getX(k), UV.getY(k)); }
   }
   const geo = new THREE.BufferGeometry();
@@ -253,12 +256,12 @@ function stripeTexture(design, style) {
   const g = designGeo[design];
   g.stripeTex = g.stripeTex || {};
   if (g.stripeTex[style]) return g.stripeTex[style];
-  const b = liveryGeo(design).boundingBox, W = b.max.x - b.min.x, H = b.max.y - b.min.y, halfW = W / 2;
+  const b = g.body, W = b.max.x - b.min.x, H = b.max.y - b.min.y, halfW = W / 2;
   const row = x => TOP_Y + (x - b.min.x) / W * TOP_H;
   const lanes = { twin: [[0.1, 0.27], [-0.27, -0.1]], wide: [[-0.24, 0.24]], both: [[0.1, 0.27], [-0.27, -0.1]] }[style] || [];
   const t = canvasTexture(VW, VH, x2 => {
     x2.clearRect(0, 0, VW, VH); x2.fillStyle = '#fff';
-    for (const [l0, l1] of lanes) { const r0 = row(l0 * halfW / 0.95), r1 = row(l1 * halfW / 0.95); x2.fillRect(0, Math.min(r0, r1), VW, Math.abs(r1 - r0)); }
+    for (const [l0, l1] of lanes) { const r0 = row(l0 * g.lanes * halfW / 0.95), r1 = row(l1 * g.lanes * halfW / 0.95); x2.fillRect(0, Math.min(r0, r1), VW, Math.abs(r1 - r0)); }
     if (style === 'side' || style === 'both') {
       const yA = 0.5, yB = 0.5 + 0.07 / H;                  // same band as the old ribbon: half height, 7 cm tall
       x2.fillRect(0, (1 - yB) * SIDE_H, VW, (yB - yA) * SIDE_H);
@@ -271,8 +274,7 @@ const STRIPE_WHITE = new THREE.Color(0xf4ecdc);
 function applyStripes(m, style) {
   if (m.stripeMesh) { m.chassis.remove(m.stripeMesh); m.stripeMesh.material.dispose(); m.stripeMesh = null; }
   if (!RIBBONS[style] || style === 'none') return;
-  const mat = new THREE.MeshPhongMaterial({ map: stripeTexture(m.design, style), transparent: true, depthWrite: false,
-    polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+  const mat = new THREE.MeshPhongMaterial({ map: stripeTexture(m.design, style), transparent: true, depthWrite: false, ...onPaint(2) });
   const mesh = new THREE.Mesh(stripeShell(m.design), mat);
   // the Stripe colour, gloss and reflections follow the body paint and the Stripe part live,
   // so the Garage sliders (which set the part material) still work
@@ -288,89 +290,6 @@ function applyStripes(m, style) {
 }
 
 for (const id in VINYLS) VINYL_NAMES[id] = VINYLS[id].name;
-// where number decals go: found by firing rays at the body (both doors, roof)
-function decalSpots(design) {
-  const g = designGeo[design];
-  if (g.decals) return g.decals;
-  const mesh = new THREE.Mesh(g.paint, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
-  g.paint.computeBoundingBox(); g.glass.computeBoundingBox();
-  const b = g.paint.boundingBox, gb = g.glass.boundingBox, ray = new THREE.Raycaster(), out = [];
-  // open cars with no windows (the Oasis buggy, 12-12): use the middle of the tub, a smaller number higher up
-  // the side (clear of the nerf bars), and a bonnet number instead of a roof one
-  const open = gb.isEmpty();
-  const yDoor = b.min.y + (b.max.y - b.min.y) * (open ? 0.6 : 0.36), zMid = open ? (b.min.z + b.max.z) / 2 : (gb.min.z + gb.max.z) / 2;
-  for (const sx of [-1, 1]) {
-    ray.set(new THREE.Vector3(sx * 3, yDoor, zMid - 0.1), new THREE.Vector3(-sx, 0, 0));
-    const hit = ray.intersectObject(mesh)[0];
-    if (hit) out.push({ p: hit.point.clone(), n: new THREE.Vector3(sx, 0, 0), size: open ? 0.4 : 0.5 });
-  }
-  ray.set(new THREE.Vector3(0, b.max.y + 2, open ? b.max.z * 0.68 : zMid - 0.15), new THREE.Vector3(0, -1, 0));
-  const top = ray.intersectObject(mesh)[0];
-  if (top && top.face && top.face.normal.y > 0.6 && (open || top.point.y > gb.max.y - 0.1)) out.push({ p: top.point.clone(), n: new THREE.Vector3(0, 1, 0), size: open ? 0.5 : 0.6, roof: true });
-  return (g.decals = out);
-}
-// Side details (door lines, vents, number boards, sills, mirrors) are pulled
-// onto the body surface so none of them float off the side of the car.
-function snapToBody(parts, paintGeo) {
-  const body = new THREE.Mesh(paintGeo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
-  const ray = new THREE.Raycaster(), box = new THREE.Box3(), c = new THREE.Vector3();
-  for (const [geo] of parts) {
-    geo.computeBoundingBox(); box.copy(geo.boundingBox); box.getCenter(c);
-    if (Math.abs(c.x) < 0.55) continue;
-    const sx = Math.sign(c.x), inner = sx > 0 ? box.min.x : -box.max.x, outer = sx > 0 ? box.max.x : -box.min.x;
-    let surf = null;
-    for (const z of [c.z, box.min.z + 0.02, box.max.z - 0.02]) {
-      ray.set(new THREE.Vector3(sx * 3, c.y, z), new THREE.Vector3(-sx, 0, 0));
-      const h = ray.intersectObject(body)[0];
-      if (h) surf = Math.max(surf == null ? -1 : surf, Math.abs(h.point.x));
-    }
-    if (surf == null) continue;
-    let move = 0;
-    if (inner - surf > 0.012) move = inner - surf - 0.004;                                        // floating: sit it on the body
-    if (outer - move - surf > 0.06 && box.max.y - box.min.y < 0.2) move = outer - surf - 0.04;     // sills: no more than 4 cm proud
-    if (move > 0) { geo.translate(-sx * move, 0, 0); geo.computeBoundingBox(); }
-  }
-}
-// Parts that sat on the bonnet or deck where bodyShell raised a fender over a
-// wheel are lifted back onto the new surface, so they don't sink into it.
-function liftOntoFenders(P, parts, paintGeo) {
-  if (!P.humps) return;
-  const body = new THREE.Mesh(paintGeo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
-  const ray = new THREE.Raycaster(), box = new THREE.Box3(), c = new THREE.Vector3(), down = new THREE.Vector3(0, -1, 0);
-  for (const [geo] of parts) {
-    geo.computeBoundingBox(); box.copy(geo.boundingBox); box.getCenter(c);
-    if (box.max.y - box.min.y > 0.25) continue;
-    const ax = Math.min(Math.abs(box.min.x), Math.abs(box.max.x)) * (box.min.x * box.max.x > 0 ? 1 : 0);   // nearest |x| of the part
-    const hit = P.humps.some(h => ax > h.inner - 0.05 && h.zones.some(([a, b]) => c.z > a && c.z < b));
-    if (!hit) continue;
-    let surf = -9;
-    for (const [x, z] of [[c.x, c.z], [box.min.x, c.z], [box.max.x, c.z], [c.x, box.min.z], [c.x, box.max.z]]) {
-      ray.set(new THREE.Vector3(x, 3, z), down);
-      const h = ray.intersectObject(body)[0];
-      if (h && h.point.y > surf) surf = h.point.y;
-    }
-    if (surf > box.max.y - 0.01) geo.translate(0, surf - box.max.y + 0.012, 0);
-  }
-}
-// With a smoothed side profile (P.smooth) the nose and tail corners come down a
-// little: lamps lying on those slopes are moved so they sit on the new surface.
-function settleLamps(P, parts, paintGeo) {
-  if (!P.smooth) return;
-  const body = new THREE.Mesh(paintGeo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
-  const ray = new THREE.Raycaster(), box = new THREE.Box3(), c = new THREE.Vector3(), down = new THREE.Vector3(0, -1, 0);
-  for (const [geo] of parts) {
-    geo.computeBoundingBox(); box.copy(geo.boundingBox); box.getCenter(c);
-    if (box.max.y - box.min.y > 0.15 || box.max.x - box.min.x < 0.15 || Math.abs(c.z) < 1.3) continue;
-    let gap = -9;
-    for (const z of [box.min.z + 0.02, c.z, box.max.z - 0.02]) {
-      ray.set(new THREE.Vector3(c.x, 3, z), down);
-      const h = ray.intersectObject(body)[0];
-      if (h && h.face.normal.y > 0.3) gap = Math.max(gap, h.point.y - c.y);   // the highest surface under the lamp
-    }
-    if (gap === -9) continue;
-    if (Math.abs(gap) > 0.005 && Math.abs(gap) < 0.1) geo.translate(0, gap + 0.008, 0);
-  }
-}
 const designLen = P => {
   const box = new THREE.Box3();
   [...P.paint, ...P.glass, ...P.detail.map(d => d[0]), ...P.light.map(d => d[0])].forEach(g => { g.computeBoundingBox(); box.union(g.boundingBox); });
@@ -385,14 +304,15 @@ for (const [id, build] of Object.entries(DESIGNS)) {
   // so they come out round (and wider than the tyre) after the squeeze
   { const k0 = squeezeOf(designLen(P)); if (k0 < 1) { ARCH_KZ = 1 / k0; P = { paint: [], glass: [], detail: [], light: [] }; build(P); } }
   ARCH_KZ = 1;
-  { const bodyGeo = mergeGeos(P.paint.map(g => [g])); snapToBody(P.detail, bodyGeo); snapToBody(P.light, bodyGeo); liftOntoFenders(P, P.detail, bodyGeo); liftOntoFenders(P, P.light, bodyGeo); settleLamps(P, P.light, bodyGeo); }
+  let squeeze = 1;
+  seatSides(P);
   // Joshua (11-30): no car longer than 4.5 m. Anything over 4.3 m is squeezed
   // front-to-back so the longest (4.86 m) comes out at 4.48 m, keeping the order.
   {
     const all = [...P.paint, ...P.glass, ...P.detail.map(d => d[0]), ...P.light.map(d => d[0])];
     const len = designLen(P);
     if (len > 4.3) {
-      const k = squeezeOf(len);
+      const k = squeeze = squeezeOf(len);
       // small parts (lamps, pipes, badges) slide with the body instead of being
       // squashed, so round tail lamps and exhausts stay round
       const small = new Set([...P.detail, ...P.light].map(d => d[0]).filter(g => g.boundingBox.max.z - g.boundingBox.min.z < 0.35));
@@ -405,9 +325,10 @@ for (const [id, build] of Object.entries(DESIGNS)) {
       if (P.exhaust) P.exhaust.forEach(e => { e[2] *= k; });
     }
   }
-  const w = P.wheel;
+  const w = P.wheel, body = new THREE.Box3();             // the body and cabin alone, without wings and mirrors
+  (P.shell || P.paint).forEach(g => body.union(g.boundingBox));
   designGeo[id] = {
-    wheel: w, wheels: {}, exhaust: P.exhaust,
+    wheel: w, wheels: {}, exhaust: P.exhaust, squeeze, body, lanes: P.lanes || 1,
     paint: mergeGeos(P.paint.map(g => [g])), glass: mergeGeos(P.glass.map(g => [g])),
     detail: mergeColoured(P.detail.filter(([, hex]) => !PART_OF[hex])),
     parts: Object.fromEntries(['trim', 'chrome', 'stripe'].map(k => [k, mergeColoured(P.detail.filter(([, hex]) => PART_OF[hex] === k))])),
