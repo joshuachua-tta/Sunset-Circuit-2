@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------- track unlocks
-// Joshua 12-23: a new player has the Forest, Desert and Mountain Beginner tracks. Clearing a track's forward direction
-// opens its reverse and its partner, the same level's track three biomes on: Forest opens Jungle, Desert opens Island,
+// Joshua 12-24: everyone has all six Beginner tracks, forward. Clearing a track's forward direction opens its reverse
+// and, above Beginner, its partner, the same level's track three biomes on: Forest opens Jungle, Desert opens Island,
 // Mountain opens City. Clearing a reverse opens nothing. A track is cleared by a podium in any race, by Gold in Time
 // Trial, or by a top 3 overall in a championship it is part of, all on any difficulty. The first three tracks of the
 // higher levels open through their championship (cups.js). Saved: track medals (profile.stats.best), Time Trial medals
@@ -17,10 +17,11 @@ const levelIn = (folder, level) => coursesIn(folder).find(t => t.level === level
 const trackPartner = def => { const i = FOLDERS.findIndex(f => f[0] === folderOf(def)); return i < 3 ? null : levelIn(FOLDERS[i - 3][0], def.level); };
 function trackOpen(def, rev) {
   def = def.base || def;
-  const partner = trackPartner(def);
   if (mode === 'test' || profile.allTracks || trackCleared(rev ? def.rev : def)) return true;
   if (rev) return trackCleared(def);
-  return partner ? trackCleared(partner) : def.level === courseOrder[0];
+  if (def.level === courseOrder[0]) return true;
+  const partner = trackPartner(def);
+  return !!partner && trackCleared(partner);
 }
 // what opens this layout, for the menus ('' = it is open)
 function trackGoal(def, rev) {
@@ -30,8 +31,7 @@ function trackGoal(def, rev) {
   return from ? (mode === 'trial' ? 'Gold on ' : 'Podium on ') + from.name + dirTag() : 'Podium in ' + CUPS.find(c => c.legs.includes(def)).name;
 }
 // The menus show open tracks and the ones that can be won next; anything further away stays hidden.
-// Every biome shows at least its Beginner track.
-const trackShown = def => trackOpen(def) || def.level === courseOrder[0] || (trackPartner(def) && trackOpen(trackPartner(def))) ||
+const trackShown = def => trackOpen(def) || (trackPartner(def) && trackOpen(trackPartner(def))) ||
   CUPS.some(c => c.legs.includes(def) && cupOpen(c));
 const shownIn = folder => coursesIn(folder).filter(trackShown);
 const openLayouts = () => ALL_TRACKS.filter(d => trackOpen(d, d.reversed)).map(d => d.id);

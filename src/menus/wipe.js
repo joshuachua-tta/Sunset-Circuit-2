@@ -80,7 +80,7 @@ function wipeBack() {
   if (menuStep === 'setup') return mode === 'test' ? null : mode;
   if (menuStep === 'car') return carFrom === 'title' ? null : carFrom === 'cups' ? 'cups' : mode;
   if (menuStep === 'garage') return garageFrom === 'title' && !garageView && !(garageTab === 'look' && garageSub) ? 'garage' : null;
-  return (menuStep === 'cups' && !cupWin) || menuStep === 'profile' ? menuStep : null;
+  return menuStep === 'cups' || menuStep === 'profile' ? menuStep : null;
 }
 
 // Ignore repeated menu actions, including synthetic gamepad clicks, during the wipe.

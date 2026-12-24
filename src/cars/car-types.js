@@ -94,7 +94,7 @@ function deriveCar(c, k) {
   const t = (k.drift - 1) / 9;
   Object.assign(c, {
     topSpeed: 1.01 * (1 - 0.015 * (10 - k.top)), accel: 1 - 0.02 * (10 - k.accel), hiTurn: 1 + 0.7 * (k.handle - 1) / 9,
-    nitroGain: 1 + 0.06 * (k.drift - 5), nitroTank: 1 - 0.05 * (10 - k.nitro), brakePower: 1 + 0.06 * (k.brake - 6),
+    nitroGain: 1 + 0.06 * (k.drift - 5), nitroTank: 1 - 0.05 * (10 - k.nitro), idleGain: 1, fillTank: 1, brakePower: 1 + 0.06 * (k.brake - 6),
     dirtLoss: (STAT_MAX - k.offroad) * 0.1,
     driftHold: 0.2 + 0.08 * (k.drift - 1) });    // seconds a handbrake slide holds before it starts to recover
   for (const [key, [mesa, peg]] of Object.entries(DRIFT_ENDS)) c[key] = mesa + (peg - mesa) * t;

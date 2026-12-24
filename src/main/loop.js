@@ -80,7 +80,7 @@ function frame(now) {
   followSunShadow(player);
   animDecals(clock);                    // moving number decals (12-13)
   if (state === 'menu') {
-    drawBigSpeedo(); drawShowroom(dt); renderMirror(); updatePlates(dt);
+    drawBigSpeedo(); drawShowroom(dt); drawTrackModel(); renderMirror(); updatePlates(dt);
     return;
   }
   if (rewardOn) { drawRewards(dt); renderMirror(); updatePlates(dt); return; }

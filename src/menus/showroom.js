@@ -74,25 +74,26 @@ function syncFlight() {
     }
   });
 }
-function mountFlight(existing) {
+function mountFlight(existing, track = TRACK) {
   const slot = $('flightSlot');
+  $('flightToggle').classList.remove('hidden');
   const video = existing || document.createElement('video');
   slot.replaceWith(video);
   if (!existing) {
     video.id = 'trackFlight';
-    video.dataset.track = TRACK.id;
-    video.setAttribute('aria-label', 'Flyover of ' + TRACK.name);
+    video.dataset.track = track.id;
+    video.setAttribute('aria-label', 'Flyover of ' + track.name);
     video.muted = video.loop = video.playsInline = true;
     video.preload = 'auto';
     video.onerror = () => {
       // Standalone copies without the video folder still have the embedded map.
       const map = new Image();
-      map.alt = TRACK.name;
-      map.src = MINI[TRACKS.indexOf(TRACK.base)];
+      map.alt = track.name;
+      map.src = MINI[TRACKS.indexOf(track.base)];
       video.replaceWith(map);
-      $('flightToggle').remove();
+      $('flightToggle').classList.add('hidden');
     };
-    video.src = 'assets/previews/' + TRACK.id + '.mp4';
+    video.src = 'assets/previews/' + track.id + '.mp4';
   }
   syncFlight();
 }

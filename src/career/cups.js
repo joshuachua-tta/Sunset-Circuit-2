@@ -3,8 +3,8 @@
 // The player picks the race difficulty; trophies are kept per difficulty like the track medals, and every race
 // counts for its layout's medal too. All three races score the same, against the same drivers. Race 1 starts from
 // the back. After that only the player's slot is reversed (leading the cup = last on the grid, lowest score =
-// first) and the rivals fill the other slots in cup order. Rival speeds are untouched. Only the
-// Sunrise Cup is open at the start. The Breeze Cup opens once all three of its tracks are open. A top 3 overall on any difficulty clears the layouts raced (see unlocks.js) and, for a forward cup,
+// first) and the rivals fill the other slots in cup order. Rival speeds are untouched. The
+// Sunrise and Breeze Cups are open from the start. A top 3 overall on any difficulty clears the layouts raced (see unlocks.js) and, for a forward cup,
 // its reverse cup and the next level's cup in the same biomes.
 // The cup being driven is saved between races in profile.cup; trophies in profile.cups ('id|difficulty').
 const CUP_RACES = 3;
@@ -27,15 +27,13 @@ if (profile.cup && !(CUPS.some(c => c.id === profile.cup.id) && profile.cup.race
 allRivals.forEach((car, i) => { car.uid = i; });           // which car (paint and model) a saved rival drives
 const cupOf = id => CUPS.find(c => c.id === id);
 const cupWon = cup => MEDAL_DIFFS.some(d => profile.cups[cup.id + '|' + d] <= 3);
-// the cup to beat first: the forward cup for a reverse cup, Sunrise for Breeze, else the level before in the same biomes
-const cupBefore = cup => CUPS[CUPS.indexOf(cup) - (cup.reverse ? 1 : cup === CUPS[2] ? 2 : 4)];
-const cupOpen = cup => profile.allTracks || !cupBefore(cup) || cupWon(cupBefore(cup)) || (cup === CUPS[2] && cup.legs.every(leg => trackOpen(leg)));
-const cupShown = cup => cupOpen(cup) || cupOpen(cupBefore(cup));
+// the cup to beat first: the forward cup for a reverse cup, none for Sunrise and Breeze, else the level before in the same biomes
+const cupBefore = cup => CUPS[CUPS.indexOf(cup) - (cup.reverse ? 1 : 4)];
+const cupOpen = cup => profile.allTracks || !cupBefore(cup) || cupWon(cupBefore(cup));
 const legName = leg => leg.base.name + dirTag(leg.reversed);
 const legMap = leg => '<img src="' + MINI[TRACKS.indexOf(leg.base)] + '" alt="">';
 let cupOn = false, cupSlot = null, cupBack = null;         // driving a cup race; the player's grid slot; what to restore after
-let cupPick = null, cupDiff = null, cupSure = false;       // the championships screen
-let cupWin = false;                                        // the window with the picked cup's details
+let cupPick = null, cupLeg = 0, cupDiff = null, cupSure = false;       // the championships screen
 
 // everyone in the cup, best first: points, then the better total of places, then the last race
 function cupTable(c = profile.cup) {
@@ -44,7 +42,6 @@ function cupTable(c = profile.cup) {
 const cupRank = c => cupTable(c).indexOf(c.me) + 1;
 const cupStart = c => c.race === 0 || !c.field ? FIELD_BY_DIFF[c.diff] : FIELD_BY_DIFF[c.diff] - cupRank(c) + 1;   // 1 = front
 function startCup(cup, diff) {
-  cupWin = false;
   profile.cup = { id: cup.id, diff, car: carType.id, race: 0, field: null, me: { pts: 0, sum: 0, last: 0 } };
   saveProfile(); driveCup();
 }
@@ -157,17 +154,16 @@ function cupsHTML() {
       '<div class="mbar"><button type="button" class="ghost" id="cupquit">' + (cupSure ? 'Tap again to give up' : 'Give up this cup') + '</button>' +
         '<button id="go" type="button" class="mbtn">RACE ' + (c.race + 1) + mi('next') + '</button></div>';
   }
-  const list = CUPS.filter(cupShown), open = list.filter(cupOpen);
-  if (!open.includes(cupPick)) { cupPick = open.find(c => !cupWon(c)) || open.at(-1); cupWin = false; }
+  if (!cupPick) { cupPick = CUPS.find(c => cupOpen(c) && !cupWon(c)) || CUPS[0]; cupLeg = 0; }
   if (!cupDiff) cupDiff = Object.keys(profile.cups).length ? difficulty : 'Easy';
-  // the Forest and Jungle halves side by side, a row for each level and direction
-  const row = cup => cup.level + cup.reverse, rows = [...new Set(list.map(row))];
-  return (cupWin ? cupWinHTML(cupPick) : '') + topBar('cups', 'CHAMPIONSHIPS') +
-    '<div class="cuplist" style="' + FOLDERS.map(([id, , icon]) => '--' + id + ':url(' + icon + ')').join(';') + '">' + list.map(cup =>
-      '<button type="button" class="cupcard' + (cup === cupPick ? ' on' : '') + '" style="--row:' + (rows.indexOf(row(cup)) + 1) + ';--col:' + (cup.group + 1) + '" data-cup="' + cup.id + '"' + (cupOpen(cup) ? '' : ' disabled') + '>' +
+  // all 20 cups down the left (Joshua 12-24), the picked one on the right
+  return topBar('cups', 'CHAMPIONSHIPS') +
+    '<div class="cuplist" style="' + FOLDERS.map(([id, , icon]) => '--' + id + ':url(' + icon + ')').join(';') + '">' + CUPS.map(cup =>
+      '<button type="button" class="cupcard' + (cup === cupPick ? ' on' : '') + (cupOpen(cup) ? '' : ' locked') + '" data-cup="' + cup.id + '" aria-pressed="' + (cup === cupPick) + '">' +
         '<span class="cuphead"><b>' + cup.name + '</b>' + cupBadges(cup) + '</span>' +
         '<span class="cupbiomes">' + cup.legs.map(leg => '<i role="img" aria-label="' + leg.base.biome + '" style="--icon:var(--' + folderOf(leg) + ')"></i>').join('') + '</span>' +
-        (cupOpen(cup) ? '<span class="cupbest">' + cupTrophies(cup) + '</span>' : '<span class="cuplock">' + mi('lock') + 'Beat ' + cupBefore(cup).name + '</span>') + '</button>').join('') + '</div>';
+        (cupOpen(cup) ? '<span class="cupbest">' + cupTrophies(cup) + '</span>' : '<span class="cuplock">' + mi('lock') + 'Beat ' + cupBefore(cup).name + '</span>') + '</button>').join('') + '</div>' +
+    cupInfoHTML(cupPick);
 }
 const cupBadges = cup => '<span class="mlv ' + cup.level + '">' + levelName(cup).toUpperCase() + '</span>' + (cup.reverse ? '<span class="cuprev">' + mi('moon') + 'REVERSE</span>' : '');
 // your best result on each difficulty (a dash = not raced)
@@ -175,24 +171,39 @@ const cupTrophies = cup => MEDAL_DIFFS.map(d => {
   const p = medalPos(cup.id, d, profile.cups);
   return '<span class="cuppill ' + (['gold', 'silver', 'bronze'][p - 1] || '') + '" aria-label="' + d + ': ' + (p ? ordinal(p) : 'not raced') + '"><i class="mdot ' + d + '"></i>' + (p ? ordinal(p) : '&ndash;') + '</span>';
 }).join('');
-// tapping a card opens the rest: tracks, suggested car, difficulty
-function cupWinHTML(cup) {
-  return '<div class="modeWin" role="dialog" aria-modal="true" aria-labelledby="cupTitle"><div class="modeBox cupBox">' +
-    '<header><h2 id="cupTitle">' + cup.name + '</h2>' + cupBadges(cup) + '<button type="button" class="mround" id="cupClose" aria-label="Close">' + mi('close') + '</button></header>' +
-    '<ol class="cuplegs">' + cup.legs.map(leg => '<li>' + legMap(leg) + '<b>' + legName(leg) + '</b></li>').join('') + '</ol>' +
-    '<p class="cupnote"><b>Suggested: Tier ' + cup.tier + ' car.</b> Finish in the top 3 overall to beat the cup. The winner gets ' + money(CUP_PAY[cupDiff][0]) + '.</p>' +
+// the picked cup: its three track buttons, the video and map windows for one of them, suggested car, difficulty
+function cupInfoHTML(cup) {
+  const open = cupOpen(cup);
+  return '<section class="cupinfo"><header><h2>' + cup.name + '</h2>' + cupBadges(cup) + '</header>' +
+    '<div class="cupview"><div class="cupwins">' +
+        '<div class="cupwin cupvid"><span id="flightSlot"></span><div id="cupLegName">' + legName(cup.legs[cupLeg]) + '</div><button type="button" id="flightToggle"></button></div>' +
+        '<div class="cupwin modelBox" id="modelSlot"></div></div>' +
+      '<div class="cuptracks">' + cup.legs.map((leg, i) => '<button type="button" class="' + (i === cupLeg ? 'on' : '') + '" data-leg="' + i + '" aria-pressed="' + (i === cupLeg) + '" aria-label="Track ' + (i + 1) + ': ' + legName(leg) + '">' +
+        '<b>#' + (i + 1) + '</b>' + legMap(leg) + '</button>').join('') + '</div></div>' +
+    '<p class="cupnote"><b>Suggested: Tier ' + cup.tier + ' car.</b> <span>Finish in the top 3 overall to beat the cup. The winner gets ' + money(CUP_PAY[cupDiff][0]) + '.</span></p>' +
     '<footer><div><div class="mlab">Difficulty</div>' + seg(MEDAL_DIFFS.map(d => [d, '<i class="mdot ' + d + '"></i>' + d.toUpperCase()]), cupDiff, 'cupdiff') + '</div>' +
-      '<button id="go" type="button" class="mbtn">NEXT' + mi('next') + '</button></footer></div></div>';
+      '<button id="go" type="button" class="mbtn"' + (open ? '' : ' disabled') + '>' + (open ? 'NEXT' + mi('next') : 'LOCKED' + mi('lock')) + '</button></footer></section>';
 }
-function showCup(open) {
-  cupWin = open;
-  showMenu('cups'); cupFocus();
-  if (open) popWindow();
+// Pointing at a track button (or tapping it, or moving to it with keys) swaps both windows to that track.
+function showCupLeg(i) {
+  if (i === cupLeg) return;
+  cupLeg = i;
+  const leg = cupPick.legs[i], slot = document.createElement('span');
+  $('panel').querySelectorAll('[data-leg]').forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-pressed', k === i); });
+  releaseFlight();
+  $('panel').querySelector('.cupvid > img')?.remove();
+  slot.id = 'flightSlot';
+  $('cupLegName').before(slot);
+  mountFlight(null, leg);
+  $('cupLegName').textContent = legName(leg);
+  mountTrackModel($('modelSlot'), leg);
 }
-const cupFocus = () => focusSel(profile.cup || cupWin ? '#go' : '[data-cup="' + cupPick.id + '"]');
+const cupFocus = () => focusSel(profile.cup ? '#go' : '[data-cup="' + cupPick.id + '"]');
 function setupCups(on) {
-  on('[data-cup]', b => { cupPick = cupOf(b.dataset.cup); showCup(true); });
-  on('#cupClose', () => showCup(false));
+  $('panel').querySelector('.cupcard.on')?.scrollIntoView({ block: 'nearest' });
+  on('[data-cup]', b => { cupPick = cupOf(b.dataset.cup); cupLeg = 0; showMenu('cups'); if (cupOpen(cupPick)) focusSel('#go'); else cupFocus(); });
+  for (const b of $('panel').querySelectorAll('[data-leg]'))
+    for (const type of ['pointerenter', 'focus', 'click']) b.addEventListener(type, () => showCupLeg(+b.dataset.leg));
   on('[data-cupdiff]', b => { cupDiff = b.dataset.cupdiff; showMenu('cups'); focusSel('[data-cupdiff="' + cupDiff + '"]'); });
   on('#cupquit', () => {
     if (!cupSure) cupSure = true; else { cupSure = false; profile.cup = null; saveProfile(); }

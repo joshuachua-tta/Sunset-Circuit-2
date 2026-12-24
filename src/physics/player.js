@@ -115,10 +115,12 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
     // Full lock at speed earns the corner bonus even before the tyres slide.
     const fullLock = p.isPlayer && vf > 12 && Math.abs(p.steer) >= .95;
     const roadGain = Math.max(realSlide ? .22 : p.drifting ? .055 : 0, fullLock ? .055 : 0);
-    const active = (loose ? lerp(roadGain, dirtNitro(vf, p.vx * fz - p.vz * fx), loose) : roadGain) + (p.inTow ? .055 : 0);
-    gain = ((p.nitroOn ? 0 : .05) + active) * carType.nitroGain;
+    const slideGain = loose ? lerp(roadGain, dirtNitro(vf, p.vx * fz - p.vz * fx), loose) : roadGain;
+    // The Drift stat raises only the nitro earned by drifting, not the slow refill or the slipstream (Joshua 12-24).
+    gain = ((p.nitroOn ? 0 : .05) + (p.inTow ? .055 : 0)) * carType.idleGain + slideGain * carType.nitroGain;
   }
-  p.nitro = clamp(p.nitro + (gain - (p.nitroOn ? .3 : 0)) / carType.nitroTank * dt, 0, 1);
+  // Every tank takes the same time to fill, whatever its size; a bigger one only burns longer (Joshua 12-24).
+  p.nitro = clamp(p.nitro + (gain / carType.fillTank - (p.nitroOn ? .3 : 0) / carType.nitroTank) * dt, 0, 1);
   if (p.nitroOn) {
     if (p.nitro <= 0) {
       p.nitroOn = false; p.nitroLock = true; p.nitroBeep = 0;

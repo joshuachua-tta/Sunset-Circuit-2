@@ -52,7 +52,7 @@ node build.js --check   # fails if index.html is stale or was hand-edited
 | Input | `input/keyboard.js`, `input/gamepad.js`, `input/touch.js` |
 | Online | `online/leaderboard.js` (Firestore REST, name filter, podium), `online/ghost.js` (Time Trial lap recording, ghost encode/decode, setup-screen ghost pick, see-through ghost car + HUD gap) |
 | Audio | `audio/engines.js` (engine and gear shift sounds: ENGINE_VOICES per make, ENGINE_TUNES pitch per car, picked by Joshua on `sound-test/index.html`), `audio/drift.js` (DRIFT_VOICES: the squeal per make, picked on the same page), `audio/effects.js` (nitro fire and rush, crashes with rivals and walls, wall scrape, transition whoosh, menu and garage taps, same page), `audio/sound.js` (mix, wind and tyre noise, nitro run-out, beeps), `audio/music.js` (step-sequencer songs + recorded loops, SONGS.pineCircuit), `audio/grid-sounds.js` (every car idling and revving on the grid in the opening shots, heard from the camera) |
-| Menus | `menus/menus.js` (showMenu, menuBack, topBar, ranksOpen leaderboard card, profile screen, minimap previews), `ui/sc2-logo.html` (Sundown logo symbols `#sc2-logo`, `#sc2-icon`), `ui/favicon.html` (tab icon from `assets/icons/sc2-icon.png`), `menus/paint-picker.js`, `menus/results.js` (placement, then the rewards one by one with credits and driver gauge), `menus/rewards.js` (level-up and achievement showcase on a stage with the player's car, parts to hover or tap), `menus/podium.js` (fade to blue, the car drives onto a podium and turns beside the results) |
+| Menus | `menus/menus.js` (showMenu, menuBack, topBar, ranksOpen leaderboard card, profile screen, minimap previews), `ui/sc2-logo.html` (Sundown logo symbols `#sc2-logo`, `#sc2-icon`), `ui/favicon.html` (tab icon from `assets/icons/sc2-icon.png`), `menus/track-model.js` (the 3D model of the picked track under the preview video, one full turn every 10 s, drag to turn it, built from the track's own data; mountTrackModel(box, def) puts it in any menu box), `menus/paint-picker.js`, `menus/results.js` (placement, then the rewards one by one with credits and driver gauge), `menus/rewards.js` (level-up and achievement showcase on a stage with the player's car, parts to hover or tap), `menus/podium.js` (fade to blue, the car drives onto a podium and turns beside the results) |
 | Physics | `physics/player.js` (updatePlayer: grip, drift, nitro, rally), `physics/contact.js` (car hitboxes, bumps) |
 | Camera | `camera/camera.js` (CAMS), `camera/race-start.js` (START_SHOTS before the race, 3-2-1-GO: startBeat / startGo, flight into the driving view, chase camera), `camera/finish-show.js` (the 5 s after the line: 1/50 speed, still camera, place titles, confetti) |
 | HUD | `hud/hud.js` (minimap, speed, position), `hud/speedos.js` (the 12 Speedo styles: add a style there and its price in CREDIT_LOOKS), `hud/mirror-and-plates.js` |
@@ -116,6 +116,9 @@ Gameplay and scope
   and rebuild; `node build.js` warns when they are out of date.
 - Off-road nitro refills only by slide angle: the full-turn amount at 10 degrees,
   rising to 3x at 60, whether drifting or sliding (dirtNitro in player.js).
+- Player nitro (Joshua 12-24): every tank takes the same time from empty to full, whatever the Nitro stat; the stat only makes it burn longer.
+  The Drift stat raises only the nitro earned by drifting, not the slow refill or slipstream. Rivals keep the older refill
+  their pace was tuned with (rivalRefill in ai/rivals.js).
 
 Look and feel
 - Fonts: Orbitron for titles/HUD, Titillium Web for small text. Position shows
@@ -125,6 +128,7 @@ Look and feel
   The cart window lists locked looks first with what they need, then the ones for sale, then Pay, Back to cosmetics (the page you were on, at the look tapped last) and Leave without buying (empties the cart). Nothing can be paid for while a locked look is in the cart: Pay is grey and shakes the locked rows. In a cosmetics page, BACK TO COSMETICS or the COSMETICS tab returns to the main cosmetics menu, and the tab always opens on that menu. The car's name, tier and PI sit over the car.
 - Garage look pictures (Joshua 12-24) are still images of a matte black car, zoomed in on small looks, so the Garage stays light: never render them live.
   After adding or changing a look: `node build.js`, `node src/garage/look-shots.cjs` (opens a browser page that saves the pictures), then `node build.js` again.
+- Track maps (Joshua 12-24): white is road, brown is offroad, on the flat outlines, the race map and the 3D models (MAP_ROAD, MAP_DIRT, mapDirt in menus.js).
 - Graphics effects each have a Settings switch. Heat haze was removed: don't
   re-add it.
 - Mountain stone bridges are icy, never green (Joshua 12-23). Tarmac fades into dirt at every

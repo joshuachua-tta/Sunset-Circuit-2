@@ -250,13 +250,21 @@ body.inmenu #notice:not(:empty) {
 #carSpace.turnable:active { cursor:grabbing; }
 #panel.scr.s-setup { background:linear-gradient(#090a22b8,#0c0f28a6 50%,#0a0c22d9); }
 .courseBrief { position:absolute; right:2%; width:39%; top:calc(35% + 162px); bottom:124px; overflow:auto;
-  background:#101229db; border:1px solid #ffffff24; border-radius:16px; padding:clamp(10px,1vw,20px) 1.3vw;
-  display:flex; flex-direction:column; justify-content:safe center; gap:1.6vh; font:600 clamp(14px,1.25vw,21px)/1.2 var(--body); }
-.courseBrief dl { margin:0; display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+  background:#101229db; border:1px solid #ffffff24; border-radius:16px; padding:6px 1.3vw 6px 6px;
+  display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:1vw; font:600 clamp(14px,1.25vw,21px)/1.2 var(--body); }
+/* the spinning 3D track model (menus/track-model.js) on the left, the notes beside it */
+.modelBox { position:relative; min-width:0; min-height:0; }
+.modelBox > * { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+#trackModel { touch-action:none; cursor:grab; }
+#trackModel:active { cursor:grabbing; }
+.courseText { min-height:0; display:flex; flex-direction:column; justify-content:safe center; gap:1.8vh; overflow:auto; }
+.courseBrief dl { margin:0; display:grid; grid-template-columns:repeat(2,auto); gap:1.4vh 8px; }
 .courseBrief dt { color:#ffd284; font:700 clamp(10px,.91vw,14px) var(--body); text-transform:uppercase; }
 .courseBrief dd { margin:4px 0 0; font:800 clamp(12px,1.15vw,19px) var(--display); white-space:nowrap; }
 @media(max-height:610px),(max-width:970px) {
-  .courseBrief { top:calc(105px + (100% - 170px) * .53 + 5px); bottom:78px; padding:5px 9px; gap:5px; font-size:13px; }
+  .courseBrief { top:calc(105px + (100% - 170px) * .53 + 5px); bottom:78px; padding:2px 9px 2px 2px; gap:8px; font-size:13px; grid-template-columns:minmax(0,1fr) auto; }
+  .courseNote { display:none; }
+  .courseBrief dl { gap:4px 8px; }
   .courseBrief dt { font-size:9px; white-space:nowrap; }
   .courseBrief dd { font-size:11px; margin-top:1px; }
 }
@@ -265,7 +273,6 @@ body.inmenu #notice:not(:empty) {
 }
 @media(max-width:650px) and (orientation:portrait) {
   .courseBrief { top:21%; right:2%; width:41%; bottom:57%; }
-  .courseBrief dl { grid-template-columns:1fr 1fr; }
 }
 #splash { position:fixed; inset:0; z-index:100000; background:#140e2a; color:#fff2cf; transition:opacity .45s; pointer-events:none; }
 #splash svg:first-child { width:100%; height:100%; }
@@ -332,29 +339,44 @@ body.inmenu #rush { display:none; }
 /* Championships (12-23) */
 #panel.scr.s-cups { background:linear-gradient(#090a22c4,#0c0f28b8 50%,#0a0c22d9); }
 .s-cups .mbar { background:#12142bd9; padding:12px 16px; border-radius:18px; }
-.cuplist { position:absolute; z-index:1; inset:100px 2% 18px; overflow:auto; display:grid; gap:14px 18px; grid-template-columns:repeat(2,minmax(0,1fr)); align-content:start; max-width:1240px; margin:auto; padding:4px; }
-.cupcard { grid-area:var(--row) / var(--col); display:flex; flex-wrap:wrap; align-items:center; gap:12px 26px; padding:20px 26px; border-radius:24px; border:3px solid #ffffff1f; background:#17182ff2; color:var(--ink); cursor:pointer; }
-.cupcard.on,.cupcard:is(:hover,:focus-visible):enabled { border-color:var(--accent); }
-.cupcard:disabled { cursor:default; background:#17182fb8; }
-.cupcard:disabled :is(.cuphead,.cupbiomes) { opacity:.45; }
+.cuplist { position:absolute; z-index:1; inset:100px 59% 18px 2%; overflow:auto; display:grid; gap:12px; align-content:start; padding:4px 8px 4px 4px; }
+.cupinfo { position:absolute; z-index:1; inset:104px 2% 22px 42.5%; display:flex; flex-direction:column; gap:12px; overflow:auto; padding:16px 20px; border-radius:24px; border:1px solid #ffffff26; background:#17182ff2; }
+.cupinfo header { display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; }
+.cupview { flex:1; min-height:0; display:grid; grid-template-columns:1fr clamp(92px,13vw,190px); gap:12px; }
+.cupwins,.cuptracks { min-height:0; display:grid; gap:10px; }
+.cupwins { grid-template-rows:1.15fr 1fr; }
+.cuptracks { grid-template-rows:repeat(3,1fr); }
+.cupwin { position:relative; min-height:0; overflow:hidden; border-radius:16px; border:1px solid #ffffff32; background:#0d0f22; }
+.cupwin :is(img,video) { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+.cupwin video { object-fit:cover; }
+.cupwin img { box-sizing:border-box; padding:10px; }
+#cupLegName { position:absolute; inset:auto 0 0; padding:26px 14px 9px; background:linear-gradient(transparent,#0a0b20ee); font:900 clamp(12px,1.25vw,17px) var(--display); }
+.cuptracks button { position:relative; min-height:0; border-radius:16px; border:3px solid #ffffff1f; background:#ffffff0d; color:var(--ink); cursor:pointer; overflow:hidden; }
+.cuptracks button:is(.on,:focus-visible) { border-color:var(--accent); background:#ffffff1c; }
+.cuptracks b { position:absolute; z-index:1; left:10px; top:7px; font:900 clamp(13px,1.6vw,22px) var(--display); }
+.cuptracks .on b { color:var(--accent); }
+.cuptracks img { position:absolute; inset:0; box-sizing:border-box; width:100%; height:100%; padding:22px 8px 8px; object-fit:contain; }
+.cupinfo h2 { margin:0; font:900 clamp(18px,2.2vw,32px)/1.2 var(--display); }
+.cupcard { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; padding:16px 20px; border-radius:24px; border:3px solid #ffffff1f; background:#17182ff2; color:var(--ink); cursor:pointer; }
+.cupcard.on,.cupcard:is(:hover,:focus-visible) { border-color:var(--accent); }
+.cupcard.locked { background:#17182fb8; }
+.cupcard.locked :is(.cuphead,.cupbiomes) { opacity:.45; }
 .cuphead { flex:1 0 100%; display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; }
 .cuphead b { font:900 clamp(17px,2vw,27px)/1.2 var(--display); }
-:is(.cuphead,.cupBox header) .mlv { position:static; font-size:clamp(11px,1.15vw,16px); padding:6px 13px; }
+:is(.cuphead,.cupinfo header) .mlv { position:static; font-size:clamp(11px,1.15vw,16px); padding:6px 13px; }
 .cuprev { display:flex; align-items:center; gap:5px; padding:4px 11px; border-radius:99px; border:2px solid #b9a8ff; color:#d6ccff; font:900 clamp(10px,1vw,14px) var(--display); }
-.cupbiomes { display:flex; gap:clamp(12px,1.8vw,28px); }
+.cupbiomes { display:flex; gap:clamp(12px,1.4vw,28px); }
 .cupbiomes i { width:clamp(34px,4.2vw,56px); aspect-ratio:1.1; background:currentColor; -webkit-mask:var(--icon) center / contain no-repeat; mask:var(--icon) center / contain no-repeat; }
 .cupbest { display:flex; gap:9px; margin-left:auto; }
-.cuppill { display:flex; align-items:center; justify-content:center; gap:7px; min-width:78px; box-sizing:border-box; padding:9px 8px; border:2px solid transparent; border-radius:99px; background:#0a0b17; color:var(--dim); font:900 15px var(--display); }
+.cuppill { display:flex; align-items:center; justify-content:center; gap:7px; min-width:clamp(58px,5.2vw,78px); box-sizing:border-box; padding:9px 6px; border:2px solid transparent; border-radius:99px; background:#0a0b17; color:var(--dim); font:900 15px var(--display); }
 .cuppill .mdot { width:14px; height:14px; margin:0; }
 .cuppill.gold { border-color:#ffcc33; color:#ffd95e; }
 .cuppill.silver { border-color:#c9d3de; color:#e3eaf1; }
 .cuppill.bronze { border-color:#d08a4c; color:#eba768; }
 .cuplock { display:flex; align-items:center; gap:7px; margin-left:auto; color:#ffe0a3; font:700 16px var(--body); }
-.cupBox { width:min(860px,94%); }
-.cupBox header .mround { margin-left:auto; }
-.cupBox header { justify-content:flex-start; }
-.cupBox footer { display:flex; align-items:flex-end; justify-content:space-between; gap:14px; }
-.cupnote { margin:16px 0; color:var(--ink); font:600 17px/1.35 var(--body); }
+.cupinfo footer { display:flex; align-items:flex-end; justify-content:space-between; gap:14px; }
+#panel .cupnote,#panel .cupinfo #go { margin:0; }
+.cupnote { color:var(--ink); font:600 17px/1.35 var(--body); }
 .cupnote b { color:var(--accent); }
 .cupnow { position:absolute; z-index:1; left:2%; right:2%; top:100px; bottom:124px; display:grid; grid-template-columns:1.5fr 1fr; gap:16px; }
 .cupnow>section,.cupscroll { position:relative; background:#17182ff2; border:1px solid #ffffff26; border-radius:18px; padding:16px 20px; overflow:auto; min-height:0; }
@@ -376,20 +398,40 @@ body.inmenu #rush { display:none; }
 #panel.cupend.final .placed b { font-size:58px; }
 @media(max-height:610px),(max-width:970px) {
   .cupnow { top:66px; bottom:80px; gap:9px; }
-  .cuplist { inset:86px 2% 8px; gap:9px; }
-  .cupcard { padding:11px 14px; gap:8px 12px; border-radius:18px; border-width:2px; }
+  .cuplist { top:86px; bottom:8px; gap:9px; }
+  .cupinfo { top:90px; bottom:12px; padding:12px 14px; gap:8px; border-radius:18px; }
+  .cupcard { padding:9px 12px; gap:7px 10px; border-radius:18px; border-width:2px; }
   .cuppill { min-width:50px; padding:5px 6px; gap:5px; font-size:12px; }
   .cuppill .mdot { width:10px; height:10px; }
   .cupbest { gap:5px; }
   .cuplock { font-size:14px; }
-  .cupnote { margin:9px 0; font-size:14px; }
+  .cupnote { font-size:14px; }
   .cuplegs img { max-height:70px; }
+  .cupview { gap:8px; }
+  .cupwins,.cuptracks { gap:6px; }
   .cupnow>section,.cupscroll { padding:9px 12px; }
   .cupnow h2 { margin:5px 0 0; }
   .cupnow p { margin:0 0 6px; font-size:13px; }
 }
 @media(max-height:500px) {
   .cuplist { top:66px; }
+  .cupinfo { top:70px; }
+  .cupcard .cuphead { gap:4px 8px; }
+  .cupcard .cuphead b { font-size:16px; }
+  .cupcard .mlv { font-size:9px; padding:5px 8px; }
+  .cupcard .cuprev { font-size:9px; padding:2px 7px; border-width:1px; }
+  .cupcard .cupbiomes { gap:9px; }
+  .cupcard .cupbiomes i { width:30px; }
+  .cupinfo { gap:6px; padding:9px 12px; }
+  .cupinfo header .mlv { font-size:10px; padding:4px 9px; }
+  .cupnote span,.cupinfo .mlab { display:none; }
+  .cuptracks button { border-width:2px; border-radius:11px; }
+  .cuptracks b { left:7px; top:4px; }
+  .cuptracks img { padding:6px 4px 4px 22px; }
+  .cupwin { border-radius:11px; }
+  .cupwin img { padding:4px; }
+  #cupLegName { padding:14px 9px 5px; font-size:11px; }
+  #panel .cupinfo #go { font-size:18px; padding:9px 14px; }
   #panel.endscreen .placed span { font-size:13px; }
   #panel.endscreen .placed b { font-size:46px; }
   #panel.endscreen .lineinfo,#panel.endscreen .where { margin:4px 0; }
@@ -403,8 +445,8 @@ body.inmenu #rush { display:none; }
   .s-title .mtile { padding:5px 14px; font-size:15px; }
 }
 @media(max-width:650px) and (orientation:portrait) {
-  .cuplist { grid-template-columns:1fr; }
-  .cupcard { grid-area:auto; }
+  .cuplist { inset:86px 2% 55%; }
+  .cupinfo { inset:47% 2% 12px; }
   .cupnow { grid-template-columns:1fr; bottom:150px; overflow:auto; }
   .s-cups .mbar { flex-wrap:wrap; }
 }

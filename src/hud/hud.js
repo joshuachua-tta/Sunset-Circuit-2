@@ -9,21 +9,22 @@ function fitMap() {
 }
 const mapPt = (x, z) => [150 - (x - mapX) * mapScale, 150 - (z - mapZ) * mapScale];   // north-up, track's +z at top
 const hex = c => '#' + ('00000' + c.toString(16)).slice(-6);
-// Hybrid previews and the race HUD share the same segment colours. Draw upper decks last.
-function drawHybridRoad(g, T, point, width, visible) {
+// The outline of a rally or hybrid track. Draw upper decks last.
+function drawMixedRoad(g, def, point, width, visible) {
+  const T = def.data;
   g.save();
   g.lineCap = 'butt';
-  for (const upper of [false, true]) for (const dirt of [0, 1]) {
+  for (const upper of [false, true]) for (const dirt of [false, true]) {
     g.beginPath();
     let pen = false;
     for (let i = 0; i < T.n; i++) {
-      if (!!T.TOP[i] !== upper || T.dirt[i] !== dirt || (visible && !visible(i))) { pen = false; continue; }
+      if (!!T.TOP?.[i] !== upper || mapDirt(def, i) !== dirt || (visible && !visible(i))) { pen = false; continue; }
       if (!pen) g.moveTo(...point(i));
       g.lineTo(...point((i + 1) % T.n));
       pen = true;
     }
     if (upper) { g.lineWidth = width + 4; g.strokeStyle = '#1a0e2c'; g.stroke(); }
-    g.lineWidth = width; g.strokeStyle = dirt ? '#ffb455' : '#54e0e8'; g.stroke();
+    g.lineWidth = width; g.strokeStyle = dirt ? MAP_DIRT : MAP_ROAD; g.stroke();
   }
   g.restore();
 }
@@ -54,11 +55,12 @@ function drawMap() {
     g.stroke();
   };
   road(Math.max(8, ROAD_HALF * 2 * s + 6), 'rgba(26,14,44,0.9)');
-  if (TRACK.hybrid) {
-    drawHybridRoad(g, TRACK.data, k => pt(PX[k], PZ[k]), Math.max(5, ROAD_HALF * 2 * s),
+  const mixed = TRACK.hybrid || TRACK.rally;
+  if (mixed) {
+    drawMixedRoad(g, TRACK, k => pt(PX[k], PZ[k]), Math.max(5, ROAD_HALF * 2 * s),
       k => (PX[k] - px) ** 2 + (PZ[k] - pz) ** 2 < reach);
   } else road(Math.max(5, ROAD_HALF * 2 * s), 'rgba(255,246,233,0.85)');
-  if (!TRACK.hybrid && (TRACK.data.cross || TRACK.data.TOP)) {
+  if (!mixed && (TRACK.data.cross || TRACK.data.TOP)) {
     // the bridge goes over the road below: redraw the span on top, with its own dark edge
     const span = (width, colour) => {
       g.strokeStyle = colour; g.lineWidth = width; g.lineCap = 'butt'; g.beginPath();

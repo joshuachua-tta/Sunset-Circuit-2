@@ -1,4 +1,8 @@
 // ---------------------------------------------------------------- menus
+// Every track map uses the same two colours (Joshua 12-24): white for road, brown for offroad. That is the flat
+// outlines, the race map and the 3D models. Rally stages are brown but for their tarmac bridges.
+const MAP_ROAD = '#fff6e9', MAP_DIRT = '#a0622f';
+const mapDirt = (def, i) => def.data.dirt ? !!def.data.dirt[i] : !!def.rally;
 function miniMap(def, size) {
   const T = def.data, c = document.createElement('canvas');
   c.width = c.height = size * 2;
@@ -6,11 +10,12 @@ function miniMap(def, size) {
   const minX = Math.min(...T.PX), maxX = Math.max(...T.PX), minZ = Math.min(...T.PZ), maxZ = Math.max(...T.PZ);
   const k = size * 1.6 / Math.max(maxX - minX, maxZ - minZ);
   const pt = i => [size - (T.PX[i] - (minX + maxX) / 2) * k, size - (T.PZ[i] - (minZ + maxZ) / 2) * k];
-  g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#fff6e9';
+  const mixed = def.hybrid || def.rally;
+  g.lineJoin = 'round'; g.lineWidth = mixed ? 9 : 5; g.strokeStyle = mixed ? '#1a0e2cb0' : MAP_ROAD;   // a dark edge keeps brown clear of the desert cards
   g.beginPath();
   for (let i = 0; i <= T.n; i += 4) { const [x, y] = pt(i % T.n); i ? g.lineTo(x, y) : g.moveTo(x, y); }
   g.closePath(); g.stroke();
-  if (T.cross || T.TOP) {                                    // the bridge passes over: a gap either side of it
+  if (!mixed && (T.cross || T.TOP)) {                                    // the bridge passes over: a gap either side of it
     for (const [wd, col] of [[9, '#1a0e2c'], [5, '#fff6e9']]) {
       g.lineWidth = wd; g.strokeStyle = col; g.lineCap = 'butt'; g.beginPath();
       let pen = false;
@@ -18,7 +23,7 @@ function miniMap(def, size) {
       g.stroke();
     }
   }
-  if (def.hybrid) drawHybridRoad(g, T, pt, 5);
+  if (mixed) drawMixedRoad(g, def, pt, 5);
   const [sx, sy] = pt(0);
   g.fillStyle = '#ffb23e'; g.beginPath(); g.arc(sx, sy, 7, 0, Math.PI * 2); g.fill();
   return c.toDataURL();
@@ -191,7 +196,6 @@ function returnToMenu() {
   if (step === 'garage') { showMenu(garageFrom, true); focusSel(garageFrom === 'car' ? (garageTab === 'perf' ? '#togarage' : '#topaint') : '#garage'); return; }
   if (step === 'miles') { showMenu('profile', true); focusSel('#milesbtn'); return; }
   if (step === 'profile') { showMenu(profileFrom, true); focusSel('#profilebtn'); return; }
-  if (step === 'cups' && cupWin) { showCup(false); return; }
   if (step === 'car') { showMenu(carFrom, true); focusSel(carFrom === 'title' ? '#garage' : '#go'); return; }
   if (step === 'settings' && cart.length) { showMenu('garage', true); focusSel('#settings'); return; }   // opened from the Garage with looks in the cart
   modesOpen = step === 'cups' || (step === 'setup' && mode !== 'test');       // a mode -> the window it was picked in
@@ -287,8 +291,8 @@ function courseBrief(base, best) {
   const stats = [['Distance', (TRACK_LEN / 1000).toFixed(2) + ' km'],
     ['Elevation span', Math.round(Math.max(...H) - Math.min(...H)) + ' m'],
     ['Laps', mode === 'race' ? raceLaps(base) : 'Endless'], ['Best lap', best > 0 ? fmt(best) : '—']];
-  return '<section class="courseBrief"><div>' + courseNotes[base.id] + '</div><dl>' +
-    stats.map(([label, value]) => '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>').join('') + '</dl></section>';
+  return '<section class="courseBrief"><div id="modelSlot" class="modelBox"></div><div class="courseText"><div class="courseNote">' + courseNotes[base.id] + '</div><dl>' +
+    stats.map(([label, value]) => '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>').join('') + '</dl></div></section>';
 }
 
 // Track Test and the rivals' line files (Joshua 12-24: moved here from the home screen). Only after typing "test", and not in the pause menu.
@@ -352,7 +356,6 @@ function showMenu(step, back) {
   leaveCup();
   if (step !== 'title') modesOpen = false;
   if (step !== 'cups') cupSure = false;
-  if (step !== 'cups' && step !== 'car') cupWin = false;
   if (step !== 'setup') toOpenTrack();      // a locked track can be looked at on the track screen only
   if (sunsetDuel && step === 'title') leaveSunsetDuel();
   const moved = step !== menuStep || state !== 'menu' || back !== undefined;
@@ -510,7 +513,8 @@ function showMenu(step, back) {
   const keepScroll = moved ? [] : [...$('panel').querySelectorAll('*')].filter(e => e.scrollTop || e.scrollLeft)
     .map(e => [e.id, e.className, e.scrollTop, e.scrollLeft]);
   $('panel').className = cls;
-  const flight = step === 'setup' && $('trackFlight')?.dataset.track === TRACK.id ? $('trackFlight') : null;
+  const flightOf = step === 'setup' ? TRACK : step === 'cups' && !profile.cup ? cupPick.legs[cupLeg] : null;
+  const flight = flightOf && $('trackFlight')?.dataset.track === flightOf.id ? $('trackFlight') : null;
   if (!flight) releaseFlight();
   $('panel').innerHTML = '<div class="step' + (moved ? '' : ' still') + (back ? ' back' : '') + '">' + html + '</div><div id="carSpace" aria-hidden="true"></div>';
   bindStudioTurn($('carSpace'));
@@ -522,8 +526,9 @@ function showMenu(step, back) {
     if (e) { e.scrollTop = top; e.scrollLeft = left; }
   }
   const on = (sel, fn) => $('panel').querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
-  if (step === 'setup') {
-    mountFlight(flight);
+  if (flightOf) {
+    mountFlight(flight, flightOf);
+    mountTrackModel($('modelSlot'), flightOf);
     on('#flightToggle', () => { flyPaused = !flyPaused; syncFlight(); });
   }
   on('[data-mode]', b => { startAudio(); menuWipe(() => { setMode(b.dataset.mode); showMenu('setup'); focusSel('#go'); }, b.dataset.mode); });

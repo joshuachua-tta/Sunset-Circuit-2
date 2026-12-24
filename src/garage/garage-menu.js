@@ -125,6 +125,12 @@ function bindPerf() {
     if (tuneStat(carType, b.dataset.tune, +b.dataset.pdir)) menuTap(+b.dataset.pdir > 0 ? 'up' : 'down');
     refreshPerf('[data-tune="' + b.dataset.tune + '"][data-pdir="' + b.dataset.pdir + '"]');
   }));
+  // phones have no hover: a tap on a row shows its note, another tap (or another row) puts it away
+  const rows = [...$('panel').querySelectorAll('.pinfo')];
+  rows.forEach(b => {
+    b.addEventListener('click', () => { const was = b.classList.contains('open'); rows.forEach(r => r.classList.remove('open')); b.classList.toggle('open', !was); });
+    b.addEventListener('blur', () => b.classList.remove('open'));
+  });
   if ($('buysp')) $('buysp').addEventListener('click', () => {
     const price = spPrice(carType);
     if (profile.credits < price) { toast = 'Needs ' + money(price) + ' (you have ' + money(profile.credits) + ')'; toastTime = 2.5; return; }
@@ -132,6 +138,11 @@ function bindPerf() {
     refreshPerf('#buysp');
   });
 }
+// what each stat does, in Joshua's words (12-24): shown over its row on hover, a tap on phones, or keyboard / gamepad focus
+const STAT_TIPS = {
+  top: 'Improves top speed', accel: 'Improves acceleration', handle: 'Improves traction on corners', drift: 'Reduces speed loss and gains more Nitro on drift',
+  nitro: 'Raises Nitro capacity', brake: 'Improves braking power', offroad: 'Reduces speed loss on offroad corners'
+};
 // Performance section: buy skill points for this car and spend them on its stats
 function perfHTML() {
   const c = carType, u = upOf(c), r = SKILL_PRICE[c.tier], price = spPrice(c), free = spFree(c);
@@ -139,14 +150,15 @@ function perfHTML() {
     '<span class="sp">Skill points <b>' + free + '</b> free · ' + u.sp + ' / ' + r.max + ' bought</span></div>' +
     STAT_KEYS.map(([key, label]) => {
       const add = u.s[key] || 0, can = c.stats[key] < STAT_MAX && free >= PI_COST[key];
-      return '<div class="prow">' + statRow(c, key, label) + '<small>' + PI_COST[key] + ' SP</small>' +
+      return '<div class="prow"><button type="button" class="pinfo" aria-describedby="tip_' + key + '">' + statRow(c, key, label) + '</button>' +
+        '<div class="ptip" id="tip_' + key + '" role="tooltip">' + STAT_TIPS[key] + '<b>Cost: ' + PI_COST[key] + ' SP</b></div><small>' + PI_COST[key] + ' SP</small>' +
         '<button type="button" class="pbtn" data-tune="' + key + '" data-pdir="-1"' + (add ? '' : ' disabled') + ' aria-label="Take back one ' + label + ' point">&minus;</button>' +
         '<button type="button" class="pbtn plus" data-tune="' + key + '" data-pdir="1"' + (can ? '' : ' disabled') + ' aria-label="Add one ' + label + ' point">+</button></div>';
     }).join('') +
     '<div class="pbuy">' + (price ? '<button type="button" class="mbtn small' + (profile.credits < price ? ' poor' : '') + '" id="buysp">BUY SKILL POINT · ' + (price < spFull(c) ? '<s>' + spFull(c).toLocaleString('en-US') + '</s> ' : '') + price.toLocaleString('en-US') + ' cr</button>' +
         (price < spFull(c) ? '<span class="lineinfo phalf">Half price: another Tier ' + c.tier + ' car already bought point ' + (upOf(c).sp + 1) + '.</span>' : '')
       : '<span class="lineinfo">All ' + r.max + ' skill points bought for this car.</span>') +
-    '<span class="lineinfo">Skill points are extra PI for this car only. Speed costs 3, Accel, Handling and Nitro 2, Drift, Braking and Offroad 1, up to 10. Each Offroad point below 10 adds 10% to speed lost in dirt turns and slides. Bought points stay with this car: tap &minus; to take a point off a stat and spend it somewhere else.</span></div></div>';
+    '</div></div>';
 }
 // chips in level order (free first), achievement looks last (Joshua 12-11)
 // prestige looks come after those, and stay hidden until your first prestige
