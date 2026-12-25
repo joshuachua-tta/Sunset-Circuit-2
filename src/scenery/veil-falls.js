@@ -78,6 +78,7 @@ function buildVeilFalls(tun, stone) {
   const sheet = mesh(new THREE.PlaneGeometry(54,88), falls, at(k0, 0, 41, -1));
   sheet.rotation.y = Math.atan2(T.TX[k0], T.TZ[k0]);
   mistPoints(mist, 7, 0.46);
+  soundSpot('waterfall', [-12,0,12].map(sd => at(k0, sd, 1)), 2);                         // the road goes through it
   mistPoints(Array.from({ length: 60 }, () => at(k0, R()*24-12, R()*3, -R()*4)), 2.6, 0.22);
 
   // Living arches over the ascent, and the stepped shrine inside the last loop.

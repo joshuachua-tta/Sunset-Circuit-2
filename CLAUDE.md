@@ -51,13 +51,13 @@ node build.js --check   # fails if index.html is stale or was hand-edited
 | Race setup | `game/race-setup.js` (biome FOLDERS, setCarType, setMode, chooseField, gridReset, placeModel), `game/state.js` |
 | Input | `input/keyboard.js`, `input/gamepad.js`, `input/touch.js` |
 | Online | `online/leaderboard.js` (Firestore REST, name filter, podium), `online/ghost.js` (Time Trial lap recording, ghost encode/decode, setup-screen ghost pick, see-through ghost car + HUD gap) |
-| Audio | `audio/engines.js` (engine and gear shift sounds: ENGINE_VOICES per make, ENGINE_TUNES pitch per car, picked by Joshua on `sound-test/index.html`), `audio/drift.js` (DRIFT_VOICES: the squeal per make, picked on the same page), `audio/effects.js` (nitro fire and rush, crashes with rivals and walls, wall scrape, transition whoosh, menu and garage taps, same page), `audio/sound.js` (mix, wind and tyre noise, nitro run-out, beeps), `audio/music.js` (step-sequencer songs + recorded loops, SONGS.pineCircuit), `audio/grid-sounds.js` (every car idling and revving on the grid in the opening shots, heard from the camera) |
+| Audio | `audio/engines.js` (engine and gear shift sounds: ENGINE_VOICES per make, ENGINE_TUNES pitch per car, picked by Joshua on `sound-test/index.html`), `audio/drift.js` (DRIFT_VOICES: the squeal per make, picked on the same page), `audio/effects.js` (nitro fire and rush, crashes with rivals and walls, wall scrape, transition whoosh, menu and garage taps, same page), `audio/ambience.js` (biome sounds by day and night: AMBIENCE; places that make a sound: soundSpot; one echo per kind of tunnel: TUNNELS), `audio/sound.js` (mix, MOTOR_LEVEL, wind and tyre noise, nitro run-out, beeps), `audio/music.js` (step-sequencer songs + recorded loops, SONGS.pineCircuit), `audio/grid-sounds.js` (every car idling and revving on the grid in the opening shots, heard from the camera) |
 | Menus | `menus/menus.js` (showMenu, menuBack, topBar, ranksOpen leaderboard card, profile screen, minimap previews), `ui/sc2-logo.html` (Sundown logo symbols `#sc2-logo`, `#sc2-icon`), `ui/favicon.html` (tab icon from `assets/icons/sc2-icon.png`), `menus/track-model.js` (the 3D model of the picked track under the preview video, one full turn every 10 s, drag to turn it, built from the track's own data; mountTrackModel(box, def) puts it in any menu box), `menus/paint-picker.js`, `menus/title-page.js` (the Title & Banner page, opened from the profile), `menus/results.js` (placement, then the rewards one by one with credits and driver gauge), `menus/rewards.js` (level-up and achievement showcase on a stage with the player's car, parts to hover or tap), `menus/podium.js` (fade to blue, the car drives onto a podium and turns beside the results) |
 | Physics | `physics/player.js` (updatePlayer: grip, drift, nitro, rally), `physics/contact.js` (car hitboxes, bumps) |
 | Camera | `camera/camera.js` (CAMS), `camera/race-start.js` (START_SHOTS before the race, 3-2-1-GO: startBeat / startGo, flight into the driving view, chase camera), `camera/finish-show.js` (the 5 s after the line: 1/50 speed, still camera, place titles, confetti) |
 | HUD | `hud/hud.js` (minimap, speed, position), `hud/speedos.js` (the 12 Speedo styles: add a style there and its price in CREDIT_LOOKS), `hud/splits.js` (race split times at checkpoints and laps, lap record notice), `hud/mirror-and-plates.js` |
 | Main loop | `main/resize.js`, `main/loop.js` (frame(), boot, window.SunsetCircuit test hooks) |
-| Assets | `assets/three.min.js` (Three.js, MIT, kept verbatim), `assets/fonts/*.woff2` (OFL), `assets/icons/biome-*.png`, `assets/sounds/screech-*.mp3` (Joshua's royalty-free recordings), `assets/music/pine-circuit.mp3` (Hillzone Scramble song from its real intro to the loop end, 128 kbps; cut points in `audio/music.js`) |
+| Assets | `assets/three.min.js` (Three.js, MIT, kept verbatim), `assets/fonts/*.woff2` (OFL), `assets/icons/biome-*.png`, `assets/sounds/screech-*.mp3` (Joshua's royalty-free recordings), `assets/sounds/amb-*.mp3` (biome sounds, all CC0, sources in `credits.txt`), `assets/music/pine-circuit.ogg` (Hillzone Scramble song from its real intro to the loop end, 64 kbps Opus; cut points in `audio/music.js`) |
 
 ## Joshua's standing rules
 
@@ -70,6 +70,8 @@ Gameplay and scope
   CAR_HEIGHTS (game/state.js), measured without spoilers or cosmetics, and a line in ANT_AT (garage/antennas.js), or it can't wear antennas.
 - A car's own spoiler parts go inside `P.spoiler(() => { ... })` in car-designs.js, so None and the Garage spoilers can take them off.
   A new car also needs a line in SPOILER_AT (garage/spoilers.js). `spoiler: 'stock'` is Default and `'none'` is None; a car without its own spoiler only offers 'stock', shown as None.
+- Nitro flames start at the middle of each exhaust mouth by themselves (Joshua 12-26): `pipe` and `sidePipe` in car-designs.js add the pipe to `P.tips`,
+  `thruster` does it for an electric car's cyan slot. An exhaust drawn any other way must add its own part to `P.tips`. Never type flame positions by hand.
 - Levels (Joshua 12-24): the 142 looks for sale open over levels 2-50, two or three a level (UNLOCKS in career/career.js spreads them
   by itself), and still have to be bought. XP a level rises evenly from 1,320 to 2,640, about 97,000 in all to level 50, then stays there.
   A star (prestige) comes by itself every 50 levels, up to level 1,000; profile.level keeps counting and levelText() / levelNo() show it.
@@ -100,7 +102,8 @@ Gameplay and scope
 - After the finish line (Joshua 12-24), in real seconds: cut on the finish frame to a trackside camera just past the line that never moves, 0-3 s at 1/50 speed, 3-5 s at normal
   speed. The song's ending (sting) plays from the line. At 5 s the song starts from its beginning and loops on, with a fade to the blue podium and the race muted.
   Results, rewards, Restart race and Menu are there; Menu returns to the mode played, with its transition. Rewards count up one at
-  a time and can be skipped; the unlock screen stays until Continue.
+  a time. No Skip or Next buttons there (Joshua 12-26): "Click anywhere to continue" finishes the reward that is counting or the card that is opening, then one more click moves on.
+  Buttons on a reward card never move on and make no click sound, except new titles, which keep it.
 - Road circuits stay forgiving (no oversteer); rally stages are the drift sim.
 - Bridges on Corkscrew Ridge and Manta Ray are tarmac (look and grip); the tracks stay Rally
   (Joshua 12-23): `tarmacDecks: true` in track-defs.js.
@@ -138,7 +141,7 @@ Gameplay and scope
 Look and feel
 - Fonts: Orbitron for titles/HUD, Titillium Web for small text. Position shows
   "16th" only (no "/16"). Plain UI, few buttons, mobile-friendly.
-- Top bar (Joshua 12-24): the player profile, with level, XP and a big credit balance, shows on every menu but Settings. No leaderboard button; its page (ranksOpen) stays for a later revamp.
+- Top bar (Joshua 12-24): the player profile, with level, XP and a big credit balance, shows on every menu but Settings. Back in Settings returns to the menu it was opened from (settingsFrom, Joshua 12-26). No leaderboard button; its page (ranksOpen) stays for a later revamp.
 - Garage (Joshua 12-24): DONE and the top left arrow leave the Garage from any page. Previewed looks go into a cart, and DONE becomes CART (X), X = looks for sale in it (not level, achievement or prestige locked ones).
   The cart window lists locked looks first with what they need, then the ones for sale, then Pay, Back to cosmetics (the page you were on, at the look tapped last) and Leave without buying (empties the cart). Nothing can be paid for while a locked look is in the cart: Pay is grey and shakes the locked rows. In a cosmetics page, BACK TO COSMETICS or the COSMETICS tab returns to the main cosmetics menu, and the tab always opens on that menu. The car's name, tier and PI sit over the car.
 - Garage look pictures (Joshua 12-24) are still images of a matte black car, zoomed in on small looks, so the Garage stays light: never render them live.
@@ -155,9 +158,17 @@ Look and feel
   Exception (Joshua 12-14): his MusicGPT demo "Pine Circuit v2" plays on
   Hillzone Scramble since 12-25, for its high BPM (songs for other tracks: see SONGS in audio/music.js; `music: 'pineCircuit'`): fades in over the race intro so the
   chorus hits on GO; its ending plays as a sting at the finish line, and since 12-24 the song starts again from its beginning 5 s later. Menus no
-  longer preview track songs: set MENU_SONG in music.js once the menu theme exists.
+  longer preview track songs: only My Profile and its pages have a song (menuSong in music.js); set MENU_SONG there once the menu theme exists.
+- All songs and finish music are 64 kbps Ogg Opus (libopus VBR; Joshua picked it by ear, 12-26), so a song for all 30
+  tracks keeps index.html under GitHub's 100 MB file limit. Encode new ones the same way, from the full-quality file.
+  Safari can't be relied on to decode Ogg Opus, so decodeSong in `audio/music.js` falls back to
+  `assets/ogg-opus-decoder.min.js` (wasm-audio-decoders, MIT, kept verbatim). Load every song through decodeSong.
 - Pausing never stops or resets the race music (Joshua 12-23): it plays on through the pause, and GO does not jump
   back to the chorus.
+- Engines and gear shifts sit 20% lower than their picked level (MOTOR_LEVEL in audio/sound.js, Joshua 12-26: they were too loud); other car sounds don't.
+- Biome and place sounds (Joshua 12-26, `audio/ambience.js`): real recordings at the levels Joshua set, quiet on purpose
+  (then 40% lower overall, and tunnel echoes halved, after driving with them). Races only,
+  own volume in Settings. A new waterfall, flock or lighthouse calls soundSpot where it is built.
 - Drift sounds are Joshua's picks per make (12-24, `audio/drift.js`), made from Joshua's two screech recordings; don't change them unless asked.
 
 Safety and students

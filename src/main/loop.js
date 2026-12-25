@@ -121,7 +121,7 @@ async function renderSong(id, seconds) {
   const song = SONGS[id], six = 60 / song.bpm / 4;
   if (song.file) {                       // recorded song: play it from the chorus, through the loop
     const src = off.createBufferSource(), g = off.createGain();
-    src.buffer = await off.decodeAudioData(songBytes(song.file));
+    src.buffer = await decodeSong(off, song.file);
     src.loop = true; src.loopStart = song.loopStart; src.loopEnd = song.loopEnd; g.gain.value = song.gain;
     src.connect(g); g.connect(audio.music.dry); src.start(0.05, song.chorus);
   } else for (let st = 0, t = 0.05; t < seconds - 0.5; st++, t += six) playStep(song, st, t);

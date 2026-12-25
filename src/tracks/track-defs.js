@@ -239,7 +239,7 @@ const TRACKS = [
     theme: ISLAND },
   // ---- Jungle biome: a figure eight. The second diagonal crosses OVER the first on an old
   // stone bridge (cross), and the road dips into a cave through a temple hill (tunnel).
-  { id: 'serpent', name: 'Serpent Knot', biome: 'Jungle', level: 'Easy', music: 'jungleDrums', laps: 3, road: 12, grip: 1, grade: 0.06,
+  { id: 'serpent', name: 'Serpent Knot', biome: 'Jungle', level: 'Easy', music: 'serpentKnot', laps: 3, road: 12, grip: 1, grade: 0.06,
     hills: [[1, 0.9, 1], [3, 2.3, 0.35]],
     blurb: 'A jungle figure eight: under the old stone bridge, back over it, and through a torch-lit cave in the temple hill.',
     start: [520, 0], scale: 0.65, timingLine: [4, -3.15], n: 706,
@@ -252,7 +252,7 @@ const TRACKS = [
   // the water is under the bridge decks; samples over it are bridge id 6, a plank deck), a big waterfall at the head
   // of the gorge, the three-hairpin ladder, a rock gallery where the road runs behind a waterfall (def.gallery),
   // a tunnel through a step pyramid (tunnel style 'pyramid') and a slalom home. Scenery in gorge.js.
-  { id: 'cascade', name: 'Cascade Gorge', biome: 'Jungle', level: 'Medium', music: 'jungleDrums', laps: 3, road: 11, grip: 1, grade: 0.07,
+  { id: 'cascade', name: 'Cascade Gorge', biome: 'Jungle', level: 'Medium', music: 'cascadeGorge', laps: 3, road: 11, grip: 1, grade: 0.07,
     hills: [[1, 2.4, 1], [2, 0.3, 0.4]],
     blurb: 'Twice over the gorge on rope bridges, down the hairpin ladder, behind the waterfall and through the pyramid.',
     start: [-300, 250], scale: 1.12, timingLine: [10, 250], n: 861,
@@ -265,7 +265,7 @@ const TRACKS = [
               [-205, 100, 18], [-260, 170, 18], [-340, 170, 24], [-400, 250, 30]],
     theme: JUNGLE },
   // Veil Falls. Coordinates follow the concept map. The waterfall straight crosses the lower vault.
-  { id: 'veil', startMove: -57, name: 'Veil Falls', biome: 'Jungle', level: 'Hard', music: 'jungleDrums', laps: 4, road: 9, grip: 1, grade: 0.08,
+  { id: 'veil', startMove: -57, name: 'Veil Falls', biome: 'Jungle', level: 'Hard', music: 'veilFalls', laps: 4, road: 9, grip: 1, grade: 0.08,
     blurb: 'Climb the Root Steps, drive through the waterfall and spiral down through Echo Vault before the sweep back to the grid.',
     hills: [[1, 0, 1]], scale: 0.965, points: veilRoute(0.965),
     levels: [[230,429,22], [57,317,25], [341,299,57], [99,190,67], [383,114,75], [548,114,74],
@@ -274,7 +274,7 @@ const TRACKS = [
     tunnel: { from: [450,114], to: [650,244], style: 'vault' },
     theme: Object.assign({}, JUNGLE, { light: [0xffd597, 1.05], sun: [0xffe4ac, 85, 1200, 340, -650] }) },
   // Rally: grounded dirt stages. Heights follow the selected upper and lower passes.
-  { id: 'orchid', startMove: 60, name: 'Orchid Basin', biome: 'Jungle', level: 'Rally', music: 'jungleDrums', laps: 3, road: 11, grip: 0.7,
+  { id: 'orchid', startMove: 60, name: 'Orchid Basin', biome: 'Jungle', level: 'Rally', music: 'orchidBasin', laps: 3, road: 11, grip: 0.7,
     rally: { seed: 4217, dirt: '#905538', theme: 'serpent' },
     blurb: 'Climb the limestone arch and spiral down past hanging orchids into the sinkhole.',
     start: [102.33675,490], scale: 0.8411,
@@ -342,7 +342,7 @@ const TRACKS = [
     start: [461.7308853,434.1489652], scale: 1.0017734,
     corners: [[495,610,39], [372,638,46], [320,730,28.9782232], [264,664,51], [162,710,41], [95,650,34], [200,255,55], [45,205,35.8315413], [18,267,46], [-80,298,36], [-110,370,35.5839879], [225,490,55], [370,335,39], [287,135,46], [110,95,36], [40,0,51], [104,-71,41], [228,-18,34], [285,-70,43.3365113], [365,-6,39], [344,96,46], [410,155,26.8967513], [436,67,50.6581165], [577,88,41], [620,5,34], [732,-36,55], [796,59,39], [885,45,19.1766535], [790,190,36], [820,278,51], [937,269,41], [985,360,34], [907,388,55], [877,485,39], [810,510,46], [697,450,36], [700,335,36.2150981], [607,354,41], [542,235,34], [425,240,48.6350159]],
     crosses: [{ at: [145.1362774,461.3920994], over: 'second', gap: 150, span: 42, clear: 13 }] },
-  { id: 'rainbird', startMove: 732, name: 'Rainbird Run', biome: 'Jungle', level: 'Hybrid', music: 'jungleDrums', laps: 2, road: 11, grip: 1,
+  { id: 'rainbird', startMove: 732, name: 'Rainbird Run', biome: 'Jungle', level: 'Hybrid', music: 'rainbirdRun', laps: 2, road: 11, grip: 1,
     blurb: 'A fast diagonal across a tight sequence of red clay bends.',
     hybrid: { base: 'orchid', length: 4210, grid: 186, changes: [816.62,1828.62,2664.62,4034.62],
       heights: [[0,25],[740,4],[1700,59],[2420,35],[3300,8]] },

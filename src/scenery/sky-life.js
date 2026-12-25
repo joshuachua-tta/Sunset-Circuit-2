@@ -284,6 +284,7 @@ function buildThings(th, plan) {
       if (tries < 9 && spots.some(s => Math.hypot(s[0] - x, s[1] - z) < 150)) continue;
       spots.push([x, z]);
       const y = Math.max(H[at] + d * (lift + 0.09 * R()), Math.max(groundAt(x, z), hillAt(x, z)) + 48);
+      if (kind === 'gulls' || kind === 'macaws') soundSpot(kind, [[x, H[at], z]], 1, SKY_NEAR[kind] * 0.9);      // they squawk as you come by
       SKY_MAKERS[kind]({ P, x, y, z, R, night: NIGHT, face: Math.atan2(TX[at], TZ[at]), ad: pool[(first + k * 3) % pool.length], colours: SKY_PAINT[(tint + k) % SKY_PAINT.length] });
       break;
     }
@@ -330,6 +331,7 @@ function buildSkyLife(th) {
   const plan = SKY_LIFE[th.scenery] || SKY_LIFE.pines;
   skyLife.clouds = buildClouds(th, plan);
   skyLife.things = buildThings(th, plan);
+  if (/^docks/.test(TRACK.id)) { const i = SAMPLES >> 1; soundSpot('gulls', [[PX[i], H[i], PZ[i]]], 1, 150); }      // harbour gulls
   for (const m of [skyLife.clouds, skyLife.things]) {
     m.frustumCulled = false; m.visible = gfx.sky;
     m.layers.set(1); camera.layers.enable(1);          // the main view only: the mirror and the weather's shelter picture skip it

@@ -288,6 +288,8 @@ function buildGorge(stone, th) {
   const mist = [];
   for (let k = 0; k < 26; k++) { const a = k * 2.4, d = (k % 5) * 2.2; mist.push([hx + hux * (fd - 4) + Math.cos(a) * d, hy + 1 + (k % 4) * 2.2, hz + huz * (fd - 4) + Math.sin(a) * d]); }
   mistPoints(mist, 16, 0.55);
+  soundSpot('waterfall', [[fall.position.x, hy + 6, fall.position.z]], 2.2, 70);                       // (audio/ambience.js)
+  soundSpot('river', Array.from({ length: SAMPLES }, (_, i) => i).filter(i => BR[i] === 6).map(i => [PX[i], H[i], PZ[i]]), 1.1, 14);
   // a rope footbridge across the gorge between the two road bridges (scenery, seen from both)
   let sMid = Lr * 0.55; { let lo = 1e9, hi = -1e9; for (let i = 0; i < SAMPLES; i++) if (BR[i] === 6) { const s = gorgeNear(G, PX[i], PZ[i])[1]; lo = Math.min(lo, s); hi = Math.max(hi, s); } if (hi > lo) sMid = (lo + hi) / 2 + 25; }
   { const [x, z, , ux, uz] = gorgeAt(G, sMid), w = gorgeW(G, sMid) + 4, ax = x - uz * w, az = z + ux * w, bx = x + uz * w, bz = z - ux * w;
@@ -404,6 +406,7 @@ function buildGallery(rock) {
   const mist = [];
   for (let s = 0; s < len; s += 2) { const k = wrap(a + s), o = -c * (W(k) + 2.2); mist.push([PX[k] + NX[k] * o, H[k] + 0.6 + (s % 3), PZ[k] + NZ[k] * o]); }
   mistPoints(mist, 7, 0.5);
+  soundSpot('waterfall', mist, 2.2, 14);
   for (let s = -EXT; s < len + EXT; s += 3) { const k = wrap(a + s), o = c * (W(k) + 18); gorgeZones.cliff.push([PX[k] + NX[k] * o, PZ[k] + NZ[k] * o]); }
 }
 // the step pyramid the road tunnels through (tunnel style 'pyramid'): seven stepped tiers on a square base as long

@@ -1,5 +1,8 @@
 // ---------------------------------------------------------------- sound
 let audio = null, muted = false;
+// Engines and gear shifts, yours, the rivals' and the ones on the grid: 20% down (Joshua 12-26, they were too loud).
+// Tyres, nitro, crashes and wind keep their picked levels.
+const MOTOR_LEVEL = 0.8;
 // Joshua's royalty-free tyre recordings (mp3, base64), 12-01
 const SCREECH_LOOP = '@asset(sounds/screech-loop.mp3)';
 const SCREECH_CHIRP = '@asset(sounds/screech-chirp.mp3)';
@@ -32,20 +35,23 @@ function startAudio() {
     const sfx = ctx.createGain();
     sfx.gain.value = muted ? 0 : sfxVolume;
     sfx.connect(master);
+    const car = ctx.createGain(), motor = ctx.createGain();     // car: all car sounds, which tunnels echo
+    motor.gain.value = MOTOR_LEVEL;
+    motor.connect(car); car.connect(sfx);
     // one soft voice for the whole pack of rivals, panned towards the nearest one
     const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
-    pan.connect(sfx);
+    pan.connect(car);
     // two seconds of plain noise, shared by every airy sound
     const hiss = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const hd = hiss.getChannelData(0);
     for (let i = 0; i < hd.length; i++) hd[i] = Math.random() * 2 - 1;
-    const me = makeEngine(ctx, sfx, ENGINE_LEVEL, hiss), pack = Object.assign(makeEngine(ctx, pan, ENGINE_LEVEL * 0.32, hiss), { pan });
+    const me = makeEngine(ctx, motor, ENGINE_LEVEL, hiss), pack = Object.assign(makeEngine(ctx, pan, ENGINE_LEVEL * 0.32 * MOTOR_LEVEL, hiss), { pan });
     engineKit.prepare(ctx, ENGINE_TUNES[carType.id][0]);
     for (const make in ENGINE_VOICES) engineKit.prepare(ctx, make);
-    const nitro = { rush: makeRush(ctx, sfx, hiss, NITRO_RUSH), on: false, hiss }, scrape = makeRush(ctx, sfx, hiss, WALL_SCRAPE);
+    const nitro = { rush: makeRush(ctx, car, hiss, NITRO_RUSH), on: false, hiss }, scrape = makeRush(ctx, car, hiss, WALL_SCRAPE);
     // tyres: Joshua's own royalty-free recordings, embedded so the game stays one offline file. SCREECH_LOOP
     // is a steady squeal, SCREECH_CHIRP a sharper one-shot. audio/drift.js mixes each make's drift from them.
-    const drift = makeDrift(ctx, sfx, hiss);
+    const drift = makeDrift(ctx, car, hiss);
     const b64buf = b => { const bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
     // a seamless loop from part of a recording: crossfade its last 0.2 s into its start, level-matched
     const makeLoop = (buf, from, to, reverse) => {
@@ -70,11 +76,9 @@ function startAudio() {
     rGain.gain.value = 0;
     rSrc.connect(rLow); rLow.connect(rGain); rGain.connect(pan); rSrc.start();
     const road = { gain: rGain, low: rLow };
-    // tunnel echo: a short slap-back of the car sounds, faded in inside tunnels (updateTunnel)
-    const echo = ctx.createGain(), eDelay = ctx.createDelay(1), eFb = ctx.createGain(), eLow = ctx.createBiquadFilter();
-    echo.gain.value = 0; eDelay.delayTime.value = 0.11; eFb.gain.value = 0.38; eLow.type = 'lowpass'; eLow.frequency.value = 2400;
-    sfx.connect(echo); echo.connect(eDelay); eDelay.connect(eLow); eLow.connect(eFb); eFb.connect(eDelay); eLow.connect(master);
-    audio = { ctx, master, clearOut, softOut, sfx, me, pack, nitro, scrape, drift, road, echo, speedSound: speedSound(ctx,sfx,hiss) };
+    // biome sounds, waterfalls and the tunnels' echoes (ambience.js)
+    const amb = startAmbience(ctx, car, sfx, master, b64buf);
+    audio = { ctx, master, clearOut, softOut, sfx, car, motor, amb, me, pack, nitro, scrape, drift, road, speedSound: speedSound(ctx,car,hiss) };
     // Decode once. The first click can arrive before its sample is ready.
     const decodeButton = data => ctx.decodeAudioData(b64buf(data)).catch(() => null);
     audio.press = decodeButton('@asset(sounds/menu-press.mp3)');
@@ -100,7 +104,8 @@ function buttonSound() {
 }
 // Delegate across menu rebuilds. Capture clicks before navigation removes the button.
 document.addEventListener('click', e => {
-  if (e.target.closest('button:enabled')) buttonSound();
+  const b = e.target.closest('button:enabled');
+  if (b && !b.matches('.rwLook, .rwWear:not([data-wear^="t:"])')) buttonSound();      // reward buttons are silent, but not new titles (Joshua 12-26)
 }, true);
 // Plain beeps. START_BEEP: 3, 2, 1 and GO keep them, at 90% (Joshua 12-24).
 const START_BEEP = 0.063;
@@ -158,7 +163,7 @@ function nitroBlowout() {
     gain.gain.setValueAtTime(0, at);
     gain.gain.linearRampToValueAtTime(level, at + .003);
     gain.gain.exponentialRampToValueAtTime(.0001, at + .18);
-    pop.connect(gain); gain.connect(audio.sfx);
+    pop.connect(gain); gain.connect(audio.car);
     pop.start(at); pop.stop(at + .19);
   }
   const air = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), tail = ctx.createGain();
@@ -171,11 +176,11 @@ function nitroBlowout() {
   tail.gain.linearRampToValueAtTime(.36, t + .002);
   tail.gain.exponentialRampToValueAtTime(.12, t + .08);
   tail.gain.exponentialRampToValueAtTime(.0001, t + .58);
-  air.connect(filter); filter.connect(tail); tail.connect(audio.sfx);
+  air.connect(filter); filter.connect(tail); tail.connect(audio.car);
   air.start(t); air.stop(t + .6);
 }
 let audioLast = 0;
-// Wind and tyre texture share the existing SFX bus and mute.
+// Wind and tyre texture share the car sounds' bus and mute.
 function speedSound(ctx, bus, hiss) {
   function loop(type,offset) {
     const src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
@@ -213,6 +218,7 @@ function updateAudio() {
   const live = (state === 'race' || state === 'countdown' || state === 'finished') && !paused && !muted && !rewardOn && !pod;   // silent on the reward stage and the podium
   const opening = state === 'countdown' && cineOn && intro > 0;     // the shots before the 3: grid-sounds.js plays every car
   audio.speedSound(now,live);
+  updateAmbience(live, now);
   const me = audio.me;
   me.cut = Math.max(0, me.cut - dt);
   const grid = state === 'countdown' && !rolling();

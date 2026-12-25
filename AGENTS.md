@@ -41,12 +41,22 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
-- 2026-12-25 Claude: Kiln Creek has a new song, Kiln Drive, with the loop Joshua picked (audio/music.js, tracks/track-defs.js). Uncommitted.
-- 2026-12-25 Claude: Sunset Circuit has a new song, Upbeat Funky Synthwave, with the loop Joshua picked (audio/music.js, tracks/track-defs.js). assets/music/sunset-drive*.mp3 are kept as an unused spare. Uncommitted.
-- 2026-12-25 Claude: Corkscrew Ridge has a new song, Breakbeat Rock, with the loop Joshua picked (audio/music.js, tracks/track-defs.js). Uncommitted.
+- 2026-12-26 Claude: results and reward cards move on with a click anywhere, by Joshua (rule in CLAUDE.md): the breakdown counts 50% faster (PAY_PACE in menus/results.js), no Skip or Next buttons, silent reward buttons except new titles. Uncommitted.
+- 2026-12-26 Claude: Rainbird Run has a new song with the loop Joshua picked (audio/music.js, tracks/track-defs.js). All 5 Jungle tracks now have songs. Uncommitted.
+- 2026-12-26 Claude: My Profile and its Milestones and Titles pages play Joshua's song Classy Display (menuSong in audio/music.js): the intro once, then a loop on the drops that Joshua picked. Every other menu stays silent. Uncommitted.
+- 2026-12-26 Claude: all songs are now 64 kbps Ogg Opus instead of MP3, by Joshua (rule in CLAUDE.md), with a bundled decoder for Safari (decodeSong in audio/music.js). Loop points and gains unchanged. The spare sunset-drive*.mp3 are untouched. Not tested on a real iPhone or iPad yet. Uncommitted.
+- 2026-12-26 Claude: Orchid Basin has a new song with the loop Joshua picked (audio/music.js, tracks/track-defs.js). Uncommitted.
+- 2026-12-26 Claude: nitro flames start at the exact middle of every exhaust, measured from the pipe itself (P.tips in cars/car-designs.js, read in garage/vinyls.js); side-pipe flames on Rocket and Buck turn outwards, clear of the back wheel (SIDE_FLAME). Looks only. Uncommitted.
+- 2026-12-26 Claude: biome sounds, waterfalls, bird flocks, river, lava, foghorn and an echo per kind of tunnel (new audio/ambience.js, amb-*.mp3, Settings > Ambience), all at Joshua's levels; engines 20% lower (MOTOR_LEVEL). Uncommitted.
+- 2026-12-26 Claude: Veil Falls has a new song with the loop Joshua picked (audio/music.js, tracks/track-defs.js). Uncommitted.
+- 2026-12-26 Claude: Cascade Gorge has a new song with the loop Joshua picked (audio/music.js, tracks/track-defs.js). Uncommitted.
+- 2026-12-26 Claude: Serpent Knot has its own song with the loop Joshua picked (audio/music.js, tracks/track-defs.js). Uncommitted.
+- 2026-12-25 Claude: Kiln Creek has a new song, Kiln Drive, with the loop Joshua picked (audio/music.js, tracks/track-defs.js). Pushed in cf248e5.
+- 2026-12-25 Claude: Sunset Circuit has a new song, Upbeat Funky Synthwave, with the loop Joshua picked (audio/music.js, tracks/track-defs.js). assets/music/sunset-drive*.mp3 are kept as an unused spare. Pushed in cf248e5.
+- 2026-12-25 Claude: Corkscrew Ridge has a new song, Breakbeat Rock, with the loop Joshua picked (audio/music.js, tracks/track-defs.js). Pushed in cf248e5.
 - 2026-12-25 Claude: titles and banners, by Joshua (rules in CLAUDE.md): 68 titles, 58 banners, a Title & Banner page from the profile, both on the leaderboard. Claude's choices: 17 achievement names are titles too, the 50 wins achievement is now Winning Habit. Left for their events: Challenger, Weekly Racer, weekly and season titles, Purple Sector, Punch Card. Pushed in a82c46b.
 - 2026-12-25 Claude: rivals lost their nitro limits, by Joshua: full tank, the player's refill, and no waiting for a charge (Easy still saves up, as that is faster; `charge` in RIVAL_STYLE). Average laps on 60 layouts: Easy 1.5%, Medium and Hard 0.5%, Apex 0.75% quicker. Full grids all finish with no wall hits. benchmark.csv is not refreshed. Pushed in a82c46b.
-- 2026-12-25 Claude: Lakeside Sprint has a new song, Dreamy Driving Synthwave, with the loop Joshua picked (audio/music.js, tracks/track-defs.js). Uncommitted.
+- 2026-12-25 Claude: Lakeside Sprint has a new song, Dreamy Driving Synthwave, with the loop Joshua picked (audio/music.js, tracks/track-defs.js). Pushed in cf248e5.
 - 2026-12-25 Claude: Pine Circuit moved from Sunset Circuit to Hillzone Scramble, by Joshua (its high BPM). Sunset Circuit plays the built-in synthwave song until Joshua sends a new one (tracks/track-defs.js). Pushed in a82c46b.
 - 2026-12-25 Claude: version set to v0.21 Music, by Joshua, for the next push (core/version.js). Pushed in a82c46b.
 - 2026-12-25 Claude: Frostpeak Pass has a new song, Jet-Set Holiday, with the loop Joshua picked, and Summit Sleigh Ride loops cleanly (audio/music.js). The old frostpeak-lights songs are deleted. Pushed in a82c46b.

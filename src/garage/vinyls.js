@@ -306,7 +306,7 @@ const squeezeOf = len => len > 4.3 ? (4.3 + (len - 4.3) * 0.32) / len : 1;
 // The parts of a car while it is being built. P.spoiler(f) marks what f adds as the car's own spoiler, which the
 // Garage can take off (spoilers.js).
 function carParts() {
-  const P = { paint: [], glass: [], detail: [], light: [], own: new Set() };
+  const P = { paint: [], glass: [], detail: [], light: [], tips: [], own: new Set() };
   P.spoiler = f => { const was = [P.paint.length, P.detail.length, P.light.length]; f(); [P.paint, P.detail, P.light].forEach((l, i) => l.slice(was[i]).forEach(q => P.own.add(q))); };
   return P;
 }
@@ -350,13 +350,18 @@ for (const [id, build] of Object.entries(DESIGNS)) {
         g.computeBoundingBox();
       });
       P.wheel.z *= k;
-      if (P.exhaust) P.exhaust.forEach(e => { e[2] *= k; });
     }
   }
+  // Nitro flames start at the middle of each exhaust mouth, measured on the finished car (Joshua 12-26).
+  const exhaust = P.tips.map(({ geo, turn = 0 }) => {
+    const b = geo.boundingBox;
+    const r = (b.max.y - b.min.y) / 2, wide = r > 0.04 ? Math.min(1, r / 0.066) : 1;       // a small pipe gets a slimmer flame; a slot is flat, not small
+    return [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, b.min.z, turn, wide];
+  });
   const w = P.wheel, body = new THREE.Box3();             // the body and cabin alone, without wings and mirrors
   (P.shell || P.paint).forEach(g => body.union(g.boundingBox));
   designGeo[id] = {
-    wheel: w, wheels: {}, exhaust: P.exhaust, squeeze, body, lanes: P.lanes || 1,
+    wheel: w, wheels: {}, exhaust, squeeze, body, lanes: P.lanes || 1,
     ...shellMeshes(P), glowAt: brakeGlowSpots(P.light),                 // one glow per side for the tail lamps
     plain: P.own.size ? Object.fromEntries(['paint', 'glass', 'detail', 'light'].map(k => [k, P[k].filter(q => !P.own.has(q))])) : null
   };
@@ -434,10 +439,11 @@ function makeCarModel(colour, design, custom) {
   group.add(cast, contact);
   const flame = flameMat.clone(), flameCore = flameCoreMat.clone();
   const flames = [];
-  for (const [x, y, z] of g.exhaust || []) {
+  for (const [x, y, z, turn, wide] of g.exhaust) {
     const f = new THREE.Group();
     f.add(new THREE.Mesh(flameGeo, flame), new THREE.Mesh(flameCoreGeo, flameCore));
-    f.position.set(x, y, z); f.visible = false;
+    f.children.forEach(c => c.scale.set(wide, wide, 1));
+    f.position.set(x, y, z); f.rotation.y = turn; f.visible = false;
     chassis.add(f); flames.push(f);
   }
   scene.add(group);

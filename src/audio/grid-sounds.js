@@ -36,7 +36,7 @@ function updateGridSounds(on, live, now, dt) {
   if (!on) { stopGridSounds(now); return; }
   if (!gridSound) {
     const bus = audio.ctx.createGain();
-    bus.gain.value = 0; bus.connect(audio.sfx);
+    bus.gain.value = 0; bus.connect(audio.motor);
     gridSound = { bus, voices: new Map() };
   }
   const { bus, voices } = gridSound;

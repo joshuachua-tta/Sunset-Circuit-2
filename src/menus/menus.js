@@ -72,7 +72,7 @@ function buyCar(c) {
   if (na.length || ml.length) { toast = (na.length ? 'Achievement: ' + na.map(a => a.name).join(', ') + '! ' : '') + (ml.length ? 'Milestone: +' + money(milesCr(ml)) : ''); toastTime = 4; }
   return true;
 }
-let profileRename = false, profileFrom = 'title';   // profileFrom: the menu the profile was opened from
+let profileRename = false, profileFrom = 'title', settingsFrom = 'title';   // the menu the profile / Settings was opened from
 const MI = {                           // menu icons (24x24 line drawings)
   gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5l1.6 2.4 2.8-.8.6 2.8 2.7 1-.9 2.7 1.9 2.2-2.2 1.9.9 2.7-2.7 1-.6 2.8-2.8-.8L12 21.5l-1.6-2.4-2.8.8-.6-2.8-2.7-1 .9-2.7L3.3 11.2l2.2-1.9-.9-2.7 2.7-1 .6-2.8 2.8.8z"/>',
   trophy: '<path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3M12 14v4M8 21h8M9 18h6"/>',
@@ -108,6 +108,7 @@ const MI = {                           // menu icons (24x24 line drawings)
   gauge: '<path d="M4.2 18a9 9 0 1115.6 0z"/><path d="M12 14l4-5M6.5 13h1M12 7.5v1"/>',
   glow: '<path d="M4 13l2-5h11l3 5v3H4z"/><circle cx="7.5" cy="16" r="1.6"/><circle cx="16.5" cy="16" r="1.6"/><path d="M2.5 20.5h19M5.5 18.5L4 21M18.5 18.5L20 21"/>',
   rotate: '<path d="M20 12a8 8 0 01-14.6 4.5M4 12a8 8 0 0114.6-4.5"/><path d="M19 3.5v4.3h-4.3M5 20.5v-4.3h4.3"/>',
+  tree: '<path d="M12 21v-5M12 3l5 7h-3l4 6H6l4-6H7z"/>',
   sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
   full: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>', unfull: '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>'
 };
@@ -154,7 +155,7 @@ function topBar(step, title, crumb) {
   const need = xpToNext(profile.level), pct = Math.round(100 * profile.xp / need);
   // your profile sits beside the credits on every menu but Settings (Joshua 12-24); on its own screen it is not a button
   const here = step === 'profile', tag = here ? 'div' : 'button';
-  const me = step === 'settings' ? '' : '<' + tag + (here ? '' : ' type="button" id="profilebtn" aria-label="Your profile"') + ' class="mchip mprofile"><span class="mring" style="--p:' + pct + '%"><b>' + levelNo(profile.level) + '</b>' + starsHTML() + '</span>' +
+  const me = step === 'settings' ? '' : '<' + tag + (here ? '' : ' type="button" id="profilebtn" aria-label="My profile"') + ' class="mchip mprofile"><span class="mring" style="--p:' + pct + '%"><b>' + levelNo(profile.level) + '</b>' + starsHTML() + '</span>' +
     '<span class="mxp"><span><b>' + lbEsc(lbName() || 'Driver') + '</b>' + (here ? '' : ' <em>VIEW &#8250;</em>') + '</span><small>' + profile.xp.toLocaleString('en-US') + ' / ' + need.toLocaleString('en-US') + ' XP</small></span></' + tag + '>';
   const left = step === 'title' ? ''
     : '<button type="button" class="mround" id="back" aria-label="Back">' + mi('back') + '</button><div class="mttl"><h1>' + title + '</h1>' + (crumb || '') + '</div>';
@@ -198,10 +199,10 @@ function returnToMenu() {
   if (step === 'titles') { showMenu('profile', true); focusSel('#titlesbtn'); return; }
   if (step === 'profile') { showMenu(profileFrom, true); focusSel('#profilebtn'); return; }
   if (step === 'car') { showMenu(carFrom, true); focusSel(carFrom === 'title' ? '#garage' : '#go'); return; }
-  if (step === 'settings' && cart.length) { showMenu('garage', true); focusSel('#settings'); return; }   // opened from the Garage with looks in the cart
+  if (step === 'settings') { showMenu(settingsFrom, true); focusSel('#settings'); return; }   // the menu it was opened from (Joshua 12-26)
   modesOpen = step === 'cups' || (step === 'setup' && mode !== 'test');       // a mode -> the window it was picked in
   showMenu('title', true);
-  focusSel(step === 'settings' ? '#settings' : step === 'cups' ? '#cupsbtn' : step === 'daily' ? '#dailybtn' : modesOpen ? '[data-mode="' + mode + '"]' : '#play');
+  focusSel(step === 'cups' ? '#cupsbtn' : step === 'daily' ? '#dailybtn' : modesOpen ? '[data-mode="' + mode + '"]' : '#play');
 }
 // PLAY opens this window over the home screen: Championship, Single Race or Time Trial (Joshua 12-23)
 function modesHTML() {
@@ -312,6 +313,7 @@ function settingsSheet(moved) {
     '<div class="mlab">Sound</div>' +
     '<div class="mrow">' + mi('music') + '<div class="mgrow"><b>Music</b><small>Race music</small></div><input type="range" class="vol" id="musicvol" min="0" max="100" step="5" value="' + Math.round(music.volume * 100) + '" aria-label="Music volume"></div>' +
     '<div class="mrow">' + mi('car') + '<div class="mgrow"><b>Car sounds</b><small>Engine, tyres and nitro</small></div><input type="range" class="vol" id="sfxvol" min="0" max="100" step="5" value="' + Math.round(sfxVolume * 100) + '" aria-label="Car sounds volume"></div>' +
+    '<div class="mrow">' + mi('tree') + '<div class="mgrow"><b>Ambience</b><small>Birds, waves, rain and waterfalls</small></div><input type="range" class="vol" id="ambvol" min="0" max="100" step="5" value="' + Math.round(ambVolume * 100) + '" aria-label="Ambience volume"></div>' +
     '<div class="mlab">Race</div>' +
     '<div class="mrow">' + mi('people') + '<div class="mgrow"><b>Crowd</b><small>Grandstands by the track</small></div>' + sw(crowdOn, 'crowd', crowdOn ? 'off' : 'on', 'Crowd') + '</div>' +
     (uiRoom() > 1 ? '<div class="mlab">Screen</div>' +
@@ -344,6 +346,7 @@ function bindSettings(on, refresh) {
   on('[data-crowd]', b => { crowdOn = b.dataset.crowd === 'on'; store.set('crowd', crowdOn ? 1 : 0); buildWorld(); fitMap(); refresh('[data-crowd]'); });
   if ($('musicvol')) $('musicvol').addEventListener('input', e => { startAudio(); setMusicVolume(e.target.value / 100); });
   if ($('sfxvol')) $('sfxvol').addEventListener('input', e => { startAudio(); setSfxVolume(e.target.value / 100); });
+  if ($('ambvol')) $('ambvol').addEventListener('input', e => { startAudio(); setAmbVolume(e.target.value / 100); });
   on('[data-fpsdiv]', b => { setFpsDiv(+b.dataset.fpsdiv); refresh('[data-fpsdiv="' + b.dataset.fpsdiv + '"]'); });   // Frame rate (Joshua 12-16)
   on('[data-uiscale]', b => { const v = b.dataset.uiscale; setUiScale(v === 'auto' ? 'auto' : +v); refresh('[data-uiscale="' + v + '"]'); });   // Menu size (Joshua 12-14)
   on('[data-gfx]', b => { setGfx(b.dataset.gfx, !gfx[b.dataset.gfx]); refresh('[data-gfx="' + b.dataset.gfx + '"]'); });
@@ -357,7 +360,7 @@ function showMenu(step, back) {
   leaveCup(); leaveDaily();
   if (step !== 'title') modesOpen = false;
   if (step !== 'cups') cupSure = false;
-  if (step !== 'setup') toOpenTrack();      // a locked track can be looked at on the track screen only
+  if (step !== 'setup' && step !== 'settings') toOpenTrack();      // a locked track can be looked at on the track screen only (Settings goes back to it)
   if (sunsetDuel && step === 'title') leaveSunsetDuel();
   const moved = step !== menuStep || state !== 'menu' || back !== undefined;
   if (step !== 'car' && !(step === 'garage' && garageTab === 'cars')) peekCar(null);
@@ -370,7 +373,7 @@ function showMenu(step, back) {
   menuStep = step;
   state = 'menu'; paused = false; ghostClear();
   document.body.classList.add('inmenu');
-  menuMusic();                             // menus play MENU_SONG (none yet), not the track's song
+  menuMusic();                             // only My Profile has music (menuSong), not the track's song
   LAPS = TRACK.hybrid ? raceLaps(TRACK) : TRACK.laps;
   $('laps').textContent = ' / ' + LAPS;
   $('loading').classList.add('hidden');
@@ -490,7 +493,7 @@ function showMenu(step, back) {
     const tile = (icon, val, label, c) => '<div class="msx mpop' + (c ? ' ' + c : '') + '">' + mi(icon) + '<b>' + val + '</b><span>' + label + '</span></div>';
     const n = v => Math.round(v || 0).toLocaleString('en-US');
     const hrs = Math.floor((st.time || 0) / 3600), mins = Math.floor((st.time || 0) % 3600 / 60);
-    html = topBar('profile', 'YOUR PROFILE') +
+    html = topBar('profile', 'MY PROFILE') +
       '<div class="mprof"><div class="mme mpop">' + myBanner('<h2>' + lbEsc(lbName() || 'Driver') + '</h2>' + titleHTML(wornTitle())) +
         '<div class="mbigring" style="--p:' + (top ? 100 : pct) + '%"><div><small>LEVEL</small>' + levelNo(profile.level) + '</div></div>' + starsHTML() +
         (profileRename
@@ -593,8 +596,8 @@ function showMenu(step, back) {
   on('#garage', () => menuWipe(() => openGarage('title'), 'garage'));
   on('#fullbtn', toggleFull);
   if (step === 'settings') bindSettings(on, sel => { showMenu('settings'); focusSel(sel); });
-  on('#settings', () => { startAudio(); showMenu('settings'); focusSel('#musicvol'); });
-  on('#profilebtn', () => { if (step === 'miles' || step === 'titles') { menuBack(); return; } menuWipe(() => { profileFrom = step; showMenu('profile'); focusSel('#back'); }, 'profile'); });
+  on('#settings', () => { startAudio(); settingsFrom = step; showMenu('settings'); focusSel('#musicvol'); });
+  on('#profilebtn', () => { startAudio(); if (step === 'miles' || step === 'titles') { menuBack(); return; } menuWipe(() => { profileFrom = step; showMenu('profile'); focusSel('#back'); }, 'profile'); });
   on('#lbbtn', () => { ranks = null; ranksOpen(); });
   on('#done', () => { if (step === 'garage' && cart.length) openCart(); else leave(); });
   on('#milesbtn', () => { showMenu('miles'); focusSel('#back'); });

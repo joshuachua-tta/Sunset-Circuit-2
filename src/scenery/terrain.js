@@ -223,6 +223,7 @@ function blendSeams(dirtMat, repeat) {
 function buildWorldInner() {
   disposeWorld();
   prepareHybridSites();
+  soundSpots = [];                                 // places that make a sound (audio/ambience.js)
   gorgeReset();                                    // Cascade Gorge: forget the last build's water and zones (gorge.js)
   world = new THREE.Group();
   scene.add(world);

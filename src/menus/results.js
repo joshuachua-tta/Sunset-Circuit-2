@@ -4,7 +4,7 @@ function finishedEnter() {             // Enter / Start on the results screens
   if (document.activeElement?.tagName === 'INPUT') return;      // typing a leaderboard name
   if (showSkip()) return;                // the finish shots, the rewards counting up or a reward card
   if (resultStep === 1 && resultNext) resultNext();
-  else if ($('go')) { startAudio(); $('go').click(); }
+  else if ($('go') && !$('endBtns')?.hasAttribute('inert')) { startAudio(); $('go').click(); }
 }
 function showPlacement(order, place, next, apexJustUnlocked, note = '') {
   resultStep = 1;
@@ -29,8 +29,18 @@ function showPlacement(order, place, next, apexJustUnlocked, note = '') {
   $('cont').focus();
 }
 // 2) the rewards, one at a time (Joshua 12-24): each one shows its credits, the balance counts up, then its XP fills
-// the driver gauge, and only then comes the next. Skip jumps to the end. Everything is paid before this starts.
-let payOn = null;                       // { skip } while the rewards are counting up
+// the driver gauge, and only then comes the next. Everything is paid before this starts.
+// No buttons (Joshua 12-26): a click anywhere finishes the reward that is counting. Once all have counted, one more click
+// opens the reward cards; with no cards the end buttons come up by themselves.
+const PAY_PACE = 1.5;                   // how fast they count: 1 = as on 12-24, 1.5 = 50% faster (Joshua 12-26)
+let payOn = null;                       // { skip } while the rewards are counting up, or done and waiting for that click
+const goOnHint = (more = '') => '<div class="goOn"><i class="byKey">Click anywhere to continue</i><i class="byTap">Tap anywhere to continue</i><i class="byPad">Press A to continue</i>' + more + '</div>';
+// On the way down to the page, so the click that opens a screen never counts for that screen too.
+document.addEventListener('click', e => {
+  if (state !== 'finished' || !(payOn || rewardOn)) return;
+  if (rewardOn && (rewardOn.tapped || e.target.closest('.rwLooks, .rwWears'))) return;    // a reward's own button, or a tap on a part of the car
+  showSkip();
+}, true);
 // rows: [name, detail, credits, true when it gives XP]
 function payRows(rows, miles) {
   let sum = 0;
@@ -56,7 +66,7 @@ function showRewards(title, rows, before, up, newAch, cup, titles) {
     '<p class="xpline"><span id="xpText"></span><span id="xpGain"></span></p>' +
     (titles && titles.ups.length ? '<p class="upline">Title rank up: ' + titles.ups.map(t => titleHTML(t.id + ':' + profile.titles[t.id])).join(' ') + '</p>' : '') +
     '<ul class="payList">' + rows.map(x => '<li><span>' + x.name + (x.note ? '<small>' + x.note + '</small>' : '') + '</span><b class="cr">+' + money(x.cr) + '</b><b class="xp">' + (x.xp ? '+' + num(x.xp) + ' XP' : '') + '</b></li>').join('') + '</ul>' +
-    '<div class="payEnd"><button id="paySkip" class="ghost" type="button">Skip</button>' + endButtons(cup) + '</div>';
+    '<div class="payEnd">' + goOnHint() + endButtons(cup) + '</div>';
   bindEndButtons(cup);
   const fill = $('xpFill'), lvlEl = $('lvlNum'), text = $('xpText'), gain = $('xpGain'), bank = $('payBank'), items = [...$('panel').querySelectorAll('.payList li')];
   const cards = rewardCards(before.level, up.unlocked, newAch, titles);
@@ -88,20 +98,26 @@ function showRewards(title, rows, before, up, newAch, cup, titles) {
     over = true;
     items.forEach((_, k) => show(k));
     draw(...total);
-    setTimeout(() => {                 // level-ups and achievements get their show, then it is back to the podium
-      if (!fill.isConnected || state !== 'finished') { payOn = null; return; }
-      payOn = null;
-      rewardShow(cards, () => { $('paySkip').remove(); $('endBtns').classList.add('shown'); $('go').focus(); });
-    }, 450);
+    if (!cards.length) { payOn = null; end(); }
   };
-  const run = payOn = { skip: finish };
-  $('paySkip').addEventListener('click', finish);
-  $('paySkip').focus();
+  const end = () => {                  // back on the podium. The buttons wait a moment, so a fast clicker can't restart by accident
+    const box = $('endBtns');
+    $('panel').querySelector('.goOn').remove();
+    box.classList.add('shown'); box.setAttribute('inert', '');
+    setTimeout(() => { if (box.isConnected) { box.removeAttribute('inert'); $('go').focus(); } }, 500);
+  };
+  const run = payOn = { skip: () => {
+    if (!fill.isConnected) { payOn = null; return; }
+    if (over) { payOn = null; rewardShow(cards, end); return; }      // level-ups, achievements and titles get their show
+    if (i >= rows.length - 1) { finish(); return; }
+    show(i); cr += rows[i].cr; xp += rows[i].xp; i++; t = 0;
+    draw(cr, xp);
+  } };
   draw(0, 0);
   const step = now => {
     if (over) return;
     if (!fill.isConnected || state !== 'finished') { if (payOn === run) payOn = null; return; }      // left the screen
-    t += Math.min(0.05, (now - last) / 1000); last = now;
+    t += PAY_PACE * Math.min(0.05, (now - last) / 1000); last = now;
     const x = rows[i];
     if (!x) { finish(); return; }
     if (t >= 0) {

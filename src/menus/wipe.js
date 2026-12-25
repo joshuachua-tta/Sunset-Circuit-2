@@ -8,7 +8,7 @@ const WIPES = {
   trial: { name: 'TIME TRIAL', colours: ['#45b0e1', '#104862', '#0b3041'] },
   daily: { name: 'DAILY RACE', colours: ['#ffe08a', '#ff7d95', '#6a2fb5'] },
   garage: { name: 'GARAGE', colours: ['#e49edd', '#78206e', '#501549'] },
-  profile: { name: 'YOUR PROFILE', colours: ['#ecf8fc', '#747474', '#000000'] }
+  profile: { name: 'MY PROFILE', colours: ['#ecf8fc', '#747474', '#000000'] }
 };
 function wipeHalf(canvas, logo, cover, colours, back) {
   const ctx = canvas.getContext('2d');

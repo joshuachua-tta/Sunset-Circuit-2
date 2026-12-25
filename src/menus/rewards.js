@@ -1,7 +1,8 @@
 // ---------------------------------------------------------------- rewards showcase
 // 12-24: after the XP bar, a level-up and each new achievement get their own card on a stage, with your own car
-// wearing the look you just opened. One card for all the levels gained. It stays until you press Continue, which goes
-// back to the podium (Joshua 12-24).
+// wearing the look you just opened. One card for all the levels gained. It stays until you click anywhere (Joshua 12-26):
+// the first click finishes the card if it is still opening, the next one moves on, and after the last it is back to the podium.
+// The buttons on a card only do their own job. They make no click sound, but new titles do, as they change your title (sound.js).
 // Races where nothing was earned skip it. The race world is not drawn meanwhile, so it is light on weak laptops.
 let rewardOn = null;                          // { cards, i, t, look, lookT, done }
 const rewardEl = document.createElement('div');
@@ -33,15 +34,15 @@ function rewardCard(i) {
         : '<h2>' + card.a.name + '</h2><p>' + card.a.desc + '</p>') +
     (card.looks.length ? '<div class="rwLooks"><em>' + (up && card.looks.some(l => l.price) ? 'New in the Garage shop' : 'Yours to use in the Garage') + '</em>' + card.looks.map((l, k) =>
       '<button type="button" class="rwLook" data-k="' + k + '">' + lookSlot(l.kind + ':' + l.id) + '<b>' + itemName(l.kind, l.id) + '</b><span>' + kind(l.kind) + (up ? '<br>' + (l.price ? money(l.price) : 'Free') : '') + '</span></button>').join('') + '</div>' : '') +
-    '<button type="button" id="rwNext">' + (i < r.cards.length - 1 ? 'Next' : 'Continue') + (r.cards.length > 1 ? ' <i>' + (i + 1) + ' / ' + r.cards.length + '</i>' : '') + '</button></div>' + RW_PARTS.map(k => '<div class="rwDot off" data-part="' + k + '" aria-hidden="true"></div>').join('');
-  rewardEl.querySelectorAll('.rwLook').forEach((b, k) => { b.onclick = b.onfocus = b.onpointerenter = () => rwPick(k); });
+    goOnHint(r.cards.length > 1 ? ' <b>' + (i + 1) + ' / ' + r.cards.length + '</b>' : '') + '</div>' + RW_PARTS.map(k => '<div class="rwDot off" data-part="' + k + '" aria-hidden="true"></div>').join('');
+  rewardEl.querySelectorAll('.rwLook').forEach((b, k) => { b.onfocus = b.onpointerenter = () => rwPick(k); b.onclick = () => { rwPick(k); b.blur(); }; });      // blur: the next Space, Enter or A moves on
   rewardEl.querySelectorAll('[data-wear]').forEach(b => { b.onclick = () => {      // titles and banners: tap to wear
     const [k, id] = b.dataset.wear.split(':');
     if (k === 't') wearTitle(id); else wearBanner(id);
     rewardEl.querySelectorAll('[data-wear^="' + k + ':"]').forEach(o => { o.classList.toggle('on', o === b); o.querySelector('em').textContent = o === b ? 'Wearing' : 'Wear'; });
+    b.blur();
   }; });
-  $('rwNext').onclick = () => rewardNext();
-  $('rwNext').focus();
+  document.activeElement?.blur();
 }
 function titlesCard(card) {
   const row = (k, x, on, inner) => '<button type="button" class="rwWear' + (on ? ' on' : '') + '" data-wear="' + k + ':' + x.id + '">' + inner + '<em>' + (on ? 'Wearing' : 'Wear') + '</em></button>';
@@ -52,7 +53,12 @@ function titlesCard(card) {
 }
 function rewardNext() {
   const r = rewardOn;
-  if (!r || r.t < 0.7) return;                // the lights come on first, so a held key can't skip a card unseen
+  if (!r) return;
+  if (r.t < RW_OPEN) {                        // still opening: show all of it now, and wait for the next click
+    r.t = RW_OPEN; r.lookT = Math.max(r.lookT, RW_DARK + 0.22);
+    rewardEl.classList.add('now');
+    return;
+  }
   if (r.i < r.cards.length - 1) { rewardCard(r.i + 1); return; }
   closeRewards();
   r.done();
@@ -132,6 +138,7 @@ function rwPick(k) {
 // the nearest part to the pointer
 function rwPoint(e) {
   const r = rewardOn;
+  if (r && e.type === 'pointerdown') r.tapped = false;
   if (!r || !r.shown) return;
   let best = null, reach = Math.max(48, 0.085 * window.innerHeight);
   if (!e.target.closest('.rwCard')) for (const kind in r.spots) {
@@ -140,6 +147,7 @@ function rwPoint(e) {
   }
   if (best) r.hands = true;                      // the view stays wide while you look round the car
   r.over = best;
+  if (e.type === 'pointerdown') r.tapped = !!best && e.pointerType === 'touch';      // fingers can't hover, so this tap only shows the part
 }
 rewardEl.addEventListener('pointermove', rwPoint);
 rewardEl.addEventListener('pointerdown', rwPoint);
@@ -184,7 +192,7 @@ function rewardView(look, wide) {
     glow: [0.95, 0.3, 6.6, 0, 0.3, 0], nitro: [1.95, 0.12, 5, 0, 0.5, -1.7], spoiler: [2.45, 0.27, 5.6, 0, 0.75, -0.9], antenna: [2.6, 0.22, 4.6, 0, 1.1, -0.5], speedo: [0.75, 0.16, 7.4, 0, 0.62, 0], rim: [1.12, 0.1, 3.3, m.wheelX, 0.42, m.wheelZ] }[kind] || null;
 }
 // the car changes looks in the dark, then the lights come on
-const RW_DARK = 0.5, RW_SWAP = 0.22, RW_HOLD = 2.2;
+const RW_DARK = 0.5, RW_SWAP = 0.22, RW_HOLD = 2.2, RW_OPEN = 1.15;      // RW_OPEN: everything on the card has come in
 function drawRewards(dt) {
   const r = rewardOn, card = r.cards[r.i], s = rewardStage(), m = player.model, w = canvas.clientWidth, h = canvas.clientHeight, up = card.type === 'level';
   r.t += dt; r.lookT += dt;

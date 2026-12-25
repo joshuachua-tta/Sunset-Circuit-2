@@ -40,6 +40,7 @@ function buildVolcano() {
   }
   lava = { tex: crust, V, puffs };
   updateLava(0);
+  soundSpot('lava', Array.from({ length: 16 }, (_, k) => [V.x + Math.cos(k * Math.PI / 8) * V.r * 0.8, V.lava, V.z + Math.sin(k * Math.PI / 8) * V.r * 0.8]).concat([[V.x, V.lava, V.z]]), 1.8, 30);
   buildCone(V);
 }
 // dark volcanic rock: speckled basalt with a few rusty streaks
@@ -159,6 +160,7 @@ function buildLighthouse(at) {
   const base = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 6.5, 2, 16), lambert(0x9a958a)); base.position.y = 0.5; grp.add(base);
   grp.position.set(x, y0, z);
   world.add(grp);
+  soundSpot('foghorn', [[x, y0, z]], 1.5, 120);
 }
 // The temple cave: a vaulted stone tunnel with a jungle hill over it, carved
 // portals with torches at both ends, and torches along the walls inside.

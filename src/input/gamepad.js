@@ -61,7 +61,8 @@ function pollPad() {
   const any = gp.buttons.some(b => b && b.pressed) || Math.abs(sx) > 0 || Math.abs(sy) > 0;
   if (any && !pad.on) { pad.on = true; document.body.classList.add('pad'); startAudio(); }
 
-  if (hit(0) && showSkip()) { pad.prev = gp.buttons.map(b => b && (b.pressed || b.value > 0.5)); return; }   // intro, finish and reward shows
+  const onReward = rewardOn && document.activeElement?.matches('.rwLook, .rwWear');       // A presses a reward's own button instead of moving on
+  if (hit(0) && !onReward && showSkip()) { pad.prev = gp.buttons.map(b => b && (b.pressed || b.value > 0.5)); return; }   // intro, finish and reward shows
 
   // driving
   pad.steer = (dr ? 1 : 0) - (dl ? 1 : 0) || Math.sign(sx) * Math.pow(Math.abs(sx), 1.4);

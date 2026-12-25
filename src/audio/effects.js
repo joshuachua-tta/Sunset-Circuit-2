@@ -27,10 +27,10 @@ function updateRush(r, amount, speed, now, dt) {
   for (const l of r.layers) l.hz.setTargetAtTime(l.base + l.climb * speed, now, .1);
   if (hum && amount) hum.frequency.setTargetAtTime(spec.hum[0] * (1 + spec.hum[1] * (1 - Math.exp(-r.held / 1.6))), now, .05);
 }
-const fxKit = () => ({ ctx: audio.ctx, hiss: audio.nitro.hiss, out: audio.sfx });
+const fxKit = (out = audio.sfx) => ({ ctx: audio.ctx, hiss: audio.nitro.hiss, out });
 // nitro fires: a deep boom, then the roar opens up
 function nitroBurst() {
-  const e = fxKit(), t = e.ctx.currentTime, l = NITRO_LEVEL;
+  const e = fxKit(audio.car), t = e.ctx.currentTime, l = NITRO_LEVEL;
   engineKit.ping(e, t, 'sine', 120, 34, 1.5 * l, .5);
   engineKit.burst(e, t, 'lowpass', 2600, 260, .7, 1.1 * l, .6, .012);
   engineKit.burst(e, t, 'bandpass', 900, 2400, .8, .5 * l, .35, .05);
@@ -39,7 +39,7 @@ function nitroBurst() {
 const lastHit = { car: -1, wall: -1 };
 function thump(kind, speed) {
   if (!audio || muted) return;
-  const e = fxKit(), t = e.ctx.currentTime, wall = kind === 'wall';
+  const e = fxKit(audio.car), t = e.ctx.currentTime, wall = kind === 'wall';
   if (t - lastHit[kind] < 0.5) return;
   lastHit[kind] = t;
   const k = clamp(speed / 9.2, 0, 1), l = CRASH_LEVEL * (.35 + .65 * k) * clamp(speed / 1.5, .25, 1);      // a light touch stays quiet

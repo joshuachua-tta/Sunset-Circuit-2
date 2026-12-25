@@ -182,6 +182,7 @@ function buildLake(stone) {
   const L = TRACK.data.lake, id = 9;
   let k0 = L.t0 || 0; if (L.shore) while (BR[k0] !== id) k0 = wrap(k0 + 1);
   const WB = wallAt(k0), W = WB + 0.9;
+  if (L.shore) soundSpot('river', Array.from({ length: SAMPLES }, (_, i) => i).filter(i => BR[i] === id).map(i => [PX[i], H[i], PZ[i]]), 0.7, 14);   // water under the planks (audio/ambience.js)
   // the water / ice: a strip either side of the bridge, a little wider than the lake so the shore hides its edge
   // (a shoreline lake is one flat shape, pushed 10 m out so the sloping bank covers its edge)
   const pos = [], uv = [], idx = [];

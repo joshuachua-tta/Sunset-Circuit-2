@@ -59,8 +59,10 @@ function bodyParts(P) {
       bar(0xe4ae50, len, 0.016, 0.015, s * (len / 2 + 0.008), y + 0.025 * (1 - i), z);
     }
   }
-  function pipe(x, y, z, r) {
-    detail(cylGeo(r, 0.23, x, y, z + 0.115, 'z', 16), COL.chrome);
+  function pipe(x, y, z, r) {                        // an exhaust: the nitro flame finds its mouth by itself (P.tips)
+    const tip = cylGeo(r, 0.23, x, y, z + 0.115, 'z', 16);
+    P.tips.push({ geo: tip });
+    detail(tip, COL.chrome);
     detail(cylGeo(r * 0.78, 0.236, x, y, z + 0.115, 'z', 16), COL.grille);
   }
   function mirror(s, x, y, z) {
@@ -77,6 +79,8 @@ function bodyParts(P) {
   return { soften, roundCorners, panel, detail, lamp, trim, bar, shape, badge, pipe, mirror, inlay, slat };
 }
 
+// Side pipes end just ahead of the back wheel, so their flames turn outwards (radians) to clear it.
+const SIDE_FLAME = 0.7;
 // Patriot coupes share a bevelled roof, inset brightwork and a three-bar crest.
 function patriotParts(P) {
   const parts = bodyParts(P);
@@ -102,7 +106,9 @@ function patriotParts(P) {
   // half sunk into the sill, with its rings, as one piece
   function sidePipe(s, x, y, z) {
     const len = 0.567 - z, part = (geo, colour) => { geo.seated = true; detail(geo, colour); };
-    part(cylGeo(0.066, len, s * x, y, z + len / 2, 'z', 16), COL.chrome);
+    const tip = cylGeo(0.066, len, s * x, y, z + len / 2, 'z', 16);
+    P.tips.push({ geo: tip, turn: -s * SIDE_FLAME });
+    part(tip, COL.chrome);
     part(cylGeo(0.05, 0.04, s * x, y, z + 0.017, 'z', 16), COL.grille);
     for (const dz of [-0.469, 0.396])
       part(cylGeo(0.073, 0.046, s * x, y, dz, 'z', 12), COL.trim);
@@ -202,6 +208,8 @@ function voltaParts(P) {
   const parts = bodyParts(P);
   const { lamp, trim, panel, soften, shape } = parts;
   function led(colour, ...args) { lamp(panel(...args), colour); }
+  // the cyan slot nitro fires from, one flame at its middle
+  function thruster(...args) { led(EV_CYAN, ...args); P.tips.push({ geo: P.light[P.light.length - 1][0] }); }
   function mark(y, z, tilt = 0) {
     for (const s of [-1, 1])
       lamp(new THREE.BoxGeometry(0.026, 0.09, 0.018).rotateZ(-s * 0.57).translate(s * 0.024, 0, 0).rotateX(tilt).translate(0, y, z), EV_CYAN);
@@ -214,7 +222,7 @@ function voltaParts(P) {
     P.paint.forEach(g => soften(g, true));
     glazedCabin(P, roof, width, 0.05, 0.035, panes, over, soften);
   }
-  return { ...parts, led, mark, plate, cabin };
+  return { ...parts, led, thruster, mark, plate, cabin };
 }
 const DESIGNS = {
   // ---- Volta (EV make, Joshua 12-13): closed or glossy-black noses, light bars, glass
@@ -226,7 +234,6 @@ const DESIGNS = {
     const F = z => z - 0.16, B = z => -0.56 + (z + 0.4) * 0.805, H = y => y * 1.1;   // front shift, bed squeeze, height
     P.smooth = 3;
     P.wheel = wheelSpec({ r: R, w: 0.34, x: 0.85, z: WZ, rim: 0xb8bcc4, spokes: 5 });
-    P.exhaust = [[0, H(0.36), B(-2.06)]];
     // bed (Joshua 12-13): open on top, but the walls and tailgate are solid and sit flush with the body
     // sides and tail. They are part of the body itself, so no gap or tyre can show through them (12-24).
     const b0 = F(-0.42), b1 = B(-2.04), top1 = H(0.74) + 0.3, tail = b1 - 0.05, gate = top1 - 0.052, crisp = 0.02;
@@ -235,7 +242,7 @@ const DESIGNS = {
     P.wings = [[[-0.53, 0.8], [-0.53, top1 - crisp], [-0.53, top1], [-0.53 - crisp, top1], [b1 + 0.02, top1], [b1 + 0.018, top1], [b1 + 0.018, top1 - 0.1]]];
     P.wingX = 0.76; P.edge = 0.05;
     bodyShell(P, top, 0.3, WZ, R + 0.07, R, W - 0.1, 0.05);
-    const { cabin, mirror, trim, led, plate, mark, bar } = voltaParts(P);
+    const { cabin, mirror, trim, led, thruster, plate, mark, bar } = voltaParts(P);
     cabin(1.76, [[1.06, 0.94], [0.8, 1.58], [0.62, 1.71], [-0.4, 1.71], [-0.5, 1.62], [-0.5, 0.94]],
       [[[0.92, 1.065], [0.722, 1.56], [0.17, 1.585], [0.17, 1.065]],
        [[0.105, 1.065], [0.105, 1.585], [-0.375, 1.585], [-0.375, 1.065]]],
@@ -262,7 +269,7 @@ const DESIGNS = {
     trim(COL.trim, 0.39, 0.075, 0.045, 0, 0.987, tail);
     plate(0.732, tail);
     trim(COL.carbon, 1.84, 0.2, 0.135, 0, 0.417, tail);
-    led(EV_CYAN, 0.52, 0.03, 0.02, 0, 0.417, tail - 0.074);
+    thruster(0.52, 0.03, 0.02, 0, 0.417, tail - 0.074);
     trim(COL.carbon, 1.83, 0.19, 0.155, 0, 0.413, 1.887);
     trim(COL.trim, 1.06, 0.16, 0.066, 0, 0.68, 1.899);
     mark(0.68, 1.943);
@@ -273,10 +280,9 @@ const DESIGNS = {
     const W = 1.88, R = 0.39 * WHEEL_SIZE, WZ = 1.18;
     P.smooth = 3;
     P.wheel = wheelSpec({ r: R, w: 0.34, x: 0.85, z: WZ, rim: 0x3a3d44, spokes: 8 });
-    P.exhaust = [[0, 0.34, -1.9]];
     const top = [[1.84, 0.36], [1.86, 0.7], [1.72, 0.84], [1.2, 0.88], [0.95, 0.9], [-1.6, 0.94], [-1.82, 0.9], [-1.84, 0.36]];
     bodyShell(P, top, 0.3, WZ, R + 0.07, R, W - 0.1, 0.06);
-    const { cabin, mirror, trim, led, plate, mark, bar, detail, lamp, shape } = voltaParts(P);
+    const { cabin, mirror, trim, led, thruster, plate, mark, bar, detail, lamp, shape } = voltaParts(P);
     cabin(1.68, [[1, 0.872], [0.46, 1.38], [0.24, 1.477], [-1.03, 1.477], [-1.32, 1.405], [-1.687, 0.92]],
       [[[0.807, 0.983], [0.408, 1.345], [0.226, 1.398], [-0.193, 1.398], [-0.193, 0.993]],
        [[-0.254, 0.993], [-0.254, 1.398], [-1, 1.398], [-1.217, 1.33], [-1.433, 1.01]]],
@@ -305,19 +311,18 @@ const DESIGNS = {
       trim(COL.carbon, 1.66, 0.13, 0.165, 0, 0.339, d * 1.828);
     }
     plate(0.474, -1.902);
-    led(EV_CYAN, 0.456, 0.028, 0.026, 0, 0.337, -1.927);
+    thruster(0.456, 0.028, 0.026, 0, 0.337, -1.927);
   },
   // Volta Ampera: compact electric sports coupe with a continuous roof arch.
   ampera(P) {
     const R = 0.39 * WHEEL_SIZE, WZ = 1.234;
     P.smooth = 3;
     P.wheel = wheelSpec({ r: R, w: 0.34, x: 0.84, z: WZ, rim: 0xaab4c4, spokes: 5 });
-    P.exhaust = [[0, 0.339, -2.057]];
     const top = [[1.94, 0.32], [2, 0.51], [1.947, 0.655], [1.74, 0.766], [1.24, 0.814],
       [0.79, 0.822], [-0.36, 0.825], [-1.16, 0.908], [-1.56, 0.928], [-1.862, 0.865],
       [-1.968, 0.715], [-1.965, 0.474], [-1.884, 0.31]];
     bodyShell(P, top, 0.31, WZ, R + 0.069, R, 1.802, 0.072);
-    const { cabin, shape, trim, led, plate, mark, bar, detail, mirror, panel, lamp, soften, roundCorners } = voltaParts(P);
+    const { cabin, shape, trim, led, thruster, plate, mark, bar, detail, mirror, panel, lamp, soften, roundCorners } = voltaParts(P);
     cabin(1.582, [[0.987, 0.815], [0.321, 1.247], [0.14, 1.316], [-0.131, 1.352],
       [-0.435, 1.336], [-0.673, 1.272], [-1.553, 0.913]],
       [[[0.799, 0.902], [0.296, 1.211], [0.121, 1.273], [-0.138, 1.302], [-0.42, 1.281],
@@ -363,7 +368,7 @@ const DESIGNS = {
     mark(0.742, -2.038);
     plate(0.522, -2.044);
     trim(COL.carbon, 1.423, 0.141, 0.192, 0, 0.334, -1.942);
-    led(EV_CYAN, 0.455, 0.03, 0.02, 0, 0.339, -2.046);
+    thruster(0.455, 0.03, 0.02, 0, 0.339, -2.046);
   },
   // Volta Omega (T4): electric hypercar. A very low centre body between separate front
   // fender pods and tall rear haunch pods, a wide glazed cockpit,
@@ -372,13 +377,12 @@ const DESIGNS = {
     const W = 2.0, R = 0.4 * WHEEL_SIZE, WZ = 1.42;
     P.smooth = 3;
     P.wheel = wheelSpec({ r: R, w: 0.37, x: 0.89, z: WZ, rim: 0x1c1e24, spokes: 14 });
-    P.exhaust = [[-0.72, 0.64, -2.36], [0.72, 0.64, -2.36]];
     const top = [[2.24, 0.3], [2.22, 0.4], [1.8, 0.48], [1.1, 0.58], [0.7, 0.62], [-0.8, 0.7], [-1.8, 0.74], [-2.2, 0.72], [-2.24, 0.5], [-2.18, 0.3]];
     P.wings = [[[2.15, 0.43], [1.91, 0.668], [1.62, 0.835], [1.24, 0.85], [0.66, 0.6]],
       [[-0.3, 0.5], [-0.7, 0.885], [-1.285, 1.01], [-1.893, 1.064], [-2.2, 1.005], [-2.262, 0.93], [-2.2, 0.62]]];
     P.wingX = 0.51; P.edge = 0.02;
     bodyShell(P, top, 0.26, WZ, R + 0.06, R, W - 0.1, 0.06);
-    const { cabin, shape, trim, led, plate, mark, bar, detail, mirror, soften } = voltaParts(P);
+    const { cabin, shape, trim, led, thruster, plate, mark, bar, detail, mirror, soften } = voltaParts(P);
     cabin(1.491, [[1.235, 0.57], [0.36, 1.133], [0.17, 1.187], [-0.394, 1.187], [-1.552, 0.763], [-1.64, 0.671]],
       [[[1.015, 0.669], [0.32, 1.079], [0.131, 1.124], [-0.365, 1.124], [-0.862, 0.912], [-0.48, 0.774]]],
       [1.19, 0.599, 0.38, 1.12, 1.292], [-0.456, 1.164, -1.507, 0.779, 1.019], [0.168, 1.187, -0.392, 1.187, 1.245]);
@@ -398,7 +402,7 @@ const DESIGNS = {
         led(COL.red, 0.34, 0.033, 0.018, x, 0.683 + d * 0.185, -2.363);
         led(COL.red, 0.033, 0.367, 0.018, x + d * 0.166, 0.683, -2.363);
       }
-      led(EV_CYAN, 0.174, 0.023, 0.02, x, 0.682, -2.386);
+      thruster(0.174, 0.023, 0.02, x, 0.682, -2.386);
       detail(slabGeo(2.122, 0.425, 1.897, 0.636, 0.357, 0.026, 0.038, x), COL.carbon);
       for (const k of [0, 0.084])
         detail(slabGeo(2.075 - k, 0.469 + k * 0.94, 2.042 - k, 0.5 + k * 0.94, 0.284 - k, 0.022, 0.063, x), EV_LAMP);
@@ -419,7 +423,6 @@ const DESIGNS = {
     const W = 1.92, R = 0.4 * WHEEL_SIZE, WZ = 1.36;
     P.smooth = 3;
     P.wheel = wheelSpec({ r: R, w: 0.36, x: 0.86, z: WZ, rim: 0xb08d57, spokes: 6 });
-    P.exhaust = [[-0.455, 0.42, -2.34], [0.455, 0.42, -2.34]];
     const top = [[2.15, 0.38], [2.13, 0.58], [1.95, 0.67], [1.05, 0.8], [0.75, 0.84], [-1.3, 0.9], [-1.95, 0.95], [-2.15, 0.9], [-2.17, 0.5], [-2.1, 0.36]];
     const { soften, roundCorners, detail, lamp, trim, bar, shape, badge, pipe, mirror, inlay, slat } = bodyParts(P);
     P.archSkin = 0.085;
@@ -497,7 +500,6 @@ const DESIGNS = {
     const W = 1.98, R = 0.4 * WHEEL_SIZE, WZ = 1.4;
     P.smooth = 3;
     P.wheel = wheelSpec({ r: R, w: 0.36, x: 0.88, z: WZ, rim: 0x26232c, spokes: 10 });
-    P.exhaust = [[-0.12, 0.62, -2.18], [0.12, 0.62, -2.18]];
     const { soften, detail, lamp, trim, bar, shape, pipe, mirror, slat } = bodyParts(P);
     // Forward cockpit with a long glass spine, paired fins and one continuous wing.
     const top = [[2.2, 0.32], [2.18, 0.493], [1.8, 0.607], [1.0, 0.767], [0.5, 0.747],
@@ -557,7 +559,6 @@ const DESIGNS = {
     const { shape, soften, panel, lamp, detail, trim, bar, pipe, skid, arches, mirror, tube, steel, wiper } = sandParts(P);
     P.smooth = 3;
     P.wheel = wheelSpec({ r: R, w: 0.41, x: 0.911, z: WZ, rim: 0x797e89, spokes: 6, trail: true });
-    P.exhaust = [[0.685, 0.474, -2.289]];
     // One continuous roof-to-tailgate profile keeps the rear pillars flush.
     P.panes = {
       side: [[[0.762, 1.278], [0.411, 1.728], [-0.387, 1.747], [-0.387, 1.287]], [[-0.476, 1.293], [-0.476, 1.749], [-1.241, 1.755], [-1.241, 1.301]],
@@ -634,7 +635,6 @@ const DESIGNS = {
     const W = 2.0, R = 0.42 * WHEEL_SIZE, WZ = 1.38;
     P.smooth = 3;
     P.wheel = wheelSpec({ r: R, w: 0.38, x: 0.88, z: WZ, rim: 0xc9ccd6, spokes: 5 });
-    P.exhaust = [[-0.962, 0.337, -0.722], [0.962, 0.337, -0.722]];
     const { cabin, shape, detail, bar, trim, lamp, crest, plate, sidePipe, mirror, soften } = patriotParts(P);
     const top = [[2.166, 0.385], [2.149, 0.787], [1.948, 0.917], [0.688, 0.989],
       [-0.563, 0.926], [-1.318, 1.143], [-2.127, 1.129], [-2.171, 0.949], [-2.16, 0.394]];
@@ -699,7 +699,6 @@ const DESIGNS = {
     const W = 1.9, R = 0.4 * WHEEL_SIZE, WZ = 1.35;
     P.smooth = 3;
     P.wheel = wheelSpec({ r: R, w: 0.34, x: 0.84, z: WZ, rim: 0xd9a441, spokes: 5 });
-    P.exhaust = [[-0.35, 0.37, -2.32], [0.35, 0.37, -2.32]];
     const top = [[2.15, 0.42], [2.12, 0.62], [1.9, 0.72], [1.0, 0.86], [0.7, 0.9], [-1.2, 0.94], [-1.9, 0.98], [-2.15, 0.92], [-2.18, 0.55], [-2.12, 0.38]];
     const { soften, roundCorners, panel, mirror } = bodyParts(P);
     bodyShell(P, top, 0.3, WZ, R + 0.07, R, W - 0.074, 0.05);
@@ -750,7 +749,9 @@ const DESIGNS = {
       for (const x of [0.14, 0.54, 0.78])
         detail(side([[-1.92, 0.28], [-2.27, 0.4], [-2.29, 0.216], [-2.1, 0.22]], 0.028, x), COL.trim);
       detail(cylGeo(0.108, 0.24, s * 0.35, 0.37, -2.15, 'z', 16), steel);
-      detail(cylGeo(0.096, 0.07, s * 0.35, 0.37, -2.276, 'z', 16), COL.chrome);
+      const tip = cylGeo(0.096, 0.07, s * 0.35, 0.37, -2.276, 'z', 16);
+      P.tips.push({ geo: tip });
+      detail(tip, COL.chrome);
       detail(cylGeo(0.075, 0.017, s * 0.35, 0.37, -2.306, 'z', 16), COL.grille);
       // Twin projector pods and louvred bonnet vents.
       detail(panel(0.51, 0.252, 0.064, s * 0.604, 0.715, 2.016, -1.146), COL.carbon);
@@ -782,7 +783,6 @@ const DESIGNS = {
     const W = 1.72, R = 0.34 * WHEEL_SIZE, WZ = 1.2;
     P.smooth = 3;
     P.wheel = wheelSpec({ r: R, w: 0.3, x: 0.78, z: WZ, rim: 0xd5d8de, spokes: 8 });
-    P.exhaust = [[0.5, 0.34, -2.1]];
     const top = [[2.0, 0.4], [2.0, 0.62], [1.9, 0.7], [0.75, 0.8], [0.55, 0.81], [-1.55, 0.86], [-1.95, 0.86], [-2.0, 0.8], [-2.0, 0.38]];
     const { soften, roundCorners, panel, detail, lamp, trim, bar, shape, badge, pipe, mirror } = bodyParts(P);
     bodyShell(P, top, 0.3, WZ, R + 0.06, R, W - 0.1, 0.04);
@@ -828,7 +828,6 @@ const DESIGNS = {
     const W = 1.94, R = 0.39 * WHEEL_SIZE, WZ = 1.38;
     P.smooth = 3;
     P.wheel = wheelSpec({ r: R, w: 0.36, x: 0.86, z: WZ, rim: 0x4a4752, spokes: 6 });
-    P.exhaust = [[0.6, 0.36, -2.3]];
     const top = [[2.22, 0.42], [2.22, 0.66], [2.04, 0.75], [0.75, 0.84], [0.48, 0.86], [-1.6, 0.9], [-2.14, 0.95], [-2.22, 0.93], [-2.24, 0.6], [-2.2, 0.38]];
     const { soften, roundCorners, panel, detail, lamp, trim, bar, shape, badge, pipe, mirror } = bodyParts(P);
     // Box flares over all four wheels: a smooth hump over each, its outer face flush with the body side (Joshua 12-12).
@@ -888,7 +887,6 @@ const DESIGNS = {
     const W = 1.96, R = 0.37 * WHEEL_SIZE, WZ = 1.32;
     P.smooth = 3;
     P.wheel = wheelSpec({ r: R, w: 0.34, x: 0.85, z: WZ, rim: 0x9a9ca6, spokes: 5 });
-    P.exhaust = [[-0.3, 0.42, -2.27], [0.3, 0.42, -2.27]];
     const { soften, detail, lamp, trim, bar, shape, pipe, mirror } = bodyParts(P);
     // Broad flat roof, short backlight and three exposed engine slats.
     const top = [[2.15, 0.36], [2.13, 0.49], [1.82, 0.58], [0.84, 0.765],
@@ -934,7 +932,6 @@ const DESIGNS = {
     const W = 2.0, R = 0.38 * WHEEL_SIZE, WZ = 1.42;
     P.smooth = 3;
     P.wheel = wheelSpec({ r: R, w: 0.36, x: 0.86, z: WZ, rim: 0x3a3742, spokes: 5 });
-    P.exhaust = [[-0.2, 0.5, -2.45], [0.2, 0.5, -2.45]];
     const { soften, detail, lamp, trim, bar, shape, pipe, mirror, inlay } = bodyParts(P);
     // Two-seat cockpit between pronounced wheel pods and a high ducktail.
     const top = [[2.3, 0.34], [2.28, 0.473], [1.847, 0.569], [0.912, 0.721],
@@ -987,7 +984,6 @@ const DESIGNS = {
     const W = 1.98, R = 0.38 * WHEEL_SIZE, WZ = 1.45;
     P.smooth = 3;
     P.wheel = wheelSpec({ r: R, w: 0.36, x: 0.86, z: WZ, rim: 0xc9ccd6, spokes: 7 });
-    P.exhaust = [[-0.119, 0.539, -2.552], [0.119, 0.539, -2.552]];
     const { soften, detail, lamp, trim, bar, shape, pipe, mirror, inlay } = bodyParts(P);
     // Low, wide bubble cabin and a long flat deck beneath the bridge wing.
     const top = [[2.25, 0.36], [2.24, 0.556], [2.0, 0.662], [1.3, 0.812],
@@ -1012,7 +1008,7 @@ const DESIGNS = {
     for (const s of [-1, 1]) for (const x of [0.37, 0.505, 0.64, 0.775])
       bar(COL.trim, 0.025, 0.062, 0.021, s * x, 0.482, -2.504);
     tempoBadge(bar, 0.762, -2.509);
-    for (const [x, y, z] of P.exhaust) pipe(x, y, z + 0.015, 0.072);
+    for (const s of [-1, 1]) pipe(s * 0.119, 0.539, -2.537, 0.072);
     trim(COL.carbon, 1.73, 0.114, 0.28, 0, 0.308, -2.323);
     for (const s of [-1, 1]) {
       trim(COL.carbon, 0.508, 0.214, 0.128, s * 0.636, 0.479, 2.235);
@@ -1042,7 +1038,6 @@ const DESIGNS = {
   oasis(P) {
     const R = 0.48 * WHEEL_SIZE, WZ = 1.25;
     P.wheel = wheelSpec({ r: R, w: 0.42, x: 0.92, z: WZ, rim: 0xe8e4da, spokes: 6, trail: true });
-    P.exhaust = [[0.316, 0.966, -1.912]];
     const { shape, soften, tube, spot, steel, amber, detail, lamp, trim, bar, pipe, skid } = sandParts(P);
     // The nose is slimmer than the cockpit, so the front tyres clear it on full lock (12-24).
     P.paint.push(soften(taperWidth(shape([[1.924, 0.54], [1.835, 0.766], [0.938, 0.996], [0.68, 0.912],
@@ -1103,7 +1098,6 @@ const DESIGNS = {
     const { shape, soften, panel, spot, lamp, detail, trim, bar, pipe, skid, arches, steel, mirror } = sandParts(P);
     P.smooth = 2;
     P.wheel = wheelSpec({ r: R, w: 0.42, x: 0.878, z: WZ, rim: 0xd2c3a2, spokes: 5, trail: true });
-    P.exhaust = [[0.567, 0.421, -2.106]];
     bodyShell(P, [[1.944, 0.547], [1.94, 1.06], [1.866, 1.139], [0.74, 1.166],
       [-1.877, 1.18], [-1.908, 1.08], [-1.908, 0.518]], 0.433, WZ, R + 0.078, R, 1.806, 0.047);
     P.paint.forEach(geo => soften(geo, true));
@@ -1153,7 +1147,6 @@ const DESIGNS = {
     const W = 1.84, R = 0.37 * WHEEL_SIZE, WZ = 1.32;
     P.smooth = 3;
     P.wheel = wheelSpec({ r: R, w: 0.3, x: 0.82, z: WZ, rim: 0xd5d8de, spokes: 12 });
-    P.exhaust = [[-0.882, 0.324, -0.822], [0.882, 0.324, -0.822]];
     const { cabin, shape, panel, detail, bar, trim, lamp, crest, projector, plate, sidePipe } = patriotParts(P);
     const top = [[2.146, 0.428], [2.114, 0.774], [1.873, 0.854], [0.592, 0.886],
       [-0.511, 0.861], [-1.36, 0.994], [-2.107, 0.945], [-2.158, 0.445]];
@@ -1198,7 +1191,6 @@ const DESIGNS = {
     const W = 2.0, R = 0.38 * WHEEL_SIZE, WZ = 1.4;
     P.smooth = 3;
     P.wheel = wheelSpec({ r: R, w: 0.36, x: 0.86, z: WZ, rim: 0x3a3742, spokes: 6 });
-    P.exhaust = [[-0.16, 0.469, -2.377], [0.16, 0.469, -2.377]];
     const { cabin, shape, panel, detail, bar, trim, lamp, crest, plate, pipe, mirror } = patriotParts(P);
     // Modern front-engine coupe. Broad shoulders rise above a kicked-up beltline.
     const top = [[2.206, 0.419], [2.203, 0.768], [2.012, 0.888], [0.687, 0.976],
@@ -1252,7 +1244,6 @@ const DESIGNS = {
     const { shape, soften, panel, spot, lamp, detail, trim, bar, pipe, skid, arches, mirror, wiper } = sandParts(P);
     P.smooth = 3;
     P.wheel = wheelSpec({ r: R, w: 0.39, x: 0.897, z: WZ, rim: 0xf2efe6, spokes: 6, trail: true });
-    P.exhaust = [[0.55, 0.372, -2.114]];
     bodyShell(P, [[2.027, 0.411], [2.007, 0.742], [1.862, 0.87], [0.747, 0.984],
       [-1.674, 1.041], [-1.947, 1.011], [-1.987, 0.453]], 0.326, WZ, R + 0.073, R, 1.825, 0.05);
     P.paint.forEach(geo => soften(geo, true));
@@ -1298,7 +1289,6 @@ const DESIGNS = {
     const W = 1.92, R = 0.38 * WHEEL_SIZE, WZ = 1.45;
     P.smooth = 3;
     P.wheel = wheelSpec({ r: R, w: 0.34, x: 0.84, z: WZ, rim: 0x6f6c78, spokes: 7 });
-    P.exhaust = [[-0.5, 0.36, -2.41], [-0.33, 0.36, -2.41], [0.33, 0.36, -2.41], [0.5, 0.36, -2.41]];
     const { cabin, shape, panel, detail, bar, trim, lamp, crest, plate, pipe, mirror } = patriotParts(P);
     // Retro notchback with a long nose and ribbed quarter-window trim.
     const top = [[2.28, 0.4], [2.264, 0.728], [2.025, 0.823], [0.622, 0.905],
