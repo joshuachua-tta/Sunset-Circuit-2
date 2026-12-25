@@ -521,7 +521,7 @@ function startRace(keepGrid = false) {
   chooseField();
   gridReset();
   resetSplits();
-  furthestProgress = player.prog; lastProgressTime = 0;
+  furthestProgress = player.prog; lastProgressTime = 0; raceNotes = {};
   startRecording();
   player.laps = [];
   player.newLine = false;
@@ -565,6 +565,7 @@ function finishRace(timedOut = false) {
     $('panel').innerHTML = '<h1>Did not finish</h1><p>No forward progress for ' + IDLE_LIMIT + ' seconds.</p>' + again;
   } else if (sunsetDuel) {
     const rival = cars[0];
+    if (sunsetDuel.apex && standings()[0] === player) { profile.stats.apex[folderOf(TRACK)] = 1; saveProfile(); }
     $('panel').innerHTML = '<h1>' + (standings()[0] === player ? 'You win!' : 'Apex wins') + '</h1>' +
       '<p class="lineinfo">Apex duel · Best laps</p><p>You ' + fmt(player.best) + ' &nbsp; · &nbsp; Apex ' + fmt(rival.best) + '</p>' + recordNote() + again;
   } else if (mode === 'trial') {
@@ -602,11 +603,12 @@ function finishRace(timedOut = false) {
     st.byTrack[tid] = (st.byTrack[tid] || 0) + 1; st.byCar[carType.id] = (st.byCar[carType.id] || 0) + 1;
     if (difficulty === 'Hard' && place === 1) { st.hardWins[tid] = (st.hardWins[tid] || 0) + 1; st.streak++; st.bestStreak = Math.max(st.bestStreak, st.streak); }
     else if (difficulty === 'Hard') st.streak = 0;
+    noteRace(place, order);
     saveProfile();
-    const newAch = checkAch(), newMiles = checkMiles();
+    const newAch = checkAch(), newMiles = checkMiles(), newTitles = checkTitles();
     const passed = Math.max(0, player.startSlot - place), rows = payRows([['Race distance', r.km.toFixed(1) + ' km', r.finish, true], ['Finished ' + ordinal(place), difficulty, r.bonus, true],
       [passed + (passed === 1 ? ' place gained' : ' places gained'), '', r.overtakes, true], ['Championship podium', cup ? cup.cup.name : '', r.cup, true], ['First clear bonus', TRACK.name, first, false], ['Daily race podium', ordinal(place) + ' place', daily, true]], newMiles);
-    const pay = () => showRewards('Race rewards', rows, before, up, newAch, cup);
+    const pay = () => showRewards('Race rewards', rows, before, up, newAch, cup, newTitles);
     if (cup) { showPlacement(order, place, () => cupStandings(cup, pay), unlockCandidate && apexUnlocked(TRACK),
       '<p class="lineinfo"><b>+' + cup.me.gain + ' point' + (cup.me.gain > 1 ? 's' : '') + '</b></p>' + recordNote() + newLayoutsHTML(won)); startFinishShow(order, place); return; }
     showPlacement(order, place, pay, unlockCandidate && apexUnlocked(TRACK),
@@ -618,7 +620,7 @@ function finishRace(timedOut = false) {
   if (mode === 'trial' && !sunsetDuel) {               // Time Trial has no finish line to cross: straight to the podium
     const { before, unlocked, ach, miles } = player.trialUp, n = player.trialLaps;
     resultStep = 1;
-    resultNext = () => { resultNext = null; showRewards('Time Trial rewards', payRows([['Laps completed', n + (n === 1 ? ' lap' : ' laps'), player.trialCr, true]], miles), before, { unlocked }, ach); };
+    resultNext = () => { resultNext = null; showRewards('Time Trial rewards', payRows([['Laps completed', n + (n === 1 ? ' lap' : ' laps'), player.trialCr, true]], miles), before, { unlocked }, ach, null, checkTitles()); };
     $('cont').addEventListener('click', () => resultNext?.());
     startPodium(0);
     return;

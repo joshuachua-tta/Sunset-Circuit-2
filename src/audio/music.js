@@ -78,7 +78,7 @@ const SONGS = {
 // it fades in over the race intro so `chorus` lands on GO, then loops loopStart..loopEnd (seconds into the file). The last
 // 30 ms before loopEnd is already crossfaded into the audio just before loopStart, so the jump has
 // no click. `gain` sets its level against the synth songs.
-//   pineCircuit: Joshua's MusicGPT demo "Pine Circuit v2" (liquid DnB, measured 174.1 BPM). The file
+//   pineCircuit (Hillzone Scramble since 12-25): Joshua's MusicGPT demo "Pine Circuit v2" (liquid DnB, measured 174.1 BPM). The file
 //   holds the full song from its real beginning to bar 120 (2:46, cut from his WAV on 12-24); chorus = the big drop
 //   after the breakdown (bar 88); the loop wraps the post-break return at bar 120 onto the one at bar 24, so the
 //   opening bars only play after the finish (musicIntro). The blend is 0.2 s before loopEnd and the music carries on
@@ -92,15 +92,17 @@ SONGS.pineCircuit = { file: PINE_CIRCUIT, sting: PINE_CIRCUIT_END, bpm: 174.125,
 SONGS.tundraTwinkle = { title: 'Tundra Twinkle', genre: 'Melodic trance', bpm: 138,
   file: '@asset(music/tundra-twinkle.mp3)', sting: '@asset(music/tundra-twinkle-finish.mp3)',
   chorus: 9, loopStart: 8.968957, loopEnd: 106.328934, gain: 0.27 };
-SONGS.frostpeakLights = { title: 'Frostpeak Lights', genre: 'Happy hardcore', bpm: 150,
-  file: '@asset(music/frostpeak-lights.mp3)', sting: '@asset(music/frostpeak-lights-finish.mp3)',
-  chorus: 9.29, loopStart: 9.264082, loopEnd: 100.51288, gain: 0.435 };
+// Jet-Set Holiday (Joshua's song, Frostpeak Pass): evened out to a steady 155 BPM, first drop on GO; the loop goes back to
+// the calm part before that drop, blended over 60 ms (picked by Joshua by ear, 12-25).
+SONGS.jetSetHoliday = { title: 'Jet-Set Holiday', bpm: 155,
+  file: '@asset(music/jet-set-holiday.mp3)', sting: '@asset(music/jet-set-holiday-finish.mp3)',
+  chorus: 28.01, loopStart: 15.6228, loopEnd: 164.259, gain: 0.437 };
 SONGS.acrossTheDivide = { title: 'Across the Divide', genre: 'Uplifting trance', bpm: 161,
   file: '@asset(music/across-the-divide.mp3)', sting: '@asset(music/across-the-divide-finish.mp3)',
   chorus: 9, loopStart: 8.967506, loopEnd: 107.257506, gain: 0.4 };
 SONGS.summitSleigh = { title: 'Summit Sleigh Ride', genre: 'Bubblegum dance', bpm: 160,
   file: '@asset(music/summit-sleigh.mp3)', sting: '@asset(music/summit-sleigh-finish.mp3)',
-  chorus: 9, loopStart: 8.963243, loopEnd: 154.553243, gain: 0.28 };
+  chorus: 9, loopStart: 8.963243, loopEnd: 154.465243, gain: 0.28 };
 SONGS.aboveTheClouds = { title: 'Above the Clouds', genre: 'Liquid drum and bass', bpm: 170,
   file: '@asset(music/above-the-clouds.mp3)', sting: '@asset(music/above-the-clouds-finish.mp3)',
   chorus: 9, loopStart: 8.961814, loopEnd: 167.071814, gain: 0.296 };
@@ -155,7 +157,7 @@ function menuMusic() {
   music.menu = true; music.hold = false; music.lead = null; music.go = music.intro = false;
 }
 // after the finish (Joshua 12-24): the track's song from its beginning, then looping as usual through the podium and rewards.
-// The recordings begin where their file does: Pine Circuit's with its real intro, the mountain songs with a 9 s lead-in.
+// The recordings begin where their file does: Pine Circuit's and Jet-Set Holiday's with their real intro, the other mountain songs with a 9 s lead-in.
 function musicIntro() {
   if (musicFile.ending) {                  // the finish show was skipped: the ending music makes way for the song
     const { src, g } = musicFile.ending, t = audio.ctx.currentTime;

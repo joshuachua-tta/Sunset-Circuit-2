@@ -72,11 +72,11 @@ function locateVehicle(p) {
 
 // Off-road nitro refill (Joshua 12-23): only the slide angle counts, not steering lock or the
 // handbrake. 5.5% of the tank a second at 10 degrees, rising evenly to 20% at 45 (Joshua 12-25, was 16.5%). It always
-// stays under the .3 burn, so a boost can no longer pay for itself. Rivals keep 16.5% at 60, as their pace was tuned with it.
-function dirtNitro(forward, sideways, full = 45, best = .2) {      // full: the angle that pays the most (best)
+// stays under the .3 burn, so a boost can no longer pay for itself.
+function dirtNitro(forward, sideways) {
   if (forward <= 0 || Math.hypot(forward, sideways) < 8) return 0;
   const angle = Math.atan2(Math.abs(sideways), forward) * 57.3;
-  return angle < 10 ? 0 : lerp(.055, best, Math.min(1, (angle - 10) / (full - 10)));
+  return angle < 10 ? 0 : lerp(.055, .2, Math.min(1, (angle - 10) / 35));
 }
 
 // Both human and AI drivers supply pedal and steering inputs to this same integrator.
@@ -108,19 +108,19 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
   if (nitroHeld && !p.nitroOn && !canFire) p.nitroLock = true;   // pressed with under 20%: let go and press again
   p.nitroOn = nitroHeld && !p.nitroLock && gas > 0.2 && canFire && mode !== 'test';   // no nitro in Track Test
   // Settle gain and burn together before checking for an empty tank.
-  // Players keep driving bonuses while boosting. Rivals keep their existing drain.
+  // Drifting keeps filling the tank while boosting. Rivals follow the same rules as the player (Joshua 12-25).
   let gain = 0;
-  if (state !== 'countdown' && (!p.nitroOn || p.isPlayer)) {
+  if (state !== 'countdown') {
     const realSlide = p.drifting && (p.tyreGrip ?? 1) < .9;
     // Full lock at speed earns the corner bonus even before the tyres slide.
-    const fullLock = p.isPlayer && vf > 12 && Math.abs(p.steer) >= .95;
+    const fullLock = vf > 12 && Math.abs(p.steer) >= .95;
     const side = p.vx * fz - p.vz * fx;
-    // A handbrake drift on road pays by its angle like a dirt slide (Joshua 12-25). Rivals keep the flat .22.
-    const roadGain = Math.max(p.drifting ? .055 : 0, realSlide ? (p.isPlayer ? dirtNitro(vf, side) : .22) : 0, fullLock ? .055 : 0);
-    const slideGain = loose ? lerp(roadGain, (p.isPlayer ? dirtNitro(vf, side) : dirtNitro(vf, side, 60, .165)), loose) : roadGain;
+    // A handbrake drift on road pays by its angle like a dirt slide (Joshua 12-25). Apex never gets less than its slideNitro.
+    const roadGain = Math.max(p.drifting ? .055 : 0, realSlide ? Math.max(dirtNitro(vf, side), carType.slideNitro || 0) : 0, fullLock ? .055 : 0);
+    const slideGain = loose ? lerp(roadGain, dirtNitro(vf, side), loose) : roadGain;
     // The Drift stat raises only the nitro earned by drifting, not the slow refill or the slipstream (Joshua 12-24).
-    // The slow refill: 8% a second for the player, empty to full in 12.5 s (Joshua 12-25, was 5%). Rivals keep 5%.
-    gain = ((p.nitroOn ? 0 : p.isPlayer ? .08 : .05) + (p.inTow ? .055 : 0)) * carType.idleGain + slideGain * carType.nitroGain;
+    // The slow refill: 8% a second, empty to full in 12.5 s (Joshua 12-25, was 5%).
+    gain = ((p.nitroOn ? 0 : .08) + (p.inTow ? .055 : 0)) * carType.idleGain + slideGain * carType.nitroGain;
   }
   // Every tank takes the same time to fill, whatever its size; a bigger one only burns longer (Joshua 12-24).
   p.nitro = clamp(p.nitro + (gain / carType.fillTank - (p.nitroOn ? .3 : 0) / carType.nitroTank) * dt, 0, 1);

@@ -93,6 +93,7 @@ function cupScore(order) {
     const e = car.isPlayer ? c.me : c.field.find(f => f.uid === car.uid);
     e.gain = order.length - i; e.pts += e.gain; e.sum += i + 1; e.last = i + 1;
   });
+  if (!c.race) c.first = c.me.last;                        // for the Comeback Kid title
   c.race++;
   const out = { cup, race: c.race, diff: c.diff, table: cupTable(c), me: c.me, rank: cupRank(c), start: cupStart(c), done: c.race >= CUP_RACES, bonus: 0, opened: [] };
   if (out.done) {
@@ -100,6 +101,7 @@ function cupScore(order) {
     if (!(profile.cups[key] <= out.rank)) profile.cups[key] = out.rank;
     out.bonus = CUP_PAY[c.diff][out.rank - 1] || 0;
     out.passed = out.rank <= 3;
+    noteCup(c, out.rank);
     if (out.passed) cup.legs.forEach(t => { profile.passed[t.id] = 1; });
     out.opened = newLayouts(before);
     out.cups = CUPS.filter(k => cupOpen(k) && !cups.includes(k));

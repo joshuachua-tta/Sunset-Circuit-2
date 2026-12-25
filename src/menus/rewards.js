@@ -9,10 +9,11 @@ rewardEl.id = 'rewards'; rewardEl.hidden = true;
 document.body.appendChild(rewardEl);
 
 // what a race (or a Time Trial session) earned, as cards; the achievements come last
-function rewardCards(from, unlocked, ach) {
+function rewardCards(from, unlocked, ach, titles) {
   const cards = [], looks = unlocked.map(([, kind, id]) => ({ kind, id, price: presFor(kind, id) ? 0 : lookPrice(kind, id) }));
   if (profile.level > from) cards.push({ type: 'level', from, to: profile.level, looks });
   for (const a of ach) cards.push({ type: 'ach', a, looks: [{ kind: a.kind, id: a.item }] });
+  if (titles && titles.titles.length + titles.banners.length) cards.push({ type: 'titles', titles: titles.titles, banners: titles.banners, looks: [] });   // one card for all of them
   return cards;
 }
 function rewardShow(cards, done) {
@@ -27,15 +28,27 @@ function rewardCard(i) {
   Object.assign(r, { i, t: 0, look: -1, lookT: 0, shown: false, hands: false, over: null });
   const kind = k => KIND_NAMES[k][0].toUpperCase() + KIND_NAMES[k].slice(1);
   rewardEl.className = card.type;
-  rewardEl.innerHTML = '<div class="rwCard" role="dialog" aria-live="polite"><small>' + (star ? 'Prestige ' + starsAt(card.to) + ' &#9733;' : up ? 'Level up' : 'Achievement unlocked') + '</small>' +
-    (up ? '<div class="rwBadge"><b id="rwNum">' + levelNo(card.from) + '</b></div><p>' + levelText(card.to) + (card.to >= LEVEL_MAX ? ' · the top level' : '') + '</p>'
+  rewardEl.innerHTML = '<div class="rwCard" role="dialog" aria-live="polite"><small>' + (star ? 'Prestige ' + starsAt(card.to) + ' &#9733;' : up ? 'Level up' : card.type === 'titles' ? 'For your profile' : 'Achievement unlocked') + '</small>' +
+    (card.type === 'titles' ? titlesCard(card) : up ? '<div class="rwBadge"><b id="rwNum">' + levelNo(card.from) + '</b></div><p>' + levelText(card.to) + (card.to >= LEVEL_MAX ? ' · the top level' : '') + '</p>'
         : '<h2>' + card.a.name + '</h2><p>' + card.a.desc + '</p>') +
     (card.looks.length ? '<div class="rwLooks"><em>' + (up && card.looks.some(l => l.price) ? 'New in the Garage shop' : 'Yours to use in the Garage') + '</em>' + card.looks.map((l, k) =>
       '<button type="button" class="rwLook" data-k="' + k + '">' + lookSlot(l.kind + ':' + l.id) + '<b>' + itemName(l.kind, l.id) + '</b><span>' + kind(l.kind) + (up ? '<br>' + (l.price ? money(l.price) : 'Free') : '') + '</span></button>').join('') + '</div>' : '') +
     '<button type="button" id="rwNext">' + (i < r.cards.length - 1 ? 'Next' : 'Continue') + (r.cards.length > 1 ? ' <i>' + (i + 1) + ' / ' + r.cards.length + '</i>' : '') + '</button></div>' + RW_PARTS.map(k => '<div class="rwDot off" data-part="' + k + '" aria-hidden="true"></div>').join('');
   rewardEl.querySelectorAll('.rwLook').forEach((b, k) => { b.onclick = b.onfocus = b.onpointerenter = () => rwPick(k); });
+  rewardEl.querySelectorAll('[data-wear]').forEach(b => { b.onclick = () => {      // titles and banners: tap to wear
+    const [k, id] = b.dataset.wear.split(':');
+    if (k === 't') wearTitle(id); else wearBanner(id);
+    rewardEl.querySelectorAll('[data-wear^="' + k + ':"]').forEach(o => { o.classList.toggle('on', o === b); o.querySelector('em').textContent = o === b ? 'Wearing' : 'Wear'; });
+  }; });
   $('rwNext').onclick = () => rewardNext();
   $('rwNext').focus();
+}
+function titlesCard(card) {
+  const row = (k, x, on, inner) => '<button type="button" class="rwWear' + (on ? ' on' : '') + '" data-wear="' + k + ':' + x.id + '">' + inner + '<em>' + (on ? 'Wearing' : 'Wear') + '</em></button>';
+  const nt = card.titles.length, nb = card.banners.length;
+  return '<h2>New ' + (nt ? 'title' + (nt > 1 ? 's' : '') : '') + (nt && nb ? ' and ' : '') + (nb ? 'banner' + (nb > 1 ? 's' : '') : '') + '</h2><div class="rwWears">' +
+    card.banners.map(b => row('b', b, profile.banner === b.id, '<span class="bmini ' + banClass(bannerCode(b.id)) + '"></span><span><b>' + b.name + '</b><small>' + b.how + '</small></span>')).join('') +
+    card.titles.map(t => row('t', t, profile.title === t.id, '<span>' + titleHTML(t.id + ':' + profile.titles[t.id]) + '<small>' + (t.ladder ? ladderText(t, t.count()) : t.how) + '</small></span>')).join('') + '</div>';
 }
 function rewardNext() {
   const r = rewardOn;

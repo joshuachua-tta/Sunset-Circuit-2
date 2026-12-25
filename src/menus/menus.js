@@ -195,6 +195,7 @@ function returnToMenu() {
   if (step === 'garage' && garageTab === 'look' && garageSub) { closePage(); return; }   // Esc or gamepad B: a cosmetics page -> the buttons
   if (step === 'garage') { showMenu(garageFrom, true); focusSel(garageFrom === 'car' ? (garageTab === 'perf' ? '#togarage' : '#topaint') : '#garage'); return; }
   if (step === 'miles') { showMenu('profile', true); focusSel('#milesbtn'); return; }
+  if (step === 'titles') { showMenu('profile', true); focusSel('#titlesbtn'); return; }
   if (step === 'profile') { showMenu(profileFrom, true); focusSel('#profilebtn'); return; }
   if (step === 'car') { showMenu(carFrom, true); focusSel(carFrom === 'title' ? '#garage' : '#go'); return; }
   if (step === 'settings' && cart.length) { showMenu('garage', true); focusSel('#settings'); return; }   // opened from the Garage with looks in the cart
@@ -361,9 +362,11 @@ function showMenu(step, back) {
   const moved = step !== menuStep || state !== 'menu' || back !== undefined;
   if (step !== 'car' && !(step === 'garage' && garageTab === 'cars')) peekCar(null);
   if (step !== 'garage') { endPeek(); closeCart(); }
-  if (!['garage', 'settings', 'profile', 'miles'].includes(step)) emptyCart();      // a look at Settings or your profile keeps the cart
+  if (!['garage', 'settings', 'profile', 'miles', 'titles'].includes(step)) emptyCart();      // a look at Settings or your profile keeps the cart
   closeBuy();
   if (step !== 'profile') profileRename = false;
+  if (menuStep === 'titles' && step !== 'titles') leaveTitles();
+  announceTitles();
   menuStep = step;
   state = 'menu'; paused = false; ghostClear();
   document.body.classList.add('inmenu');
@@ -488,11 +491,11 @@ function showMenu(step, back) {
     const n = v => Math.round(v || 0).toLocaleString('en-US');
     const hrs = Math.floor((st.time || 0) / 3600), mins = Math.floor((st.time || 0) % 3600 / 60);
     html = topBar('profile', 'YOUR PROFILE') +
-      '<div class="mprof"><div class="mme mpop">' +
+      '<div class="mprof"><div class="mme mpop">' + myBanner('<h2>' + lbEsc(lbName() || 'Driver') + '</h2>' + titleHTML(wornTitle())) +
         '<div class="mbigring" style="--p:' + (top ? 100 : pct) + '%"><div><small>LEVEL</small>' + levelNo(profile.level) + '</div></div>' + starsHTML() +
         (profileRename
           ? '<div class="mname"><input id="pname" maxlength="14" placeholder="Your driver name" autocomplete="off" value="' + lbEsc(lbName()) + '"><button type="button" class="mbtn small" id="psave">SAVE</button></div><small class="mhint" id="phint">2 to 14 letters. This name shows on the leaderboard.</small>'
-          : '<h2>' + lbEsc(lbName() || 'Driver') + '</h2><button type="button" class="mlink" id="prename">' + mi('pen') + (lbName() ? 'CHANGE NAME' : 'PICK A NAME') + '</button>') +
+          : '<div class="plinks"><button type="button" class="mlink" id="prename">' + mi('pen') + (lbName() ? 'CHANGE NAME' : 'PICK A NAME') + '</button><button type="button" class="mlink" id="titlesbtn">' + mi('medal') + 'TITLE &amp; BANNER' + (profile.freshT.length ? '<i class="tnew">' + profile.freshT.length + '</i>' : '') + '</button></div>') +
         (top ? '<div class="mxpbar"><u style="width:100%"></u></div><div class="msub">TOP LEVEL</div>'
           : '<div class="mxpbar"><u style="width:' + pct + '%"></u></div><div class="msub">' + n(profile.xp) + ' / ' + n(need) + ' XP to ' + (levelNo(profile.level) < LEVELS_PER_STAR ? 'level ' + (levelNo(profile.level) + 1) : 'prestige ' + (starsAt(profile.level) + 1) + ' &#9733;') + '</div>') +
         '<button type="button" class="mbtn cool small" id="milesbtn">' + mi('medal') + 'MILESTONES · ' + mDone + ' / ' + mAll + '</button>' +
@@ -507,6 +510,7 @@ function showMenu(step, back) {
           '<div><span>Favourite car</span><b>' + (fcar ? fcar.makeName + ' ' + fcar.name : 'Not yet') + '</b><small>' + (fc ? n(fc[1]) + (fc[1] === 1 ? ' race' : ' races') : 'Finish a race to find out') + '</small></div></div>' +
       '</div></div>';
   }
+  else if (step === 'titles') html = titlesHTML();
   else if (step === 'miles') html = topBar('miles', 'MILESTONES') + milesHTML();
   // Same-screen re-renders (picking a car, make or paint) keep every list's scroll position (Joshua 12-16:
   // the screen looked like it refreshed). Matched by class name, first element wins.
@@ -590,10 +594,12 @@ function showMenu(step, back) {
   on('#fullbtn', toggleFull);
   if (step === 'settings') bindSettings(on, sel => { showMenu('settings'); focusSel(sel); });
   on('#settings', () => { startAudio(); showMenu('settings'); focusSel('#musicvol'); });
-  on('#profilebtn', () => { if (step === 'miles') { menuBack(); return; } menuWipe(() => { profileFrom = step; showMenu('profile'); focusSel('#back'); }, 'profile'); });
+  on('#profilebtn', () => { if (step === 'miles' || step === 'titles') { menuBack(); return; } menuWipe(() => { profileFrom = step; showMenu('profile'); focusSel('#back'); }, 'profile'); });
   on('#lbbtn', () => { ranks = null; ranksOpen(); });
   on('#done', () => { if (step === 'garage' && cart.length) openCart(); else leave(); });
   on('#milesbtn', () => { showMenu('miles'); focusSel('#back'); });
+  on('#titlesbtn', () => { showMenu('titles'); focusSel('#back'); });
+  if (step === 'titles') bindTitles(on);
   on('#prename', () => { profileRename = true; showMenu('profile'); focusSel('#pname'); });
   on('#psave', () => {
     const v = lbCleanName($('pname').value);

@@ -30,7 +30,7 @@ const CITY = {
   road: '#34313c', walls: [[0.3, 0.88, 1.0], [1.0, 0.3, 0.43]], scenery: 'city', far: 'towers', farColour: 0x1b1430
 };
 const TRACKS = [
-  { id: 'sunset', name: 'Sunset Circuit', biome: 'Forest', level: 'Easy', music: 'pineCircuit', laps: 3, road: 11, grip: 1, grade: 0.06, hills: [[2, 0.4, 1], [3, 2.1, 0.6], [5, 0.9, 0.25]],
+  { id: 'sunset', name: 'Sunset Circuit', biome: 'Forest', level: 'Easy', music: 'synthwave', laps: 3, road: 11, grip: 1, grade: 0.06, hills: [[2, 0.4, 1], [3, 2.1, 0.6], [5, 0.9, 0.25]],
     blurb: 'The original. Flowing sweepers at golden hour.',
     points: [[0, -150], [0, 150], [60, 280], [200, 320], [330, 250], [350, 100],
              [250, 20], [230, -90], [330, -180], [300, -320], [150, -360], [40, -290]],
@@ -58,7 +58,7 @@ const TRACKS = [
   // Hillzone drift layout (Joshua picked it 12-22): six sharp turns to drift (the 29s below, about 24 m radius
   // on the road), at least 340 m apart, with open bends between them so the rivals can hold their line.
   // The downhill return bridges the grid straight.
-  { id: 'hillzone', startMove: -189, name: 'Hillzone Scramble', biome: 'Forest', level: 'Hard', music: 'synthwave', laps: 3, road: 11, grip: 1, grade: 0.08,
+  { id: 'hillzone', startMove: -189, name: 'Hillzone Scramble', biome: 'Forest', level: 'Hard', music: 'pineCircuit', laps: 3, road: 11, grip: 1, grade: 0.08,
     hills: [[1, -0.2, 1], [2, 1, 0.4]],
     blurb: 'Six sharp turns to drift, with fast sweepers between them. Up through the pines, then down over the bridge.',
     terrainClearance: 1.15, // Keep terrain below the descending bridge deck.
@@ -152,7 +152,7 @@ const TRACKS = [
   // gently rising bridge (def.lake, the lowest part of the lap), the two spiky hairpins at the top are the
   // peaks (the highest part), and the little loop on the right comes back over the climbing road (cross).
   { id: 'frostpeak', startMove: -114, name: 'Frostpeak Pass', biome: 'Mountain', level: 'Medium', scale: 0.985, cross: { at: [154, 270], gap: 80, clear: 10, ramp: 150, span: 50 }, lake: { from: [-320, 8], to: [-150, 4], ice: true },
-    aiBoost: 1.2, music: 'frostpeakLights', laps: 3, road: 11, grip: 0.8, grade: 0.08, hills: [[1, -1.5, 1], [2, 0.6, 0.35], [4, 1.5, 0.12]],
+    aiBoost: 1.2, music: 'jetSetHoliday', laps: 3, road: 11, grip: 0.8, grade: 0.08, hills: [[1, -1.5, 1], [2, 0.6, 0.35], [4, 1.5, 0.12]],
     blurb: 'Across the frozen lake, up to the twin peaks and back over the high bridge. Snow means less grip.',
     start: [0, 0],
     corners: [[149, 2, 28], [156, 384, 38], [264, 384, 43], [264, 270, 47], [-34, 270, 33], [-193, 459, 21], [-224, 248, 17],

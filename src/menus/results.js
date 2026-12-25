@@ -45,7 +45,7 @@ function payRows(rows, miles) {
   return out;
 }
 // before = { level, xp, credits } from before anything was paid
-function showRewards(title, rows, before, up, newAch, cup) {
+function showRewards(title, rows, before, up, newAch, cup, titles) {
   resultStep = 2; $('panel').onclick = null;
   const lvlName = level => starsAt(level) ? 'Prestige ' + starsAt(level) + ' level' : 'Driver level';
   const num = n => Math.round(n).toLocaleString('en-US');
@@ -54,11 +54,12 @@ function showRewards(title, rows, before, up, newAch, cup) {
     '<div class="payTop"><div><small id="lvlName">' + lvlName(before.level) + '</small><b id="lvlNum">' + levelNo(before.level) + '</b></div><div class="payBank"><small>Credits</small><b>' + coin + '<span id="payBank">' + num(before.credits) + '</span></b></div></div>' +
     '<div class="xpbar"><u id="xpFill"></u></div>' +
     '<p class="xpline"><span id="xpText"></span><span id="xpGain"></span></p>' +
+    (titles && titles.ups.length ? '<p class="upline">Title rank up: ' + titles.ups.map(t => titleHTML(t.id + ':' + profile.titles[t.id])).join(' ') + '</p>' : '') +
     '<ul class="payList">' + rows.map(x => '<li><span>' + x.name + (x.note ? '<small>' + x.note + '</small>' : '') + '</span><b class="cr">+' + money(x.cr) + '</b><b class="xp">' + (x.xp ? '+' + num(x.xp) + ' XP' : '') + '</b></li>').join('') + '</ul>' +
     '<div class="payEnd"><button id="paySkip" class="ghost" type="button">Skip</button>' + endButtons(cup) + '</div>';
   bindEndButtons(cup);
   const fill = $('xpFill'), lvlEl = $('lvlNum'), text = $('xpText'), gain = $('xpGain'), bank = $('payBank'), items = [...$('panel').querySelectorAll('.payList li')];
-  const cards = rewardCards(before.level, up.unlocked, newAch);
+  const cards = rewardCards(before.level, up.unlocked, newAch, titles);
   let shownLvl = before.level, lastTick = 0, lastDraw = '';
   const draw = (cr, g) => {              // the balance after cr of the credits, the gauge after g of the XP
     let lvl = before.level, xp = before.xp + g;
@@ -217,6 +218,7 @@ function countLaps(car) {
       player.trialCr += cr; player.trialLaps++;
       profile.stats.trialLaps++; saveProfile();
       const medal = clean ? awardMedal(lapTime) : 0;
+      if (clean) noteTrialLap(lapTime);
       const na = checkAch(), ml = checkMiles();
       player.trialUp.unlocked.push(...up.unlocked); player.trialUp.ach.push(...na); player.trialUp.miles.push(...ml);   // shown when the session ends
       toast = (medal ? TRIAL_MEDAL_NAMES[medal - 1] + (medal === 3 ? ' medal! Platinum unlocked · ' : ' medal! · ') : '') + '+' + cr.toLocaleString('en-US') + ' cr · +' + Math.round(cr / 5) + ' XP' + (up.levels ? ' · ' + levelText() + '!' : '') + (na.length ? ' · Achievement: ' + na[0].name + '!' : '') +

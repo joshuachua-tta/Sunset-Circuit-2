@@ -74,16 +74,16 @@ const RIVAL_STATS = {
   Hard:   { top: 7, accel: 7, handle: 8, drift: 7, nitro: 7, brake: 8, offroad: 8 },  // 88 PI
   Apex:   { top: 9, accel: 9, handle: 9, drift: 9, nitro: 9, brake: 10, offroad: 10 }  // 110 PI
 };
-// Rivals keep the older tank (1.8 s at Nitro 1 to 3.3 s at 10) and the older refill (Drift raises all of it, small tanks
-// fill sooner), as their pace was tuned with them (12-24).
-function rivalRefill(spec, share = 1) { spec.nitroTank = (1 - 0.05 * (10 - spec.stats.nitro)) * share; spec.idleGain = spec.nitroGain; spec.fillTank = spec.nitroTank; return spec; }
+// Rivals use the player's nitro rules, tank and refill (Joshua 12-25). Apex keeps the bigger tank and richer drift refill
+// it always had, as the player's would make it slower.
+function apexNitro(spec) { spec.nitroTank = spec.fillTank = .5 + .05 * spec.stats.nitro; spec.idleGain = spec.nitroGain; spec.slideNitro = .22; return spec; }
 function rivalSpec(type, testLevel = null) {
   const spec = { ...type };
   if (testLevel) {
     spec.testLevel = testLevel;
     spec.stats = { ...RIVAL_STATS[testLevel] };
     deriveCar(spec, spec.stats);
-    return rivalRefill(spec, testLevel === 'Hard' ? .5 : 1);
+    return testLevel === 'Apex' ? apexNitro(spec) : spec;
   }
   if (mode === 'race') {
     spec.stats = { ...RIVAL_STATS[sunsetDuel?.apex ? 'Apex' : difficulty] };
@@ -93,8 +93,7 @@ function rivalSpec(type, testLevel = null) {
       spec.tapCost = -3;
     }
   }
-  // Only the unlocked biome duel matches the player’s full tank capacity.
-  return rivalRefill(spec, sunsetDuel?.apex ? 1 : .5);
+  return sunsetDuel?.apex ? apexNitro(spec) : spec;
 }
 
 // Corner entry speeds are driving advice only. Solve the player's steering
@@ -127,9 +126,10 @@ function rivalPlan(spec, recorded = false) {
   return v;
 }
 
-// Line is the fraction of the ideal lateral offset. Gap is in seconds.
+// Line is the fraction of the ideal lateral offset. Gap is in seconds. Charge is the nitro a rival waits for before
+// boosting: 10% like the player, but Easy saves up, as short bursts make it slower at that pace.
 const RIVAL_STYLE = {
-  Easy:   { line: .25, gap: .40, boostTurn: .25 },
+  Easy:   { line: .25, gap: .40, boostTurn: .25, charge: .68 },
   Medium: { line: .75, gap: .32, boostTurn: .45 },
   Hard:   { line: 1,   gap: .25, boostTurn: .6 }
 };
@@ -382,8 +382,8 @@ function updateRival(car, dt) {
   // A distant car should not suppress nitro all the way to the next corner.
   const openLane = !ahead1 || (pack && ahead1Gap > (hardPack ? 12 + speed * .1 : gapNeeded + 10) + closing * 1.5);
   const clearRoad = target >= plan[at] * push * Math.min(1, flow) * .999 && plan[at] >= AI_VMAX * speedScale() - .01 && openLane;
-  const boost = mode !== 'test' && clearRoad && Math.abs(turn) < (sunsetDuel ? .6 : style.boostTurn) && !car.inWall && !car.nitroLock && (car.nitroOn || car.nitro >= NITRO_MIN) &&
-    speed > 20 && (car.nitroOn || car.nitro >= (apex ? .38 : .68));
+  const boost = mode !== 'test' && clearRoad && Math.abs(turn) < (sunsetDuel ? .6 : style.boostTurn) && !car.inWall && !car.nitroLock && speed > 20 &&
+    (car.nitroOn || car.nitro >= ((apex ? FOREST_CORNERS[TRACK.id]?.charge : style.charge) ?? NITRO_MIN));
   // Let overspeed decay naturally after a burst instead of applying the
   // brakes on a clear straight. Never boost through an earlier braking point.
   if (clearRoad) {

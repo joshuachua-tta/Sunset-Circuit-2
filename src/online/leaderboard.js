@@ -51,6 +51,22 @@ function lbLookIn(str) {
   return out;
 }
 const lbCarId = (cid, name) => (BUILT_CARS.find(t => t.id === cid) || BUILT_CARS.find(t => t.name === name) || BUILT_CARS.find(t => t.id === 'drifter')).id;
+// Your worn title and banner travel inside the look (t and b), so the online rules stay as they are and older versions
+// of the game simply skip them. Added at the moment of posting; readTitle / readBanner check them when they come back.
+function lbStamp(look) {
+  try { const out = JSON.stringify(Object.assign(JSON.parse(look), { t: wornTitle(), b: wornBanner() })); return out.length <= 600 ? out : look; } catch (err) { return look; }
+}
+function lbBadge(look) {
+  try { const c = JSON.parse(look); return { title: String(c.t || ''), banner: readBanner(c.b) }; } catch (err) { return {}; }
+}
+// after a change of title, rank or banner: post your entries again with it, once
+async function lbBadgeSync() {
+  const now = wornTitle() + '|' + wornBanner();
+  if (store.get('lbBadge') === now || !lbName() || !Object.keys(lbJSON('lbMine') || {}).length) return;
+  if (await lbSubmit({ rename: true }) !== 'posted') return;
+  store.set('lbBadge', now);
+  for (const b in lbCache) delete lbCache[b];
+}
 async function lbFetch(url, body, token) {
   const r = await fetch(url, { method: body ? 'POST' : 'GET', headers: Object.assign({ 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {}), body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
@@ -92,7 +108,7 @@ async function lbPost(board, e) {
   const fields = { name: { stringValue: e.name }, lap: { doubleValue: e.lap }, car: { stringValue: e.car }, ver: { stringValue: e.ver } };
   const write = (f, extra) => lbFetch(LB.docs + ':commit', { writes: [{ update: { name: doc, fields: f },
     updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }] }].concat(extra || []) }, auth.id);
-  const withLook = e.cid && e.look ? Object.assign({ cid: { stringValue: e.cid }, look: { stringValue: e.look } }, fields) : fields;
+  const withLook = e.cid && e.look ? Object.assign({ cid: { stringValue: e.cid }, look: { stringValue: lbStamp(e.look) } }, fields) : fields;
   // ghosts (12-12): the lap's recording goes in boards/{board}/ghosts/{uid}, written in the same commit, and the
   // time gets gh = the ghost's lap so the setup screen knows which rows have one. A re-post of the same lap
   // (new name) keeps gh, since its ghost doc is still there.
@@ -185,7 +201,7 @@ async function lbLoad(board) {
     const nm = f.name ? f.name.stringValue : '?';
     return { name: lbBad(nm) ? 'Driver' : nm, lap: f.lap ? +(f.lap.doubleValue != null ? f.lap.doubleValue : f.lap.integerValue) : null,
       car: f.car ? f.car.stringValue.replace(new RegExp('^(' + MAKES.map(m => m.name).join('|') + ') '), '') : '', me: !!uid && r.document.name.endsWith('/' + uid),
-      cid: f.cid ? f.cid.stringValue : '', look: f.look ? f.look.stringValue : '', uid: r.document.name.split('/').pop(),
+      cid: f.cid ? f.cid.stringValue : '', look: f.look ? f.look.stringValue : '', ...lbBadge(f.look && f.look.stringValue), uid: r.document.name.split('/').pop(),
       ghost: !!f.gh && Math.abs(+(f.gh.doubleValue != null ? f.gh.doubleValue : f.gh.integerValue) - (f.lap ? +(f.lap.doubleValue != null ? f.lap.doubleValue : f.lap.integerValue) : -1)) < 0.002 };
   });
   let me = null;
@@ -195,7 +211,7 @@ async function lbLoad(board) {
       const c = await lbFetch(parent + ':runAggregationQuery', { structuredAggregationQuery: { structuredQuery: { from: [{ collectionId: 'times' }],
         where: { fieldFilter: { field: { fieldPath: 'lap' }, op: 'LESS_THAN', value: { doubleValue: myLap } } } }, aggregations: [{ alias: 'n', count: {} }] } });
       const n = c[0] && c[0].result && c[0].result.aggregateFields && c[0].result.aggregateFields.n;
-      if (n) me = { rank: +n.integerValue + 1, name: lbName() || 'You', lap: myLap, me: true };
+      if (n) me = { rank: +n.integerValue + 1, name: lbName() || 'You', lap: myLap, me: true, title: wornTitle(), banner: wornBanner() };
     } catch (err) {}
   }
   return { list, me };
@@ -221,7 +237,7 @@ function ghostButton(r, i) {
 }
 function lbTable(res, offset = 0) {
   if (!res.list.length) return '<p class="lineinfo">No times yet. Set the first one!</p>';
-  const row = (r, rank) => '<tr' + (r.me ? ' class="me"' : '') + '><td>' + ordinal(rank) + '</td><td>' + lbEsc(r.name) +
+  const row = (r, rank) => '<tr class="' + (r.me ? 'me' : '') + (r.banner ? ' ban ' + banClass(r.banner) : '') + '"><td>' + ordinal(rank) + '</td><td>' + titleHTML(r.title) + '<span>' + lbEsc(r.name) + '</span>' +
     '</td><td class="lbcar">' + lbEsc(r.car || '') + '</td><td>' + fmt(r.lap) + '</td>' +
     (offset ? '<td class="lbg">' + ghostButton(r, rank - 1) + '</td>' : '') + '</tr>';
   return '<table class="lbt' + (offset ? ' pick' : '') + '">' + res.list.map((r, i) => row(r, i + 1 + offset)).join('') +
@@ -305,7 +321,7 @@ async function lbOpen() {
   if (!top.length) { host.textContent = 'No times yet. Set the first one!'; return; }
   host.innerHTML = '<div class="lbpod"><div class="pn">' + [1, 0, 2].map(i => {
     const r = top[i];
-    return r ? '<div class="podChoice p' + (i + 1) + '"><b>' + ordinal(i + 1) + ' ' + lbEsc(r.name) + '</b><span>' +
+    return r ? '<div class="podChoice p' + (i + 1) + '"><b>' + ordinal(i + 1) + ' ' + lbEsc(r.name) + '</b>' + titleHTML(r.title) + '<span>' +
       lbEsc(r.car) + '</span><strong>' + fmt(r.lap) + '</strong>' + ghostButton(r, i) + '</div>' : '<div></div>';
   }).join('') + '</div></div>' + (res.list.length > 3 ? lbTable({ list: res.list.slice(3, 10) }, 3) : '');
   lbPodium(host.querySelector('.lbpod'), top);
@@ -338,7 +354,7 @@ async function lbFill(box, board, title, status) {
   if (!box.isConnected) return;
   const top3 = res ? res.list.slice(0, 3) : [];
   const pod = top3.length ? '<div class="lbpod"><div class="pn">' + [1, 0, 2].map(k => top3[k]
-    ? '<div class="p' + (k + 1) + '"><b>' + ordinal(k + 1) + ' ' + lbEsc(top3[k].name) + '</b><span>' + lbEsc(top3[k].car) + '</span></div>' : '<div></div>').join('') + '</div></div>' : '';
+    ? '<div class="p' + (k + 1) + '"><b>' + ordinal(k + 1) + ' ' + lbEsc(top3[k].name) + '</b>' + titleHTML(top3[k].title) + '<span>' + lbEsc(top3[k].car) + '</span></div>' : '<div></div>').join('') + '</div></div>' : '';
   box.innerHTML = '<div class="label">' + title + '</div>' + pod + body + msg + (status === 'noname' || box.dataset.rename ? ask : nameForm);
   if (top3.length) lbPodium(box.querySelector('.lbpod'), top3);
 
@@ -415,4 +431,4 @@ function lbClose() {
 }
 window.addEventListener('keydown', e => { if (e.code === 'Escape' && !$('lbview').classList.contains('hidden')) { e.stopImmediatePropagation(); lbClose(); } }, true);
 setTimeout(() => { if (Object.keys(lbJSON('lbPending') || {}).length) lbSubmit().catch(() => {}); }, 3000);   // post any times left from an offline session
-
+setTimeout(() => lbBadgeSync().catch(() => {}), 6000);        // a title that went up a rank since your last post

@@ -69,7 +69,7 @@ const ACHIEVEMENTS = [
   // Joshua 12-13: the two flashiest animated decals are earned, not bought
   { id: 'nightshift', name: 'Night Shift',    desc: 'Win 15 Hard races on reverse (night) tracks',               kind: 'decal',   item: 'neon',
     count: () => Object.keys(profile.stats.hardWins).filter(k => k.endsWith('-rev')).reduce((t, k) => t + profile.stats.hardWins[k], 0), goal: 15 },
-  { id: 'champion',  name: 'Champion',        desc: 'Win 50 races',                                              kind: 'decal',   item: 'badge',     count: () => profile.stats.wins, goal: 50 }
+  { id: 'champion',  name: 'Winning Habit',   desc: 'Win 50 races',                                              kind: 'decal',   item: 'badge',     count: () => profile.stats.wins, goal: 50 }
 ];
 // [done, total] for an achievement right now
 function achProgress(a) {
