@@ -88,6 +88,11 @@ const PINE_CIRCUIT = '@asset(music/pine-circuit.mp3)';
 // its ring-out), played when you cross the line at the end of a race
 const PINE_CIRCUIT_END = '@asset(music/pine-circuit-finish.mp3)';
 SONGS.pineCircuit = { file: PINE_CIRCUIT, sting: PINE_CIRCUIT_END, bpm: 174.125, chorus: 122.0024, loopStart: 33.976054, loopEnd: 166.294762, gain: 0.3 };
+// Upbeat Funky Synthwave (Joshua's song, Sunset Circuit, in place of Sunset Drive, whose mp3s stay in assets/music as a spare): steady
+// 136.7 BPM, drop on GO; the loop keeps the beat going, blended over 0.1 s (picked by Joshua by ear, 12-25). The title is a placeholder.
+SONGS.upbeatFunky = { title: 'Upbeat Funky Synthwave', genre: 'Funky synthwave', bpm: 136.72,
+  file: '@asset(music/upbeat-funky.mp3)', sting: '@asset(music/upbeat-funky-finish.mp3)',
+  chorus: 15.373, loopStart: 78.3331, loopEnd: 162.5999, gain: 0.376 };
 // Mountain race edits. The lead-in plays once, then the loop returns just before the drop.
 SONGS.tundraTwinkle = { title: 'Tundra Twinkle', genre: 'Melodic trance', bpm: 138,
   file: '@asset(music/tundra-twinkle.mp3)', sting: '@asset(music/tundra-twinkle-finish.mp3)',
@@ -97,6 +102,21 @@ SONGS.tundraTwinkle = { title: 'Tundra Twinkle', genre: 'Melodic trance', bpm: 1
 SONGS.jetSetHoliday = { title: 'Jet-Set Holiday', bpm: 155,
   file: '@asset(music/jet-set-holiday.mp3)', sting: '@asset(music/jet-set-holiday-finish.mp3)',
   chorus: 28.01, loopStart: 15.6228, loopEnd: 164.259, gain: 0.437 };
+// Dreamy Driving Synthwave (Joshua's song, Lakeside Sprint): steady 150 BPM, full drop on GO; the loop goes back to the calm
+// part, which builds up again, blended over 60 ms (picked by Joshua by ear, 12-25). The title is a placeholder.
+SONGS.dreamyDriving = { title: 'Dreamy Driving Synthwave', genre: 'Synthwave', bpm: 150,
+  file: '@asset(music/dreamy-driving.mp3)', sting: '@asset(music/dreamy-driving-finish.mp3)',
+  chorus: 14.611, loopStart: 91.3913, loopEnd: 180.9913, gain: 0.318 };
+// Breakbeat Rock (Joshua's song, Corkscrew Ridge): steady 142 BPM, full drop on GO; the loop keeps the beat going, joined where
+// the chords and bass match, blended over 0.2 s (picked by Joshua by ear, 12-25). The title is a placeholder.
+SONGS.breakbeatRock = { title: 'Breakbeat Rock', genre: 'Breakbeat rock', bpm: 142,
+  file: '@asset(music/breakbeat-rock.mp3)', sting: '@asset(music/breakbeat-rock-finish.mp3)',
+  chorus: 15.385, loopStart: 74.5085, loopEnd: 165.7631, gain: 0.562 };
+// Kiln Drive (Joshua's song, Kiln Creek): about 150 BPM, full drop on GO; the loop keeps the beat going, joined where the chords
+// and bass match, blended over 0.1 s (picked by Joshua by ear, 12-25). The title is a placeholder.
+SONGS.kilnDrive = { title: 'Kiln Drive', bpm: 150,
+  file: '@asset(music/kiln-drive.mp3)', sting: '@asset(music/kiln-drive-finish.mp3)',
+  chorus: 14.06, loopStart: 58.6222, loopEnd: 151.2375, gain: 0.27 };
 SONGS.acrossTheDivide = { title: 'Across the Divide', genre: 'Uplifting trance', bpm: 161,
   file: '@asset(music/across-the-divide.mp3)', sting: '@asset(music/across-the-divide-finish.mp3)',
   chorus: 9, loopStart: 8.967506, loopEnd: 107.257506, gain: 0.4 };

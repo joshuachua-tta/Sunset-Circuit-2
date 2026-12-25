@@ -153,7 +153,7 @@ Look and feel
 - Music: leave it until the game is mostly done; Joshua composes his own
   soundtrack (no AI/generated music). It will be embedded as an asset.
   Exception (Joshua 12-14): his MusicGPT demo "Pine Circuit v2" plays on
-  Hillzone Scramble since 12-25, for its high BPM (Sunset Circuit is back on 'synthwave' until its new song; `music: 'pineCircuit'`): fades in over the race intro so the
+  Hillzone Scramble since 12-25, for its high BPM (songs for other tracks: see SONGS in audio/music.js; `music: 'pineCircuit'`): fades in over the race intro so the
   chorus hits on GO; its ending plays as a sting at the finish line, and since 12-24 the song starts again from its beginning 5 s later. Menus no
   longer preview track songs: set MENU_SONG in music.js once the menu theme exists.
 - Pausing never stops or resets the race music (Joshua 12-23): it plays on through the pause, and GO does not jump

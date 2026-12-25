@@ -30,7 +30,7 @@ const CITY = {
   road: '#34313c', walls: [[0.3, 0.88, 1.0], [1.0, 0.3, 0.43]], scenery: 'city', far: 'towers', farColour: 0x1b1430
 };
 const TRACKS = [
-  { id: 'sunset', name: 'Sunset Circuit', biome: 'Forest', level: 'Easy', music: 'synthwave', laps: 3, road: 11, grip: 1, grade: 0.06, hills: [[2, 0.4, 1], [3, 2.1, 0.6], [5, 0.9, 0.25]],
+  { id: 'sunset', name: 'Sunset Circuit', biome: 'Forest', level: 'Easy', music: 'upbeatFunky', laps: 3, road: 11, grip: 1, grade: 0.06, hills: [[2, 0.4, 1], [3, 2.1, 0.6], [5, 0.9, 0.25]],
     blurb: 'The original. Flowing sweepers at golden hour.',
     points: [[0, -150], [0, 150], [60, 280], [200, 320], [330, 250], [350, 100],
              [250, 20], [230, -90], [330, -180], [300, -320], [150, -360], [40, -290]],
@@ -42,7 +42,7 @@ const TRACKS = [
     } },
   // Lakeside Sprint (Joshua's own layout, 12-05; Forest, Medium): the lake follows Joshua's shoreline
   // (lake.shore, before scale), and wherever the road is over the water it runs low on a stone bridge.
-  { id: 'lakeside', startMove: 621, name: 'Lakeside Sprint', biome: 'Forest', level: 'Medium', music: 'synthwave', laps: 3, road: 12, grip: 1, grade: 0.06,
+  { id: 'lakeside', startMove: 621, name: 'Lakeside Sprint', biome: 'Forest', level: 'Medium', music: 'dreamyDriving', laps: 3, road: 12, grip: 1, grade: 0.06,
     hills: [[2, 0.4, 1], [3, 2.1, 0.6], [5, 0.9, 0.25]],
     blurb: 'Over the lake on the long bridge, round the pines and back across the water through the S-bends.',
     start: [-168, 56],
@@ -281,7 +281,7 @@ const TRACKS = [
     corners: [[220,490,55],[390,415,55],[580,480,55],[750,355,55],[750,130,55],[435,130,55],[465,300,55],[580,325,50.05758],[610,5,55],[405,-65,55],[215,45,55],[310,220,55],[110,290,55],[35,150,53.83028],[-115,315,55],[-40,490,55]],
     levels: [[102.33675,490,13],[485,447.5,21],[598.28125,130,18],[598.28125,130,3],[310,-10,12],[210,255,5],[-40,232.5,10]],
     crosses: [{ at: [598.28125,130], over: 'first', gap: 140, span: 48 }] },
-  { id: 'ridge', startMove: -666, name: 'Corkscrew Ridge', biome: 'Forest', level: 'Rally', music: 'synthwave', laps: 3, road: 11, grip: 0.7,
+  { id: 'ridge', startMove: -666, name: 'Corkscrew Ridge', biome: 'Forest', level: 'Rally', music: 'breakbeatRock', laps: 3, road: 11, grip: 0.7,
     rally: { seed: 4101, dirt: '#996641', theme: 'sunset' }, woodCross: true, tarmacDecks: true, flatDecks: 60,   // no banking on the bridges (Joshua 12-22), easing over 60 m
     blurb: 'Climb to the fire lookout, spiral down and pass under both timber trestles.',
     start: [114.64419,510], scale: 0.67112,
@@ -349,7 +349,7 @@ const TRACKS = [
     start: [152.3114429,9.9650876], scale: 1.1467792,
     corners: [[280,-40,46], [303,83,36], [405,125,19.2839066], [329,165,41], [300,265,34], [580,465,55], [700,479,39], [780,425,24.3067103], [718,383,36], [710,300,38.6743499], [807,294,41], [885,205,34], [815,132,55], [830,10,21.5170138], [744,79,46], [645,65,36], [566,142,51], [511,205,41], [500,305,34], [310,465,55], [206,446,39], [120,525,46], [40,507,36], [5,435,26.1150337], [124,426,41], [180,325,34], [190,180,34.1262482], [75,245,39], [26,316,46], [-65,300,51], [-76,181,27.4832148], [-6,189,34], [56,152,55], [50,50,39]],
     crosses: [{ at: [433.9130435,360.6521739], over: 'second', gap: 150, span: 42, clear: 13 }] },
-  { id: 'kiln', startMove: -360, name: 'Kiln Creek', biome: 'Forest', level: 'Hybrid', music: 'synthwave', laps: 2, road: 11, grip: 1,
+  { id: 'kiln', startMove: -360, name: 'Kiln Creek', biome: 'Forest', level: 'Hybrid', music: 'kilnDrive', laps: 2, road: 11, grip: 1,
     blurb: 'Find the two timber crossings in a winding downhill gravel run.',
     hybrid: { base: 'ridge', length: 4620, grid: 224, changes: [310.27,1735.27,2965.27,4022.27],
       heights: [[0,62],[1350,88],[2415,30],[2623,31],[3442,3],[4316,48]] },
