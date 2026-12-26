@@ -60,3 +60,16 @@
 @media (max-width: 970px) { .titled #radioTab { width: 44px; padding: 4px; } .titled #radioTab > :not(.rrec) { display: none; } }
 @media (max-width: 620px) { #radioTab { width: 44px; padding: 4px; } #radioTab > :not(.rrec) { display: none; } #radioBox { position: fixed; left: 10px; right: 10px; top: 74px; width: auto; } }
 @media (prefers-reduced-motion: reduce) { #radioBox { animation: none; } #radio .rrec, #radio .rbars u { animation: none; } }
+/* locked songs and stations, the line that says how to open them, and the way back to the track's own song */
+.rlock { position: absolute; top: 3px; right: 3px; font-size: 13px; display: none; } .rstations .locked .rlock { display: block; } .rstations .locked > :not(.rlock) { opacity: 0.45; }
+.rsongs .locked { cursor: default; } .rsongs .locked > * { opacity: 0.6; } .rsongs .locked .mi { font-size: 15px; }
+#radio .rhint { margin: 0; padding: 7px 12px; border-radius: 10px; font: 600 13px var(--body); color: #42128a; background: #efe4ff; text-align: left; }
+#radio .rhint[hidden], #radioTrack[hidden] { display: none; }
+#radioTrack { display: flex; align-items: center; justify-content: center; gap: 8px; flex: none; height: 38px; border-radius: 12px; font: 700 13px var(--body); background: #ffffff2e; } #radioTrack svg { font-size: 16px; }
+/* on the "how to" page and in the pause menu */
+#loading > #radio { position: absolute; top: 14px; right: 20px; z-index: 1; }
+#tmenu > small:first-child { text-wrap: balance; }
+#tmenu > #radio { position: relative; z-index: 2; float: right; margin: 0 0 6px 10px; width: min(200px, 52%); }
+#tmenu #radio small { color: #ecdfff; font-size: 10px; letter-spacing: 0.08em; } #tmenu #radio .rsongs small { color: #d8c4ff; font-size: 12px; text-transform: none; letter-spacing: 0; }
+#tmenu #radio .mi { width: 1em; height: 1em; } #tmenu #radio button:hover { filter: none; }
+#tmenu #radioBox { position: fixed; inset: var(--top) 0 auto; margin: 0 auto; width: min(350px, calc(100% - 20px)); max-height: calc(100vh / var(--ui) - var(--top) - 10px); }

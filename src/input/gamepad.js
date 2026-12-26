@@ -11,10 +11,10 @@ function tapKey(code) {
   window.dispatchEvent(new KeyboardEvent('keyup', { code }));
 }
 function padContainer() {
+  if (radio.open && radio.el.isConnected && !resuming) return radio.el;
   if (paused) return resuming ? null : $('tmenu');
   if (buyAsk) return $('buyask');
   if (cartOpen) return $('cartwin');
-  if (radio.open && state === 'menu') return radio.el;
   if (rewardOn) return $('rewards');
   if (state === 'loading') return $('loading');
   if (!$('lbview').classList.contains('hidden')) return $('lbview');
@@ -99,7 +99,7 @@ function pollPad() {
   }
   if (box) {
     if (hit(0)) {
-      if (state === 'loading') beginRace();
+      if (state === 'loading' && !radio.el.contains(document.activeElement)) beginRace();
       else {
         const el = document.activeElement;
         if (el && box.contains(el) && el !== box && el.tagName === 'BUTTON') el.click();

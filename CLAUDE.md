@@ -1,8 +1,9 @@
 # Sunset Circuit 2
 
-An original arcade racer (Three.js) that ships as **one offline `index.html`**:
-no server, no installs, it runs from a double-click, from GitHub Pages and on
-students' phones. Owner and designer: Joshua. Players are school students, so
+An original arcade racer (Three.js) that ships in **two versions, both made by
+`node build.js`** (Joshua 12-26): `index.html`, the online game on GitHub Pages, which
+downloads each song when it plays, and `offline/sunset-circuit-2-offline.html`, one file
+with everything inside, for playing without internet. No installs, phones too. Owner and designer: Joshua. Players are school students, so
 everything stays kid-safe and easy to pick up.
 
 ## Golden rule: edit `src/`, then build
@@ -10,12 +11,18 @@ everything stays kid-safe and easy to pick up.
 `index.html` is a **build output**. Never edit it by hand.
 
 ```
-node build.js           # rebuild index.html from src/ + assets/
+node build.js           # rebuild index.html and the offline version from src/ + assets/
 node build.js --check   # fails if index.html is stale or was hand-edited
 ```
 
 - Node only, no npm packages. Commit `index.html` together with the source
-  changes, so the published game is always the single file.
+  changes, and new or changed songs in `assets/music/` with them: the online game needs both.
+- `offline/` is in .gitignore and never goes into the repo: every push would store another
+  50 to 100 MB. Joshua shares that file himself. The build prints its size and warns over 100 MB;
+  it stops if index.html or a song would pass GitHub's 100 MB limit.
+- To test by double-click, open `index.html`: from a folder a browser can't load the songs, so it goes on to the offline
+  version by itself if that is from the same build (`src/ui/open-offline.html`, `offline/build-id.js`). Otherwise it runs
+  without recorded music. To test real song downloads, serve the folder: `npx http-server`, then open localhost.
 - `src/index.html` is the page skeleton (head, HUD/menu markup, SVG logos).
   Lines like `// @include src/physics/player.js` or `/* @include ... */` are
   replaced by that file, byte for byte. The order of those lines is the load
@@ -24,6 +31,9 @@ node build.js --check   # fails if index.html is stale or was hand-edited
   (fonts in `styles/fonts.css`, biome icons in `game/race-setup.js`,
   tyre recordings in `audio/sound.js`). To swap a sound or icon, replace the
   file in `assets/` and rebuild.
+- Songs use `@song(name.ogg)`, never `@asset` (the build refuses it): the address of `assets/music/name.ogg` online, the
+  song itself in the offline version. Capitals must match the file name. A replaced file gets a new address by itself.
+- `// @online` instead of `// @include` leaves a file out of the offline version.
 - **All `src/**/*.js` files are pieces of ONE script**: they are pasted, in
   order, inside a single `(() => { 'use strict'; ... })();` in the skeleton.
   They are not modules: no `import`/`export`, every top-level name is shared,
@@ -51,7 +61,7 @@ node build.js --check   # fails if index.html is stale or was hand-edited
 | Race setup | `game/race-setup.js` (biome FOLDERS, setCarType, setMode, chooseField, gridReset, placeModel), `game/state.js` |
 | Input | `input/keyboard.js`, `input/gamepad.js`, `input/touch.js` |
 | Online | `online/leaderboard.js` (Firestore REST, name filter, podium), `online/ghost.js` (Time Trial lap recording, ghost encode/decode, setup-screen ghost pick, see-through ghost car + HUD gap) |
-| Audio | `audio/engines.js` (engine and gear shift sounds: ENGINE_VOICES per make, ENGINE_TUNES pitch per car, picked by Joshua on `sound-test/index.html`), `audio/drift.js` (DRIFT_VOICES: the squeal per make, picked on the same page), `audio/effects.js` (nitro fire and rush, crashes with rivals and walls, wall scrape, transition whoosh, menu and garage taps, same page), `audio/ambience.js` (biome sounds by day and night: AMBIENCE; places that make a sound: soundSpot; one echo per kind of tunnel: TUNNELS), `audio/sound.js` (mix, MOTOR_LEVEL, wind and tyre noise, nitro run-out, beeps), `audio/music.js` (step-sequencer songs + recorded loops, SONGS.pineCircuit), `audio/radio.js` (the menu radio: STATIONS, RADIO_EXTRAS, its player, tab and drop-down), `audio/grid-sounds.js` (every car idling and revving on the grid in the opening shots, heard from the camera) |
+| Audio | `audio/engines.js` (engine and gear shift sounds: ENGINE_VOICES per make, ENGINE_TUNES pitch per car, picked by Joshua on `sound-test/index.html`), `audio/drift.js` (DRIFT_VOICES: the squeal per make, picked on the same page), `audio/effects.js` (nitro fire and rush, crashes with rivals and walls, wall scrape, transition whoosh, menu and garage taps, same page), `audio/ambience.js` (biome sounds by day and night: AMBIENCE; places that make a sound: soundSpot; one echo per kind of tunnel: TUNNELS), `audio/sound.js` (mix, MOTOR_LEVEL, wind and tyre noise, nitro run-out, beeps), `audio/song-files.js` (downloads songs, keeps them in the browser, Settings > Downloaded music), `audio/music.js` (step-sequencer songs + recorded loops, SONGS.pineCircuit), `audio/radio.js` (the menu radio: STATIONS, RADIO_EXTRAS, its player, tab and drop-down), `audio/grid-sounds.js` (every car idling and revving on the grid in the opening shots, heard from the camera) |
 | Menus | `menus/menus.js` (showMenu, menuBack, topBar, ranksOpen leaderboard card, profile screen, minimap previews), `ui/sc2-logo.html` (Sundown logo symbols `#sc2-logo`, `#sc2-icon`), `ui/favicon.html` (tab icon from `assets/icons/sc2-icon.png`), `menus/track-model.js` (the 3D model of the picked track under the preview video, one full turn every 10 s, drag to turn it, built from the track's own data; mountTrackModel(box, def) puts it in any menu box), `menus/paint-picker.js`, `menus/title-page.js` (the Title & Banner page, opened from the profile), `menus/results.js` (placement, then the rewards one by one with credits and driver gauge), `menus/rewards.js` (level-up and achievement showcase on a stage with the player's car, parts to hover or tap), `menus/podium.js` (fade to blue, the car drives onto a podium and turns beside the results) |
 | Physics | `physics/player.js` (updatePlayer: grip, drift, nitro, rally), `physics/contact.js` (car hitboxes, bumps) |
 | Camera | `camera/camera.js` (CAMS), `camera/race-start.js` (START_SHOTS before the race, 3-2-1-GO: startBeat / startGo, flight into the driving view, chase camera), `camera/finish-show.js` (the 5 s after the line: 1/50 speed, still camera, place titles, confetti) |
@@ -164,16 +174,27 @@ Look and feel
   Hillzone Scramble since 12-25, for its high BPM (songs for other tracks: see SONGS in audio/music.js; `music: 'pineCircuit'`): fades in over the race intro so the
   chorus hits on GO; its ending plays as a sting at the finish line, and since 12-24 the song starts again from its beginning 5 s later. Menus play the radio instead.
 - Menu radio (Joshua 12-26, `audio/radio.js`): a purple to light purple tab in the top bar of every menu, with the song's title and a record that
-  spins while something plays. It drops down on hover or a tap: play / pause, next song, volume, stations, playlist. All songs are open to
-  everyone, and no song belongs to one menu any more (Classy Display was My Profile's). One station per biome, filled by itself from its tracks' recorded songs (SOON until there is one),
+  spins while something plays. It drops down on hover or a tap: play / pause, next song, volume, stations, playlist.
+  No song belongs to one menu any more (Classy Display was My Profile's). One station per biome, filled by itself from its tracks' recorded songs (SOON until there is one),
   and Sunset Circuit Radio for slower, fun menu songs and songs that didn't make it onto a track: add those to SONGS and to RADIO_EXTRAS.
   Every song in SONGS needs a `title`, as players see it. The radio plays every song once, from its intro to its real ending, and never loops it.
-  Races play their own track's song (Joshua has not said yet whether the radio may play there).
+- Locked songs (Joshua 12-26): a track's song opens once the player has driven that track (`noteDriven()` at the first GO, any mode, saved in
+  `profile.driven`; old saves count the tracks they have results or laps on). Sunset Circuit Radio is always open. `openroad` opens songs
+  only while it is on. The radio shows which track opens a locked song.
+- The radio is also on the controls ("how to") page and in the pause menu (Joshua 12-26). The menu music fades out on the way to the
+  controls page (`musicBeforeRace`), which starts on the track's own song. A pick there or in the pause menu (`pickSong`) plays at once from its drop and
+  loops like a race song, for that race and its restarts; the next race is back on the track's song. So RADIO_EXTRAS songs need
+  `chorus`, `loopStart`, `loopEnd`, `blend` and a `sting` too. Leaving a race or Time Trial early hands the song to the menu radio
+  where it is (`radioTakeOver`), without a restart.
 - Song files are full recordings, not loops (Joshua 12-26): the race loops loopStart to loopEnd inside the file, joined by `blend` when the race
-  loads it (loopBlend in `audio/music.js`), so one file serves the race and the radio. Five songs have no full recording yet (`cut: true`):
-  Pine Circuit, Tundra Twinkle, Across the Divide, Summit Sleigh Ride and Above the Clouds. The radio plays what there is once and fades out.
-- All songs and finish music are 64 kbps Ogg Opus (libopus VBR; Joshua picked it by ear, 12-26), so a song for all 30
-  tracks keeps index.html under GitHub's 100 MB file limit. Encode new ones the same way, from the full-quality file.
+  loads it (loopBlend in `audio/music.js`), so one file serves the race and the radio. Four songs have no full recording yet (`cut: true`):
+  Pine Circuit, Tundra Twinkle, Summit Sleigh Ride and Above the Clouds. The radio plays what there is once and fades out.
+- All songs and finish music are 64 kbps Ogg Opus (libopus VBR; Joshua picked it by ear, 12-26). Encode new ones the same way, from the full-quality file.
+- To add a song: put `name.ogg` and `name-finish.ogg` in assets/music, add its SONGS entry with `file: '@song(name.ogg)'` and
+  `sting: '@song(name-finish.ogg)'`, set the track's `music` (or add it to RADIO_EXTRAS), then `node build.js`.
+- The race waits for its song on the controls page (holdForSong in menus/menus.js), so the drop lands on GO on a slow connection too:
+  15 s at most, then it starts anyway and the song fades in when it arrives. Without a connection the game plays on without
+  songs, and the radio plays the ones already saved in the browser or shows NO SIGNAL and tries again every 15 s.
   Safari can't be relied on to decode Ogg Opus, so decodeSong in `audio/music.js` falls back to
   `assets/ogg-opus-decoder.min.js` (wasm-audio-decoders, MIT, kept verbatim). Load every song through decodeSong.
 - Continue in the pause menu waits 0.7 s (RESUME_TIME in menus/menus.js, Joshua 12-26): the race stays frozen while the menu fades and the view unblurs by 1 - t². Restart and Return to menu don't wait.
@@ -197,7 +218,7 @@ Working practice
   Otherwise keep the version number, name and date unchanged, even for releases.
 - Show Joshua screenshots/mockups for visual changes before big rebuilds.
 - Don't commit or push unless Joshua asks; he reviews and publishes.
-- After any change: `node build.js`, then load `index.html` and check the
+- After any change: `node build.js`, then open `index.html` and check the
   menus, a race and the garage (open the browser console for errors).
 
 ## Other AI agents

@@ -307,6 +307,15 @@ function testTools() {
     row('flag', 'Load lines', 'Laps from a .json file.', 'import', 'LOAD');
 }
 
+// Songs downloaded so far, and the button that removes them (Joshua 12-15). Not in the offline version, which has them inside.
+const songsOnline = !inFile(SONGS.pineCircuit.file) && location.protocol !== 'file:';
+async function paintSongsKept() {
+  const { songs, bytes } = await songsKept(), text = $('songsKept');
+  if (!text) return;
+  text.textContent = songs ? songs + (songs === 1 ? ' song, ' : ' songs, ') + (bytes / 1e6).toFixed(1) + ' MB saved in this browser. Cleared songs download again when they play.' : 'Nothing saved. Songs are saved after their first play.';
+  $('songsClear').disabled = !songs;
+  $('songsClear').textContent = songs ? 'CLEAR ' + Math.max(1, Math.round(bytes / 1e6)) + ' MB' : 'CLEAR';      // short screens hide the small text
+}
 function settingsSheet(moved) {
   const cur = currentPreset();
   return '<div class="msheet' + (moved ? ' rise' : '') + '"><div class="mgrab"></div>' + testTools() +
@@ -314,6 +323,7 @@ function settingsSheet(moved) {
     '<div class="mrow">' + mi('music') + '<div class="mgrow"><b>Music</b><small>Race music and the radio</small></div><input type="range" class="vol" id="musicvol" min="0" max="100" step="5" value="' + Math.round(music.volume * 100) + '" aria-label="Music volume"></div>' +
     '<div class="mrow">' + mi('car') + '<div class="mgrow"><b>Car sounds</b><small>Engine, tyres and nitro</small></div><input type="range" class="vol" id="sfxvol" min="0" max="100" step="5" value="' + Math.round(sfxVolume * 100) + '" aria-label="Car sounds volume"></div>' +
     '<div class="mrow">' + mi('tree') + '<div class="mgrow"><b>Ambience</b><small>Birds, waves, rain and waterfalls</small></div><input type="range" class="vol" id="ambvol" min="0" max="100" step="5" value="' + Math.round(ambVolume * 100) + '" aria-label="Ambience volume"></div>' +
+    (songsOnline ? '<div class="mrow">' + mi('music') + '<div class="mgrow"><b>Downloaded music</b><small id="songsKept">Songs are saved after their first play.</small></div><button type="button" class="mbtn small" id="songsClear" disabled>CLEAR</button></div>' : '') +
     '<div class="mlab">Race</div>' +
     '<div class="mrow">' + mi('people') + '<div class="mgrow"><b>Crowd</b><small>Grandstands by the track</small></div>' + sw(crowdOn, 'crowd', crowdOn ? 'off' : 'on', 'Crowd') + '</div>' +
     (uiRoom() > 1 ? '<div class="mlab">Screen</div>' +
@@ -340,6 +350,8 @@ function bindSettings(on, refresh) {
   on('#export', exportLines);
   on('#import', importLines);
   on('#testend', () => location.reload());
+  on('#songsClear', async () => { await clearSongs(); paintSongsKept(); });
+  if (songsOnline) paintSongsKept();
   on('#tcodego', () => {
     if ($('tcode').value.toLowerCase().replace(/[^a-z]/g, '') === TEACHER_CODE) { startTestMode(); refresh('.vol'); }
     else { $('tcode').value = ''; $('tcode').placeholder = 'Try again'; $('tcode').focus(); }
@@ -375,7 +387,7 @@ function showMenu(step, back) {
   menuStep = step;
   state = 'menu'; paused = false; ghostClear();
   document.body.classList.add('inmenu');
-  menuMusic();                             // the radio, not the track's song
+  menuMusic();                             // the radio, not the race's song
   LAPS = TRACK.hybrid ? raceLaps(TRACK) : TRACK.laps;
   $('laps').textContent = ' / ' + LAPS;
   $('loading').classList.add('hidden');
@@ -640,6 +652,7 @@ function showMenu(step, back) {
 function showLoading() {
   releaseFlight();
   if (world?.userData.trackId !== TRACK.id) buildWorld();
+  if (state !== 'loading') musicBeforeRace();
   state = 'loading';
   checkSingleDay();
   $('panel').classList.add('hidden');
@@ -647,7 +660,7 @@ function showLoading() {
   const key = (k, cls) => '<span class="key' + (cls ? ' ' + cls : '') + '">' + k + '</span>';
   const mini = (k, label) => key(k, 'sm') + '<span>' + label + '</span>';
   const el = $('loading');
-  el.innerHTML =
+  el.innerHTML = '<span id="radioSlot"></span>' +
     '<h2>' + TRACK.name + '</h2>' +
     '<div class="sub">' + (sunsetDuel ? 'Duel vs Apex · ' + lapText(TRACK) + ' · 50% starting nitro' : mode === 'test' ? 'Track Test · Hard and Apex ghosts · No nitro' : mode === 'trial' ? 'Time Trial · endless laps · ' + difficulty : (cup ? cup.name + ' · Race ' + (profile.cup.race + 1) + ' of ' + CUP_RACES + ' · Start ' + ordinal(cupStart(profile.cup)) : singleName()) + ' · ' + lapText(TRACK) + ' · ' + fieldSize + ' drivers · ' + difficulty) +
     ' · ' + carType.makeName + ' ' + carType.name + '</div>' +
@@ -674,6 +687,34 @@ function showLoading() {
   }
   el.classList.remove('hidden');
   $('ready').addEventListener('click', beginRace);
+  mountRadio();
+  raceHold = null;
+  holdForSong();
+}
+// The race waits here for its song, so the drop can land on GO on a slow connection too. Pressing start meanwhile is
+// remembered. After SONG_WAIT seconds, or when the song can't be loaded, the race starts without waiting; a song that
+// arrives later still comes in.
+const SONG_WAIT = 15;
+let raceHold = null, readyText = '';     // { until, asked } while waiting; the button's own words
+function holdForSong() {
+  const button = $('ready'), start = readyText = raceHold ? readyText : button.innerHTML, hold = raceHold = { until: performance.now() + SONG_WAIT * 1000, asked: false };
+  if (audio) loadSongFile(music.song, true);
+  (function look() {
+    if (raceHold !== hold) return;
+    if (state !== 'loading') { raceHold = null; return; }
+    if (musicFile.buf[music.song] === 'loading' && performance.now() < hold.until) {
+      const text = (hold.asked ? 'Starting when the song is ready' : 'Loading the song') + (musicFile.job.part ? ' ' + Math.round(musicFile.job.part * 100) + '%' : '...');
+      if (button.textContent !== text) button.textContent = text;
+      setTimeout(look, 100);
+      return;
+    }
+    raceHold = null;
+    $('loading').querySelector('.nosong')?.remove();
+    if (hold.asked) { beginRace(); return; }
+    button.innerHTML = start;
+    if (musicFile.buf[music.song] === null) button.insertAdjacentHTML('afterend', '<p class="padhelp nosong">' + (location.protocol === 'file:' ?
+      'No music: index.html can only play songs online. Open the offline version instead.' : 'No music this time: the song could not be downloaded.') + '</p>');
+  })();
 }
 // the same cards for phones: what the four buttons do
 function touchHelp() {
@@ -688,6 +729,8 @@ function touchHelp() {
 function beginRace() {
   if (state !== 'loading') return;
   if (touch.on) touch.goFull();
+  if (raceHold) { raceHold.asked = true; return; }
+  radioOpen(false);
   $('loading').classList.add('hidden');
   startRace();
   canvas.focus();
@@ -791,7 +834,7 @@ function pausePage(page, focus, scroll = 0) {
     on('#tmBack', pauseBack);
     on('#tmLeave', () => { resumeRace(); quitRace(); });
   } else {
-    box.innerHTML = header('Paused') + '<p>' + lbEsc((TRACK.base || TRACK).name) + dirTag(reverseOn) + '</p>' +
+    box.innerHTML = '<span id="radioSlot"></span>' + header('Paused') + '<p>' + lbEsc((TRACK.base || TRACK).name) + dirTag(reverseOn) + '</p>' +
       (mode === 'race' && state === 'race' ? '<div class="raceTimes"><div><small>Position</small><b>' + ordinal(standings().indexOf(player) + 1) + '</b></div><div><small>Race</small><b>' + fmt(raceTime) + '</b></div>' +
         player.laps.map((l, i) => '<div><small>Lap ' + (i + 1) + '</small><b>' + fmt(l.t) + '</b></div>').join('') + '</div>' : '') +
       action('tmResume', 'play', 'Continue') +
@@ -810,6 +853,7 @@ function pausePage(page, focus, scroll = 0) {
       pausePage('main', '#tmCam');
     });
     on('#tmReset', () => { backToTrack(); continueRace(); });
+    mountRadio();
   }
   if (!box.open) box.showModal();
   box.querySelector(focus || (page === 'main' ? '#tmResume' : '#tmBack')).focus();

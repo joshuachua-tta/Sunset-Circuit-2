@@ -187,7 +187,7 @@ const TRACKS = [
   // peaks (def.peaks; tunnels with peak: the road runs round inside the mountain) and come out under the road
   // they went in on, which crosses over on a wooden bridge (def.woodCross). def.bankDeg: 5 deg on most bends
   // (Joshua 12-13). def.levels: summit 62 m over the lowest point; 12 m clear at the loops.
-  { id: 'summit', terrainClearance: 1.45, name: 'Frozen Divide', biome: 'Mountain', level: 'Hard', music: 'acrossTheDivide', laps: 3, road: 11, grip: 0.9, grade: 0.05,
+  { id: 'summit', terrainClearance: 1.45, name: 'Frozen Divide', biome: 'Mountain', level: 'Hard', music: 'frozenDivide', laps: 3, road: 11, grip: 0.9, grade: 0.05,
     hills: [[1, 0, 1]],
     blurb: 'Over the gorge, through the ice, and twice round the spiral loops on the way down.',
     start: [-292, 3],

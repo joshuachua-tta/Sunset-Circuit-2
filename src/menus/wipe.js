@@ -66,8 +66,8 @@ async function menuWipe(change, place, { back = false, preload = false } = {}) {
     const ready = preload && audio && loadSongFile(music.song);
     await covering;
     change();
-    // Keep a slow or failed audio decoder from trapping the player.
-    if (ready) await Promise.race([ready, new Promise(resolve => setTimeout(resolve, 2000))]);
+    // Keep a slow or failed audio decoder from trapping the player. A song that has to be downloaded goes on behind the menu.
+    if (ready) await Promise.race([ready, musicFile.job.far, new Promise(resolve => setTimeout(resolve, 2000))]);
     wipeSound(back, true);
     await wipeHalf(canvas, logo, false, colours, back);
   } finally {

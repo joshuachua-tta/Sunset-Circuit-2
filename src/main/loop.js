@@ -38,7 +38,7 @@ function frame(now) {
             prog: -ROLL_DISTANCE / SEG, idx: wrap(Math.round(-ROLL_DISTANCE / SEG)), speed: v,
             vx: Math.sin(pt.heading) * v, vz: Math.cos(pt.heading) * v });
         }
-        state = 'race'; startGo(); restartMusic();
+        state = 'race'; startGo(); restartMusic(); noteDriven();
       }
       else if (shown !== before || !$('flash').textContent) startBeat(Math.min(3, shown));
     }

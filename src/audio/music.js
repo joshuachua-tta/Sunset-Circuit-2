@@ -84,85 +84,92 @@ const SONGS = {
 //   after the breakdown (bar 88); the loop wraps the post-break return at bar 120 onto the one at bar 24, so the
 //   opening bars only play after the finish (musicIntro). The blend is 0.2 s before loopEnd and the music carries on
 //   past it, so browsers that decode MP3s with a slightly different delay still loop cleanly.
-const PINE_CIRCUIT = '@asset(music/pine-circuit.ogg)';
+const PINE_CIRCUIT = '@song(pine-circuit.ogg)';
 // finish-line sting (12-14): the song's last 4 s (two pickup hits into the final hit at +0.4 s, then
 // its ring-out), played when you cross the line at the end of a race
-const PINE_CIRCUIT_END = '@asset(music/pine-circuit-finish.ogg)';
+const PINE_CIRCUIT_END = '@song(pine-circuit-finish.ogg)';
 SONGS.pineCircuit = { title: 'Pine Circuit', file: PINE_CIRCUIT, sting: PINE_CIRCUIT_END, bpm: 174.125, chorus: 122.0024, loopStart: 33.976054, loopEnd: 166.294762, cut: true, gain: 0.3 };
 // Upbeat Funky Synthwave (Joshua's song, Sunset Circuit, in place of Sunset Drive, which moved to the radio): steady
 // 136.7 BPM, drop on GO; the loop keeps the beat going, blended over 0.1 s (picked by Joshua by ear, 12-25). The title is a placeholder.
 SONGS.upbeatFunky = { title: 'Upbeat Funky Synthwave', genre: 'Funky synthwave', bpm: 136.72,
-  file: '@asset(music/upbeat-funky.ogg)', sting: '@asset(music/upbeat-funky-finish.ogg)',
+  file: '@song(upbeat-funky.ogg)', sting: '@song(upbeat-funky-finish.ogg)',
   chorus: 15.373, loopStart: 78.3331, loopEnd: 162.5999, blend: 0.1, gain: 0.376 };
 // Mountain race edits. The lead-in plays once, then the loop returns just before the drop.
 SONGS.tundraTwinkle = { title: 'Tundra Twinkle', genre: 'Melodic trance', bpm: 138,
-  file: '@asset(music/tundra-twinkle.ogg)', sting: '@asset(music/tundra-twinkle-finish.ogg)',
+  file: '@song(tundra-twinkle.ogg)', sting: '@song(tundra-twinkle-finish.ogg)',
   chorus: 9, loopStart: 8.968957, loopEnd: 106.328934, cut: true, gain: 0.27 };
 // Jet-Set Holiday (Joshua's song, Frostpeak Pass): evened out to a steady 155 BPM, first drop on GO; the loop goes back to
 // the calm part before that drop, blended over 60 ms (picked by Joshua by ear, 12-25).
 SONGS.jetSetHoliday = { title: 'Jet-Set Holiday', bpm: 155,
-  file: '@asset(music/jet-set-holiday.ogg)', sting: '@asset(music/jet-set-holiday-finish.ogg)',
+  file: '@song(jet-set-holiday.ogg)', sting: '@song(jet-set-holiday-finish.ogg)',
   chorus: 28.01, loopStart: 15.6228, loopEnd: 164.259, blend: 0.06, gain: 0.437 };
 // Dreamy Driving Synthwave (Joshua's song, Lakeside Sprint): steady 150 BPM, full drop on GO; the loop goes back to the calm
 // part, which builds up again, blended over 60 ms (picked by Joshua by ear, 12-25). The title is a placeholder.
 SONGS.dreamyDriving = { title: 'Dreamy Driving Synthwave', genre: 'Synthwave', bpm: 150,
-  file: '@asset(music/dreamy-driving.ogg)', sting: '@asset(music/dreamy-driving-finish.ogg)',
+  file: '@song(dreamy-driving.ogg)', sting: '@song(dreamy-driving-finish.ogg)',
   chorus: 14.611, loopStart: 91.3913, loopEnd: 180.9913, blend: 0.06, gain: 0.318 };
 // Breakbeat Rock (Joshua's song, Corkscrew Ridge): steady 142 BPM, full drop on GO; the loop keeps the beat going, joined where
 // the chords and bass match, blended over 0.2 s (picked by Joshua by ear, 12-25). The title is a placeholder.
 SONGS.breakbeatRock = { title: 'Breakbeat Rock', genre: 'Breakbeat rock', bpm: 142,
-  file: '@asset(music/breakbeat-rock.ogg)', sting: '@asset(music/breakbeat-rock-finish.ogg)',
+  file: '@song(breakbeat-rock.ogg)', sting: '@song(breakbeat-rock-finish.ogg)',
   chorus: 15.385, loopStart: 74.5085, loopEnd: 165.7631, blend: 0.2, gain: 0.562 };
 // Kiln Drive (Joshua's song, Kiln Creek): about 150 BPM, full drop on GO; the loop keeps the beat going, joined where the chords
 // and bass match, blended over 0.1 s (picked by Joshua by ear, 12-25). The title is a placeholder.
 SONGS.kilnDrive = { title: 'Kiln Drive', bpm: 150,
-  file: '@asset(music/kiln-drive.ogg)', sting: '@asset(music/kiln-drive-finish.ogg)',
+  file: '@song(kiln-drive.ogg)', sting: '@song(kiln-drive-finish.ogg)',
   chorus: 14.06, loopStart: 58.6222, loopEnd: 151.2375, blend: 0.1, gain: 0.27 };
 // Serpent Knot (Joshua's song, Serpent Knot): steady 145 BPM, full drop on GO; the loop keeps the beat going, joined where the
 // chords and bass match, blended over 0.1 s (picked by Joshua by ear, 12-26). The title is a placeholder.
 SONGS.serpentKnot = { title: 'Serpent Knot', bpm: 145,
-  file: '@asset(music/serpent-knot.ogg)', sting: '@asset(music/serpent-knot-finish.ogg)',
+  file: '@song(serpent-knot.ogg)', sting: '@song(serpent-knot-finish.ogg)',
   chorus: 13.839, loopStart: 86.646, loopEnd: 185.9574, blend: 0.1, gain: 0.31 };
 // Cascade Gorge (Joshua's song, Cascade Gorge): steady 155 BPM, full drop on GO; the loop keeps the beat going, joined where the
 // chords and bass match; its end rings on over the first 0.5 s of the next part (loop and blend picked by Joshua, 12-26). The title is a placeholder.
 SONGS.cascadeGorge = { title: 'Cascade Gorge', bpm: 155,
-  file: '@asset(music/cascade-gorge.ogg)', sting: '@asset(music/cascade-gorge-finish.ogg)',
+  file: '@song(cascade-gorge.ogg)', sting: '@song(cascade-gorge-finish.ogg)',
   chorus: 13.56, loopStart: 86.8159, loopEnd: 185.9107, blend: 0.5, gain: 0.353 };
 // Veil Falls (Joshua's song, Veil Falls): steady 173 BPM, full drop on GO; the loop hushes for a few seconds, then goes back to
 // the middle drop, blended over 60 ms (picked by Joshua by ear, 12-26). The title is a placeholder.
 SONGS.veilFalls = { title: 'Veil Falls', bpm: 173,
-  file: '@asset(music/veil-falls.ogg)', sting: '@asset(music/veil-falls-finish.ogg)',
+  file: '@song(veil-falls.ogg)', sting: '@song(veil-falls-finish.ogg)',
   chorus: 22.395, loopStart: 66.7694, loopEnd: 155.5555, blend: 0.06, gain: 0.307 };
 // Orchid Basin (Joshua's song, Orchid Basin): about 126.5 BPM, full band on GO; the loop keeps the beat going, joined where the chords
 // and bass match; its end rings on over the first 0.5 s of the next part (picked by Joshua by ear, 12-26). The title is a placeholder.
 SONGS.orchidBasin = { title: 'Orchid Basin', bpm: 126.5,
-  file: '@asset(music/orchid-basin.ogg)', sting: '@asset(music/orchid-basin-finish.ogg)',
+  file: '@song(orchid-basin.ogg)', sting: '@song(orchid-basin-finish.ogg)',
   chorus: 14.418, loopStart: 62.4121, loopEnd: 153.4705, blend: 0.5, gain: 0.366 };
 // Rainbird Run (Joshua's song, jungle electro house): steady 150 BPM, the first drop lands on GO; the loop thins out for a
 // moment, then lands on an earlier drop (picked by Joshua by ear, 12-26). The title is a placeholder.
 SONGS.rainbirdRun = { title: 'Rainbird Run', bpm: 150,
-  file: '@asset(music/rainbird-run.ogg)', sting: '@asset(music/rainbird-run-finish.ogg)',
+  file: '@song(rainbird-run.ogg)', sting: '@song(rainbird-run-finish.ogg)',
   chorus: 13.173, loopStart: 64.3530, loopEnd: 157.1530, blend: 0.06, gain: 0.306 };
-SONGS.acrossTheDivide = { title: 'Across the Divide', genre: 'Uplifting trance', bpm: 161,
-  file: '@asset(music/across-the-divide.ogg)', sting: '@asset(music/across-the-divide-finish.ogg)',
-  chorus: 9, loopStart: 8.967506, loopEnd: 107.257506, cut: true, gain: 0.4 };
+// Frozen Divide (Joshua's song): steady 166 BPM, drop on GO; the calm part near the end
+// builds up and lands on an early drop, blended over 60 ms (picked by Joshua by ear, 12-26).
+SONGS.frozenDivide = { title: 'Frozen Divide', bpm: 166,
+  file: '@song(frozen-divide.ogg)', sting: '@song(frozen-divide-finish.ogg)',
+  chorus: 12.786, loopStart: 35.8988, loopEnd: 139.9952, blend: 0.06, gain: 0.34 };
 SONGS.summitSleigh = { title: 'Summit Sleigh Ride', genre: 'Bubblegum dance', bpm: 160,
-  file: '@asset(music/summit-sleigh.ogg)', sting: '@asset(music/summit-sleigh-finish.ogg)',
+  file: '@song(summit-sleigh.ogg)', sting: '@song(summit-sleigh-finish.ogg)',
   chorus: 9, loopStart: 8.963243, loopEnd: 154.465243, cut: true, gain: 0.28 };
 SONGS.aboveTheClouds = { title: 'Above the Clouds', genre: 'Liquid drum and bass', bpm: 170,
-  file: '@asset(music/above-the-clouds.ogg)', sting: '@asset(music/above-the-clouds-finish.ogg)',
+  file: '@song(above-the-clouds.ogg)', sting: '@song(above-the-clouds-finish.ogg)',
   chorus: 9, loopStart: 8.961814, loopEnd: 167.071814, cut: true, gain: 0.296 };
-// Songs that are only on the radio need no loop points and no finish music.
-// Classy Display (Joshua's song, on Sunset Circuit Radio; first made for My Profile, 12-26).
+// Songs without a track, on Sunset Circuit Radio. They can be picked for a race too, so they have a drop, a loop and finish music as well.
+// Classy Display (Joshua's song; first made for My Profile, 12-26): about 108 BPM. GO is the drop after the hush; the loop keeps the beat
+// going, its end rings on over the first 0.5 s of the next part (loop picked by Joshua by ear).
 SONGS.classyDisplay = { title: 'Classy Display', bpm: 108,
-  file: '@asset(music/classy-display.ogg)',
-  gain: 0.394 };
-// Sunset Drive (Joshua's song): once on Sunset Circuit, now a radio song.
+  file: '@song(classy-display.ogg)', sting: '@song(classy-display-finish.ogg)',
+  chorus: 37.341, loopStart: 62.2535, loopEnd: 115.2942, blend: 0.5, gain: 0.394 };
+// Sunset Drive (Joshua's song): once on Sunset Circuit, now a radio song. Its first drop on GO, and the loop Joshua picked by ear (12-25).
 SONGS.sunsetDrive = { title: 'Sunset Drive', bpm: 108,
-  file: '@asset(music/sunset-drive.ogg)',
-  gain: 0.34 };
+  file: '@song(sunset-drive.ogg)', sting: '@song(sunset-drive-finish.ogg)',
+  chorus: 11.093, loopStart: 73.2960, loopEnd: 171.0731, blend: 0.06, gain: 0.34 };
+// Chill Tropic (Joshua's song, for Sunset Circuit Radio, 12-26): steady 125 BPM. GO is the drop where the hats come in; the loop goes from
+// just before the last hit back to that drop (loop picked by Joshua by ear, 12-26).
+SONGS.chillTropic = { title: 'Chill Tropic', bpm: 125,
+  file: '@song(chill-tropic.ogg)', sting: '@song(chill-tropic-finish.ogg)',
+  chorus: 48.05, loopStart: 48.0299, loopEnd: 124.8129, blend: 0.06, gain: 0.347 };
 // The menus play the radio (audio/radio.js), so every song's `title` is on show there.
-const songBytes = b => { const bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
 // Songs are Ogg Opus. Browsers that can't decode it (Safari on iPhones, iPads and Macs) use the bundled decoder
 // (assets/ogg-opus-decoder.min.js, MIT). It holds raw binary, so it is stored as base64 and only started when needed.
 const OPUS_DECODER = '@asset(ogg-opus-decoder.min.js)';
@@ -173,14 +180,14 @@ const loadOpusLib = () => new Promise((done, fail) => {
   tag.onload = () => done(window['ogg-opus-decoder']); tag.onerror = fail;
   document.head.append(tag);
 });
-async function decodeOpus(ctx, b) {
+async function decodeOpus(ctx, bytes) {
   const lib = await (opusLib = opusLib || loadOpusLib());
   let out;
   for (const Decoder of [lib.OggOpusDecoderWebWorker, lib.OggOpusDecoder]) {   // in a worker if the browser allows it
     try {
       const d = new Decoder({ forceStereo: true });
       await d.ready;
-      out = await d.decodeFile(new Uint8Array(songBytes(b)));
+      out = await d.decodeFile(new Uint8Array(bytes));
       d.free();
       if (out.samplesDecoded) break;
     } catch (e) { out = null; }
@@ -190,28 +197,42 @@ async function decodeOpus(ctx, b) {
   out.channelData.forEach((ch, i) => buf.getChannelData(i).set(ch));
   return buf;
 }
-const decodeSong = (ctx, b) => ctx.decodeAudioData(songBytes(b)).catch(() => decodeOpus(ctx, b));
-// mix the end of a race loop into the audio before its start (equal power, over song.blend seconds)
+// `file` is an @song address: downloaded or taken from this browser's storage first (audio/song-files.js)
+async function decodeSong(ctx, file) {
+  const bytes = await songJob(file).bytes;
+  return ctx.decodeAudioData(bytes.slice(0)).catch(() => decodeOpus(ctx, bytes));      // decoding uses up the copy it gets
+}
+// Mix the end of a race loop into the audio before its start (equal power, over song.blend seconds). `plain` keeps what
+// was there, for loopUndo: a song that goes on in the menus plays through to its real ending.
 function loopBlend(song, buf) {
   if (!song.blend) return buf;
   const rate = buf.sampleRate, from = Math.round(song.loopStart * rate), to = Math.round(song.loopEnd * rate), n = Math.round(song.blend * rate);
   for (let ch = 0; ch < buf.numberOfChannels; ch++) {
     const d = buf.getChannelData(ch);
+    (buf.plain = buf.plain || []).push(d.slice(to - n, to + 64));
     for (let i = -n; i < 0; i++) { const w = (1 + i / n) * Math.PI / 2; d[to + i] = d[to + i] * Math.cos(w) + d[from + i] * Math.sin(w); }
     for (let i = 0; i < 64; i++) d[to + i] = d[from + i];      // a few samples past the jump, for browsers that resample across it
   }
   return buf;
 }
-const musicFile = { buf: {}, sting: {}, src: null, gain: null, id: null, chorusAt: 0 };
-function loadSongFile(id) {
+function loopUndo(song, buf) {
+  if (buf.plain) buf.plain.forEach((p, ch) => buf.getChannelData(ch).set(p, Math.round(song.loopEnd * buf.sampleRate) - Math.round(song.blend * buf.sampleRate)));
+  buf.plain = null;
+  return buf;
+}
+const musicFile = { buf: {}, sting: {}, job: null, src: null, gain: null, id: null, chorusAt: 0 };
+// buf[id]: 'loading', the decoded song, or null when it could not be loaded (`again` tries that once more)
+function loadSongFile(id, again) {
   const song = SONGS[id];
   if (!song || !song.file) return;
+  if (again && musicFile.buf[id] === null) delete musicFile.buf[id];
   if (musicFile.buf[id] !== undefined) return musicFile.pending;
   // Keep only the current recording decoded. A single stereo race can exceed 60 MB.
   musicFile.buf = {};
   musicFile.sting = {};
   const { buf, sting } = musicFile;
   buf[id] = 'loading';
+  musicFile.job = songJob(song.file);
   musicFile.pending = decodeSong(audio.ctx, song.file).then(b => { buf[id] = loopBlend(song, b); }, () => { buf[id] = null; });
   if (song.sting) decodeSong(audio.ctx, song.sting).then(b => { sting[id] = b; }, () => {});
   return musicFile.pending;
@@ -225,11 +246,18 @@ function startSongFile(id, at, intro) {
   const lead = at ? Math.max(0, at - t0) : 0, off = intro ? 0 : Math.max(0, song.chorus - lead);
   src.buffer = buf; src.loop = true; src.loopStart = song.loopStart; src.loopEnd = song.loopEnd;
   if (lead > 0.1) { g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(song.gain, t0 + lead); }
-  else if (intro) { g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(song.gain, t0 + 0.15); }
+  else if (intro || music.late) { g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(song.gain, t0 + (intro ? 0.15 : 1.5)); }
   else g.gain.value = song.gain;
+  music.late = false;
   src.connect(g); g.connect(audio.music.dry);
   src.start(t0, off);
   musicFile.src = src; musicFile.gain = g; musicFile.id = id; musicFile.chorusAt = t0 + (song.chorus - off);
+  radioPaint();
+}
+// seconds into the file right now, loops included
+function songFileAt() {
+  const song = SONGS[musicFile.id], at = song.chorus + audio.ctx.currentTime - musicFile.chorusAt;
+  return at < song.loopEnd ? at : song.loopStart + (at - song.loopEnd) % (song.loopEnd - song.loopStart);
 }
 function stopSongFile(fade) {
   const f = musicFile, t = audio.ctx.currentTime;
@@ -238,15 +266,40 @@ function stopSongFile(fade) {
   f.gain.gain.setTargetAtTime(0, t, fade);
   f.src.stop(t + fade * 6);
   f.src = null; f.id = null;
+  radioPaint();
+}
+// The "how to" page before a race (Joshua 12-26): the menu music fades out, and the race is set to the track's own song
+// until the player picks another one on the radio.
+function musicBeforeRace() {
+  radioHush(0.35);
+  if (musicFile.src) stopSongFile(0.35);
+  playSongFor(TRACK);
+  music.menu = music.go = music.intro = music.late = music.quit = false; music.hold = true; music.lead = null;
+}
+// A song picked on that page or in the pause menu plays right away from its drop. A race that starts after it lines the
+// drop up with GO as usual; in a race that is on already, GO leaves the song alone.
+function pickSong(id) {
+  music.song = id; music.step = 0; music.intro = music.late = false;
+  if (state === 'countdown') { music.hold = true; music.lead = { at: 0, paused: true }; }
+  else { music.hold = false; music.lead = null; }
+  if (state === 'loading') holdForSong();
+  else if (audio) loadSongFile(id, true);
+  radioDraw();
 }
 // race start: the song fades in over the grid pan + countdown so the chorus hits on GO (`secs` away)
 function musicLeadIn(secs) {
+  music.late = music.quit = false;
   music.menu = false; music.hold = true; music.go = music.intro = false; music.restart = true;   // drop any song still playing
   music.lead = audio ? { at: audio.ctx.currentTime + secs } : null;
 }
-// menus: the radio instead of the track's song
+// Menus: the radio instead of the race's song. After leaving a race early (music.quit) the radio takes that song over
+// where it is, without a break (Joshua 12-26).
 function menuMusic() {
+  if (music.quit && musicFile.src && radio.on) radioTakeOver();
+  music.late = music.quit = false;
   music.menu = true; music.hold = false; music.lead = null; music.go = music.intro = false;
+  playSongFor(TRACK);                      // a song picked for one race is not kept for the next
+  radioDraw();
 }
 // after the finish (Joshua 12-24): the track's song from its beginning, then looping as usual through the podium and rewards.
 // The recordings begin where their file does: Pine Circuit's and Jet-Set Holiday's with their real intro, the other mountain songs with a 9 s lead-in.
@@ -275,7 +328,7 @@ function musicFinish(sting) {
   src.onended = () => { if (musicFile.ending === ending) musicFile.ending = null; };
 }
 
-const music = { song: null, step: 0, next: 0, timer: null, volume: 0.6, menu: true, hold: false, lead: null, go: false, restart: false, intro: false };
+const music = { song: null, step: 0, next: 0, timer: null, volume: 0.6, menu: true, hold: false, lead: null, go: false, restart: false, intro: false, late: false, quit: false };
 {
   const v = parseFloat(store.get('music'));
   if (v >= 0 && v <= 1) music.volume = v;
@@ -439,13 +492,16 @@ function musicTick() {
   if (song && song.file) loadSongFile(id);
   // a recorded song stops on a song change, on a restart, and while held (silent results screen,
   // or the grid before the audio started) unless it is fading in for GO
-  if (f.src && (f.id !== id || music.restart || (music.hold && !music.lead))) stopSongFile(music.restart ? 0.02 : 0.15);
+  // a newly picked song takes over once it is loaded; the one before it plays on until then
+  const swap = f.id !== id && !(song && song.file && !f.buf[id]?.duration);
+  if (f.src && (swap || music.restart || (music.hold && !music.lead))) stopSongFile(music.restart ? 0.02 : 0.15);
   music.restart = false;
   if (!song) return;
   if (song.file) {
     if (music.go) {                       // GO: if slow frames knocked the fade-in off the beat, jump to the chorus. Never after a pause: the song plays on (Joshua 12-23)
       const waited = music.lead?.paused;
       music.go = false; music.lead = null;
+      music.late = !f.src;                // still downloading: it fades in at the chorus when it gets here
       if (f.src && !waited && Math.abs(audio.ctx.currentTime - f.chorusAt) > 0.08) stopSongFile(0.02);
     }
     if (!f.src && (!music.hold || music.lead)) { startSongFile(id, music.lead ? music.lead.at : 0, music.intro); if (f.src) music.intro = false; }

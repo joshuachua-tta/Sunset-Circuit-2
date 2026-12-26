@@ -21,6 +21,20 @@ function trackOwned(def, rev) {
   const partner = trackPartner(def);
   return !!partner && trackCleared(partner);
 }
+// Tracks driven at least once, in a race or Time Trial, either direction: profile.driven['trackId']. Each one opens its song
+// on the radio (songOpen in audio/radio.js, Joshua 12-26). Saves from before 12-26 get the tracks they have results on.
+if (!profile.driven || typeof profile.driven !== 'object') {
+  profile.driven = {};
+  const seen = [profile.stats.byTrack, profile.stats.best, profile.tmedals, profile.passed].flatMap(o => Object.keys(o || {})).map(k => k.split('|')[0]);
+  let laps = [];
+  try { laps = Object.keys(localStorage).map(k => (/^sunset-circuit-v2-best-(?:r\d-)?([a-z0-9]+)(?!.*-test)/.exec(k) || [])[1]); } catch (err) {}
+  for (const t of TRACKS) if (seen.includes(t.id) || seen.includes(t.rev.id) || laps.includes(t.id)) profile.driven[t.id] = 1;
+  saveProfile();
+}
+function noteDriven() {
+  if (mode === 'test' || profile.driven[TRACK.base.id]) return;
+  profile.driven[TRACK.base.id] = 1; saveProfile();
+}
 // what opens this layout, for the menus ('' = it is open)
 function trackGoal(def, rev) {
   def = def.base || def;

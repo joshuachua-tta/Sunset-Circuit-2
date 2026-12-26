@@ -15,11 +15,12 @@ here ever disagrees with `CLAUDE.md`, `CLAUDE.md` wins. Keep project rules in
 
 - Edit `src/` and `assets/` only. **Never hand-edit `index.html`**: it is a
   build output.
-- After any change, run `node build.js` to regenerate `index.html`, and
+- After any change, run `node build.js` to regenerate `index.html` and the offline version, and
   `node build.js --check` to confirm it is up to date. Node only, no npm
   packages.
 - All `src/**/*.js` files are pieces of one script (no `import`/`export`).
   New file = add an `@include` line in `src/index.html`.
+- Songs are separate files: write `@song(name.ogg)`, never `@asset(music/...)`. Never commit `offline/`.
 - Keep Windows CRLF line endings.
 - The game is played by school students: keep everything kid-safe.
 
@@ -41,7 +42,10 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
-- 2026-12-26 Claude: the menu radio plays full recordings once and never loops, by Joshua (rules in CLAUDE.md). 11 song files in assets/music are now the whole song (index.html about 3.5 MB bigger), and the race loop joins are mixed when a race loads (`blend`, loopBlend in audio/music.js). Race loops, GO and volumes unchanged. Five songs still need their full recording (`cut: true`). Uncommitted.
+- 2026-12-26 Claude: Frozen Divide has a new song (frozen-divide.ogg) and Across the Divide is removed, files too (audio/music.js, tracks/track-defs.js). All work up to here is pushed, so notes from 12-24 and earlier that still say "Uncommitted" are out of date. Pushed 12-26.
+- 2026-12-26 Claude: the radio is on the controls page and in the pause menu, songs unlock by driving their track, and leaving a race early keeps its song playing, by Joshua (rules in CLAUDE.md). Three new finish files in assets/music. Chill Tropic's race loop was picked by Joshua by ear (12-26). Not tried on a real phone. Pushed 12-26.
+- 2026-12-26 Claude: new song Chill Tropic on Sunset Circuit Radio, by Joshua (assets/music/chill-tropic.ogg, audio/music.js, audio/radio.js). Pushed 12-26.
+- 2026-12-26 Claude: songs are out of index.html, by Joshua (rules in CLAUDE.md): 48.7 MB is now 12 MB, songs download when they play and stay in the browser (new audio/song-files.js, Downloaded music in Settings), and `node build.js` also makes offline/sunset-circuit-2-offline.html with everything inside, which is not committed. The race waits for its song before the start. Loops, GO and volumes unchanged. Pushed 12-26.
 - 2026-12-26 Claude: `openroad` is now a test mode, by Joshua (rule in CLAUDE.md): all tracks, cars and skill points plus the test tools, until a reload, with nothing saved. The `test` code is gone. Before, openroad opened every track for good; saves that already have that keep it. Pushed 12-26.
 - 2026-12-26 Claude: Accel is 4% a point (was 2%) and Nitro also makes the boost push 10% harder a point, by Joshua, to try out (accel and nitroPower in cars/car-types.js, used in physics/player.js). Offroad also cuts the speed lost off the track by 5% a point (grassLoss) and adds 1.5% grip and acceleration a point on dirt (dirtBoost). Rivals are kept as they were (rivalPower in ai/rivals.js), Claude's choice, for Joshua to confirm. Medal times not redone. Pushed 12-26.
 - 2026-12-26 Claude: every nitro tank burns 0.4 s longer, by Joshua (nitroTank in cars/car-types.js, apexNitro in ai/rivals.js): 2.5 to 3.4 s. Refill percentages unchanged. Rivals got it too: average laps 0.1 to 0.35% quicker. Medal times and ghosts NOT redone, by Joshua; build.js keeps warning about them. Pushed 12-26.

@@ -549,10 +549,11 @@ function backToTrack() {
   if (player.rec) player.rec.clean = false;      // this lap won't count
 }
 
-// leaving from the pause menu: an endless Time Trial ends on its results screen
+// leaving from the pause menu: an endless Time Trial ends on its results screen. The song plays on, also in the main menu (menuMusic).
 function quitRace() {
-  if (mode === 'trial' && state === 'race' && player.laps && player.laps.length) { paused = false; musicFinish(false); finishRace(); }
-  else if (cupOn) { musicFinish(false); cupForfeit(); }
+  music.quit = true;
+  if (mode === 'trial' && state === 'race' && player.laps && player.laps.length) { paused = false; finishRace(); }
+  else if (cupOn) cupForfeit();
   else showMenu();
 }
 function finishRace(timedOut = false) {

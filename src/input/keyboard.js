@@ -47,7 +47,8 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Space' && state === 'race' && mode === 'test' && player.timing) player.rec.tap = true;
   keys[e.code] = true;
   if (e.code === 'Enter' && !onButton && state === 'finished') finishedEnter();
-  if ((e.code === 'Space' || e.code === 'Enter') && state === 'loading') { e.preventDefault(); beginRace(); }
+  // keys on the radio work the radio
+  if ((e.code === 'Space' || e.code === 'Enter') && state === 'loading' && !e.target.matches?.('#radio :focus-visible')) { e.preventDefault(); beginRace(); }
   // the results: arrow keys move between the buttons, as in the pause menu
   if (state === 'finished' && !rewardOn && e.code.startsWith('Arrow') && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) padMove(e.code.slice(5).toLowerCase());
   if (e.code === 'Escape' && state === 'loading') showMenu(cupOn ? 'cups' : mode === 'test' ? 'setup' : 'car', true);
