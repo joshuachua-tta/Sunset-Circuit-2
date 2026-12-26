@@ -15,12 +15,38 @@ const studioPalettes = [
   ['Ember', '#231331','#97344d','#ff804f','#ffd27b', '#c45443','#802f45','#3f203d','#993648','#ffb06763'],
   ['Glacier', '#101641','#4553b2','#f7a5c8','#ffe2bd', '#747bc5','#394593','#192653','#384995','#8cdeff66'],
   ['Orchid', '#220f45','#883cb7','#ff82b4','#ffb376', '#a341ad','#66298a','#351959','#682b92','#ff8bf975'],
-  ['Mint', '#061f34','#187770','#ffae79','#ffe491', '#398678','#175856','#103340','#14584e','#98ffc269']
+  ['Mint', '#061f34','#187770','#ffae79','#ffe491', '#398678','#175856','#103340','#14584e','#98ffc269'],
+  ['White', '#98abc2','#e3edf7','#fff9eb','#fffbf1', '#f4f8ff','#d3dfed','#a7bcd1','#f7fbff','#6283aa88','#b1c6de'],
+  ['Grey', '#475361','#8999ad','#cbd3dc','#f1eee6', '#a3b0bd','#727f91','#475466','#8492a3','#d3e6f87a','#273346'],
+  ['Yellow', '#48270e','#cb6c17','#ffe594','#fff7b2', '#e6a01d','#a5640d','#56310b','#ac6c09','#ffec7299','#24150b'],
+  ['Dark Grey', '#090b0e','#35393f','#878a8e','#dbd6cc', '#55595e','#34373c','#17191c','#393c42','#e2e6ec44','#090a0d'],
+  ['Cyan', '#012347','#008bc4','#59eaff','#cefbff', '#21cfe9','#087fa9','#023956','#02779d','#50f9ff9c','#031629']
 ];
 const studioPlaces = ['Studio','Forest','Mountain','Island','Desert','Jungle','City'];
 const savedStudio = (key, options) => Math.max(0, options.indexOf(store.get(key)));
 let studioTint = savedStudio('studioTint', studioPalettes.map(p => p[0]));
 let studioPlace = savedStudio('studioPlace', studioPlaces);
+// Dark panels keep white type readable even over the snow-white floor.
+const menuTones = {
+  Lagoon: ['#071d30','#125368','#66fff1'],
+  Ember: ['#2b111e','#7b2e35','#ffb47b'],
+  Glacier: ['#111a38','#324888','#9bddff'],
+  Orchid: ['#241036','#642a79','#ffa6fa'],
+  Mint: ['#082523','#176050','#99ffcf'],
+  White: ['#1e2e45','#516b8a','#ffffff'],
+  Grey: ['#1a222c','#414e60','#d8e4f2'],
+  Yellow: ['#251c0c','#694609','#ffe053'],
+  'Dark Grey': ['#101113','#303236','#d4d5d8'],
+  Cyan: ['#031e30','#005879','#50f4ff']
+};
+function applyMenuTone() {
+  const tone = menuTones[studioPalettes[studioTint][0]], panel = $('panel');
+  panel.toggleAttribute('data-tone', !!tone);
+  for (const [i, key] of ['--baseTone','--panelTone','--highlight'].entries()) {
+    if (tone) panel.style.setProperty(key, tone[i]);
+    else panel.style.removeProperty(key);
+  }
+}
 function bindStudioButton() {
   const button = $('studioChoice');
   if (!button) return;
@@ -37,8 +63,11 @@ function bindStudioButton() {
     } else {
       studioTint = (studioTint + 1) % studioPalettes.length;
       store.set('studioTint', studioPalettes[studioTint][0]);
-      studioSkies.dusk?.dispose();
-      delete studioSkies.dusk;
+      applyMenuTone();
+      for (const key of ['dusk','dark']) {
+        studioSkies[key]?.dispose();
+        delete studioSkies[key];
+      }
     }
     label();
   };
@@ -92,8 +121,9 @@ function studioSky(style) {
   return studioSkies[style] = canvasTexture(1440, 810, (g, w, h) => {
     const sky = g.createLinearGradient(0, 0, 0, h);
     const palette = studioPalettes[studioTint];
+    const tone = menuTones[palette[0]];
     const stops = style === 'light' ? ['#c1cee0', '#f6f4ef', '#e7eef4', '#a3b4cc'] :
-      style === 'dusk' ? palette.slice(1,5) : ['#0c1225', '#222044', '#433664', '#67527b'];
+      style === 'dusk' ? palette.slice(1,5) : tone ? [tone[0],tone[1],palette[6],palette[5]] : ['#0c1225', '#222044', '#433664', '#67527b'];
     stops.forEach((c, i) => sky.addColorStop(i * 0.19, c));
     g.fillStyle = sky; g.fillRect(0, 0, w, h);
     if (style === 'light') {
@@ -113,14 +143,15 @@ function studioSky(style) {
       g.beginPath(); g.moveTo(0, 530);
       for (let x = 0; x <= w; x += 24)
         g.lineTo(x, 360 + i * 54 + 29 * Math.sin(x / 92 + i) + 13 * Math.cos(x / 51) + Math.sin(x * 2) * 9);
-      g.lineTo(w, 530); g.fillStyle = style === 'dusk' ? palette[5+i] : ['#a74b89', '#542965', '#261b46'][i];
+      g.lineTo(w, 530); g.fillStyle = style === 'dusk' || tone ? palette[5+i] : ['#a74b89', '#542965', '#261b46'][i];
       g.globalAlpha = style === 'dusk' ? 1 : 0.28; g.fill();
     }
     g.globalAlpha = 1;
     const floor = g.createLinearGradient(0, 480, 0, 780);
-    floor.addColorStop(0, style === 'dusk' ? palette[8] : '#332956'); floor.addColorStop(1, '#0c1022');
+    floor.addColorStop(0, style === 'dusk' ? palette[8] : tone?.[1] || '#332956');
+    floor.addColorStop(1, (style === 'dusk' ? palette[10] : tone?.[0]) || '#0c1022');
     g.fillStyle = floor; g.fillRect(0, 480, w, 330);
-    g.strokeStyle = style === 'dusk' ? palette[9] : '#ffb2e223'; g.beginPath();
+    g.strokeStyle = style === 'dusk' ? palette[9] : tone ? tone[2] + '23' : '#ffb2e223'; g.beginPath();
     for (let x = -1800; x < 3300; x += 180) {
       g.moveTo(480 + (x - 480) * 0.24, 480); g.lineTo(x, h);
     }

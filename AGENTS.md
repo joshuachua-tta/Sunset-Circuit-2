@@ -42,6 +42,7 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
+- 2026-12-26 ChatGPT: added White, Grey, Yellow, Dark Grey and Cyan, with matching menu backgrounds, panels and controls. Uncommitted.
 - 2026-12-26 ChatGPT: six menu palettes and real circuit garage spots. Continue buttons replace click-anywhere and drag rotates reward cars. Uncommitted.
 - 2026-12-26 ChatGPT: early exits switch to random Sunset radio, completed races keep the podium song. Uncommitted.
 - 2026-12-26 ChatGPT: shuffled Sunset radio, keeping player choices across menus. Uncommitted.

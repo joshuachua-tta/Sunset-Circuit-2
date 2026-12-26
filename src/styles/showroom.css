@@ -483,3 +483,37 @@ body.inmenu #rush { display:none; }
 }
 
 #studioChoice .mtip { background:#10152be6; color:white; padding:2px 6px; border-radius:6px; pointer-events:none; }
+
+/* Studio colours are scoped to menus. Leave track art, badges and difficulty colours intact. */
+#panel.scr[data-tone] {
+  --glass:color-mix(in srgb,var(--baseTone) 93%,transparent);
+  --cool:var(--highlight); --accent:var(--highlight);
+  --accentD:var(--panelTone); --coolD:var(--panelTone);
+}
+#panel.scr[data-tone]:is(.s-cups,.s-daily,.s-setup) {
+  background:linear-gradient(var(--glass),color-mix(in srgb,var(--panelTone) 46%,transparent),var(--glass));
+}
+#panel.scr[data-tone] :is(.mtile,.driverCard,.mchip,.mround,.gpanel,.msheet,.mstats,.modeBox,.cupinfo,.cupcard,.mseg,.gtab:not(.on),.gplate>div,.flight,.mtc,.mcc:not(.on)) {
+  background:var(--glass);
+}
+#panel.scr[data-tone] :is(.raceCard,.modeCard,.dailyBar:not(.done),.cupcard.on) {
+  background:linear-gradient(135deg,var(--panelTone),var(--baseTone));
+}
+#panel.scr[data-tone] :is(.dailyBar:not(.done) small,.dailyBar:not(.done) svg.mi,.raceCard small,.driverCard small,.mtile svg.mi:first-child,.mrow>svg.mi,.mlab) {
+  color:var(--highlight);
+}
+#panel.scr[data-tone] :is(.mbtn:not(.hot),.gtab.on,.mseg button.on) {
+  color:#10131b; background:linear-gradient(115deg,color-mix(in srgb,var(--highlight) 60%,white),var(--highlight));
+  box-shadow:0 4px 0 var(--panelTone),0 6px 16px #0003;
+}
+#panel.scr[data-tone] :is(.raceCard,.driverCard,.mtile,.modeBox,.gpanel) {
+  border-color:color-mix(in srgb,var(--highlight) 32%,transparent);
+}
+#panel.scr[data-tone] #radioTab {
+  background:linear-gradient(110deg,var(--baseTone),var(--panelTone));
+}
+#panel.scr[data-tone] #radioBox { background:var(--baseTone); }
+#panel.scr[data-tone].s-title .mver { background:var(--glass); border-radius:8px; padding:3px 7px; }
+#panel.scr[data-tone]:is(.s-setup,.s-cups) .mbar { background:var(--glass); }
+#panel.scr[data-tone] .dailyBar:not(.done) { border-color:var(--highlight); }
+#panel.scr[data-tone].s-title .mtip { background:var(--glass); color:white; border-radius:6px; padding:2px 6px; }

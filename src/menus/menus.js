@@ -542,6 +542,7 @@ function showMenu(step, back) {
   radio.focus = radio.el?.contains(document.activeElement) ? document.activeElement.id : null;
   $('panel').innerHTML = '<div class="step' + (moved ? '' : ' still') + (back ? ' back' : '') + '">' + html + '</div><div id="carSpace" aria-hidden="true"></div>';
   mountRadio();
+  applyMenuTone();
   bindStudioButton();
   bindStudioTurn($('carSpace'));
   const win = $('panel').querySelector('.modeWin');
