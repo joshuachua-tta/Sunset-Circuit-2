@@ -8,6 +8,27 @@ function banClass(code) {
   if (!banMade.has(name)) { banMade.add(name); banStyle.append('.' + name + '{--ban:' + bannerUrl(code) + ';--bany:' + bannerY(code) + '%}\n'); }
   return name;
 }
+// Measure at the normal responsive size, then shrink only the name that overflows.
+function fitBannerName() {
+  const name = document.querySelector('.pban h2');
+  if (!name || !name.clientWidth) return;
+  name.style.fontSize = '';
+  const width = name.scrollWidth;
+  if (width > name.clientWidth) {
+    const size = parseFloat(getComputedStyle(name).fontSize);
+    name.style.fontSize = Math.floor(size * (name.clientWidth - 2) / width * 10) / 10 + 'px';
+  }
+}
+const bannerSize = new ResizeObserver(fitBannerName);
+document.fonts.addEventListener('loadingdone', fitBannerName);
+function bindBannerName() {
+  bannerSize.disconnect();
+  const banner = document.querySelector('.pban');
+  if (banner) {
+    fitBannerName();
+    bannerSize.observe(banner);
+  }
+}
 const myBanner = (inner, cls = '') => '<div class="pban ' + banClass(wornBanner()) + ' ' + cls + '">' + inner + '</div>';
 function wearTitle(id) { profile.title = id; saveProfile(); }
 function wearBanner(id) { profile.banner = id; saveProfile(); }

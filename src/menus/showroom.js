@@ -267,7 +267,11 @@ function drawShowroom(dt) {
   showroomCam.position.set(Math.sin(pose.yaw) * radius, 0.81 + dist * Math.sin(pose.pitch), Math.cos(pose.yaw) * radius);
   showroomCam.lookAt(0, 0.81, 0);
   const set = garage && studioPlace ? parkedScene(studioPlaces[studioPlace]) : null;
-  showroomCam.near = set ? Math.max(.1, dist - 5) : .1;
+  // Keep the lower edge of the near plane above the road at low orbit angles.
+  // Allow extra clearance for kerbs and changes in elevation near the camera.
+  const bottomSlope = 2 * (1 - pose.y) * Math.tan(showroomCam.fov * Math.PI / 360);
+  const groundDepth = showroomCam.position.y / (Math.sin(pose.pitch) + bottomSlope * Math.cos(pose.pitch));
+  showroomCam.near = set ? Math.max(.1, Math.min(dist - 5, groundDepth * .65)) : .1;
   showroomCam.far = set ? dist + 95 : 80;
   showroomCam.setViewOffset(w, h, (0.5 - pose.x) * w, (0.5 - pose.y) * h, w, h);
   showroom.fog = set?.fog || null;

@@ -544,6 +544,7 @@ function showMenu(step, back) {
   mountRadio();
   applyMenuTone();
   bindStudioButton();
+  bindBannerName();
   bindStudioTurn($('carSpace'));
   const win = $('panel').querySelector('.modeWin');
   if (win) for (const el of $('panel').firstChild.children) el.inert = !el.matches('.modeWin');   // only the window takes clicks and focus

@@ -496,7 +496,7 @@ body.inmenu #rush { display:none; }
 #panel.scr[data-tone] :is(.mtile,.driverCard,.mchip,.mround,.gpanel,.msheet,.mstats,.modeBox,.cupinfo,.cupcard,.mseg,.gtab:not(.on),.gplate>div,.flight,.mtc,.mcc:not(.on)) {
   background:var(--glass);
 }
-#panel.scr[data-tone] :is(.raceCard,.modeCard,.dailyBar:not(.done),.cupcard.on) {
+#panel.scr[data-tone] :is(.raceCard,.dailyBar:not(.done),.cupcard.on) {
   background:linear-gradient(135deg,var(--panelTone),var(--baseTone));
 }
 #panel.scr[data-tone] :is(.dailyBar:not(.done) small,.dailyBar:not(.done) svg.mi,.raceCard small,.driverCard small,.mtile svg.mi:first-child,.mrow>svg.mi,.mlab) {

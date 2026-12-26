@@ -42,6 +42,9 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
+- 2026-12-26 ChatGPT: restored the three mode button colours across all menu themes. Uncommitted.
+- 2026-12-26 ChatGPT: fit driver names on one line on both profile banners. Uncommitted.
+- 2026-12-26 ChatGPT: fixed Garage road clipping at maximum zoom-out. Uncommitted.
 - 2026-12-26 ChatGPT: added White, Grey, Yellow, Dark Grey and Cyan, with matching menu backgrounds, panels and controls. Uncommitted.
 - 2026-12-26 ChatGPT: six menu palettes and real circuit garage spots. Continue buttons replace click-anywhere and drag rotates reward cars. Uncommitted.
 - 2026-12-26 ChatGPT: early exits switch to random Sunset radio, completed races keep the podium song. Uncommitted.
