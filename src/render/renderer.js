@@ -16,6 +16,7 @@ const scene = new THREE.Scene();
 // (saved in localStorage 'gfx'). All are on by default.
 const GFX_OPTS = [
   ['grade', 'Colour grading', 'Richer colours and softer highlights'],
+  ['glass', 'Frosted race display', 'Blurs the road behind the race display. Off: plain dark cards'],
   ['vignette', 'Vignette', 'Slightly darker screen corners'],
   ['bloom', 'Soft bloom', 'Bright things glow: the sun, lamps, white lines'],
   ['reflect', 'Reflections', 'Paint, chrome and glass reflect the sky'],
@@ -46,7 +47,7 @@ const GFX_OPTS = [
 const GFX_PRESETS = {
   Low: ['grade', 'vignette', 'shadows', 'sky'],
   Medium: ['reflect', 'skids', 'sparks', 'dust', 'shake', 'ao', 'lights'],
-  High: ['lines','debris','spin','trails','motion','boostFX','markers','bloom', 'flare', 'blur', 'sceneryLight', 'surfaces', 'trees', 'weather'],
+  High: ['glass','lines','debris','spin','trails','motion','boostFX','markers','bloom', 'flare', 'blur', 'sceneryLight', 'surfaces', 'trees', 'weather'],
   Max: ['rtshadows']
 };
 function presetKeys(name) {
@@ -68,7 +69,7 @@ const gfx = {};
   const high = presetKeys('High');
   // Keep existing Low and Medium profiles lightweight when adding High options.
   if (saved && !saved.bloom && !saved.flare && !saved.blur && !saved.rtshadows) {
-    for (const key of ['sceneryLight','surfaces','trees','lines','debris','spin','trails','motion','boostFX','markers','weather']) if (saved[key] === undefined) saved[key] = false;
+    for (const key of ['sceneryLight','surfaces','trees','lines','debris','spin','trails','motion','boostFX','markers','weather','glass']) if (saved[key] === undefined) saved[key] = false;
   }
   for (const [k] of GFX_OPTS) gfx[k] = saved && saved[k] !== undefined ? !!saved[k] : high.includes(k);
 })();

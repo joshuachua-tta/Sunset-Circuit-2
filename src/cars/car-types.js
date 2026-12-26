@@ -13,13 +13,15 @@ const softDot = canvasTexture(64, 64, (g, w, h) => {
 // buy skill points per car (SKILL_PRICE) and spend them on stats up to 10, at the same PI cost.
 // Stat meanings (1 to 10 each):
 //   top    Speed: 10 = Pegasus's old top speed; each point less is 1.5% slower (Joshua 12-11, was 1%)
-//   accel  10 = Pegasus's acceleration; each point less is 2% weaker
+//   accel  10 = Pegasus's acceleration; each point less is 4% weaker (Joshua 12-26, was 2%)
 //   handle 10 = Mesa's old high-speed steering, 1 = Pegasus's old (hiTurn 1.7 .. 1.0)
 //   drift  10 = Pegasus's slides, 1 = Mesa's (can barely drift). It also sets
 //          nitro refill: 5 is the base rate, each point either side is 6%
-//   nitro  10 = the full-size nitro tank; each point less is 5% smaller
+//   nitro  a bigger tank, and each point above 1 makes the boost push 10% harder (nitroPower, Joshua 12-26); its top speed stays the same
 //   brake  Braking (Joshua 12-11): 6 = the old brake pedal; each point is 6% stronger or weaker
-//   offroad  Each point below 10 adds 10% to dirt turn and slide losses.
+//   offroad  Each point below 10 adds 10% to dirt turn and slide losses. Each point above 1 makes the car lose
+//          speed 5% more slowly off the track (grassLoss, Joshua 12-26); the 50% speed limit there stays.
+//          On dirt each point above 1 also adds 1.5% grip and acceleration (dirtBoost, Joshua 12-26)
 // Drift blends these tyre settings between Mesa (1) and Pegasus (10):
 //     gripDrop  how fast grip drains while the handbrake is held (per second)
 //     gripBack  how fast it returns after you let go (per second)
@@ -89,16 +91,18 @@ const CAR_TYPES = [
   { id: 'omega', make: 'volta', name: 'Omega', tier: 4, stats: { top: 8, accel: 9, handle: 6, drift: 2, nitro: 9, brake: 5, offroad: 6 },
     blurb: 'An electric hypercar with air tunnels through its tail. Brutal launch and the longest nitro in the game.' }
 ];
-// Nitro (Joshua 12-24): a full tank burns for 2.0 s + 0.1 s a point, so 2.1 s at 1, 2.5 s at 5 and 3.0 s at 10.
+// Nitro (Joshua 12-26): a tank holds 240 points + 10 a stat point (250 at 1, 290 at 5, 340 at 10) and boosting burns 100 a second,
+// so it lasts 2.5 s at 1, 2.9 s at 5 and 3.4 s at 10. Here 0.3 = 100 points.
 // physics settings from a set of stats (base, or base + the player's upgrades)
 function deriveCar(c, k) {
   const t = (k.drift - 1) / 9;
   Object.assign(c, {
-    topSpeed: 1.01 * (1 - 0.015 * (10 - k.top)), accel: 1 - 0.02 * (10 - k.accel), hiTurn: 1 + 0.7 * (k.handle - 1) / 9,
-    nitroGain: 1 + 0.06 * (k.drift - 5), nitroTank: 0.6 + 0.03 * k.nitro, idleGain: 1, fillTank: 1, brakePower: 1 + 0.06 * (k.brake - 6),
-    dirtLoss: (STAT_MAX - k.offroad) * 0.1,
+    topSpeed: 1.01 * (1 - 0.015 * (10 - k.top)), accel: 1 - 0.04 * (10 - k.accel), hiTurn: 1 + 0.7 * (k.handle - 1) / 9,
+    nitroGain: 1 + 0.06 * (k.drift - 5), nitroTank: 0.72 + 0.03 * k.nitro, nitroPower: 1 + 0.1 * (k.nitro - 1), idleGain: 1, fillTank: 1, brakePower: 1 + 0.06 * (k.brake - 6),
+    dirtLoss: (STAT_MAX - k.offroad) * 0.1, grassLoss: 1 - 0.05 * (k.offroad - 1), dirtBoost: 0.015 * (k.offroad - 1),
     driftHold: 0.2 + 0.08 * (k.drift - 1) });    // seconds a handbrake slide holds before it starts to recover
   for (const [key, [mesa, peg]] of Object.entries(DRIFT_ENDS)) c[key] = mesa + (peg - mesa) * t;
+  return c;
 }
 for (const c of CAR_TYPES) {
   const k = c.stats, r = TIER_RULES[c.tier];

@@ -85,7 +85,7 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
   p.lightMode = brake > 0.05 && (racing || Math.hypot(p.vx || 0, p.vz || 0) > 0.5) ? 1 : hand ? 2 : 0;
   const rdt = dt;
   const bestI = p.idx;
-  const loose = looseAt(bestI), onDirt = dirtAt(bestI), surfaceGrip = gripAt(bestI);
+  const loose = looseAt(bestI), onDirt = dirtAt(bestI), dirtHold = 1 + loose * carType.dirtBoost, surfaceGrip = gripAt(bestI) * dirtHold;   // Offroad stat: more grip and pull on dirt
   // Keep road steering as-is. On dirt, ease in consistently across frame rates.
   const roadStep = Math.min(1, (turn === 0 ? 5 : 9) * rdt);
   const previousSteer = p.steer;
@@ -164,9 +164,9 @@ function driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld) {
   const packAssist = p.packAssist || 0;
   // A sideways car on dirt must not regain throttle headroom just by rotating.
   const driveSpeed = loose && vf > 0 ? lerp(vf, Math.hypot(vf, p.vx * fz - p.vz * fx), loose) : vf;
-  if (gas) vf += (p.nitroOn ? 30.75 : 21) * power * driftThrottle * gas * carType.accel * (1 + .02 * packAssist + 2 * push) * speedScale() * Math.max(0, 1 - driveSpeed / top) * dt;
+  if (gas) vf += (p.nitroOn ? 30.75 * carType.nitroPower : 21) * power * driftThrottle * gas * carType.accel * dirtHold * (1 + .02 * packAssist + 2 * push) * speedScale() * Math.max(0, 1 - driveSpeed / top) * dt;
   const speedForDrag = driveSpeed > vf ? driveSpeed : vf;
-  if (speedForDrag > top) vf -= (speedForDrag - top) * (offRoad ? 1.32 : 0.42) * dt;   // on road: another 30% gentler after nitro (Joshua 12-11, was 0.6; 11-30 halved it); off road 40% gentler (Joshua 12-04, was 2.2)
+  if (speedForDrag > top) vf -= (speedForDrag - top) * (offRoad ? 1.32 * carType.grassLoss : 0.42) * dt;   // on road: another 30% gentler after nitro (Joshua 12-11, was 0.6; 11-30 halved it); off road 40% gentler (Joshua 12-04, was 2.2)
   if (brake) vf = vf > 0.5 ? vf - 38 * surfaceGrip * carType.brakePower * brake * dt : Math.max(vf - 12 * brake * dt, state === 'finished' ? 0 : -14);
   if (!gas && !brake) vf -= vf * 0.1 * dt;      // coasting: a quarter of the original engine braking
   // handbrake slows a third as hard as the brake pedal (Joshua 11-30); with the throttle down it

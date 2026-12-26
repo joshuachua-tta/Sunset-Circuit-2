@@ -74,7 +74,7 @@ function buyCar(c) {
 }
 let profileRename = false, profileFrom = 'title', settingsFrom = 'title';   // the menu the profile / Settings was opened from
 const MI = {                           // menu icons (24x24 line drawings)
-  gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5l1.6 2.4 2.8-.8.6 2.8 2.7 1-.9 2.7 1.9 2.2-2.2 1.9.9 2.7-2.7 1-.6 2.8-2.8-.8L12 21.5l-1.6-2.4-2.8.8-.6-2.8-2.7-1 .9-2.7L3.3 11.2l2.2-1.9-.9-2.7 2.7-1 .6-2.8 2.8.8z"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M10.46 4.86L10.68 2.19L13.32 2.19L13.54 4.86A7.3 7.3 0 0 1 15.96 5.87L18.01 4.13L19.87 5.99L18.13 8.04A7.3 7.3 0 0 1 19.14 10.46L21.81 10.68L21.81 13.32L19.14 13.54A7.3 7.3 0 0 1 18.13 15.96L19.87 18.01L18.01 19.87L15.96 18.13A7.3 7.3 0 0 1 13.54 19.14L13.32 21.81L10.68 21.81L10.46 19.14A7.3 7.3 0 0 1 8.04 18.13L5.99 19.87L4.13 18.01L5.87 15.96A7.3 7.3 0 0 1 4.86 13.54L2.19 13.32L2.19 10.68L4.86 10.46A7.3 7.3 0 0 1 5.87 8.04L4.13 5.99L5.99 4.13L8.04 5.87A7.3 7.3 0 0 1 10.46 4.86Z" stroke-width="1.9"/>',      // eight even teeth, worked out, not drawn by hand
   trophy: '<path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3M12 14v4M8 21h8M9 18h6"/>',
   watch: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M12 2.5V6M18.5 6.5l1.5-1.5"/>',
   wrench: '<path d="M14.5 6.5a4 4 0 015.2-2.3l-2.6 2.6.5 2 2 .5 2.6-2.6a4 4 0 01-5.2 5.2L8.4 20.5a2 2 0 01-2.9-2.9l8.6-8.6a4 4 0 01.4-2.5z"/>',
@@ -159,7 +159,7 @@ function topBar(step, title, crumb) {
     '<span class="mxp"><span><b>' + lbEsc(lbName() || 'Driver') + '</b>' + (here ? '' : ' <em>VIEW &#8250;</em>') + '</span><small>' + profile.xp.toLocaleString('en-US') + ' / ' + need.toLocaleString('en-US') + ' XP</small></span></' + tag + '>';
   const left = step === 'title' ? ''
     : '<button type="button" class="mround" id="back" aria-label="Back">' + mi('back') + '</button><div class="mttl"><h1>' + title + '</h1>' + (crumb || '') + '</div>';
-  return '<div class="mtop' + (step === 'title' ? '' : ' titled') + '">' + left + me + '<span class="mchip mcred">' + coin + Math.round(profile.credits).toLocaleString('en-US') + '</span><span class="msp"></span>' +
+  return '<div class="mtop' + (step === 'title' ? '' : ' titled') + '">' + left + me + '<span class="mchip mcred">' + coin + Math.round(profile.credits).toLocaleString('en-US') + '</span><span class="msp"></span><span id="radioSlot"></span>' +
     (step === 'title' && touch.on && canFull() ? '<button type="button" class="mround" id="fullbtn" aria-label="' + (isFull() ? 'Leave full screen' : 'Full screen') + '">' + mi(isFull() ? 'unfull' : 'full') + '<span class="mtip">' + (isFull() ? 'EXIT FULL' : 'FULL SCREEN') + '</span></button>' : '') +
     (step === 'settings' ? '' : '<button type="button" class="mround" id="settings" aria-label="Settings">' + mi('gear') + '<span class="mtip">SETTINGS</span></button>') + '</div>';
 }
@@ -297,9 +297,9 @@ function courseBrief(base, best) {
     stats.map(([label, value]) => '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>').join('') + '</dl></div></section>';
 }
 
-// Track Test and the rivals' line files (Joshua 12-24: moved here from the home screen). Only after typing "test", and not in the pause menu.
+// Track Test and the rivals' line files (Joshua 12-24: moved here from the home screen). Only in test mode, and not in the pause menu.
 function testTools() {
-  if (!devTools || state !== 'menu') return '';
+  if (!testMode || state !== 'menu') return '';
   const row = (icon, name, about, id, label) => '<div class="mrow">' + mi(icon) + '<div class="mgrow"><b>' + name + '</b><small>' + about + '</small></div><button type="button" class="mbtn small" id="' + id + '">' + label + '</button></div>';
   return '<div class="mlab">Test tools</div>' +
     row('car', 'Track Test', 'Drive the Testca to teach the rivals your racing line.', 'testbtn', 'START') +
@@ -311,7 +311,7 @@ function settingsSheet(moved) {
   const cur = currentPreset();
   return '<div class="msheet' + (moved ? ' rise' : '') + '"><div class="mgrab"></div>' + testTools() +
     '<div class="mlab">Sound</div>' +
-    '<div class="mrow">' + mi('music') + '<div class="mgrow"><b>Music</b><small>Race music</small></div><input type="range" class="vol" id="musicvol" min="0" max="100" step="5" value="' + Math.round(music.volume * 100) + '" aria-label="Music volume"></div>' +
+    '<div class="mrow">' + mi('music') + '<div class="mgrow"><b>Music</b><small>Race music and the radio</small></div><input type="range" class="vol" id="musicvol" min="0" max="100" step="5" value="' + Math.round(music.volume * 100) + '" aria-label="Music volume"></div>' +
     '<div class="mrow">' + mi('car') + '<div class="mgrow"><b>Car sounds</b><small>Engine, tyres and nitro</small></div><input type="range" class="vol" id="sfxvol" min="0" max="100" step="5" value="' + Math.round(sfxVolume * 100) + '" aria-label="Car sounds volume"></div>' +
     '<div class="mrow">' + mi('tree') + '<div class="mgrow"><b>Ambience</b><small>Birds, waves, rain and waterfalls</small></div><input type="range" class="vol" id="ambvol" min="0" max="100" step="5" value="' + Math.round(ambVolume * 100) + '" aria-label="Ambience volume"></div>' +
     '<div class="mlab">Race</div>' +
@@ -320,8 +320,9 @@ function settingsSheet(moved) {
     '<div class="mrow">' + mi('eye') + '<div class="mgrow"><b>Menu size</b><small>Bigger menus and HUD for TVs and big screens. Now ' + Math.round(uiS * 100) + '%.</small></div>' +
       seg(UI_SCALES.map(v => [v, v === 'auto' ? 'AUTO' : v + '%']), uiPick, 'uiscale') + '</div>' : '') +
     '<div class="mlab">Tracks</div>' +
-    '<div class="mrow">' + mi(profile.allTracks ? 'check' : 'lock') + '<div class="mgrow"><b>Teacher code</b><small>' + (profile.allTracks ? 'Every track is open.' : 'Opens every track.') + '</small></div>' +
-      (profile.allTracks ? '' : '<div class="mname"><input id="tcode" maxlength="16" placeholder="Code" aria-label="Teacher code" autocomplete="off"><button type="button" class="mbtn small" id="tcodego">OPEN</button></div>') + '</div>' +
+    '<div class="mrow">' + mi(testMode ? 'check' : 'lock') + '<div class="mgrow"><b>' + (testMode ? 'Test mode is on' : 'Teacher code') + '</b><small>' +
+      (testMode ? 'Nothing is saved, and Time Trial laps don\'t count. Ending it reloads the game with your own save.' : state === 'menu' ? 'Test mode: every track, car and upgrade.' : 'Enter it from the main menu.') + '</small></div>' +
+      (state !== 'menu' ? '' : testMode ? '<button type="button" class="mbtn small" id="testend">END</button>' : '<div class="mname"><input id="tcode" maxlength="16" placeholder="Code" aria-label="Teacher code" autocomplete="off"><button type="button" class="mbtn small" id="tcodego">OPEN</button></div>') + '</div>' +
     '<div class="mlab">Graphics</div>' +
     // Frame rate (Joshua 12-16): every refresh, or every 2nd/3rd/4th one, shown as the fps it gives on this screen
     (() => { const hz = refreshHz(), opts = [1, 2, 3, 4].filter(n => n <= Math.max(2, fpsDiv) || hz / n >= 28);
@@ -338,8 +339,9 @@ function bindSettings(on, refresh) {
   on('#testbtn', () => { startAudio(); setMode('test'); showMenu('setup'); focusSel('#go'); });
   on('#export', exportLines);
   on('#import', importLines);
+  on('#testend', () => location.reload());
   on('#tcodego', () => {
-    if ($('tcode').value.toLowerCase().replace(/[^a-z]/g, '') === TEACHER_CODE) { openAllTracks(); refresh('.vol'); }
+    if ($('tcode').value.toLowerCase().replace(/[^a-z]/g, '') === TEACHER_CODE) { startTestMode(); refresh('.vol'); }
     else { $('tcode').value = ''; $('tcode').placeholder = 'Try again'; $('tcode').focus(); }
   });
   if ($('tcode')) $('tcode').addEventListener('keydown', e => { if (e.code === 'Enter') $('tcodego').click(); });
@@ -373,7 +375,7 @@ function showMenu(step, back) {
   menuStep = step;
   state = 'menu'; paused = false; ghostClear();
   document.body.classList.add('inmenu');
-  menuMusic();                             // only My Profile has music (menuSong), not the track's song
+  menuMusic();                             // the radio, not the track's song
   LAPS = TRACK.hybrid ? raceLaps(TRACK) : TRACK.laps;
   $('laps').textContent = ' / ' + LAPS;
   $('loading').classList.add('hidden');
@@ -441,7 +443,7 @@ function showMenu(step, back) {
       '<aside class="flight"><span id="flightSlot"></span>' +
         '<div>' + mi('road') + base.name + dirTag(reverseOn) + '</div><button type="button" id="flightToggle"></button></aside>' + courseBrief(base, best) +
       (test ? '<p class="mnote">Testca · Hard and Apex ghosts · No nitro. 250 m rolling start at 180 km/h. R restarts the test and keeps your best clean lap.</p>' : '') +
-      (devTools ? '<p class="mnote">' + lineText + (line ? ' <button type="button" class="link" id="forget">Forget saved lines</button>' : '') + '</p>' : '') +
+      (testMode ? '<p class="mnote">' + lineText + (line ? ' <button type="button" class="link" id="forget">Forget saved lines</button>' : '') + '</p>' : '') +
       '<div class="mbar">' +
         (test ? '<div class="testRanks"><b>Best clean lap</b><span>' + testBest + '</span></div>' : '<div><div class="mlab">Difficulty</div>' + seg(diffs, sunsetDuel?.apex ? 'Apex' : difficulty, 'diff') + '</div>') +
         '<div><div class="mlab">Direction</div>' + seg([['fwd', mi(nightOf(base, false) ? 'moon' : 'sun') + 'FORWARD'], ['rev', mi(revLocked ? 'lock' : nightOf(base, true) ? 'moon' : 'sun') + 'REVERSE']], reverseOn ? 'rev' : 'fwd', 'dir') + '</div>' +
@@ -523,7 +525,9 @@ function showMenu(step, back) {
   const flightOf = step === 'setup' ? TRACK : step === 'cups' && !profile.cup ? cupPick.legs[cupLeg] : step === 'daily' ? dailyLeg() : null;
   const flight = flightOf && $('trackFlight')?.dataset.track === flightOf.id ? $('trackFlight') : null;
   if (!flight) releaseFlight();
+  radio.focus = radio.el?.contains(document.activeElement) ? document.activeElement.id : null;
   $('panel').innerHTML = '<div class="step' + (moved ? '' : ' still') + (back ? ' back' : '') + '">' + html + '</div><div id="carSpace" aria-hidden="true"></div>';
+  mountRadio();
   bindStudioTurn($('carSpace'));
   const win = $('panel').querySelector('.modeWin');
   if (win) for (const el of $('panel').firstChild.children) el.inert = !el.matches('.modeWin');   // only the window takes clicks and focus
@@ -637,6 +641,7 @@ function showLoading() {
   releaseFlight();
   if (world?.userData.trackId !== TRACK.id) buildWorld();
   state = 'loading';
+  checkSingleDay();
   $('panel').classList.add('hidden');
   const cup = cupOn ? cupOf(profile.cup.id) : null;
   const key = (k, cls) => '<span class="key' + (cls ? ' ' + cls : '') + '">' + k + '</span>';
@@ -699,6 +704,7 @@ function restartMusic() {
 
 // The regular menu resets the grid. Keep this dialog inside the current race.
 function openPause() {
+  if (resuming) return stopResuming();
   if (paused || (state !== 'race' && state !== 'countdown')) return;
   paused = true;
   if (music.lead) music.lead.paused = true;      // before GO: the song plays on and is not lined up with GO again
@@ -713,9 +719,47 @@ function resumeRace() {
   paused = false;
   canvas.focus();
 }
+// Continue (Joshua 12-26): the race stays frozen for RESUME_TIME while the menu fades and the view sharpens,
+// so there is time to get from the mouse back to the driving keys. Both follow 1 - t², slow first and quick
+// at the end. Keys, pedals and pad held during the fade count from the first moment of driving.
+const RESUME_TIME = 0.7;
+let resuming = false, resumeFrom = 0;
+function continueRace() {
+  if (resuming) return;
+  const box = $('tmenu');
+  resuming = true; resumeFrom = 0;
+  $('resumeVeil').hidden = false;                // takes over from the dialog's own blur, which can't fade
+  fadeResume(1);
+  box.close(); box.inert = true; box.show();     // no longer modal, so touches reach the pedals
+  canvas.focus();
+}
+function fadeResume(k) {
+  $('tmenu').style.opacity = k;
+  $('resumeVeil').style.setProperty('--k', k);
+}
+function updateResume(now) {                     // every frame while the race is about to go on
+  if (!resumeFrom) resumeFrom = now;
+  const t = (now - resumeFrom) / 1000 / RESUME_TIME;
+  if (t < 1) return fadeResume(1 - t * t);
+  endResuming();
+  resumeRace();
+}
+function endResuming() {
+  resuming = false;
+  $('resumeVeil').hidden = true;
+  $('tmenu').inert = false;
+  $('tmenu').style.opacity = '';
+}
+function stopResuming() {                        // Esc, P or another window during the fade: back to the menu
+  endResuming();
+  $('tmenu').close();
+  touch.release();
+  for (const k in keys) keys[k] = false;
+  pausePage('main');
+}
 function pauseBack() {
   const page = $('tmenu').dataset.page;
-  if (page === 'main') resumeRace();
+  if (page === 'main') continueRace();
   else pausePage('main', page === 'settings' ? '#tmSettings' : page === 'restart' ? '#tmRestart' : '#tmQuit');
 }
 $('tmenu').addEventListener('cancel', e => { e.preventDefault(); pauseBack(); });
@@ -726,7 +770,7 @@ function pausePage(page, focus, scroll = 0) {
   const ending = mode === 'trial' && player.laps.length > 0 && state === 'race';
   const label = mode === 'test' ? 'Track Test' : mode === 'trial' ? 'Time Trial' : sunsetDuel ? 'Apex duel' : (cupOn ? 'Championship race ' + (profile.cup.race + 1) : singleName()) + ' · ' + difficulty;
   const lap = 'Lap ' + (player.lapsDone + 1) + (rolling() ? '' : ' / ' + LAPS);
-  const action = (id, icon, text) => '<button type="button" id="' + id + '">' + mi(icon) + text + '</button>';
+  const action = (id, icon, text) => '<button type="button" id="' + id + '">' + mi(icon) + '<span>' + text + '</span></button>';
   const header = title => '<small>' + label + ' &nbsp; / &nbsp; ' + lap + '</small><h2 id="pauseTitle">' + title + '</h2>';
   const on = (sel, fn) => box.querySelectorAll(sel).forEach(b => b.onclick = () => fn(b));
   if (page === 'settings') {
@@ -748,13 +792,15 @@ function pausePage(page, focus, scroll = 0) {
     on('#tmLeave', () => { resumeRace(); quitRace(); });
   } else {
     box.innerHTML = header('Paused') + '<p>' + lbEsc((TRACK.base || TRACK).name) + dirTag(reverseOn) + '</p>' +
+      (mode === 'race' && state === 'race' ? '<div class="raceTimes"><div><small>Position</small><b>' + ordinal(standings().indexOf(player) + 1) + '</b></div><div><small>Race</small><b>' + fmt(raceTime) + '</b></div>' +
+        player.laps.map((l, i) => '<div><small>Lap ' + (i + 1) + '</small><b>' + fmt(l.t) + '</b></div>').join('') + '</div>' : '') +
       action('tmResume', 'play', 'Continue') +
       (mode === 'race' && !cupOn ? action('tmRestart', 'restart', 'Restart race') : '') +
       action('tmSettings', 'gear', 'Settings') +
       action('tmQuit', 'back', ending ? 'Finish time trial' : 'Return to menu') +
       '<footer>' + action('tmCam', 'eye', CAMS[camMode].name) +
       (state === 'race' ? action('tmReset', 'car', 'Back to track') : '') + '</footer>';
-    on('#tmResume', resumeRace);
+    on('#tmResume', continueRace);
     on('#tmRestart', () => pausePage('restart'));
     on('#tmSettings', () => pausePage('settings'));
     on('#tmQuit', () => pausePage('exit'));
@@ -763,7 +809,7 @@ function pausePage(page, focus, scroll = 0) {
       store.set('camera', camMode);
       pausePage('main', '#tmCam');
     });
-    on('#tmReset', () => { backToTrack(); resumeRace(); });
+    on('#tmReset', () => { backToTrack(); continueRace(); });
   }
   if (!box.open) box.showModal();
   box.querySelector(focus || (page === 'main' ? '#tmResume' : '#tmBack')).focus();

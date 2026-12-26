@@ -2,30 +2,27 @@
 const keys = {};
 const NITRO_MIN = 0.2;      // minimum charge to start a boost
 const DRIVE_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'];
-// Developer tools (12-05): Track Test, the rivals' line info and Save/Load lines stay hidden until
-// you type "test" on the keyboard in the menus, then show in Settings. Only for this visit: a reload hides them again.
-let devTools = false, devTyped = '';
-window.addEventListener('keydown', e => {
-  if (devTools || state !== 'menu' || !/^Key[A-Z]$/.test(e.code) || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) return;
-  devTyped = (devTyped + e.code.slice(3).toLowerCase()).slice(-4);
-  if (devTyped === 'test') { devTools = true; toast = 'Test tools are in Settings'; toastTime = 1.5; showMenu(menuStep); }
-});
 // The teacher code also works typed in the menus.
 let codeTyped = '';
 window.addEventListener('keydown', e => {
   if (state !== 'menu' || !/^Key[A-Z]$/.test(e.code) || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) return;
   codeTyped = (codeTyped + e.code.slice(3).toLowerCase()).slice(-16);
-  if (codeTyped.endsWith(TEACHER_CODE)) { codeTyped = ''; openAllTracks(); showMenu(menuStep); }
+  if (codeTyped.endsWith(TEACHER_CODE)) { codeTyped = ''; startTestMode(); showMenu(menuStep); }
 });
 window.addEventListener('keydown', e => {
   if (state === 'race' || state === 'countdown') {
     if (e.code === 'Escape' || e.code === 'KeyP') {
       e.preventDefault();
       if (!e.repeat) {
-        if (!paused) openPause();
+        if (!paused || resuming) openPause();
         else if (e.code === 'Escape') pauseBack();
-        else resumeRace();
+        else continueRace();
       }
+      return;
+    }
+    if (resuming) {                              // getting ready: keys already held count as soon as the race goes on
+      if (DRIVE_KEYS.includes(e.code)) e.preventDefault();
+      keys[e.code] = true;
       return;
     }
     if (paused) {
@@ -50,7 +47,9 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Space' && state === 'race' && mode === 'test' && player.timing) player.rec.tap = true;
   keys[e.code] = true;
   if (e.code === 'Enter' && !onButton && state === 'finished') finishedEnter();
-  if (e.code === 'Space' && state === 'loading') { e.preventDefault(); beginRace(); }
+  if ((e.code === 'Space' || e.code === 'Enter') && state === 'loading') { e.preventDefault(); beginRace(); }
+  // the results: arrow keys move between the buttons, as in the pause menu
+  if (state === 'finished' && !rewardOn && e.code.startsWith('Arrow') && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) padMove(e.code.slice(5).toLowerCase());
   if (e.code === 'Escape' && state === 'loading') showMenu(cupOn ? 'cups' : mode === 'test' ? 'setup' : 'car', true);
   if (e.code === 'Escape' && buyAsk) closeBuy(true);              // the purchase card: Esc / gamepad B = Cancel
   else if (e.code === 'Escape' && cartOpen) closeCart(true);      // the cart window, the same way

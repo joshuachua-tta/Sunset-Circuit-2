@@ -1,0 +1,62 @@
+/* ---------------------------------------------------------------- menu radio (Joshua 12-26): audio/radio.js
+   A purple to light purple tab in the menu top bar, beside the gear, that drops down. */
+#radio { position: relative; flex: 0 1 auto; min-width: 52px; color: #fff; }
+#radio button { border: 0; color: inherit; cursor: pointer; }
+#radioTab { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 270px; height: 52px; padding: 5px 14px 5px 5px; border-radius: 26px; text-align: left;
+            background: linear-gradient(110deg, #42128a, #7434d6 55%, #b48aff); box-shadow: inset 0 0 0 1px #ffffff38, 0 4px 14px #2a0a5a80; transition: border-radius 0.15s; }
+.open > #radioTab { border-radius: 26px 26px 14px 14px; }
+.rnow { flex: 1; min-width: 0; line-height: 1.2; }
+.rnow small { display: block; font: 700 10px var(--body); letter-spacing: 0.1em; text-transform: uppercase; color: #ecdfff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rnow b { display: block; font: 800 14px var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 3px #2a0a5acc; }
+#radio .rarrow { font-size: 16px; transform: rotate(90deg); transition: transform 0.18s; }
+#radio .open .rarrow, #radio [aria-expanded="true"] .rarrow { transform: rotate(-90deg); }
+/* the record: grooves, two glints that show it turning, and a label in the station's colours */
+.rrec { position: relative; flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 2px 6px #0008;
+        background: conic-gradient(#fff0 0 8%, #ffffff59 13%, #fff0 18% 58%, #ffffff40 63%, #fff0 68%), repeating-radial-gradient(circle, #0f0a18 0 1.5px, #2c2438 1.5px 2.5px);
+        animation: rspin 3s linear infinite paused; animation-delay: var(--spun, 0ms); }
+.rrec i { width: 40%; height: 40%; border-radius: 50%; background: radial-gradient(circle, #0f0a18 0 14%, #fff0 16%), linear-gradient(90deg, var(--r1) 50%, var(--r2) 50%); filter: brightness(1.3); }
+.playing .rrec { animation-play-state: running; }
+@keyframes rspin { to { transform: rotate(360deg); } }
+#radioBox { position: absolute; right: 0; top: calc(100% + 8px); width: 350px; max-height: calc(100vh / var(--ui) - 92px); display: flex; flex-direction: column; gap: 12px; padding: 14px;
+            border-radius: 22px; background: linear-gradient(165deg, #35107a, #6a2ccb 52%, #b48aff); box-shadow: inset 0 0 0 1px #ffffff40, 0 18px 44px #14052ecc; transform-origin: 80% 0; animation: rdrop 0.18s var(--mease); }
+#radioBox[hidden], .rsongs[hidden] { display: none; }
+#radioBox::before { content: ''; position: absolute; left: 0; right: 0; top: -10px; height: 10px; }   /* no gap for the mouse to fall through */
+@keyframes rdrop { from { opacity: 0; transform: translateY(-14px) scaleY(0.9); } }
+.rhead { display: flex; align-items: center; gap: 14px; }
+.rhead .rrec { width: 74px; height: 74px; }
+.rhead .rnow b { font-size: 18px; line-height: 1.2; margin: 2px 0; white-space: normal; }
+.rhead .rnow em { font: 600 13px var(--body); color: #e6d8ff; }
+.rctl { display: flex; align-items: center; gap: 10px; }
+.rctl button { width: 46px; height: 46px; flex: none; display: grid; place-items: center; font-size: 22px; border-radius: 50%; background: #ffffff2e; }
+#radio #radioPlay { color: #42128a; background: #fff; }
+.rvol { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 18px; }
+.rvol input { flex: 1; min-width: 0; margin: 0; accent-color: #fff; cursor: pointer; height: 32px; }
+.rstations { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.rstations button { position: relative; min-width: 0; height: 54px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 12px; background: #1f084a8c; }
+.rstations span { font: 700 10px var(--body); }
+.rstations .rico { width: 24px; height: 21px; background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
+.rsun { width: 21px; height: 21px; border-radius: 50%; background: linear-gradient(#ffd36b, #ff4d8d); }
+#radio .rstations .on { background: #fff; color: #42128a; }
+.rstations button:disabled { cursor: default; } .rstations button:disabled > :not(em) { opacity: 0.45; }
+.rstations em { position: absolute; top: -5px; right: -2px; padding: 1px 4px; border-radius: 6px; font: 800 8px var(--body); color: #35107a; background: #e2d0ff; }
+#radioList { display: flex; align-items: center; gap: 10px; flex: none; height: 40px; padding: 0 12px; border-radius: 12px; font: 700 14px var(--body); background: #1f084a8c; }
+#radioList span { flex: 1; text-align: left; } #radioList svg:first-child { font-size: 18px; }
+.rsongs { min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-radius: 12px; background: #1f084aa6; padding: 4px; scrollbar-width: thin; scrollbar-color: #b48aff #0000; }
+.rsongs button { width: 100%; min-height: 40px; display: grid; grid-template-columns: 18px 1fr auto; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 9px; text-align: left; background: none; }
+.rsongs b { font: 700 14px var(--body); } .rsongs small { font: 600 12px var(--body); color: #d8c4ff; }
+.rsongs .on { background: #ffffff2b; }
+.rbars { display: flex; align-items: flex-end; gap: 2px; height: 13px; visibility: hidden; } .on > .rbars { visibility: visible; }
+.rbars u { flex: 1; height: 100%; background: #fff; transform-origin: bottom; transform: scaleY(0.3); }
+.playing .rbars u { animation: rbar 0.7s ease-in-out infinite alternate; } .playing .rbars u:nth-child(2) { animation-duration: 0.5s; } .playing .rbars u:nth-child(3) { animation-duration: 0.9s; }
+@keyframes rbar { to { transform: scaleY(1); } }
+#panel.scr #radio button:focus-visible, body.pad #panel.scr #radio :focus { outline: 3px solid #fff; outline-offset: 2px; }
+/* phones and small windows: a smaller tab, only the record where a page title needs the room */
+@media (max-width: 970px), (max-height: 500px) {
+  #radio { min-width: 44px; } #radioTab { height: 44px; padding: 4px 10px 4px 4px; gap: 7px; max-width: 200px; } #radioTab .rrec { width: 36px; height: 36px; } #radioTab .rnow b { font-size: 12px; }
+  #radioBox { gap: 8px; padding: 10px; max-height: calc(100vh / var(--ui) - 74px); } .rhead .rrec { width: 54px; height: 54px; } .rhead .rnow b { font-size: 15px; }
+  .rctl button { width: 44px; height: 44px; } .rstations button { height: 46px; }
+}
+@media (max-height: 500px) { .listing .rhead { display: none; } }        /* the playlist marks the song, and needs the height */
+@media (max-width: 970px) { .titled #radioTab { width: 44px; padding: 4px; } .titled #radioTab > :not(.rrec) { display: none; } }
+@media (max-width: 620px) { #radioTab { width: 44px; padding: 4px; } #radioTab > :not(.rrec) { display: none; } #radioBox { position: fixed; left: 10px; right: 10px; top: 74px; width: auto; } }
+@media (prefers-reduced-motion: reduce) { #radioBox { animation: none; } #radio .rrec, #radio .rbars u { animation: none; } }

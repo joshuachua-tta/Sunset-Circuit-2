@@ -13,14 +13,17 @@ function applyUiScale() {
   const want = uiPick === 'auto' ? Math.min(window.innerWidth / 1920, window.innerHeight / 1080) : uiPick / 100;
   uiS = Math.round(100 * Math.max(1, Math.min(want, uiRoom()))) / 100;
   document.documentElement.style.setProperty('--ui', uiS);
+  document.documentElement.classList.toggle('uipick', uiPick !== 'auto');      // the race display follows a picked size too (hud.css)
 }
 function setUiScale(v) { uiPick = v; store.set('uiScale', v); applyUiScale(); }
 applyUiScale();
 
 // ---------------------------------------------------------------- main loop
+let viewW = window.innerWidth, viewH = window.innerHeight;      // measured here only: asking the page every frame would lay the race display out again
 function resize() {
   applyUiScale();
   const w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight;
+  viewW = w; viewH = h;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();

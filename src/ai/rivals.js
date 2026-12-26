@@ -76,18 +76,21 @@ const RIVAL_STATS = {
 };
 // Rivals use the player's nitro rules, tank and refill (Joshua 12-25). Apex keeps the bigger tank and richer drift refill
 // it always had, as the player's would make it slower.
-function apexNitro(spec) { spec.nitroTank = spec.fillTank = .5 + .05 * spec.stats.nitro; spec.idleGain = spec.nitroGain; spec.slideNitro = .22; return spec; }
+function apexNitro(spec) { spec.nitroTank = spec.fillTank = .62 + .05 * spec.stats.nitro; spec.idleGain = spec.nitroGain; spec.slideNitro = .22; return spec; }
+// The 12-26 stat changes (4% a point of acceleration, stronger nitro) are for players only: with them Hard laps about 1%
+// quicker and misses its pace target on 36 of 60 layouts. Rivals keep 2% a point and the plain boost, and get no Offroad help on grass or dirt.
+function rivalPower(spec) { spec.accel = 1 - 0.02 * (10 - spec.stats.accel); spec.nitroPower = spec.grassLoss = 1; spec.dirtBoost = 0; return spec; }
 function rivalSpec(type, testLevel = null) {
   const spec = { ...type };
   if (testLevel) {
     spec.testLevel = testLevel;
     spec.stats = { ...RIVAL_STATS[testLevel] };
-    deriveCar(spec, spec.stats);
+    rivalPower(deriveCar(spec, spec.stats));
     return testLevel === 'Apex' ? apexNitro(spec) : spec;
   }
   if (mode === 'race') {
     spec.stats = { ...RIVAL_STATS[sunsetDuel?.apex ? 'Apex' : difficulty] };
-    deriveCar(spec, spec.stats);
+    rivalPower(deriveCar(spec, spec.stats));
     // Prefer handbrake taps on the linked Veil Falls hairpins using standard tyre physics.
     if (sunsetDuel?.apex && TRACK.id === 'veil' && learned?.t === HARD_LINES.veil.t) {
       spec.tapCost = -3;

@@ -10,5 +10,5 @@ const LOOK_COLS = 5, LOOK_SHEETS = {
   decal: { ids: 'none circle square bold star shield hex bolt pixel diamond flag plug oval outline split stencil chequer speed retro tag neon badge carbon gold'.split(' '), src: '@asset(looks/decal.webp)' },
   nitro: { ids: 'orange blue green purple pink white gold rainbow red cyan lime magenta teal ember plasma aurora lemon coral indigo mint smoke sunset venom starfire eclipse'.split(' '), src: '@asset(looks/nitro.webp)' },
   glow: { ids: 'none orange pink red gold lime cyan blue violet white mint teal magenta amber sky lavender blood rainbow pulse police fire aurora ocean halo prism legend'.split(' '), src: '@asset(looks/glow.webp)' },
-  speedo: { ids: 'classic dials pixel digital doodle tape jet pit comic street fizz neon'.split(' '), src: '@asset(looks/speedo.webp)' }
+  speedo: { ids: 'classic bars dials pixel digital doodle tape jet pit comic street fizz neon'.split(' '), src: '@asset(looks/speedo.webp)' }
 };

@@ -87,8 +87,8 @@ const PINE_CIRCUIT = '@asset(music/pine-circuit.ogg)';
 // finish-line sting (12-14): the song's last 4 s (two pickup hits into the final hit at +0.4 s, then
 // its ring-out), played when you cross the line at the end of a race
 const PINE_CIRCUIT_END = '@asset(music/pine-circuit-finish.ogg)';
-SONGS.pineCircuit = { file: PINE_CIRCUIT, sting: PINE_CIRCUIT_END, bpm: 174.125, chorus: 122.0024, loopStart: 33.976054, loopEnd: 166.294762, gain: 0.3 };
-// Upbeat Funky Synthwave (Joshua's song, Sunset Circuit, in place of Sunset Drive, whose mp3s stay in assets/music as a spare): steady
+SONGS.pineCircuit = { title: 'Pine Circuit', file: PINE_CIRCUIT, sting: PINE_CIRCUIT_END, bpm: 174.125, chorus: 122.0024, loopStart: 33.976054, loopEnd: 166.294762, gain: 0.3 };
+// Upbeat Funky Synthwave (Joshua's song, Sunset Circuit, in place of Sunset Drive, which moved to the radio): steady
 // 136.7 BPM, drop on GO; the loop keeps the beat going, blended over 0.1 s (picked by Joshua by ear, 12-25). The title is a placeholder.
 SONGS.upbeatFunky = { title: 'Upbeat Funky Synthwave', genre: 'Funky synthwave', bpm: 136.72,
   file: '@asset(music/upbeat-funky.ogg)', sting: '@asset(music/upbeat-funky-finish.ogg)',
@@ -151,17 +151,16 @@ SONGS.summitSleigh = { title: 'Summit Sleigh Ride', genre: 'Bubblegum dance', bp
 SONGS.aboveTheClouds = { title: 'Above the Clouds', genre: 'Liquid drum and bass', bpm: 170,
   file: '@asset(music/above-the-clouds.ogg)', sting: '@asset(music/above-the-clouds-finish.ogg)',
   chorus: 9, loopStart: 8.961814, loopEnd: 167.071814, gain: 0.296 };
-// Classy Display (Joshua's song, for My Profile, 12-26): about 108 BPM, plays its intro once, then loops between matching
+// Classy Display (Joshua's song, on Sunset Circuit Radio; first made for My Profile, 12-26): about 108 BPM, plays its intro once, then loops between matching
 // drops; its end rings on over the first 0.5 s of the next part (picked by Joshua by ear). Not a race song, so it has no finish music.
 SONGS.classyDisplay = { title: 'Classy Display', bpm: 108,
   file: '@asset(music/classy-display.ogg)',
   chorus: 0, loopStart: 62.2535, loopEnd: 115.2942, gain: 0.394 };
-// Menu music (Joshua 12-14): the menus no longer preview the track's song. Set this to a SONGS id
-// once the menu theme exists and it plays on every other menu screen; null = silent menus.
-const MENU_SONG = null;
-// My Profile and its two pages share one song, so moving between them never restarts it.
-const PROFILE_SONG = 'classyDisplay', PROFILE_STEPS = ['profile', 'miles', 'titles'];
-const menuSong = () => PROFILE_STEPS.includes(menuStep) ? PROFILE_SONG : MENU_SONG;
+// Sunset Drive (Joshua's song): once on Sunset Circuit, now a radio song. The full recording, with its own ending.
+SONGS.sunsetDrive = { title: 'Sunset Drive', bpm: 108, whole: true,
+  file: '@asset(music/sunset-drive.ogg)',
+  chorus: 0, loopStart: 0, loopEnd: 227.9, gain: 0.34 };
+// The menus play the radio (audio/radio.js), so every song's `title` is on show there.
 const songBytes = b => { const bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
 // Songs are Ogg Opus. Browsers that can't decode it (Safari on iPhones, iPads and Macs) use the bundled decoder
 // (assets/ogg-opus-decoder.min.js, MIT). It holds raw binary, so it is stored as base64 and only started when needed.
@@ -233,7 +232,7 @@ function musicLeadIn(secs) {
   music.menu = false; music.hold = true; music.go = music.intro = false; music.restart = true;   // drop any song still playing
   music.lead = audio ? { at: audio.ctx.currentTime + secs } : null;
 }
-// menus: menuSong() (if any) instead of the track's song
+// menus: the radio instead of the track's song
 function menuMusic() {
   music.menu = true; music.hold = false; music.lead = null; music.go = music.intro = false;
 }
@@ -423,7 +422,8 @@ function playStep(song, step, t) {
 // schedule a little ahead of time so the beat stays steady even if a frame is slow
 function musicTick() {
   if (!audio || !audio.music) return;
-  const id = music.menu ? menuSong() : music.song, song = id ? SONGS[id] : null, f = musicFile;
+  radioTick(music.menu);
+  const id = music.menu ? null : music.song, song = id ? SONGS[id] : null, f = musicFile;
   if (song && song.file) loadSongFile(id);
   // a recorded song stops on a song change, on a restart, and while held (silent results screen,
   // or the grid before the audio started) unless it is fading in for GO
@@ -462,5 +462,6 @@ function setMusicVolume(v) {
     audio.music.bus.gain.setTargetAtTime(muted ? 0 : v * 0.8, audio.ctx.currentTime, 0.05);
     audio.music.dry.gain.setTargetAtTime(muted ? 0 : v * 0.8, audio.ctx.currentTime, 0.05);
   }
+  radioPaint();
 }
 

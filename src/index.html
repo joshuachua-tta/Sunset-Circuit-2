@@ -11,10 +11,12 @@
 /* @include src/styles/menus.css */
 /* @include src/styles/touch.css */
 /* @include src/styles/extras.css */
+/* @include src/styles/hud.css */
 /* @include src/styles/home.css */
 /* @include src/styles/showroom.css */
 /* @include src/styles/cinema.css */
 /* @include src/styles/titles.css */
+/* @include src/styles/radio.css */
 </style>
 </head>
 <body>
@@ -27,20 +29,35 @@
 <div id="vignette"></div>
 <div id="plates"></div>
 
-<div class="hud" id="topleft">
+<!-- The race display: one layer over the 3D picture. It never takes clicks; only buttons inside it do (styles/hud.css). -->
+<div id="hud">
+<div id="hudleft">
+<div class="hud card" id="topleft"><div class="in">
   <div><div class="label">Position</div><div class="value pos"><span id="pos">1</span><small id="posSuf">st</small></div></div>
   <div><div class="label">Lap</div><div class="value"><span id="lap">1</span><small id="laps"> / 3</small></div></div>
-</div>
-<div class="hud" id="times">
-  <span class="label">Race</span><span id="t_race">0:00.00</span>
-  <span class="label">Lap</span><span id="t_lap">0:00.00</span>
-  <span class="label">Best</span><span id="t_best">-</span>
-  <span class="label ghostrow">Ghost <b id="t_ghostname"></b></span><span id="t_ghost" class="ghostrow">-</span>
+</div></div>
+<div class="hud card" id="times"><div class="in">
+  <span class="label">Race</span><span class="tnum" id="t_race">0:00.00</span>
+  <span class="label">Lap</span><span class="tnum" id="t_lap">0:00.00</span>
+  <span class="label">Best</span><span class="tnum" id="t_best">-</span>
+  <span class="label ghostrow">Ghost <b id="t_ghostname"></b></span><span id="t_ghost" class="tnum ghostrow">-</span>
+  <div id="lapboard" hidden></div>
+</div></div>
 </div>
 <div class="hud" id="testTimes"></div>
 <canvas class="hud" id="map" width="300" height="300"></canvas>
 <div class="hud" id="speedo">
   <canvas id="speedoPic" width="380" height="112"></canvas>
+  <div class="card" id="gauge"><div class="in">
+    <svg id="rpm" viewBox="0 0 100 100" aria-hidden="true">
+      <path class="track" pathLength="100" d="M18.18 81.82A45 45 0 1 1 81.82 81.82"/>
+      <path class="red" pathLength="100" d="M18.18 81.82A45 45 0 1 1 81.82 81.82"/>
+      <path id="rpmArc" pathLength="100" d="M18.18 81.82A45 45 0 1 1 81.82 81.82"/>
+    </svg>
+    <div class="gear tnum" id="gearNo">1</div><div class="gcap">RPM</div>
+    <div id="boost"><i id="boostFill"></i><u></u><span>Nitro</span></div>
+    <div class="kmh tnum" id="kmh">0</div><div class="gunit">KM/H</div>
+  </div></div>
 </div>
 <div class="hud" id="slipTag">Slipstream</div>
 <div class="hud" id="keys">
@@ -50,7 +67,12 @@
 </div>
 <div class="hud" id="mirror"></div>
 <div class="hud" id="notice"></div>
-<div class="hud" id="split"></div>
+<div class="hud" id="split">
+  <div class="card" id="spOwn"><div class="in"><small></small><b class="tnum"></b></div></div>
+  <div class="card" id="spGap"><div class="in"><small></small><b class="tnum"></b></div></div>
+</div>
+<button id="tpause" type="button" aria-label="Pause"><svg viewBox="0 0 16 16"><rect x="2" y="1" width="4" height="14" rx="1"/><rect x="10" y="1" width="4" height="14" rx="1"/></svg></button>
+</div>
 <div class="hud" id="flash"></div>
 <div class="lb" id="lbTop"></div><div class="lb" id="lbBot"></div><div id="whiteflash"></div>
 
@@ -62,7 +84,7 @@
   <div class="tbtn" id="tbB"><span id="tbBtxt">BRAKE</span></div>
   <div class="tbtn" id="tbA"><div class="up"><svg viewBox="0 0 22 14"><path d="M3 11 L11 3 L19 11"/></svg>NITRO</div>ACCEL</div>
 </div>
-<button id="tpause" type="button" aria-label="Pause"><svg viewBox="0 0 16 16"><rect x="2" y="1" width="4" height="14" rx="1"/><rect x="10" y="1" width="4" height="14" rx="1"/></svg></button>
+<div id="resumeVeil" hidden></div>
 <dialog id="tmenu" aria-labelledby="pauseTitle"></dialog>
 <button id="tpreview" type="button" aria-label="Hold to preview the car"><svg viewBox="0 0 24 24"><path d="M2 12 C5 6.5 8.5 4.5 12 4.5 S19 6.5 22 12 C19 17.5 15.5 19.5 12 19.5 S5 17.5 2 12Z"/><circle cx="12" cy="12" r="3.2"/></svg><span>Hold to<br>preview</span></button>
 <div id="lbview" class="hidden"></div>
@@ -190,6 +212,7 @@ requestAnimationFrame(() => requestAnimationFrame(() => {
 // @include src/menus/wipe.js
 // @include src/menus/title-page.js
 // @include src/menus/menus.js
+// @include src/audio/radio.js
 // @include src/menus/paint-picker.js
 // @include src/garage/garage-menu.js
 // @include src/garage/cart.js

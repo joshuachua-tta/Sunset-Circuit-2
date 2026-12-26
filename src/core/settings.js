@@ -35,8 +35,12 @@ const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth01 = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const lerp = (a, b, t) => a + (b - a) * t;
+// Test mode (career/unlocks.js) sets store.hold: from then on the career, looks, picks and lap times are only kept there,
+// so a reload brings the real save back. Settings and Track Test laps are still saved.
+const HELD_KEYS = /^(profile|custom-.*|car|carTier|track|reverse|difficulty|lbName|best-(?!.*-test).*)$/;
 const store = {
-  get(k) { try { return localStorage.getItem('sunset-circuit-v2-' + k); } catch (err) { return null; } },
-  set(k, v) { try { localStorage.setItem('sunset-circuit-v2-' + k, String(v)); } catch (err) {} }
+  hold: null,
+  get(k) { if (this.hold && k in this.hold) return this.hold[k]; try { return localStorage.getItem('sunset-circuit-v2-' + k); } catch (err) { return null; } },
+  set(k, v) { if (this.hold && HELD_KEYS.test(k)) { this.hold[k] = String(v); return; } try { localStorage.setItem('sunset-circuit-v2-' + k, String(v)); } catch (err) {} }
 };
 

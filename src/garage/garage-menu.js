@@ -141,7 +141,7 @@ function bindPerf() {
 // what each stat does, in Joshua's words (12-24): shown over its row on hover, a tap on phones, or keyboard / gamepad focus
 const STAT_TIPS = {
   top: 'Improves top speed', accel: 'Improves acceleration', handle: 'Improves traction on corners', drift: 'Reduces speed loss and gains more Nitro on drift',
-  nitro: 'Raises Nitro capacity', brake: 'Improves braking power', offroad: 'Reduces speed loss on offroad corners'
+  nitro: 'Raises Nitro capacity and boost strength', brake: 'Improves braking power', offroad: 'Improves grip and acceleration on dirt, and reduces speed loss off the track'
 };
 // Performance section: buy skill points for this car and spend them on its stats
 function perfHTML() {
@@ -515,6 +515,7 @@ function checkRaceProgress() {
 }
 function startRace(keepGrid = false) {
   LAPS = rolling() ? Infinity : raceLaps(TRACK);
+  checkSingleDay(true);
   player.trialCr = 0; player.trialLaps = 0; player.trialUp = { before: { level: profile.level, xp: profile.xp, credits: profile.credits }, unlocked: [], ach: [], miles: [] }; player.bestGhost = null; player.medalBefore = trialMedal(); player.openBefore = openLayouts(); ghostRec = null;
   $('laps').textContent = LAPS === Infinity ? '' : ' / ' + LAPS;
   if (cupOn) cupGrid(); else if (!keepGrid) shuffleField();
@@ -557,7 +558,7 @@ function quitRace() {
 function finishRace(timedOut = false) {
   if (timedOut && cupOn) { cupForfeit(); return; }
   state = 'finished'; resultStep = 0; $('panel').onclick = null;
-  const lines = devTools ? ' <button id="export" class="ghost" type="button">Save my lines (.json)</button>' : '', again = endButtons(null, true) + lines;
+  const lines = testMode ? ' <button id="export" class="ghost" type="button">Save my lines (.json)</button>' : '', again = endButtons(null, true) + lines;
   const learnt = player.newLine ? '<p class="lineinfo">The rivals learned a new racing line from you.</p>' : '';
   $('panel').className = '';
   if (timedOut) {
@@ -571,7 +572,7 @@ function finishRace(timedOut = false) {
   } else if (mode === 'trial') {
     const okLaps = player.laps.filter(l => l.clean), best = okLaps.length ? Math.min(...okLaps.map(l => l.t)) : null;
     const rows = player.laps.map((l, i) => '<tr' + (l.t === best ? ' class="me"' : '') + '><td>Lap ' + (i + 1) + '</td><td>' +
-      (l.clean ? '' : 'reset used')  + '</td><td>' + fmt(l.t) + '</td></tr>').join('');
+      (l.clean ? '' : testMode ? 'test mode' : 'reset used')  + '</td><td>' + fmt(l.t) + '</td></tr>').join('');
     const cr = player.trialCr || 0;
     $('panel').innerHTML = '<h1>Time trial done</h1>' +
       '<p class="lineinfo"><b>' + player.laps.length + ' lap' + (player.laps.length === 1 ? '' : 's') + ' · +' + cr.toLocaleString('en-US') + ' cr · +' + Math.round(cr / 5).toLocaleString('en-US') + ' XP</b> &nbsp;·&nbsp; ' + levelText() + ' &nbsp;·&nbsp; Bank ' + profile.credits.toLocaleString('en-US') + ' cr</p>' +

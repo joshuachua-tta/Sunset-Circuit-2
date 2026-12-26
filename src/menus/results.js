@@ -6,6 +6,12 @@ function finishedEnter() {             // Enter / Start on the results screens
   if (resultStep === 1 && resultNext) resultNext();
   else if ($('go') && !$('endBtns')?.hasAttribute('inert')) { startAudio(); $('go').click(); }
 }
+// your race in times: the total, then every lap, the quickest in gold (Joshua 12-26)
+function raceTimes() {
+  if (!player.laps?.length) return '';
+  const best = Math.min(...player.laps.map(l => l.t)), cell = (name, t, cls) => '<div' + (cls ? ' class="' + cls + '"' : '') + '><small>' + name + '</small><b>' + fmt(t) + '</b></div>';
+  return '<div class="raceTimes">' + (player.finish != null ? cell('Race', player.finish) : '') + player.laps.map((l, i) => cell('Lap ' + (i + 1), l.t, l.t === best ? 'best' : '')).join('') + '</div>';
+}
 function showPlacement(order, place, next, apexJustUnlocked, note = '') {
   resultStep = 1;
   const show = new Set([0, 1, 2, place - 2, place - 1, place].filter(i => i >= 0 && i < order.length));
@@ -21,6 +27,7 @@ function showPlacement(order, place, next, apexJustUnlocked, note = '') {
     (apexJustUnlocked ? '<p class="lineinfo">Apex unlocked · ' + TRACK.base.biome + '</p>' : '') + note +
     '<p class="where">' + TRACK.name + ' · ' + difficulty + '</p>' +
     '<table class="standings">' + rows + '</table>' +
+    raceTimes() +
     '<button id="cont" type="button">Click to continue</button>';
   let done = false;
   const panel = $('panel');
@@ -79,7 +86,7 @@ function showRewards(title, rows, before, up, newAch, cup, titles) {
     if (key === lastDraw) return frac;
     lastDraw = key;
     bank.textContent = num(before.credits + cr);
-    fill.style.width = (100 * frac).toFixed(2) + '%';
+    fill.style.transform = 'scaleX(' + clamp(frac, 0, 1).toFixed(4) + ')';
     text.textContent = lvl >= LEVEL_MAX ? 'Top level' : num(Math.floor(xp)) + ' / ' + num(xpToNext(lvl)) + ' XP';
     gain.textContent = '+' + num(Math.floor(g)) + ' XP';
     if (lvl > shownLvl) {
@@ -173,13 +180,9 @@ function checkSplits(p) {
   p.cpNext = n + 1;
   let best = null;
   try { best = JSON.parse(store.get(cpKey()) || 'null'); } catch (err) {}
-  const el = $('split'), faster = !!best && best[n] != null && t < best[n];
-  if (best && best[n] != null) {
-    const d = t - best[n];
-    el.innerHTML = '<small>Checkpoint ' + (n + 1) + '</small>' + (d < 0 ? '\u2212' : '+') + Math.abs(d).toFixed(2);
-    el.className = d < 0 ? 'hud faster' : 'hud slower';
-  } else { el.innerHTML = '<small>Checkpoint ' + (n + 1) + '</small>' + fmt(t); el.className = 'hud'; }
-  void el.offsetWidth; el.classList.add('show');
+  const known = !!best && best[n] != null, faster = known && t < best[n];
+  splitLeft = 0;                          // straight away, even if another card is still up
+  splitWait.own = { label: 'Checkpoint ' + (n + 1), text: known ? signed(t - best[n]) : fmt(t), cls: known ? faster ? 'faster' : 'slower' : '' };
   beep(faster ? 1180 : 880, 0.07);
 }
 
@@ -216,7 +219,8 @@ function countLaps(car) {
   if (car.isPlayer && mode === 'trial') ghostRecStart(car);
   if (state === 'race' && car.finish == null && (!car.isPlayer || mode !== 'test' || player.rec.clean) && (car.best == null || lapTime < car.best)) car.best = lapTime;
   if (car.isPlayer) {
-    const clean = player.rec.clean, drift = mode === 'test' && player.rec.drift;
+    const tested = testMode && mode === 'trial';     // test mode: Time Trial laps never count (Joshua 12-26)
+    const clean = player.rec.clean && !tested, drift = mode === 'test' && player.rec.drift;
     if ((clean || mode === 'race') && (bestLap == null || lapTime < bestLap)) {   // invalid laps never set a best
       if (bestLap != null && mode !== 'test') lapRecord(lapTime);      // the first lap ever sets the time to beat, without a notice
       bestLap = lapTime;
@@ -227,8 +231,12 @@ function countLaps(car) {
     let taught = false;
     if (mode === 'test') taught = recordLap(lapTime); else startRecording();   // only Track Test teaches the rivals
     player.laps.push({ t: lapTime, clean, taught, drift });
+    raceLapDone(lapTime);                            // races: the lap time on screen (hud/splits.js)
     if (!sunsetDuel && mode !== 'test') { profile.stats.laps++; saveProfile(); }
-    if (mode === 'trial') {
+    if (tested) {
+      player.nitro = 1; player.trialLaps++;
+      toast = 'Test mode: this lap doesn\'t count'; toastTime = 2.5;
+    } else if (mode === 'trial') {
       player.nitro = 1;                              // full nitro at the line
       const cr = trialPay(), up = earn(cr);
       player.trialCr += cr; player.trialLaps++;
@@ -250,7 +258,7 @@ function countLaps(car) {
     if (taught) player.newLine = true;
     if (done < LAPS) {
       const next = done === LAPS - 1 ? 'Final lap' : 'Lap ' + (done + 1);
-      flash(rolling() ? fmt(lapTime) + (clean ? '' : ' (invalid)') : next, 1.6);
+      flash(rolling() ? fmt(lapTime) + (clean || tested ? '' : ' (invalid)') : next, 1.6);
       if (taught) { toast = 'Best clean lap saved · New AI reference'; toastTime = 3; }
     }
   }

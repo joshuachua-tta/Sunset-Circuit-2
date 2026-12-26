@@ -15,12 +15,13 @@ function mirrorUnder(x, y, w, h) {
   }
   renderer.copyFramebufferToTexture(new THREE.Vector2(Math.floor(x * r), Math.floor(y * r)), mirrorFade.tex);
 }
+let mirrorShownAt = null;
 function renderMirror() {
   const box = $('mirror');
   const show = mirrorOn && (state === 'countdown' || state === 'race');   // no mirror on the cool-down lap (Joshua 12-11)
   box.style.display = show ? 'block' : 'none';
-  $('notice').style.top = show ? 'calc(15% + 70px)' : '';
-  const cw = canvas.clientWidth || window.innerWidth, ch = canvas.clientHeight || window.innerHeight;
+  if (show !== mirrorShownAt) { mirrorShownAt = show; $('notice').style.top = show ? 'calc(15% + 70px)' : ''; }      // the message line moves clear of the mirror
+  const cw = viewW, ch = viewH;
   const w = Math.round(Math.min(360 * uiS, cw * 0.3)), h = Math.round(w * 0.29), top = 13;   // bigger on big screens (uiS)
   const alpha = hudAlpha();
   if (!show || alpha <= 0) return;
@@ -87,7 +88,7 @@ function updatePlates(dt) {
   const near = new Set();
   // phones (Joshua 12-11, plates were distracting): only the 2 cars ahead + 2 behind
   for (const k of touch.on ? [-2, -1, 1, 2] : [-3, -2, -1, 1, 2]) { const c = order[me + k]; if (c) near.add(c); }
-  const cw = canvas.clientWidth || window.innerWidth, ch = canvas.clientHeight || window.innerHeight;
+  const cw = viewW, ch = viewH;
   const mw = Math.round(Math.min(360, cw * 0.3)), mh = Math.round(mw * 0.29), mx = Math.round((cw - mw) / 2), my = 13;
   const mirrorShown = mirrorOn && live && !cineOn;
   plates.main.forEach(pl => { pl.el.style.display = 'none'; });

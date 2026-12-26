@@ -1,0 +1,131 @@
+/* ---- race display (Joshua 12-26): dark frosted glass, slanted like a timing board ----
+   One fixed layer over the 3D picture. It lets every click through; only buttons inside it take them.
+   Gauges move by transform and stroke-dashoffset only (hud/hud.js sets --rpm and --boost), so nothing here is laid out again while driving.
+   --u is one design pixel at 1920 x 1080. It follows the screen from 720p to 4K. A size picked in Settings > Menu size replaces it (resize.js). */
+#hud { --u: clamp(0.85px, min(100vw / 1920, 100vh / 1080), 4px); --s: var(--u);
+       --glass: rgba(10, 12, 16, 0.65); --edge: rgba(255, 255, 255, 0.16); --slant: 10deg;
+       --numbers: 'SC2 Timing', 'Orbitron', 'Titillium Web', sans-serif;
+       position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+:root.uipick #hud { --u: calc(var(--ui) * 1px); }
+#hud button { pointer-events: auto; }
+#hud .hud { font-family: var(--numbers); font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
+#hud .tnum { font-variant-numeric: tabular-nums; }
+#hud .label { font-size: max(9px, calc(12 * var(--u))); line-height: 1.3; }
+
+.card:is(#hud *) { background: rgba(10, 12, 16, 0.82); border: 1px solid var(--edge); border-radius: calc(5 * var(--u)); transform: skewX(calc(-1 * var(--slant))); contain: layout style; }
+body.fx-glass .card:is(#hud *) { background: var(--glass); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.card:is(#hud *) > .in { transform: skewX(var(--slant)); }        /* the card leans, the words stay upright */
+
+/* top left: place and lap, then the times */
+#hudleft { position: absolute; top: calc(16 * var(--u)); left: calc(26 * var(--u) + env(safe-area-inset-left)); display: grid; justify-items: start; gap: calc(8 * var(--u)); }
+#hudleft .hud { position: static; }
+#topleft > .in { display: flex; gap: calc(26 * var(--u)); padding: calc(8 * var(--u)) calc(20 * var(--u)) calc(10 * var(--u)); }
+#topleft .value { font-size: calc(30 * var(--u)); font-weight: 900; line-height: 1.4; white-space: nowrap; }
+#topleft .value small { font-size: calc(16 * var(--u)); color: var(--dim); font-weight: 500; }
+#topleft .value.pos { font-size: calc(42 * var(--u)); line-height: 1; min-width: 2.5em; }      /* room for "24th", so the lap never moves */
+#topleft .value.pos { font-family: var(--display); }      /* the place changes rarely: Orbitron's own spacing keeps "1st" together */
+#topleft .value.pos small { font-size: calc(22 * var(--u)); color: var(--ink); font-weight: 700; margin-left: 1px; }
+#times > .in { display: grid; grid-template-columns: auto auto; align-items: baseline; gap: calc(2 * var(--u)) calc(16 * var(--u)); padding: calc(9 * var(--u)) calc(16 * var(--u));
+               font-size: max(11px, calc(16 * var(--u))); font-weight: 500; line-height: 1.3; }
+#times .tnum { text-align: right; min-width: 5.4em; }
+#lapboard { display: contents; }
+#lapboard[hidden], #lapboard > [hidden] { display: none; }
+#lapboard > i { grid-column: 1 / -1; height: 1px; margin: calc(4 * var(--u)) 0; background: var(--edge); }
+#lapboard .best { color: #ffe27a; }
+#t_ghost.faster { color: #5dff8a; } #t_ghost.slower { color: var(--hot); }
+
+#map { top: calc(16 * var(--u)); right: calc(18 * var(--u)); width: min(calc(300 * var(--u)), 38vw, 42vh); height: min(calc(300 * var(--u)), 38vw, 42vh); border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.4); }
+#testTimes { display: none; right: calc(18 * var(--u)); top: calc(min(300 * var(--u), 38vw, 42vh) + 26 * var(--u)); font-size: max(11px, calc(13 * var(--u))); background: #160e29ba; padding: 4px 8px; border-radius: 6px; }
+body.test:not(.inmenu) #testTimes { display: block; }
+
+/* bottom right: the picked speedometer, always 380 x 112. Motorsport is drawn here, the other styles on the canvas (hud/speedos.js) */
+#speedo { right: calc(22 * var(--u)); bottom: calc(18 * var(--u)); width: calc(380 * var(--s)); height: calc(112 * var(--s)); }
+#speedoPic { display: block; width: 100%; height: 100%; }
+#speedo.gauge #speedoPic, #speedo:not(.gauge) #gauge { display: none; }
+#gauge { position: absolute; inset: 0 calc(10 * var(--s)); }
+#gauge > .in { position: absolute; inset: 0; }
+#gauge .in > * { position: absolute; }
+#rpm { left: calc(9 * var(--s)); top: calc(7 * var(--s)); width: calc(98 * var(--s)); height: calc(98 * var(--s)); overflow: visible; }
+#rpm path { fill: none; stroke-width: 7; stroke-dasharray: 100px 200px; }
+#rpm .track { stroke: rgba(255, 255, 255, 0.16); }
+#rpm .red { stroke: rgba(255, 77, 109, 0.6); stroke-dasharray: 10px 200px; stroke-dashoffset: -90px; }
+@property --rpm { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --boost { syntax: '<number>'; inherits: false; initial-value: 0; }
+#rpmArc { --rpm: 0; stroke: #fff; stroke-dashoffset: calc(100px * (1 - var(--rpm))); }
+#gauge.hotrev #rpmArc { stroke: var(--hot); }
+#gauge .gear { left: calc(9 * var(--s)); width: calc(98 * var(--s)); top: calc(33 * var(--s)); text-align: center; font-size: calc(42 * var(--s)); font-weight: 900; line-height: 1; }
+#gauge .gcap { left: calc(9 * var(--s)); width: calc(98 * var(--s)); top: calc(85 * var(--s)); text-align: center; }
+#gauge .gcap, #gauge .gunit { font: 600 calc(13 * var(--s))/1 var(--body); letter-spacing: 0.08em; color: var(--dim); }
+#gauge .gunit { right: calc(16 * var(--s)); bottom: calc(15 * var(--s)); }
+#gauge .kmh { right: calc(62 * var(--s)); bottom: calc(9 * var(--s)); font-size: calc(54 * var(--s)); font-weight: 900; line-height: 1; }
+#boost { left: calc(124 * var(--s)); right: calc(8 * var(--s)); top: calc(12 * var(--s)); height: calc(20 * var(--s)); overflow: hidden; border-radius: calc(3 * var(--s));
+         background: rgba(255, 255, 255, 0.14); transform: skewX(calc(-1 * var(--slant))); }
+#boostFill { --boost: 0; position: absolute; inset: 0; background: var(--cool); transform: scaleX(var(--boost)); transform-origin: 0 50%; will-change: transform; }
+#gauge.low #boostFill { opacity: 0.4; }
+#gauge.boosting #boostFill { background: #b8f6ff; }
+#boost u { position: absolute; left: 20%; top: 0; bottom: 0; width: calc(2 * var(--s)); background: rgba(255, 255, 255, 0.85); }        /* nitro fires from here up */
+#boost span { position: absolute; right: calc(9 * var(--s)); top: 0; font: 700 calc(12 * var(--s))/calc(20 * var(--s)) var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: #fff;
+              transform: skewX(var(--slant)); text-shadow: 0 0 3px #0a0c10, 0 0 2px #0a0c10; }
+
+/* middle: messages, the split cards, the Slipstream tag */
+#notice { top: 15%; left: 0; right: 0; text-align: center; font-size: calc(26 * var(--u)); font-weight: 700; color: var(--hot); }
+/* centred at 60% of the screen's height, measured from the bottom (Joshua 12-24) */
+#slipTag { top: 40%; left: 50%; transform: translate(-50%, -50%); font-weight: 700; font-size: max(12px, calc(14 * var(--u))); letter-spacing: 0.14em; text-transform: uppercase; color: var(--cool);
+           opacity: 0; transition: opacity 0.25s; white-space: nowrap; }
+body.test #slipTag { display: none; }
+/* your time on the left of the middle, the gap on the right, so neither moves when the other comes in (hud/splits.js) */
+#split.hud { bottom: calc(60% + 11 * var(--u)); left: 0; right: 0; display: grid; grid-template-columns: 1fr 1fr; gap: calc(12 * var(--u)); opacity: 0; transition: opacity 0.35s; }
+#split.hud.show { opacity: 1; transition-duration: 0.12s; }
+#split .card { visibility: hidden; text-align: center; }
+#split .card.on { visibility: visible; }
+#spOwn { justify-self: end; } #spGap { justify-self: start; }
+#split.solo { grid-template-columns: 1fr; } #split.solo #spOwn { justify-self: center; } #split.solo #spGap { display: none; }
+#split .in { padding: calc(6 * var(--u)) calc(18 * var(--u)) calc(7 * var(--u)); }
+#split small { display: block; font: 600 max(10px, calc(13 * var(--u)))/1.3 var(--body); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); }
+#split b { font-size: calc(34 * var(--u)); font-weight: 900; line-height: 1.15; }
+#split .faster b { color: #5dff8a; } #split .slower b { color: #ff8096; } #split .record :is(b, small) { color: #ffe27a; }
+
+#keys { left: calc(18 * var(--u)); bottom: calc(16 * var(--u)); font-size: max(11px, calc(13 * var(--u))); color: var(--dim); line-height: 1.5; }
+#hud #keys { font-family: var(--body); }
+#keys b { color: var(--ink); font-weight: 600; }
+
+@media (max-width: 640px) { #keys { display: none; } }
+body.touch #speedo { right: auto; left: 50%; transform: translateX(-50%); bottom: 10px; --s: 0.79px; }
+body.touch #keys { display: none; }
+/* phones held sideways */
+@media (max-height: 500px) {
+  #hud { --u: 0.7px; }
+  :root.uipick #hud { --u: 0.7px; }
+  #hudleft { top: 8px; left: calc(14px + env(safe-area-inset-left)); gap: 5px; }
+  #topleft > .in { gap: 14px; padding: 4px 12px 5px; }
+  #times > .in { padding: 4px 11px; gap: 0 10px; }
+  #lapboard .old { display: none; }                     /* only the last lap, so the road stays clear */
+  #map { top: 8px; right: calc(10px + env(safe-area-inset-right)); width: min(192px, 38vw, 42vh); height: min(192px, 38vw, 42vh); }
+  #speedo { --s: 0.68px; }
+  body.touch #speedo { bottom: 5px; --s: 0.46px; }      /* small enough to leave the whole car showing (Joshua 12-24) */
+  #notice { font-size: 20px; }
+  #split .in { padding: 2px 12px 3px; } #split b { font-size: 20px; }      /* clear of the mirror */
+}
+
+/* start, pause and results: the same dark glass and slant */
+.raceTimes { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin: 8px 10px 12px; font-variant-numeric: tabular-nums; }
+.raceTimes > div { padding: 4px 12px 5px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 4px; transform: skewX(-10deg); text-align: center; }
+.raceTimes :is(small, b) { display: block; transform: skewX(10deg); }
+#panel .raceTimes small, #tmenu .raceTimes small { font: 600 11px/1.3 var(--body); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); }
+.raceTimes b { font: 700 15px/1.25 'SC2 Timing', var(--display); color: var(--ink); }
+.raceTimes .best b { color: #ffe27a; }
+#tmenu .raceTimes { justify-content: flex-start; }
+#tmenu[open] { background: rgba(10, 12, 16, 0.86); border-radius: 8px; border-color: rgba(255, 255, 255, 0.16); }
+#tmenu::backdrop { background: rgba(10, 12, 16, 0.45); }
+/* Continue: the same dim and blur as the backdrop, with --k going from 1 to 0 (updateResume in menus.js) */
+#resumeVeil { position: fixed; inset: 0; z-index: 23; pointer-events: none; --k: 1; zoom: var(--ui);
+              background: rgba(10, 12, 16, calc(0.45 * var(--k))); backdrop-filter: blur(calc(6px * var(--k))); }
+#resumeVeil[hidden] { display: none; }
+#tmenu { z-index: 24; }
+#tmenu:not([data-page="settings"]) > button { width: calc(100% - 16px); margin-left: 8px; border-radius: 5px; transform: skewX(-10deg); }
+#tmenu:not([data-page="settings"]) > button > * { transform: skewX(10deg); }
+#loading { background: rgba(10, 12, 16, 0.5); }
+#loading .tile { background: rgba(10, 12, 16, 0.65); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 6px; }
+#panel.endscreen { background: rgba(10, 12, 16, 0.72); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 8px; }
+@media (max-height: 500px) { #panel.endscreen { padding: 8px 18px; } .raceTimes { gap: 3px 8px; margin: 3px 6px 6px; } .raceTimes > div { padding: 1px 8px 2px; } .raceTimes b { font-size: 13px; } }
+@media (max-height: 480px) { #tmenu[data-page="main"] > p { display: none; } #tmenu[data-page="main"] > button { padding: 6px 14px; margin-top: 4px; } #tmenu[data-page="main"] footer button { padding: 6px 4px; } }

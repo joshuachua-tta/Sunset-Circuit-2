@@ -11,9 +11,10 @@ function tapKey(code) {
   window.dispatchEvent(new KeyboardEvent('keyup', { code }));
 }
 function padContainer() {
-  if (paused) return $('tmenu');
+  if (paused) return resuming ? null : $('tmenu');
   if (buyAsk) return $('buyask');
   if (cartOpen) return $('cartwin');
+  if (radio.open && state === 'menu') return radio.el;
   if (rewardOn) return $('rewards');
   if (state === 'loading') return $('loading');
   if (!$('lbview').classList.contains('hidden')) return $('lbview');

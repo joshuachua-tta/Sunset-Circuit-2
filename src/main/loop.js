@@ -22,6 +22,7 @@ function frame(now) {
   const dt = clamp((now - last) / 1000, 0, 0.05);
   last = now;
   const pace = finishPace();                    // slow motion after the finish line (finish-show.js)
+  if (resuming) updateResume(now);
   if (!paused) {
     clock += dt * pace;
     if (state === 'countdown' && intro > 0) intro -= dt;
@@ -132,5 +133,5 @@ async function renderSong(id, seconds) {
   for (let i = 0; i < d.length; i++) { peak = Math.max(peak, Math.abs(d[i])); sum += d[i] * d[i]; }
   return { peak: +peak.toFixed(3), rms: +Math.sqrt(sum / d.length).toFixed(3) };
 }
-window.SunsetCircuit = { TRACKS, renderSong, get musicStep() { return music.step; }, get musicFile() { return musicFile.id; }, get musicChorusIn() { return audio && musicFile.src ? +(musicFile.chorusAt - audio.ctx.currentTime).toFixed(3) : null; }, get state() { return state; }, get cars() { return cars; }, player,
+window.SunsetCircuit = { TRACKS, renderSong, get musicStep() { return music.step; }, get musicFile() { return musicFile.id; }, get radio() { return { on: radio.on, playing: !!radio.src, station: radio.station.id, song: radioId(), at: radioAt(), open: radio.open }; }, radioSeek(s) { radioHush(0.02); radio.at = s; }, get musicChorusIn() { return audio && musicFile.src ? +(musicFile.chorusAt - audio.ctx.currentTime).toFixed(3) : null; }, get state() { return state; }, get cars() { return cars; }, player,
   get raceTime() { return raceTime; }, get paused() { return paused; }, touch, get frameInfo() { return renderer.info.render; } };

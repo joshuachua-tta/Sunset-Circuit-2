@@ -97,14 +97,21 @@ function drawMap() {
   g.restore();
 }
 
-// the speedometer you picked in the Garage (custom.speedo, hud/speedos.js), 30 times a second
+// Text on the race display: written only when it changes, never as HTML.
+const hudEl = {};
+for (const id of ['pos', 'posSuf', 'lap', 't_race', 't_lap', 't_best', 'notice', 'slipTag', 'kmh', 'gearNo', 'gauge', 'rpmArc', 'boostFill', 'speedo']) hudEl[id] = $(id);
+function hudText(el, text) { text = String(text); if (el.hudWas !== text) { el.hudWas = text; el.textContent = text; } }
+function hudVar(el, name, v) { v = v.toFixed(3); if (el.hudWas !== v) { el.hudWas = v; el.style.setProperty(name, v); } }
+
+// The speedometer you picked in the Garage (custom.speedo, hud/speedos.js). Motorsport is drawn by the page itself:
+// its arc and bar move every frame, its numbers 20 times a second. The canvas styles are painted 30 times a second.
 const speedoPic = $('speedoPic').getContext('2d');
 let speedoTick = 0, speedoDist = 0, speedoSized = false;       // resize() clears speedoSized
 function sizeSpeedo() {                                // as sharp as the screen
-  const shown = speedoPic.canvas.clientWidth;
+  const shown = speedoPic.canvas.clientWidth;          // real pixels: the race display is not zoomed
   if (!shown) return;                                  // hidden for now: measure it once it shows
   speedoSized = true;
-  const w = Math.round(clamp(shown * uiS * Math.min(3, window.devicePixelRatio || 1), 175, 1140));
+  const w = Math.round(clamp(shown * Math.min(3, window.devicePixelRatio || 1), 175, 1140));
   if (w === speedoPic.canvas.width) return;
   speedoPic.canvas.width = w; speedoPic.canvas.height = Math.round(SPEEDO_H * w / SPEEDO_W);
   speedoBacks.clear();
@@ -112,12 +119,24 @@ function sizeSpeedo() {                                // as sharp as the screen
 function updateSpeedo(dt) {
   if (state === 'menu' || state === 'loading' || paused) return;
   const v = Math.abs(player.speed || 0), gear = player.gear || 0;
+  const revsNow = () => speedoRevs(v / speedScale(), gear, ENGINE_VOICES[(ENGINE_TUNES[carType.id] || ENGINE_TUNES.minos)[0]].electric);
+  const live = custom.speedo === 'classic', nitro = mode === 'test' ? 0 : player.nitro;     // Track Test has no nitro
+  if (hudEl.speedo.classList.contains('gauge') !== live) { hudEl.speedo.classList.toggle('gauge', live); speedoSized = false; }
   speedoDist += v * dt; speedoTick -= dt;
+  if (live) {
+    const revs = revsNow(), cls = hudEl.gauge.classList;
+    hudVar(hudEl.rpmArc, '--rpm', revs);
+    hudVar(hudEl.boostFill, '--boost', clamp(nitro, 0, 1));
+    cls.toggle('hotrev', revs > 0.93); cls.toggle('low', nitro < NITRO_MIN && !player.nitroOn); cls.toggle('boosting', !!player.nitroOn);
+    if (speedoTick > 0) return;
+    speedoTick = 1 / 20;
+    hudText(hudEl.kmh, Math.round(v * 3.6)); hudText(hudEl.gearNo, gear + 1);
+    return;
+  }
   if (speedoTick > 0) return;
   speedoTick = 1 / 30;
   if (!speedoSized) sizeSpeedo();
-  const nitro = mode === 'test' ? 0 : player.nitro;     // Track Test has no nitro
-  drawSpeedo(speedoPic, custom.speedo, { kmh: v * 3.6, gear: gear + 1, revs: speedoRevs(v / speedScale(), gear, ENGINE_VOICES[(ENGINE_TUNES[carType.id] || ENGINE_TUNES.minos)[0]].electric),
+  drawSpeedo(speedoPic, custom.speedo, { kmh: v * 3.6, gear: gear + 1, revs: revsNow(),
     nitro, low: nitro < NITRO_MIN && !player.nitroOn, boost: !!player.nitroOn, t: clock, dist: speedoDist }, speedoPic.canvas.width);
 }
 
@@ -136,16 +155,16 @@ function updateHud(dt, now) {
   hudTick -= dt;
   if (hudTick > 0) return;
   hudTick = 0.05;
-  $('slipTag').style.opacity = player.inTow && state === 'race' ? 1 : (player.tow || 0) * 0.5;
-  { const n = standings().indexOf(player) + 1, o = ordinal(n); $('pos').textContent = n; $('posSuf').textContent = o.slice(String(n).length); }
-  $('lap').textContent = clamp(player.lapsDone + 1, 1, LAPS);
-  $('t_race').textContent = fmt(player.finish != null ? player.finish : raceTime);
-  $('t_lap').textContent = fmt(player.finish != null || (rolling() && !player.timing) ? null : raceTime - player.lapStart);
+  hudEl.slipTag.style.opacity = player.inTow && state === 'race' ? 1 : (player.tow || 0) * 0.5;
+  { const n = standings().indexOf(player) + 1, o = ordinal(n); hudText(hudEl.pos, n); hudText(hudEl.posSuf, o.slice(String(n).length)); }
+  hudText(hudEl.lap, clamp(player.lapsDone + 1, 1, LAPS));
+  hudText(hudEl.t_race, fmt(player.finish != null ? player.finish : raceTime));
+  hudText(hudEl.t_lap, fmt(player.finish != null || (rolling() && !player.timing) ? null : raceTime - player.lapStart));
   if (mode === 'test' && player.rec) {
     $('testTimes').textContent = cars.filter(c => !c.isPlayer).map(c => c.name + ' ' + fmt(c.lastTestLap)).join(' · ');
     $('laps').textContent = player.rec.clean ? ' · Clean' : ' · Invalid';
-    $('t_best').textContent = fmt(learned?.m === 'test' ? learned.t : null);
-  } else $('t_best').textContent = fmt(bestLap);
+    hudText(hudEl.t_best, fmt(learned?.m === 'test' ? learned.t : null));
+  } else hudText(hudEl.t_best, fmt(bestLap));
   let notice = toastTime > 0 ? toast : '';
   if (paused) notice = '';
   else if (state === 'race') {
@@ -154,7 +173,6 @@ function updateHud(dt, now) {
     const left = idleSecondsLeft();
     if (left <= IDLE_WARNING) notice = 'Make progress or DNF in ' + left + 's';
   }
-  if ($('notice').textContent !== notice) $('notice').textContent = notice;
-
+  hudText(hudEl.notice, notice);
 }
 

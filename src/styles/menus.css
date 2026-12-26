@@ -80,7 +80,7 @@
 @keyframes lvlPop { 0% { transform: scale(1); } 35% { transform: scale(1.45); } 100% { transform: scale(1); } }
 .lvl span { font-family: var(--display); font-weight: 700; font-size: 20px; color: var(--cool); font-variant-numeric: tabular-nums; }
 .xpbar { height: 14px; border-radius: 7px; background: rgba(255, 246, 233, 0.12); overflow: hidden; }
-.xpbar u { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), #ffe08a); box-shadow: 0 0 12px rgba(255, 200, 90, 0.6); }
+.xpbar u { display: block; height: 100%; transform: scaleX(0); transform-origin: 0 50%; background: linear-gradient(90deg, var(--accent), #ffe08a); box-shadow: 0 0 12px rgba(255, 200, 90, 0.6); }
 #panel .xpline { display: flex; justify-content: space-between; font-size: 14px; font-variant-numeric: tabular-nums; }
 #panel .xpline .cr { color: var(--accent); }
 #panel.endscreen .levelup { min-height: 1em; }
@@ -153,14 +153,6 @@ body.inmenu #topleft, body.inmenu #times, body.inmenu #map, body.inmenu #speedo,
 .bar { width: min(420px, 90%); height: 10px; border-radius: 5px; background: rgba(255, 246, 233, 0.15); overflow: hidden; }
 .bar i { display: block; height: 100%; width: 0; background: var(--accent); }
 
-@media (max-width: 640px) {
-  #keys { display: none; }
-  #map { width: min(220px, 38vw, 42vh); height: min(220px, 38vw, 42vh); }
-  #topleft { gap: 16px; }
-  #topleft .value { font-size: 24px; }
-  #topleft .value.pos { font-size: 34px; }
-  #topleft .value.pos small { font-size: 18px; }
-}
 /* Performance section (12-11): PI, skill points, +/- per stat */
 .perf { max-width: 560px; }
 .perfhead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 2px 0 6px; font-size: 13px; color: var(--dim); }

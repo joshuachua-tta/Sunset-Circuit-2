@@ -5,7 +5,7 @@
 // Trial, or by a top 3 overall in a championship it is part of, all on any difficulty. The first three tracks of the
 // higher levels open through their championship (cups.js). Saved: track medals (profile.stats.best), Time Trial medals
 // (profile.tmedals) and the layouts of beaten championships (profile.passed). profile.allTracks opens everything.
-const TEACHER_CODE = 'openroad';           // Settings > Teacher code (or type it in the menus) opens every track
+const TEACHER_CODE = 'openroad';           // Settings > Teacher code (or type it in the menus) starts test mode
 if (!profile.passed || typeof profile.passed !== 'object') profile.passed = {};
 saveProfile();
 const trackCleared = def => !!profile.passed[def.id] || MEDAL_DIFFS.some(d => profile.stats.best[def.id + '|' + d] <= 3 || ownMedal(def.id, d) >= 3);
@@ -60,9 +60,22 @@ function payFirstClears(layouts) {
   return cr;
 }
 if (!profile.firsts || typeof profile.firsts !== 'object') profile.firsts = {};
-function openAllTracks() {
-  profile.allTracks = true; saveProfile();
-  toast = 'Every track is open'; toastTime = 2.5; levelChime();
+// Test mode (Joshua 12-26): the teacher code opens every track, gives every car with all its skill points, and shows the
+// test tools in Settings. It lasts until a reload. Nothing done in it is saved (store.hold), and Time Trial laps don't count.
+let testMode = false;
+function startTestMode() {
+  if (testMode) return;
+  testMode = true; store.hold = {};
+  peekCar(null);
+  profile.allTracks = true;
+  for (const c of BUILT_CARS) {
+    if (!owns(c)) profile.owned.push(c.id);
+    profile.up[c.id] = { sp: SKILL_PRICE[c.tier].max, s: upOf(c).s };
+  }
+  const credits = profile.credits;
+  checkAch(); checkMiles(); checkTitles();     // what the new cars earn is settled here, not after the first race
+  profile.credits = credits; saveProfile();
+  toast = 'Test mode: everything is open, nothing is saved'; toastTime = 3; levelChime();
 }
 // Never leave the menus on a layout that is still locked.
 function toOpenTrack() {

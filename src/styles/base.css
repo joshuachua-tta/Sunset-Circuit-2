@@ -35,29 +35,10 @@ body.fx-grade #view { filter: saturate(1.2) contrast(1.1) brightness(0.97); }
 .hud { position: absolute; pointer-events: none; font-family: var(--display);
        text-shadow: 0 2px 6px rgba(20, 8, 30, 0.75); font-variant-numeric: tabular-nums; }
 /* Menu + HUD size on big screens: --ui comes from applyUiScale (main/resize.js), 1 on phones/laptops.
-   The mirror and plates are sized in JS instead (renderMirror, plate scale). */
+   The race display has its own unit, --u (styles/hud.css). The mirror and plates are sized in JS instead (renderMirror, plate scale). */
 :root { --ui: 1; }
-#panel, #lbview, #loading, #tmenu, #tpreview, .buyask, .buyok, .gpeek, .hud:not(#mirror) { zoom: var(--ui); }
+#panel, #lbview, #loading, #tmenu, #tpreview, .buyask, .buyok, .gpeek, #flash { zoom: var(--ui); }
 .label { font-family: var(--body); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
-#topleft { top: 16px; left: 18px; display: flex; gap: 26px; }
-#topleft .value { font-size: 30px; font-weight: 900; line-height: 1.1; }
-#topleft .value small { font-size: 16px; color: var(--dim); font-weight: 500; }
-#topleft .value.pos { font-size: 42px; line-height: 0.95; font-weight: 900; }
-#topleft .value.pos small { font-size: 22px; color: var(--ink); font-weight: 700; margin-left: 1px; }
-#times { top: 84px; left: 18px; font-size: 16px; display: grid; grid-template-columns: auto auto; gap: 2px 12px; }
-#testTimes { display: none; right: 18px; top: calc(min(300px, 38vw, 42vh) + 26px); font-size: 13px; background: #160e29ba; padding: 4px 8px; border-radius: 6px; }
-body.test:not(.inmenu) #testTimes { display: block; }
-#map { top: 16px; right: 18px; width: min(300px, 38vw, 42vh); height: min(300px, 38vw, 42vh); border-radius: 50%; border: 2px solid rgba(255, 246, 233, 0.35); }
-/* the picked speedometer: one canvas, 380 x 112 (hud/speedos.js) */
-#speedo { right: 22px; bottom: 18px; width: min(380px, 46vw); }
-#speedoPic { display: block; width: 100%; aspect-ratio: 380 / 112; }
-/* Slipstream tag, centred at 60% of the screen's height, measured from the bottom (Joshua 12-24), in the HUD font */
-#slipTag { top: 40%; left: 50%; transform: translate(-50%, -50%); font-family: var(--display); font-weight: 700; font-size: 14px;
-           letter-spacing: 0.14em; text-transform: uppercase; color: var(--cool); text-shadow: 0 2px 6px rgba(20, 8, 30, 0.8);
-           opacity: 0; transition: opacity 0.25s; white-space: nowrap; }
-body.test #slipTag { display: none; }
-#keys { left: 18px; bottom: 16px; font-family: var(--body); font-size: 13px; color: var(--dim); line-height: 1.5; }
-#keys b { color: var(--ink); font-weight: 600; }
 /* TV-style race start (Joshua 12-01): letterbox bars, everything but the countdown hidden, a soft flash at GO */
 .lb { position: fixed; left: 0; right: 0; height: 0; background: #000; z-index: 18; pointer-events: none; }
 #lbTop { top: 0; } #lbBot { bottom: 0; }
@@ -68,8 +49,8 @@ body.cine .hud:not(#flash), body.cine #plates { opacity: 0; transition: none; }
 #whiteflash.go { animation: goflash 0.7s ease-out; }
 @keyframes goflash { from { opacity: 0.32; } to { opacity: 0; } }
 #flash { top: 26%; left: 0; right: 0; text-align: center; font-size: 84px; font-weight: 700; color: var(--accent); }
-/* name plates over the nearest rivals: TV-graphics style */
-#plates { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+/* name plates over the nearest rivals: TV-graphics style. The z-index keeps their own order (zIndex in mirror-and-plates.js) under the race display and menus */
+#plates { position: absolute; inset: 0; z-index: 9; pointer-events: none; overflow: hidden; }
 .plate { position: absolute; left: 0; top: 0; display: none; white-space: nowrap; transform-origin: 50% 100%;
          font-family: var(--display); font-style: italic; font-weight: 700; font-size: 15px; line-height: 1; }
 .plate .in { display: flex; transform: skewX(-12deg); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4); }
@@ -79,7 +60,6 @@ body.cine .hud:not(#flash), body.cine #plates { opacity: 0; transition: none; }
 .plate .nm { background: rgba(20, 10, 36, 0.88); color: #fff6e9; text-transform: uppercase; letter-spacing: 0.06em; }
 #mirror { top: 10px; left: 50%; transform: translateX(-50%); border: 3px solid rgba(26, 14, 44, 0.85);
           border-radius: 10px; box-shadow: 0 4px 14px rgba(20, 8, 30, 0.5); display: none; }
-#notice { top: 15%; left: 0; right: 0; text-align: center; font-size: 26px; font-weight: 700; color: var(--hot); }
 #panel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
          width: min(440px, calc(100% - 32px)); padding: 26px 28px; border-radius: 14px;
          background: var(--panel); backdrop-filter: blur(6px); text-align: left; }

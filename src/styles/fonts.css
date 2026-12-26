@@ -7,6 +7,11 @@
 @font-face { font-family: 'Titillium Web'; font-style: normal; font-weight: 700; font-display: block; src: url(data:font/woff2;base64,@asset(fonts/titillium-web-700.woff2)) format('woff2'); }
 @font-face { font-family: 'Titillium Web'; font-style: normal; font-weight: 900; font-display: block; src: url(data:font/woff2;base64,@asset(fonts/titillium-web-900.woff2)) format('woff2'); }
 @font-face { font-family: 'Titillium Web'; font-style: italic; font-weight: 700; font-display: block; src: url(data:font/woff2;base64,@asset(fonts/titillium-web-700-italic.woff2)) format('woff2'); }
+/* SC2 Timing: Orbitron's digits on equal widths. Orbitron has no tabular digits (its 1 is half as wide), so
+   font-variant-numeric alone cannot stop running times from shaking. Digits only: everything else falls through to Orbitron. */
+@font-face { font-family: 'SC2 Timing'; font-weight: 500; font-display: block; unicode-range: U+30-39; src: url(data:font/woff2;base64,@asset(fonts/sc2-timing-500.woff2)) format('woff2'); }
+@font-face { font-family: 'SC2 Timing'; font-weight: 700; font-display: block; unicode-range: U+30-39; src: url(data:font/woff2;base64,@asset(fonts/sc2-timing-700.woff2)) format('woff2'); }
+@font-face { font-family: 'SC2 Timing'; font-weight: 900; font-display: block; unicode-range: U+30-39; src: url(data:font/woff2;base64,@asset(fonts/sc2-timing-900.woff2)) format('woff2'); }
 /* billboard fonts (12-01) */
 @font-face{font-family:'Racing';font-weight:400;src:url(data:font/woff2;base64,@asset(fonts/racing-400.woff2))}
 @font-face{font-family:'Bebas';font-weight:400;src:url(data:font/woff2;base64,@asset(fonts/bebas-400.woff2))}

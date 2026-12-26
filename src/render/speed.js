@@ -19,7 +19,7 @@ function drawRush() {
     rushCanvas.hidden = true; return;
   }
   rushCanvas.hidden = false;
-  const w = Math.min(canvas.clientWidth,1280), h = Math.round(w * canvas.clientHeight / canvas.clientWidth);
+  const w = Math.min(viewW,1280), h = Math.round(w * viewH / viewW);
   if (rushCanvas.width !== w || rushCanvas.height !== h) { rushCanvas.width=w; rushCanvas.height=h; }
   const g = rushCtx, cx = w*(.5-travelBias()*.48), cy = h*.47;
   g.clearRect(0,0,w,h);

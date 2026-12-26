@@ -149,6 +149,7 @@ function lbSavePending(pend) {
 }
 
 async function lbSubmit({ board, lap, car, cid, look, ghost, rename } = {}) {
+  if (testMode) return 'test';                         // nothing from test mode goes online
   try {
     await lbLock('pending', () => {
       const pend = lbJSON('lbPending') || {}, mine = lbJSON('lbMine') || {};
@@ -345,6 +346,7 @@ async function lbFill(box, board, title, status) {
     '<button type="button" class="chip on" data-lbsave>' + (status === 'noname' ? 'Post my time' : 'Save name') + '</button></div>';
   const msg = status === 'storage' ? '<p class="lineinfo">Upload paused. Check your browser storage and use your original player profile.</p>'
     : status === 'offline' ? '<p class="lineinfo">Couldn\'t reach the leaderboard. Your time will post the next time you play online.</p>'
+    : status === 'test' ? '<p class="lineinfo">Test mode: these laps were not posted.</p>'
     : status === 'noname' ? '<p class="lineinfo">Add a driver name to post your time.</p>' : '';
   box.innerHTML = '<div class="label">' + title + '</div><p class="lineinfo">Loading…</p>';
   let body;

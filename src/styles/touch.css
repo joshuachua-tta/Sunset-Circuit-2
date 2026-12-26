@@ -58,8 +58,6 @@ body.touch.cine #tpause { opacity: 0; }
   #tmenu h2 { margin:2px 0; }
 }
 body.touch.racing.paused #tpause { display: none; }
-body.touch #speedo { right: auto; left: 50%; transform: translateX(-50%); bottom: 10px; width: 300px; }
-body.touch #keys { display: none; }
 /* portrait phone: ask for landscape */
 @media (orientation: portrait) {
   body.touch #rotate { display: flex; position: fixed; inset: 0; z-index: 40; background: #1a0e2c; color: var(--ink);
@@ -77,19 +75,8 @@ body.touch #keys { display: none; }
   .mode { padding: 10px 12px; }
   .mode b { font-size: 20px; }
   .mode small { font-size: 13px; }
-  #topleft { top: 8px; left: calc(12px + env(safe-area-inset-left)); gap: 14px; }
-  #topleft .value { font-size: 20px; }
-  #topleft .value.pos { font-size: 30px; }
-  #topleft .value.pos small { font-size: 16px; }
-  #times { top: 52px; left: calc(12px + env(safe-area-inset-left)); font-size: 12px; }
-  #times .label { font-size: 10px; }
-  #map { top: 8px; right: calc(10px + env(safe-area-inset-right)); width: min(192px, 38vw, 42vh); height: min(192px, 38vw, 42vh); }
   #tpause { right: calc(118px + env(safe-area-inset-right)); top: 10px; }
-  #speedo { width: 260px; }
-  body.touch #speedo { bottom: 5px; width: 175px; }     /* phones: small enough to leave the whole car showing (Joshua 12-24) */
-  #slipTag { font-size: 12px; }
   #flash { font-size: 60px; }
-  #notice { font-size: 20px; }
   .plate { font-size: 12px; }
   #loading { gap: 12px; padding: 12px; justify-content: flex-start; }
   #loading h2 { font-size: 24px; }

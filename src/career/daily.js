@@ -5,6 +5,7 @@
 // six. Any difficulty and any car. The first podium of the day pays DAILY_PAY once; everything else pays as in a
 // Single Race. The day changes at midnight in Singapore. Saved: profile.dailies = { day: place } for the days that paid,
 // and profile.daily = { day, id } once a race has started, so opening a track never changes that day's race.
+// Joshua 12-26: a Single Race on the player's daily layout counts as the Daily Race while that day is unpaid (singleDay).
 // A new track needs its two ids (forward and -rev) added to both lists.
 const DAILY_PAY = 30000;                                   // any top 3 place; like race pay it also gives XP (6,000)
 const layoutsIn = list => list.trim().split(/\s+/).map(id => ALL_TRACKS.find(t => t.id === id)).filter(Boolean);
@@ -27,6 +28,8 @@ const today = () => Math.floor((Date.now() + SINGAPORE_MS) / DAY_MS);
 if (!profile.dailies || typeof profile.dailies !== 'object') profile.dailies = {};
 let dailyOn = 0, dailyBack = null, dailyDiff = null;       // the day being raced (0 = none); what to restore after; picked difficulty
 
+let singleDay = 0;                                         // the day a Single Race counts for (0 = none), set by checkSingleDay
+
 const dailyTrack = day => DAILY_CALENDAR[day % DAILY_CALENDAR.length];
 function dailyLeg(day = today()) {
   const begun = profile.daily && profile.daily.day === day && ALL_TRACKS.find(t => t.id === profile.daily.id);
@@ -36,7 +39,14 @@ function dailyLeg(day = today()) {
   const open = DAILY_FALLBACK.filter(t => trackOwned(t, t.reversed));
   return open[day % open.length];
 }
-const singleName = () => dailyOn ? 'Daily Race' : 'Single Race';
+// is this Single Race today's Daily Race too? Asked on the loading screen and again at the start, so what the race opens
+// or a midnight during it changes nothing. begin = the race is starting: keep this layout as the day's race
+function checkSingleDay(begin) {
+  const day = today();
+  singleDay = mode === 'race' && !cupOn && !dailyOn && !sunsetDuel && !profile.dailies[day] && TRACK.id === dailyLeg(day).id ? day : 0;
+  if (begin && singleDay) { profile.daily = { day, id: TRACK.id }; saveProfile(); }
+}
+const singleName = () => dailyOn || singleDay ? 'Daily Race' : 'Single Race';
 function startDaily() {
   showMenu('daily');
   if (sunsetDuel) leaveSunsetDuel();
@@ -57,12 +67,13 @@ function leaveDaily() {
 }
 // after a finished race: marks the day's first podium and returns its credits, which join the race pay (earn)
 function payDaily(place) {
-  if (!dailyOn || place > 3 || profile.dailies[dailyOn]) return 0;
-  profile.dailies[dailyOn] = place;
+  const day = dailyOn || singleDay;
+  if (!day || place > 3 || profile.dailies[day]) return 0;
+  profile.dailies[day] = place;
   return DAILY_PAY;
 }
 const dailyPrize = () => money(DAILY_PAY) + ' and ' + (DAILY_PAY / 5).toLocaleString('en-US') + ' XP';
-const dailyHint = () => dailyOn && !profile.dailies[dailyOn] ? '<p class="lineinfo">Finish in the top 3 to win <b>' + dailyPrize() + '</b>.</p>' : '';
+const dailyHint = () => (dailyOn || singleDay) && !profile.dailies[dailyOn || singleDay] ? '<p class="lineinfo">Finish in the top 3 to win <b>' + dailyPrize() + '</b>.</p>' : '';
 
 // the bar on the home screen
 function dailyBar() {

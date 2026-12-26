@@ -19,8 +19,23 @@ const SPEEDOS = (() => {
   const rand = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const bolt = (g, x, y, k) => { g.beginPath(); [[2, -8], [-5, 1.5], [-0.5, 1.5], [-2, 8], [5, -1.5], [0.5, -1.5]].forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](x + a * k, y + b * k)); g.closePath(); };
 
-  // 1 ---------------------------------------------------------------- Classic
-  const classic = {
+  // 1 ---------------------------------------------------------------- Motorsport (Joshua 12-26), everyone's first one, kept under the old id 'classic'
+  // In races the page itself draws it (#gauge in styles/hud.css), so arc and bar move every frame. This copy is for the Garage: keep the two alike.
+  const LEAN = Math.tan(Math.PI / 18), ARC0 = Math.PI * 0.75, ARC1 = Math.PI * 2.25;
+  function leaning(g, x, y, w, h, r) { g.save(); g.transform(1, 0, -LEAN, 1, LEAN * (y + h / 2), 0); rr(g, x, y, w, h, r); g.restore(); }
+  const arc = (g, a, b, c) => { g.beginPath(); g.arc(68, 56, 44, mix(ARC0, ARC1, a), mix(ARC0, ARC1, b)); g.lineWidth = 7; g.strokeStyle = c; g.stroke(); };
+  const motorsport = {
+    name: 'Motorsport', back(g) { leaning(g, 10.5, 0.5, 359, 111, 5); g.fillStyle = 'rgba(10,12,16,0.8)'; g.fill(); g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,0.2)'; g.stroke();
+      arc(g, 0, 1, 'rgba(255,255,255,0.16)'); arc(g, 0.9, 1, 'rgba(255,77,109,0.6)'); leaning(g, 134, 12, 228, 20, 3); g.fillStyle = 'rgba(255,255,255,0.14)'; g.fill();
+      txt(g, 'RPM', 68, 96, '600 13px ' + TIT, 'rgba(255,246,233,0.7)', 'center'); txt(g, 'KM/H', 354, 95, '600 13px ' + TIT, 'rgba(255,246,233,0.7)', 'right'); },
+    live(g, s) { if (s.revs > 0.005) arc(g, 0, cl(s.revs), s.revs > 0.93 ? '#ff4d6d' : '#ffffff'); txt(g, s.gear, 68, 70, '900 42px ' + ORB, '#fff6e9', 'center');
+      num(g, s.kmh, 308, 96, 45, '900 54px ' + ORB, '#fff6e9');
+      g.save(); leaning(g, 134, 12, 228, 20, 3); g.clip(); g.transform(1, 0, -LEAN, 1, LEAN * 22, 0); g.globalAlpha = s.low ? 0.4 : 1; g.fillStyle = s.boost ? '#b8f6ff' : '#4de1ff'; g.fillRect(134, 12, 228 * cl(s.nitro), 20);
+      g.globalAlpha = 1; g.fillStyle = 'rgba(255,255,255,0.85)'; g.fillRect(134 + 228 * MIN, 12, 2, 20); g.restore();
+      g.save(); g.shadowColor = '#0a0c10'; g.shadowBlur = 3; txt(g, 'NITRO', 353, 26.5, '700 12px ' + TIT, '#fff', 'right'); g.restore(); } };
+
+  // 1b --------------------------------------------------------------- Classic: the two bars of 12-24, free too
+  const bars = {
     name: 'Classic', back(g) { panel(g, 'rgba(26,14,44,0.6)', 16); for (const y of [10, 36]) { rr(g, 10, y, 360, 20, 10); g.fillStyle = 'rgba(26,14,44,0.75)'; g.fill(); }
       txt(g, 'KM/H', 226, 100, '600 13px ' + TIT, 'rgba(255,246,233,0.75)', 'right'); txt(g, 'GEAR', 16, 100, '600 13px ' + TIT, 'rgba(255,246,233,0.75)'); },
     live(g, s) {
@@ -174,7 +189,7 @@ const SPEEDOS = (() => {
       const w = 288 * s.nitro; g.save(); g.beginPath(); g.rect(78, 10, w, 22); g.clip(); g.fillStyle = s.low ? '#bfeaf3' : '#35d3f5'; g.fillRect(78, 10, w, 22); g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 2.5; g.beginPath(); for (let i = 0; i < 26; i++) { g.moveTo(74 + i * 14 + j(i, 1), 33); g.lineTo(86 + i * 14 + j(i, 2), 9); } g.stroke(); g.restore();
       g.strokeStyle = '#2b2d42'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(77 + j(1, 1), 10 + j(1, 2)); g.lineTo(367 + j(2, 1), 9 + j(2, 2)); g.lineTo(366 + j(3, 1), 32 + j(3, 2)); g.lineTo(78 + j(4, 1), 33 + j(4, 2)); g.closePath(); g.stroke(); g.beginPath(); g.moveTo(78 + 288 * MIN, 8); g.lineTo(78 + 288 * MIN + 1, 34); g.stroke(); } };
 
-  return { classic, dials, pixel, digital, doodle, tape, jet, pit, comic, street, fizz, neon };
+  return { classic: motorsport, bars, dials, pixel, digital, doodle, tape, jet, pit, comic, street, fizz, neon };
 })();
 const speedoBacks = new Map();
 // paint a style into g, w pixels wide
