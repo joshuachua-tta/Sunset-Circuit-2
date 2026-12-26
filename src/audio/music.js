@@ -73,11 +73,12 @@ const SONGS = {
   }
 };
 
-// Recorded songs (12-14): a track can play a music file instead of the sequencer. Each file is a
-// bar-aligned loop cut by audio analysis (energy, onsets and tempo; nobody listened to the cut):
-// it fades in over the race intro so `chorus` lands on GO, then loops loopStart..loopEnd (seconds into the file). The last
-// 30 ms before loopEnd is already crossfaded into the audio just before loopStart, so the jump has
-// no click. `gain` sets its level against the synth songs.
+// Recorded songs: a track can play a music file instead of the sequencer. Each file is the full recording, from its intro to
+// its real ending (12-26). The menu radio plays it once, start to end. A race fades it in over the race intro so `chorus` lands
+// on GO, then loops loopStart..loopEnd (seconds into the file) and never reaches the ending. `blend` is how many seconds
+// before loopEnd fade into the audio just before loopStart, so the jump can't be heard; loopBlend mixes that when a race loads the song.
+// `cut: true` marks a file that stops at its loop end, as there is no full recording of it yet: its blend is already in the
+// file, and the radio fades it out at loopEnd. `gain` sets a song's level against the synth songs.
 //   pineCircuit (Hillzone Scramble since 12-25): Joshua's MusicGPT demo "Pine Circuit v2" (liquid DnB, measured 174.1 BPM). The file
 //   holds the full song from its real beginning to bar 120 (2:46, cut from his WAV on 12-24); chorus = the big drop
 //   after the breakdown (bar 88); the loop wraps the post-break return at bar 120 onto the one at bar 24, so the
@@ -87,79 +88,79 @@ const PINE_CIRCUIT = '@asset(music/pine-circuit.ogg)';
 // finish-line sting (12-14): the song's last 4 s (two pickup hits into the final hit at +0.4 s, then
 // its ring-out), played when you cross the line at the end of a race
 const PINE_CIRCUIT_END = '@asset(music/pine-circuit-finish.ogg)';
-SONGS.pineCircuit = { title: 'Pine Circuit', file: PINE_CIRCUIT, sting: PINE_CIRCUIT_END, bpm: 174.125, chorus: 122.0024, loopStart: 33.976054, loopEnd: 166.294762, gain: 0.3 };
+SONGS.pineCircuit = { title: 'Pine Circuit', file: PINE_CIRCUIT, sting: PINE_CIRCUIT_END, bpm: 174.125, chorus: 122.0024, loopStart: 33.976054, loopEnd: 166.294762, cut: true, gain: 0.3 };
 // Upbeat Funky Synthwave (Joshua's song, Sunset Circuit, in place of Sunset Drive, which moved to the radio): steady
 // 136.7 BPM, drop on GO; the loop keeps the beat going, blended over 0.1 s (picked by Joshua by ear, 12-25). The title is a placeholder.
 SONGS.upbeatFunky = { title: 'Upbeat Funky Synthwave', genre: 'Funky synthwave', bpm: 136.72,
   file: '@asset(music/upbeat-funky.ogg)', sting: '@asset(music/upbeat-funky-finish.ogg)',
-  chorus: 15.373, loopStart: 78.3331, loopEnd: 162.5999, gain: 0.376 };
+  chorus: 15.373, loopStart: 78.3331, loopEnd: 162.5999, blend: 0.1, gain: 0.376 };
 // Mountain race edits. The lead-in plays once, then the loop returns just before the drop.
 SONGS.tundraTwinkle = { title: 'Tundra Twinkle', genre: 'Melodic trance', bpm: 138,
   file: '@asset(music/tundra-twinkle.ogg)', sting: '@asset(music/tundra-twinkle-finish.ogg)',
-  chorus: 9, loopStart: 8.968957, loopEnd: 106.328934, gain: 0.27 };
+  chorus: 9, loopStart: 8.968957, loopEnd: 106.328934, cut: true, gain: 0.27 };
 // Jet-Set Holiday (Joshua's song, Frostpeak Pass): evened out to a steady 155 BPM, first drop on GO; the loop goes back to
 // the calm part before that drop, blended over 60 ms (picked by Joshua by ear, 12-25).
 SONGS.jetSetHoliday = { title: 'Jet-Set Holiday', bpm: 155,
   file: '@asset(music/jet-set-holiday.ogg)', sting: '@asset(music/jet-set-holiday-finish.ogg)',
-  chorus: 28.01, loopStart: 15.6228, loopEnd: 164.259, gain: 0.437 };
+  chorus: 28.01, loopStart: 15.6228, loopEnd: 164.259, blend: 0.06, gain: 0.437 };
 // Dreamy Driving Synthwave (Joshua's song, Lakeside Sprint): steady 150 BPM, full drop on GO; the loop goes back to the calm
 // part, which builds up again, blended over 60 ms (picked by Joshua by ear, 12-25). The title is a placeholder.
 SONGS.dreamyDriving = { title: 'Dreamy Driving Synthwave', genre: 'Synthwave', bpm: 150,
   file: '@asset(music/dreamy-driving.ogg)', sting: '@asset(music/dreamy-driving-finish.ogg)',
-  chorus: 14.611, loopStart: 91.3913, loopEnd: 180.9913, gain: 0.318 };
+  chorus: 14.611, loopStart: 91.3913, loopEnd: 180.9913, blend: 0.06, gain: 0.318 };
 // Breakbeat Rock (Joshua's song, Corkscrew Ridge): steady 142 BPM, full drop on GO; the loop keeps the beat going, joined where
 // the chords and bass match, blended over 0.2 s (picked by Joshua by ear, 12-25). The title is a placeholder.
 SONGS.breakbeatRock = { title: 'Breakbeat Rock', genre: 'Breakbeat rock', bpm: 142,
   file: '@asset(music/breakbeat-rock.ogg)', sting: '@asset(music/breakbeat-rock-finish.ogg)',
-  chorus: 15.385, loopStart: 74.5085, loopEnd: 165.7631, gain: 0.562 };
+  chorus: 15.385, loopStart: 74.5085, loopEnd: 165.7631, blend: 0.2, gain: 0.562 };
 // Kiln Drive (Joshua's song, Kiln Creek): about 150 BPM, full drop on GO; the loop keeps the beat going, joined where the chords
 // and bass match, blended over 0.1 s (picked by Joshua by ear, 12-25). The title is a placeholder.
 SONGS.kilnDrive = { title: 'Kiln Drive', bpm: 150,
   file: '@asset(music/kiln-drive.ogg)', sting: '@asset(music/kiln-drive-finish.ogg)',
-  chorus: 14.06, loopStart: 58.6222, loopEnd: 151.2375, gain: 0.27 };
+  chorus: 14.06, loopStart: 58.6222, loopEnd: 151.2375, blend: 0.1, gain: 0.27 };
 // Serpent Knot (Joshua's song, Serpent Knot): steady 145 BPM, full drop on GO; the loop keeps the beat going, joined where the
 // chords and bass match, blended over 0.1 s (picked by Joshua by ear, 12-26). The title is a placeholder.
 SONGS.serpentKnot = { title: 'Serpent Knot', bpm: 145,
   file: '@asset(music/serpent-knot.ogg)', sting: '@asset(music/serpent-knot-finish.ogg)',
-  chorus: 13.839, loopStart: 86.646, loopEnd: 185.9574, gain: 0.31 };
+  chorus: 13.839, loopStart: 86.646, loopEnd: 185.9574, blend: 0.1, gain: 0.31 };
 // Cascade Gorge (Joshua's song, Cascade Gorge): steady 155 BPM, full drop on GO; the loop keeps the beat going, joined where the
 // chords and bass match; its end rings on over the first 0.5 s of the next part (loop and blend picked by Joshua, 12-26). The title is a placeholder.
 SONGS.cascadeGorge = { title: 'Cascade Gorge', bpm: 155,
   file: '@asset(music/cascade-gorge.ogg)', sting: '@asset(music/cascade-gorge-finish.ogg)',
-  chorus: 13.56, loopStart: 86.8159, loopEnd: 185.9107, gain: 0.353 };
+  chorus: 13.56, loopStart: 86.8159, loopEnd: 185.9107, blend: 0.5, gain: 0.353 };
 // Veil Falls (Joshua's song, Veil Falls): steady 173 BPM, full drop on GO; the loop hushes for a few seconds, then goes back to
 // the middle drop, blended over 60 ms (picked by Joshua by ear, 12-26). The title is a placeholder.
 SONGS.veilFalls = { title: 'Veil Falls', bpm: 173,
   file: '@asset(music/veil-falls.ogg)', sting: '@asset(music/veil-falls-finish.ogg)',
-  chorus: 22.395, loopStart: 66.7694, loopEnd: 155.5555, gain: 0.307 };
+  chorus: 22.395, loopStart: 66.7694, loopEnd: 155.5555, blend: 0.06, gain: 0.307 };
 // Orchid Basin (Joshua's song, Orchid Basin): about 126.5 BPM, full band on GO; the loop keeps the beat going, joined where the chords
 // and bass match; its end rings on over the first 0.5 s of the next part (picked by Joshua by ear, 12-26). The title is a placeholder.
 SONGS.orchidBasin = { title: 'Orchid Basin', bpm: 126.5,
   file: '@asset(music/orchid-basin.ogg)', sting: '@asset(music/orchid-basin-finish.ogg)',
-  chorus: 14.418, loopStart: 62.4121, loopEnd: 153.4705, gain: 0.366 };
+  chorus: 14.418, loopStart: 62.4121, loopEnd: 153.4705, blend: 0.5, gain: 0.366 };
 // Rainbird Run (Joshua's song, jungle electro house): steady 150 BPM, the first drop lands on GO; the loop thins out for a
 // moment, then lands on an earlier drop (picked by Joshua by ear, 12-26). The title is a placeholder.
 SONGS.rainbirdRun = { title: 'Rainbird Run', bpm: 150,
   file: '@asset(music/rainbird-run.ogg)', sting: '@asset(music/rainbird-run-finish.ogg)',
-  chorus: 13.173, loopStart: 64.3530, loopEnd: 157.1530, gain: 0.306 };
+  chorus: 13.173, loopStart: 64.3530, loopEnd: 157.1530, blend: 0.06, gain: 0.306 };
 SONGS.acrossTheDivide = { title: 'Across the Divide', genre: 'Uplifting trance', bpm: 161,
   file: '@asset(music/across-the-divide.ogg)', sting: '@asset(music/across-the-divide-finish.ogg)',
-  chorus: 9, loopStart: 8.967506, loopEnd: 107.257506, gain: 0.4 };
+  chorus: 9, loopStart: 8.967506, loopEnd: 107.257506, cut: true, gain: 0.4 };
 SONGS.summitSleigh = { title: 'Summit Sleigh Ride', genre: 'Bubblegum dance', bpm: 160,
   file: '@asset(music/summit-sleigh.ogg)', sting: '@asset(music/summit-sleigh-finish.ogg)',
-  chorus: 9, loopStart: 8.963243, loopEnd: 154.465243, gain: 0.28 };
+  chorus: 9, loopStart: 8.963243, loopEnd: 154.465243, cut: true, gain: 0.28 };
 SONGS.aboveTheClouds = { title: 'Above the Clouds', genre: 'Liquid drum and bass', bpm: 170,
   file: '@asset(music/above-the-clouds.ogg)', sting: '@asset(music/above-the-clouds-finish.ogg)',
-  chorus: 9, loopStart: 8.961814, loopEnd: 167.071814, gain: 0.296 };
-// Classy Display (Joshua's song, on Sunset Circuit Radio; first made for My Profile, 12-26): about 108 BPM, plays its intro once, then loops between matching
-// drops; its end rings on over the first 0.5 s of the next part (picked by Joshua by ear). Not a race song, so it has no finish music.
+  chorus: 9, loopStart: 8.961814, loopEnd: 167.071814, cut: true, gain: 0.296 };
+// Songs that are only on the radio need no loop points and no finish music.
+// Classy Display (Joshua's song, on Sunset Circuit Radio; first made for My Profile, 12-26).
 SONGS.classyDisplay = { title: 'Classy Display', bpm: 108,
   file: '@asset(music/classy-display.ogg)',
-  chorus: 0, loopStart: 62.2535, loopEnd: 115.2942, gain: 0.394 };
-// Sunset Drive (Joshua's song): once on Sunset Circuit, now a radio song. The full recording, with its own ending.
-SONGS.sunsetDrive = { title: 'Sunset Drive', bpm: 108, whole: true,
+  gain: 0.394 };
+// Sunset Drive (Joshua's song): once on Sunset Circuit, now a radio song.
+SONGS.sunsetDrive = { title: 'Sunset Drive', bpm: 108,
   file: '@asset(music/sunset-drive.ogg)',
-  chorus: 0, loopStart: 0, loopEnd: 227.9, gain: 0.34 };
+  gain: 0.34 };
 // The menus play the radio (audio/radio.js), so every song's `title` is on show there.
 const songBytes = b => { const bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
 // Songs are Ogg Opus. Browsers that can't decode it (Safari on iPhones, iPads and Macs) use the bundled decoder
@@ -190,6 +191,17 @@ async function decodeOpus(ctx, b) {
   return buf;
 }
 const decodeSong = (ctx, b) => ctx.decodeAudioData(songBytes(b)).catch(() => decodeOpus(ctx, b));
+// mix the end of a race loop into the audio before its start (equal power, over song.blend seconds)
+function loopBlend(song, buf) {
+  if (!song.blend) return buf;
+  const rate = buf.sampleRate, from = Math.round(song.loopStart * rate), to = Math.round(song.loopEnd * rate), n = Math.round(song.blend * rate);
+  for (let ch = 0; ch < buf.numberOfChannels; ch++) {
+    const d = buf.getChannelData(ch);
+    for (let i = -n; i < 0; i++) { const w = (1 + i / n) * Math.PI / 2; d[to + i] = d[to + i] * Math.cos(w) + d[from + i] * Math.sin(w); }
+    for (let i = 0; i < 64; i++) d[to + i] = d[from + i];      // a few samples past the jump, for browsers that resample across it
+  }
+  return buf;
+}
 const musicFile = { buf: {}, sting: {}, src: null, gain: null, id: null, chorusAt: 0 };
 function loadSongFile(id) {
   const song = SONGS[id];
@@ -200,7 +212,7 @@ function loadSongFile(id) {
   musicFile.sting = {};
   const { buf, sting } = musicFile;
   buf[id] = 'loading';
-  musicFile.pending = decodeSong(audio.ctx, song.file).then(b => { buf[id] = b; }, () => { buf[id] = null; });
+  musicFile.pending = decodeSong(audio.ctx, song.file).then(b => { buf[id] = loopBlend(song, b); }, () => { buf[id] = null; });
   if (song.sting) decodeSong(audio.ctx, song.sting).then(b => { sting[id] = b; }, () => {});
   return musicFile.pending;
 }

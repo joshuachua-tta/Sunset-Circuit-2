@@ -10,7 +10,7 @@ const STATIONS = [{ id: 'sunset', name: 'Sunset Circuit Radio', tab: 'Sunset', c
   .concat(FOLDERS.map(([id, name, icon]) => ({ id, name: name + ' Radio', tab: name, icon, colours: BIOME_ART[id].split(','),
     songs: coursesIn(id).filter(t => SONGS[t.music] && SONGS[t.music].file).map(t => ({ id: t.music, from: t.name === SONGS[t.music].title ? '' : t.name }))
       .filter((s, i, all) => all.findIndex(o => o.id === s.id) === i) })));
-const RADIO_FADE = 4;                    // seconds: a looping song fades out over its end, then the next one starts
+const RADIO_FADE = 4;                    // seconds: a song without a full recording (`cut`) fades out over its end
 const radio = { on: store.get('radio') !== '0', station: STATIONS[0], n: 0, src: null, gain: null, buf: null, loading: null, at: 0, t0: 0, begun: false, fails: 0,
   open: false, list: store.get('radioList') === '1', el: null };
 {
@@ -19,21 +19,18 @@ const radio = { on: store.get('radio') !== '0', station: STATIONS[0], n: 0, src:
 }
 const radioId = () => radio.station.songs[radio.n].id;
 const radioTitle = () => SONGS[radioId()].title;
-// Race songs are cut to loop for ever. On the radio each one plays from its beginning and ends, with a second time round
-// its loop if it is a short one. `whole` songs are the full recording with their own ending.
-const radioLoops = song => !song.whole && song.loopEnd < 130 ? 1 : 0;
-const radioLength = song => song.loopEnd + radioLoops(song) * (song.loopEnd - song.loopStart);
-const radioAt = () => radio.src ? radio.at + audio.ctx.currentTime - radio.t0 : radio.at;       // seconds since the song began, second time round included
+// Every song plays once, from its intro to its real ending, and never loops here (Joshua 12-26)
+const radioLength = song => song.cut ? song.loopEnd : radio.buf.duration;
+const radioAt = () => radio.src ? radio.at + audio.ctx.currentTime - radio.t0 : radio.at;       // seconds since the song began
 
 function radioStart() {
   const song = SONGS[radioId()], ctx = audio.ctx, src = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime + 0.02;
-  const total = radioLength(song), left = total - radio.at, fade = Math.min(RADIO_FADE, left);
+  const left = Math.max(0.1, radioLength(song) - radio.at), fade = Math.min(RADIO_FADE, left);
   src.buffer = radio.buf;
-  src.loop = radioLoops(song) > 0; src.loopStart = song.loopStart; src.loopEnd = song.loopEnd;
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(song.gain, t + Math.min(radio.at ? 0.6 : 0.05, left / 2));
-  if (!song.whole && left > 1) { g.gain.setValueAtTime(song.gain, t + left - fade + 0.01); g.gain.linearRampToValueAtTime(0, t + left); }
+  if (song.cut && left > 1) { g.gain.setValueAtTime(song.gain, t + left - fade + 0.01); g.gain.linearRampToValueAtTime(0, t + left); }
   src.connect(g); g.connect(audio.music.dry);
-  src.start(t, radio.at < song.loopEnd ? radio.at : radio.at - (song.loopEnd - song.loopStart));
+  src.start(t, radio.at);
   src.stop(t + left);
   Object.assign(radio, { src, gain: g, t0: t, begun: true, fails: 0 });
   radioPaint();

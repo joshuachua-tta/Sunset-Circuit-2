@@ -57,7 +57,7 @@ node build.js --check   # fails if index.html is stale or was hand-edited
 | Camera | `camera/camera.js` (CAMS), `camera/race-start.js` (START_SHOTS before the race, 3-2-1-GO: startBeat / startGo, flight into the driving view, chase camera), `camera/finish-show.js` (the 5 s after the line: 1/50 speed, still camera, place titles, confetti) |
 | HUD | `hud/hud.js` (minimap, speed, position; `hudText` / `hudVar` write only on a change), `hud/speedos.js` (the 13 Speedo styles; `classic` is the default, named Motorsport and drawn in HTML/SVG in a race, `bars` is the old look, named Classic: add a style there and its price in CREDIT_LOOKS), `hud/splits.js` (split cards and the lap board: your own checkpoint and lap times plus the gap, lap record notice), `hud/mirror-and-plates.js` |
 | Main loop | `main/resize.js`, `main/loop.js` (frame(), boot, window.SunsetCircuit test hooks) |
-| Assets | `assets/three.min.js` (Three.js, MIT, kept verbatim), `assets/fonts/*.woff2` (OFL), `assets/icons/biome-*.png`, `assets/sounds/screech-*.mp3` (Joshua's royalty-free recordings), `assets/sounds/amb-*.mp3` (biome sounds, all CC0, sources in `credits.txt`), `assets/music/pine-circuit.ogg` (Hillzone Scramble song from its real intro to the loop end, 64 kbps Opus; cut points in `audio/music.js`) |
+| Assets | `assets/three.min.js` (Three.js, MIT, kept verbatim), `assets/fonts/*.woff2` (OFL), `assets/icons/biome-*.png`, `assets/sounds/screech-*.mp3` (Joshua's royalty-free recordings), `assets/sounds/amb-*.mp3` (biome sounds, all CC0, sources in `credits.txt`), `assets/music/*.ogg` (one full recording per song plus its finish music, 64 kbps Opus; loop points in `audio/music.js`) |
 
 ## Joshua's standing rules
 
@@ -167,8 +167,11 @@ Look and feel
   spins while something plays. It drops down on hover or a tap: play / pause, next song, volume, stations, playlist. All songs are open to
   everyone, and no song belongs to one menu any more (Classy Display was My Profile's). One station per biome, filled by itself from its tracks' recorded songs (SOON until there is one),
   and Sunset Circuit Radio for slower, fun menu songs and songs that didn't make it onto a track: add those to SONGS and to RADIO_EXTRAS.
-  Every song in SONGS needs a `title`, as players see it. `whole: true` = the full recording with its own ending, never looped.
+  Every song in SONGS needs a `title`, as players see it. The radio plays every song once, from its intro to its real ending, and never loops it.
   Races play their own track's song (Joshua has not said yet whether the radio may play there).
+- Song files are full recordings, not loops (Joshua 12-26): the race loops loopStart to loopEnd inside the file, joined by `blend` when the race
+  loads it (loopBlend in `audio/music.js`), so one file serves the race and the radio. Five songs have no full recording yet (`cut: true`):
+  Pine Circuit, Tundra Twinkle, Across the Divide, Summit Sleigh Ride and Above the Clouds. The radio plays what there is once and fades out.
 - All songs and finish music are 64 kbps Ogg Opus (libopus VBR; Joshua picked it by ear, 12-26), so a song for all 30
   tracks keeps index.html under GitHub's 100 MB file limit. Encode new ones the same way, from the full-quality file.
   Safari can't be relied on to decode Ogg Opus, so decodeSong in `audio/music.js` falls back to
