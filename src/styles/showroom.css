@@ -481,3 +481,5 @@ body.inmenu #rush { display:none; }
   .s-daily .cupwins { grid-template:1fr 1fr / 1fr; }
   .s-daily .cupinfo footer { flex-wrap:wrap; }
 }
+
+#studioChoice .mtip { background:#10152be6; color:white; padding:2px 6px; border-radius:6px; pointer-events:none; }

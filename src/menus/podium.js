@@ -114,7 +114,7 @@ function drawPodium(dt) {
   // the nose dips under braking and settles again once it has stopped
   if (!quietMenus.matches) { p.dipV += ((d.v > 0 && d.brake ? 0.03 : 0) - p.dip) * 130 * dt - p.dipV * 9 * dt; p.dip += p.dipV * dt; }
   m.chassis.rotation.x = p.dip;
-  if (d.rest > POD_REST && !quietMenus.matches) {
+  if (d.rest > POD_REST && !p.manual && !quietMenus.matches) {
     p.spin = Math.min(1, p.spin + dt / SPIN_EASE);
     p.angle = (p.angle + SPIN_SPEED * smooth01(p.spin) * dt) % (2 * Math.PI);
   }

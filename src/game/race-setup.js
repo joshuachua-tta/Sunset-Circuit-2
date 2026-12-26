@@ -194,7 +194,7 @@ function gridGap(middle) {
 }
 
 function resetDrive(car) {
-  Object.assign(car, { vx: 0, vz: 0, gear: 0, shiftLeft: 0, steer: 0, nitro: mode === 'race' ? 0.5 : 1, nitroLock: false, nitroBeep: 0, tyreGrip: 1, rallyGrip: 1, rallyBank: 0, liftTurn: 0, latA: 0, slideOpened: false,
+  Object.assign(car, { vx: 0, vz: 0, gear: 0, shiftLeft: 0, steer: 0, nitro: mode === 'race' ? 0.5 : 1, nitroLock: false, nitroCooldown: 0, nitroBeep: 0, tyreGrip: 1, rallyGrip: 1, rallyBank: 0, liftTurn: 0, latA: 0, slideOpened: false,
                           pitch: 0, grade: 0, drifting: false, nitroOn: false, tow: 0, inTow: false, driftHold: 0, counterT: 0, driftMult: 1, handWas: false, nitroFov: 0 });
 }
 

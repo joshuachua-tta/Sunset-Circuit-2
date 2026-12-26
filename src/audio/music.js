@@ -274,7 +274,7 @@ function musicBeforeRace() {
   radioHush(0.35);
   if (musicFile.src) stopSongFile(0.35);
   playSongFor(TRACK);
-  music.menu = music.go = music.intro = music.late = music.quit = false; music.hold = true; music.lead = null;
+  music.menu = music.go = music.intro = music.late = music.completed = false; music.hold = true; music.lead = null;
 }
 // A song picked on that page or in the pause menu plays right away from its drop. A race that starts after it lines the
 // drop up with GO as usual; in a race that is on already, GO leaves the song alone.
@@ -288,18 +288,21 @@ function pickSong(id) {
 }
 // race start: the song fades in over the grid pan + countdown so the chorus hits on GO (`secs` away)
 function musicLeadIn(secs) {
-  music.late = music.quit = false;
+  music.late = music.completed = false;
   music.menu = false; music.hold = true; music.go = music.intro = false; music.restart = true;   // drop any song still playing
   music.lead = audio ? { at: audio.ctx.currentTime + secs } : null;
 }
-// Menus: the radio instead of the race's song. After leaving a race early (music.quit) the radio takes that song over
-// where it is, without a break (Joshua 12-26).
-function menuMusic() {
-  if (music.quit && musicFile.src && radio.on) radioTakeOver();
-  music.late = music.quit = false;
+// Only a completed race hands its podium song to the radio.
+function menuMusic(earlyExit = false) {
+  if (!earlyExit && music.completed && musicFile.src && radio.on) radioTakeOver();
+  music.late = music.completed = false;
   music.menu = true; music.hold = false; music.lead = null; music.go = music.intro = false;
   playSongFor(TRACK);                      // a song picked for one race is not kept for the next
-  radioDraw();
+  if (earlyExit && radio.on) {
+    sunsetQueue = null;
+    sunsetCurrent = -1;
+    radioPlay(STATIONS[0], Math.floor(Math.random() * RADIO_EXTRAS.length));
+  } else radioDraw();
 }
 // after the finish (Joshua 12-24): the track's song from its beginning, then looping as usual through the podium and rewards.
 // The recordings begin where their file does: Pine Circuit's and Jet-Set Holiday's with their real intro, the other mountain songs with a 9 s lead-in.
@@ -316,6 +319,7 @@ function musicIntro() {
 }
 // the race is over: the race song fades out; crossing the finish line also plays the song's ending (sting)
 function musicFinish(sting) {
+  music.completed = sting;
   music.hold = true; music.lead = null; music.go = false;
   if (!audio || !audio.music) return;
   if (musicFile.src) stopSongFile(0.12);
@@ -328,7 +332,7 @@ function musicFinish(sting) {
   src.onended = () => { if (musicFile.ending === ending) musicFile.ending = null; };
 }
 
-const music = { song: null, step: 0, next: 0, timer: null, volume: 0.6, menu: true, hold: false, lead: null, go: false, restart: false, intro: false, late: false, quit: false };
+const music = { song: null, step: 0, next: 0, timer: null, volume: 0.6, menu: true, hold: false, lead: null, go: false, restart: false, intro: false, late: false, completed: false };
 {
   const v = parseFloat(store.get('music'));
   if (v >= 0 && v <= 1) music.volume = v;

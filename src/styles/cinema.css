@@ -11,12 +11,17 @@ body.cine #startShow, body.go #startShow { visibility:visible; }
 /* on the bottom black bar (--bar is its height), at least 46px tall for thumbs (Joshua 12-23) */
 .showSkip { display:none; position:absolute; right:max(1.2%,env(safe-area-inset-right)); bottom:max(calc(var(--bar)*.08),env(safe-area-inset-bottom)); height:clamp(46px,calc(var(--bar)*.84),13vh); padding:0 1.5em; pointer-events:auto; border-radius:16px; border:2px solid #ffffffa0; background:#1b1236f0; color:var(--ink); font:800 clamp(16px,min(3.5vh,2.2vw),46px) var(--display); white-space:nowrap; cursor:pointer; }
 .showSkip:hover { background:#3a2a6a; border-color:#fff; }
-:is(.showSkip,.goOn) i { font-style:normal; display:none; }
-body:not(.touch,.pad) :is(.showSkip,.goOn) .byKey, body.touch:not(.pad) :is(.showSkip,.goOn) .byTap, body.pad :is(.showSkip,.goOn) .byPad { display:inline; }
-/* "Click anywhere to continue", in place of the Skip and Next buttons (Joshua 12-26) */
-.goOn { font:800 16px/1.3 var(--display); color:var(--tone,var(--ink)); }
+.showSkip i { font-style:normal; display:none; }
+body:not(.touch,.pad) .showSkip .byKey, body.touch:not(.pad) .showSkip .byTap, body.pad .showSkip .byPad { display:inline; }
+#panel.endscreen #cont, #panel .rewardContinue, #rewards .rewardContinue {
+  font:800 15px/1.2 var(--display); color:#211630; background:linear-gradient(110deg,#ffe086,#ff9265);
+  padding:12px 26px; border:0; border-radius:14px; cursor:pointer; letter-spacing:.03em; text-transform:uppercase;
+}
+.rewardContinue:focus-visible { outline:3px solid white; outline-offset:3px; }
+body.podium canvas, #rewards { touch-action:none; cursor:grab; }
+.rwCard { cursor:auto; }
 .goOn b { margin-left:8px; font:700 14px var(--body); color:#ddd6ea; white-space:nowrap; }
-@media (prefers-reduced-motion:no-preference) { .goOn i { animation:goOn 2s ease-in-out infinite; } @keyframes goOn { 50% { opacity:.55; } } }
+
 body.cineIntro.cine .showSkip { display:block; }
 /* the lamps fill up on 3, 2, 1 and all turn green */
 .lamps { position:absolute; top:19vh; left:50%; transform:translateX(-50%); display:flex; gap:clamp(8px,1.6vh,16px); padding:clamp(7px,1.3vh,13px) clamp(10px,2vh,20px); border-radius:99px; background:#0d0a1ce0; box-shadow:0 6px 24px #0006; opacity:0; transition:opacity .2s; }

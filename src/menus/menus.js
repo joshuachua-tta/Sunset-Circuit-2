@@ -159,7 +159,9 @@ function topBar(step, title, crumb) {
     '<span class="mxp"><span><b>' + lbEsc(lbName() || 'Driver') + '</b>' + (here ? '' : ' <em>VIEW &#8250;</em>') + '</span><small>' + profile.xp.toLocaleString('en-US') + ' / ' + need.toLocaleString('en-US') + ' XP</small></span></' + tag + '>';
   const left = step === 'title' ? ''
     : '<button type="button" class="mround" id="back" aria-label="Back">' + mi('back') + '</button><div class="mttl"><h1>' + title + '</h1>' + (crumb || '') + '</div>';
-  return '<div class="mtop' + (step === 'title' ? '' : ' titled') + '">' + left + me + '<span class="mchip mcred">' + coin + Math.round(profile.credits).toLocaleString('en-US') + '</span><span class="msp"></span><span id="radioSlot"></span>' +
+  return '<div class="mtop' + (step === 'title' ? '' : ' titled') + '">' + left + me + '<span class="mchip mcred">' + coin + Math.round(profile.credits).toLocaleString('en-US') + '</span><span class="msp"></span>' +
+    (step === 'title' || step === 'garage' ? '<button type="button" id="studioChoice" class="mround"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><circle cx="16" cy="6" r="3" fill="#ffbc58" stroke="none"/><path d="M2 19 9 6l5 9 3-5 5 9Z"/><path d="m6 12 3-1 3 1"/></svg><span class="mtip"></span></button>' : '') +
+    '<span id="radioSlot"></span>' +
     (step === 'title' && touch.on && canFull() ? '<button type="button" class="mround" id="fullbtn" aria-label="' + (isFull() ? 'Leave full screen' : 'Full screen') + '">' + mi(isFull() ? 'unfull' : 'full') + '<span class="mtip">' + (isFull() ? 'EXIT FULL' : 'FULL SCREEN') + '</span></button>' : '') +
     (step === 'settings' ? '' : '<button type="button" class="mround" id="settings" aria-label="Settings">' + mi('gear') + '<span class="mtip">SETTINGS</span></button>') + '</div>';
 }
@@ -540,6 +542,7 @@ function showMenu(step, back) {
   radio.focus = radio.el?.contains(document.activeElement) ? document.activeElement.id : null;
   $('panel').innerHTML = '<div class="step' + (moved ? '' : ' still') + (back ? ' back' : '') + '">' + html + '</div><div id="carSpace" aria-hidden="true"></div>';
   mountRadio();
+  bindStudioButton();
   bindStudioTurn($('carSpace'));
   const win = $('panel').querySelector('.modeWin');
   if (win) for (const el of $('panel').firstChild.children) el.inert = !el.matches('.modeWin');   // only the window takes clicks and focus

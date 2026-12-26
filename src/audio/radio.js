@@ -15,10 +15,11 @@ const STATIONS = [{ id: 'sunset', name: 'Sunset Circuit Radio', tab: 'Sunset', c
       .filter((s, i, all) => all.findIndex(o => o.id === s.id) === i) })));
 const RADIO_FADE = 4;                    // seconds: a song without a full recording (`cut`) fades out over its end
 const radio = { on: store.get('radio') !== '0', station: STATIONS[0], n: 0, src: null, gain: null, buf: null, loading: null, at: 0, t0: 0, begun: false, fails: 0, wait: 0, ahead: null,
-  open: false, list: store.get('radioList') === '1', el: null };
+  open: false, browsing: null, list: store.get('radioList') === '1', el: null };
 {
   const [st, song] = (store.get('radioSong') || '').split('/'), s = STATIONS.find(x => x.id === st && x.songs.length);
   if (s) { radio.station = s; radio.n = Math.max(0, s.songs.findIndex(x => x.id === song)); }
+  else radio.n = Math.floor(Math.random() * RADIO_EXTRAS.length);
   const open = nextOpen(radio.station, radio.n - 1);
   if (open < 0) { radio.station = STATIONS[0]; radio.n = 0; } else radio.n = open;
 }
@@ -57,7 +58,7 @@ function radioStart(level = 0) {
   Object.assign(radio, { src, gain: g, t0: t, begun: true, fails: 0 });
   radioPaint();
 }
-// the race was left early: its song goes on in the menus from the same spot, and from here on plays through to its real ending
+// the race was completed: its song goes on in the menus from the same spot, and from here on plays through to its real ending
 function radioTakeOver() {
   const f = musicFile, song = SONGS[f.id], station = STATIONS.find(s => s.songs.some(x => x.id === f.id));
   const level = f.gain.gain.value, buf = f.src.buffer;
@@ -94,11 +95,30 @@ async function radioLost(job) {
   radio.wait = performance.now() + RADIO_RETRY * 1000;
   radioPaint();
 }
+// Keep the next pick stable while preloading. Manual choices count toward this rotation.
+let sunsetQueue = null, sunsetCurrent = -1;
+function radioNextIndex(station, n) {
+  if (station !== STATIONS[0] || n < 0 || station.songs.length < 2) return nextOpen(station, n);
+  if (sunsetCurrent === n) return sunsetQueue[0];
+  sunsetCurrent = n;
+  if (!sunsetQueue) sunsetQueue = station.songs.map((_, i) => i);
+  const played = sunsetQueue.indexOf(n);
+  if (played >= 0) sunsetQueue.splice(played, 1);
+  if (played >= 0) {
+    if (!sunsetQueue.length) sunsetQueue = station.songs.map((_, i) => i);
+    for (let i = sunsetQueue.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [sunsetQueue[i], sunsetQueue[j]] = [sunsetQueue[j], sunsetQueue[i]];
+    }
+  }
+  if (sunsetQueue[0] === n) [sunsetQueue[0], sunsetQueue[1]] = [sunsetQueue[1], n];
+  return sunsetQueue[0];
+}
 function radioTick(wanted) {
   if (!wanted || !radio.on) { if (radio.src || radio.buf || radio.loading) radioHush(); return; }
   if (radio.src) {
-    const left = radioLength(SONGS[radioId()]) - radioAt(), { songs } = radio.station, next = SONGS[songs[nextOpen(radio.station, radio.n)].id].file;
-    if (left <= 0) radioPlay(radio.station, nextOpen(radio.station, radio.n), false);
+    const left = radioLength(SONGS[radioId()]) - radioAt(), { songs } = radio.station, index = radioNextIndex(radio.station, radio.n), next = SONGS[songs[index].id].file;
+    if (left <= 0) radioPlay(radio.station, index, false);
     else if (left < RADIO_AHEAD && radio.ahead !== next && !inFile(next)) { radio.ahead = next; songJob(next).bytes.catch(() => {}); }
     return;
   }
@@ -155,20 +175,22 @@ function radioBuild() {
     '</div>';
   const q = s => el.querySelector(s);
   q('#radioPlay').onclick = radioToggle;
-  q('#radioNext').onclick = () => { const { station, n } = radioView(); radioPlay(station, nextOpen(station, n)); };
+  q('#radioNext').onclick = () => { const { station, n } = radioView(); radioPlay(station, radioNextIndex(station, n)); };
   q('#radioTrack').onclick = () => { playSongFor(TRACK); pickSong(music.song); q('#radioTab').focus(); };
   q('#radioVol').oninput = e => { setMusicVolume(e.target.value / 100); const o = $('musicvol'); if (o) o.value = e.target.value; };
   q('#radioList').onclick = () => { radio.list = !radio.list; store.set('radioList', radio.list ? 1 : 0); radioDraw(); };
   el.querySelectorAll('[data-station]').forEach(b => b.onclick = () => {
     const s = STATIONS.find(x => x.id === b.dataset.station);
-    const { station, n } = radioView(), here = s === station && n >= 0;
-    if (nextOpen(s, -1) < 0) { radioHint('Drive a ' + s.tab + ' track to open this station.'); return; }
-    if (!here || (music.menu && !radio.on)) radioPlay(s, here ? n : nextOpen(s, -1));
+    // Browse independently of the menu queue or the race song.
+    radio.browsing = s;
+    radio.list = true;
+    radioDraw();
+    q('.rsongs').scrollTop = 0;
   });
   q('.rsongs').onclick = e => {
     const b = e.target.closest('[data-song]');
     if (!b) return;
-    const { station } = radioView(), n = +b.dataset.song, song = station.songs[n];
+    const station = radio.browsing || radioView().station, n = +b.dataset.song, song = station.songs[n];
     if (!songOpen(song.id)) { radioHint('Drive ' + trackOfSong(song.id) + ' to open ' + SONGS[song.id].title + '.'); return; }
     radioPlay(station, n); q('[data-song="' + n + '"]').focus();
   };
@@ -191,6 +213,7 @@ function radioHint(text) {
 function radioOpen(open) {
   if (radio.open === open) return;
   radio.open = open;
+  if (!open && radio.browsing) { radio.browsing = null; radioDraw(); }
   const box = radio.el.querySelector('#radioBox'), tab = radio.el.querySelector('#radioTab'), paused = radio.el.closest('#tmenu');
   if (!open && box.contains(document.activeElement)) tab.focus();
   box.hidden = !open; tab.setAttribute('aria-expanded', open);
@@ -206,10 +229,11 @@ function radioOpen(open) {
 function radioDraw() {
   const { el } = radio, q = s => el.querySelector(s);
   if (!el) return;
-  const { station, n } = radioView(), race = !music.menu, open = station.songs.filter(s => songOpen(s.id)).length, all = station.songs.length;
-  el.style.setProperty('--r1', station.colours[0]); el.style.setProperty('--r2', station.colours[1]);
+  const active = radioView(), station = radio.browsing || active.station;
+  const n = active.n, race = !music.menu, open = station.songs.filter(s => songOpen(s.id)).length, all = station.songs.length;
+  el.style.setProperty('--r1', active.station.colours[0]); el.style.setProperty('--r2', active.station.colours[1]);
   el.querySelectorAll('.rnow b').forEach(b => { b.textContent = radioTitle(); });
-  q('.rnow em').textContent = n < 0 ? TRACK.base.name : station.songs[n].from;
+  q('.rnow em').textContent = n < 0 ? TRACK.base.name : active.station.songs[n].from;
   q('#radioTrack').hidden = !race || music.song === (SONGS[TRACK.music] ? TRACK.music : 'synthwave');
   radioHint('');
   el.querySelectorAll('[data-station]').forEach(b => { const on = b.dataset.station === station.id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
@@ -218,7 +242,7 @@ function radioDraw() {
   q('#radioList').setAttribute('aria-expanded', radio.list);
   const songs = q('.rsongs'), top = songs.scrollTop;
   songs.hidden = !radio.list; el.classList.toggle('listing', radio.list);
-  songs.innerHTML = station.songs.map((s, i) => '<button type="button" data-song="' + i + '"' + (i === n ? ' class="on" aria-current="true"' : songOpen(s.id) ? '' : ' class="locked" aria-disabled="true"') + '>' +
+  songs.innerHTML = station.songs.map((s, i) => '<button type="button" data-song="' + i + '"' + (station === active.station && i === n ? ' class="on" aria-current="true"' : songOpen(s.id) ? '' : ' class="locked" aria-disabled="true"') + '>' +
     (songOpen(s.id) ? '<i class="rbars"><u></u><u></u><u></u></i>' : mi('lock')) + '<b>' + SONGS[s.id].title + '</b><small>' + (songOpen(s.id) ? s.from : 'Drive ' + trackOfSong(s.id)) + '</small></button>').join('');
   songs.scrollTop = top;
   radioPaint();

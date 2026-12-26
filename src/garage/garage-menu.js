@@ -510,6 +510,7 @@ function checkRaceProgress() {
     lastProgressTime = raceTime;
   } else if (idleSecondsLeft() <= 0) {
     musicFinish(false);
+    menuMusic(true);
     finishRace(true);
   }
 }
@@ -549,9 +550,9 @@ function backToTrack() {
   if (player.rec) player.rec.clean = false;      // this lap won't count
 }
 
-// leaving from the pause menu: an endless Time Trial ends on its results screen. The song plays on, also in the main menu (menuMusic).
+// leaving from the pause menu: an endless Time Trial ends on its results screen.
 function quitRace() {
-  music.quit = true;
+  if (mode !== 'test') menuMusic(true);
   if (mode === 'trial' && state === 'race' && player.laps && player.laps.length) { paused = false; finishRace(); }
   else if (cupOn) cupForfeit();
   else showMenu();

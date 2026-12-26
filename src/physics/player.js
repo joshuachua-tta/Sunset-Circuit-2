@@ -55,7 +55,11 @@ function updatePlayer(dt) {
   if (mode === 'test' && p.rec) p.rec.tap = false;
   const nitroHeld = racing && (keys.ShiftLeft || keys.ShiftRight || pad.nitro || touch.nitro);
   locateVehicle(p);
-  driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld);
+  // Sample the current input when the cooldown ends. Short taps never queue a boost.
+  p.nitroCooldown = Math.max(0, p.nitroCooldown - dt);
+  const wasBoosting = p.nitroOn;
+  driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld && p.nitroCooldown < 1e-9);
+  if (wasBoosting && !p.nitroOn) p.nitroCooldown = 0.2;
 }
 
 // Find the nearest road sample once per tick, before the driver chooses a target.

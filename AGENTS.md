@@ -42,6 +42,11 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
+- 2026-12-26 ChatGPT: six menu palettes and real circuit garage spots. Continue buttons replace click-anywhere and drag rotates reward cars. Uncommitted.
+- 2026-12-26 ChatGPT: early exits switch to random Sunset radio, completed races keep the podium song. Uncommitted.
+- 2026-12-26 ChatGPT: shuffled Sunset radio, keeping player choices across menus. Uncommitted.
+- 2026-12-26 ChatGPT: station buttons browse playlists without changing playback. Uncommitted.
+- 2026-12-26 ChatGPT: added a 200 ms player nitro cooldown with held-input restart. Uncommitted.
 - 2026-12-26 Claude: Frozen Divide has a new song (frozen-divide.ogg) and Across the Divide is removed, files too (audio/music.js, tracks/track-defs.js). All work up to here is pushed, so notes from 12-24 and earlier that still say "Uncommitted" are out of date. Pushed 12-26.
 - 2026-12-26 Claude: the radio is on the controls page and in the pause menu, songs unlock by driving their track, and leaving a race early keeps its song playing, by Joshua (rules in CLAUDE.md). Three new finish files in assets/music. Chill Tropic's race loop was picked by Joshua by ear (12-26). Not tried on a real phone. Pushed 12-26.
 - 2026-12-26 Claude: new song Chill Tropic on Sunset Circuit Radio, by Joshua (assets/music/chill-tropic.ogg, audio/music.js, audio/radio.js). Pushed 12-26.

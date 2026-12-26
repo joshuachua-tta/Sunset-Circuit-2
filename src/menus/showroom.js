@@ -8,13 +8,92 @@ for (const [x, y, z, power] of [[4, 7, 3, 0.83], [-4, 3, -4, 0.62]]) {
 const quietMenus = window.matchMedia('(prefers-reduced-motion: reduce)');
 const studioPose = { x: 0.32, y: 0.58, span: 0.5, yaw: 0.88, pitch: 0.19 };
 const studioPos = new THREE.Vector3(), studioRot = new THREE.Quaternion();
+// Each palette keeps the same striped sun. The last five colours are peaks, floor and grid.
+const studioPalettes = [
+  ['Dusk', '#14112e','#823e83','#ff8872','#ffc677', '#a74b89','#542965','#261b46','#843d78','#ffb2e223'],
+  ['Lagoon', '#071834','#137498','#f8ac85','#fff1aa', '#328698','#185671','#10344e','#116373','#60ffe55c'],
+  ['Ember', '#231331','#97344d','#ff804f','#ffd27b', '#c45443','#802f45','#3f203d','#993648','#ffb06763'],
+  ['Glacier', '#101641','#4553b2','#f7a5c8','#ffe2bd', '#747bc5','#394593','#192653','#384995','#8cdeff66'],
+  ['Orchid', '#220f45','#883cb7','#ff82b4','#ffb376', '#a341ad','#66298a','#351959','#682b92','#ff8bf975'],
+  ['Mint', '#061f34','#187770','#ffae79','#ffe491', '#398678','#175856','#103340','#14584e','#98ffc269']
+];
+const studioPlaces = ['Studio','Forest','Mountain','Island','Desert','Jungle','City'];
+const savedStudio = (key, options) => Math.max(0, options.indexOf(store.get(key)));
+let studioTint = savedStudio('studioTint', studioPalettes.map(p => p[0]));
+let studioPlace = savedStudio('studioPlace', studioPlaces);
+function bindStudioButton() {
+  const button = $('studioChoice');
+  if (!button) return;
+  const garage = menuStep === 'garage';
+  function label() {
+    const name = garage ? studioPlaces[studioPlace] : studioPalettes[studioTint][0];
+    button.setAttribute('aria-label', (garage ? 'Change garage scene' : 'Change menu colours') + ', current ' + name);
+    button.querySelector('span').textContent = name.toUpperCase();
+  }
+  button.onclick = () => {
+    if (garage) {
+      studioPlace = (studioPlace + 1) % studioPlaces.length;
+      store.set('studioPlace', studioPlaces[studioPlace]);
+    } else {
+      studioTint = (studioTint + 1) % studioPalettes.length;
+      store.set('studioTint', studioPalettes[studioTint][0]);
+      studioSkies.dusk?.dispose();
+      delete studioSkies.dusk;
+    }
+    label();
+  };
+  label();
+}
+
+// Forward road circuits only. Sample indices are on near-level, unbanked straights,
+// away from the timing stripe. Reuse the race world's road, barriers and scenery.
+const garageSpots = {
+  Forest: ['lakeside',821], Mountain: ['frostpeak',110], Island: ['lagoon2',681],
+  Desert: ['quarry',23], Jungle: ['serpent',523], City: ['docks',75]
+};
+function parkedScene(place) {
+  const [id,i] = garageSpots[place];
+  if (world?.userData.trackId !== id) {
+    const selected = TRACK, laps = LAPS, checkpoints = CP_AT;
+    try {
+      useTrackData(TRACKS.find(t => t.id === id));
+      setCheckpoints();
+      buildWorld();
+    } finally {
+      useTrackData(selected);
+      LAPS = laps;
+      CP_AT = checkpoints;
+    }
+  }
+  if (world.userData.park) return world.userData.park;
+  const {PX,PZ,H,TX,TZ,NX,NZ,BANK,seg} = TRACKS.find(t => t.id === id).data;
+  const grade = (H[i+1] - H[i-1]) / (2*seg);
+  const up = new THREE.Vector3(-grade*TX[i]-BANK[i]*NX[i], 1, -grade*TZ[i]-BANK[i]*NZ[i]).normalize();
+  const rotation = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),up);
+  rotation.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.atan2(TX[i],TZ[i])-.72));
+  const lane = 3.6;
+  const origin = new THREE.Vector3(PX[i]+lane*NX[i], H[i]+.06+lane*BANK[i], PZ[i]+lane*NZ[i]);
+  const fog = new THREE.Fog(scene.fog.color,18,93);
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(3.6,6.6),new THREE.MeshBasicMaterial({
+    transparent:true,depthWrite:false,map:canvasTexture(128,128,g=>{
+      const grad=g.createRadialGradient(64,64,0,64,64,64);
+      grad.addColorStop(0,'#000b'); grad.addColorStop(.62,'#0008'); grad.addColorStop(1,'#0000');
+      g.fillStyle=grad; g.fillRect(0,0,128,128);
+    })
+  }));
+  shadow.position.copy(origin).addScaledVector(up,.012);
+  shadow.quaternion.copy(rotation); shadow.rotateX(-Math.PI/2);
+  return world.userData.park = {origin, rotation, fog, shadow};
+}
+
 const studioSkies = {};
 function studioSky(style) {
   if (studioSkies[style]) return studioSkies[style];
   return studioSkies[style] = canvasTexture(1440, 810, (g, w, h) => {
     const sky = g.createLinearGradient(0, 0, 0, h);
+    const palette = studioPalettes[studioTint];
     const stops = style === 'light' ? ['#c1cee0', '#f6f4ef', '#e7eef4', '#a3b4cc'] :
-      style === 'dusk' ? ['#14112e', '#823e83', '#ff8872', '#ffc677'] : ['#0c1225', '#222044', '#433664', '#67527b'];
+      style === 'dusk' ? palette.slice(1,5) : ['#0c1225', '#222044', '#433664', '#67527b'];
     stops.forEach((c, i) => sky.addColorStop(i * 0.19, c));
     g.fillStyle = sky; g.fillRect(0, 0, w, h);
     if (style === 'light') {
@@ -34,14 +113,14 @@ function studioSky(style) {
       g.beginPath(); g.moveTo(0, 530);
       for (let x = 0; x <= w; x += 24)
         g.lineTo(x, 360 + i * 54 + 29 * Math.sin(x / 92 + i) + 13 * Math.cos(x / 51) + Math.sin(x * 2) * 9);
-      g.lineTo(w, 530); g.fillStyle = ['#a74b89', '#542965', '#261b46'][i];
+      g.lineTo(w, 530); g.fillStyle = style === 'dusk' ? palette[5+i] : ['#a74b89', '#542965', '#261b46'][i];
       g.globalAlpha = style === 'dusk' ? 1 : 0.28; g.fill();
     }
     g.globalAlpha = 1;
     const floor = g.createLinearGradient(0, 480, 0, 780);
-    floor.addColorStop(0, style === 'dusk' ? '#843d78' : '#332956'); floor.addColorStop(1, '#0c1022');
+    floor.addColorStop(0, style === 'dusk' ? palette[8] : '#332956'); floor.addColorStop(1, '#0c1022');
     g.fillStyle = floor; g.fillRect(0, 480, w, 330);
-    g.strokeStyle = '#ffb2e223'; g.beginPath();
+    g.strokeStyle = style === 'dusk' ? palette[9] : '#ffb2e223'; g.beginPath();
     for (let x = -1800; x < 3300; x += 180) {
       g.moveTo(480 + (x - 480) * 0.24, 480); g.lineTo(x, h);
     }
@@ -156,14 +235,28 @@ function drawShowroom(dt) {
   const radius = dist * Math.cos(pose.pitch);
   showroomCam.position.set(Math.sin(pose.yaw) * radius, 0.81 + dist * Math.sin(pose.pitch), Math.cos(pose.yaw) * radius);
   showroomCam.lookAt(0, 0.81, 0);
+  const set = garage && studioPlace ? parkedScene(studioPlaces[studioPlace]) : null;
+  showroomCam.near = set ? Math.max(.1, dist - 5) : .1;
+  showroomCam.far = set ? dist + 95 : 80;
   showroomCam.setViewOffset(w, h, (0.5 - pose.x) * w, (0.5 - pose.y) * h, w, h);
-  showroom.background = studioSky(garage ? 'light' : menuStep === 'title' ? 'dusk' : 'dark');
+  showroom.fog = set?.fog || null;
+  showroom.background = set ? scene.background : studioSky(garage ? 'light' : menuStep === 'title' ? 'dusk' : 'dark');
   const car = player.model.group;
   studioPos.copy(car.position); studioRot.copy(car.quaternion);
   showroom.add(car); car.position.set(0, 0, 0); car.quaternion.identity();
+  if (set) {
+    showroom.add(world, set.shadow);
+    car.position.copy(set.origin); car.quaternion.copy(set.rotation);
+    showroomCam.position.applyQuaternion(set.rotation).add(set.origin);
+    showroomCam.quaternion.premultiply(set.rotation);
+  }
   try {
     renderer.render(showroom, showroomCam);
   } finally {
+    if (set) {
+      scene.add(world); showroom.remove(set.shadow);
+      showroom.fog = null; showroomCam.near = .1; showroomCam.far = 80;
+    }
     scene.add(car); car.position.copy(studioPos); car.quaternion.copy(studioRot);
     car.updateMatrixWorld(true);
   }

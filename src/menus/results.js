@@ -28,26 +28,18 @@ function showPlacement(order, place, next, apexJustUnlocked, note = '') {
     '<p class="where">' + TRACK.name + ' · ' + difficulty + '</p>' +
     '<table class="standings">' + rows + '</table>' +
     raceTimes() +
-    '<button id="cont" type="button">Click to continue</button>';
+    '<button id="cont" type="button">Continue</button>';
   let done = false;
-  const panel = $('panel');
-  resultNext = () => { if (done) return; done = true; resultNext = panel.onclick = null; next(); };
-  panel.onclick = resultNext;             // one handler at a time, so a screen that was left never answers later clicks
+  resultNext = () => { if (done) return; done = true; resultNext = null; next(); };
+  $('cont').onclick = resultNext;
   $('cont').focus();
 }
 // 2) the rewards, one at a time (Joshua 12-24): each one shows its credits, the balance counts up, then its XP fills
 // the driver gauge, and only then comes the next. Everything is paid before this starts.
-// No buttons (Joshua 12-26): a click anywhere finishes the reward that is counting. Once all have counted, one more click
-// opens the reward cards; with no cards the end buttons come up by themselves.
+// Continue finishes a count or advances to the next card.
 const PAY_PACE = 1.5;                   // how fast they count: 1 = as on 12-24, 1.5 = 50% faster (Joshua 12-26)
 let payOn = null;                       // { skip } while the rewards are counting up, or done and waiting for that click
-const goOnHint = (more = '') => '<div class="goOn"><i class="byKey">Click anywhere to continue</i><i class="byTap">Tap anywhere to continue</i><i class="byPad">Press A to continue</i>' + more + '</div>';
-// On the way down to the page, so the click that opens a screen never counts for that screen too.
-document.addEventListener('click', e => {
-  if (state !== 'finished' || !(payOn || rewardOn)) return;
-  if (rewardOn && (rewardOn.tapped || e.target.closest('.rwLooks, .rwWears'))) return;    // a reward's own button, or a tap on a part of the car
-  showSkip();
-}, true);
+const continueButton = (more = '') => '<div class="goOn"><button type="button" class="rewardContinue">Continue</button>' + more + '</div>';
 // rows: [name, detail, credits, true when it gives XP]
 function payRows(rows, miles) {
   let sum = 0;
@@ -73,8 +65,9 @@ function showRewards(title, rows, before, up, newAch, cup, titles) {
     '<p class="xpline"><span id="xpText"></span><span id="xpGain"></span></p>' +
     (titles && titles.ups.length ? '<p class="upline">Title rank up: ' + titles.ups.map(t => titleHTML(t.id + ':' + profile.titles[t.id])).join(' ') + '</p>' : '') +
     '<ul class="payList">' + rows.map(x => '<li><span>' + x.name + (x.note ? '<small>' + x.note + '</small>' : '') + '</span><b class="cr">+' + money(x.cr) + '</b><b class="xp">' + (x.xp ? '+' + num(x.xp) + ' XP' : '') + '</b></li>').join('') + '</ul>' +
-    '<div class="payEnd">' + goOnHint() + endButtons(cup) + '</div>';
+    '<div class="payEnd">' + continueButton() + endButtons(cup) + '</div>';
   bindEndButtons(cup);
+  $('panel').querySelector('.rewardContinue').onclick = () => payOn?.skip();
   const fill = $('xpFill'), lvlEl = $('lvlNum'), text = $('xpText'), gain = $('xpGain'), bank = $('payBank'), items = [...$('panel').querySelectorAll('.payList li')];
   const cards = rewardCards(before.level, up.unlocked, newAch, titles);
   let shownLvl = before.level, lastTick = 0, lastDraw = '';
@@ -105,7 +98,7 @@ function showRewards(title, rows, before, up, newAch, cup, titles) {
     over = true;
     items.forEach((_, k) => show(k));
     draw(...total);
-    if (!cards.length) { payOn = null; end(); }
+
   };
   const end = () => {                  // back on the podium. The buttons wait a moment, so a fast clicker can't restart by accident
     const box = $('endBtns');
@@ -115,7 +108,7 @@ function showRewards(title, rows, before, up, newAch, cup, titles) {
   };
   const run = payOn = { skip: () => {
     if (!fill.isConnected) { payOn = null; return; }
-    if (over) { payOn = null; rewardShow(cards, end); return; }      // level-ups, achievements and titles get their show
+    if (over) { payOn = null; if (cards.length) rewardShow(cards, end); else end(); return; }      // level-ups, achievements and titles get their show
     if (i >= rows.length - 1) { finish(); return; }
     show(i); cr += rows[i].cr; xp += rows[i].xp; i++; t = 0;
     draw(cr, xp);

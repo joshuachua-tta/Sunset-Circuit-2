@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------- rewards showcase
 // 12-24: after the XP bar, a level-up and each new achievement get their own card on a stage, with your own car
-// wearing the look you just opened. One card for all the levels gained. It stays until you click anywhere (Joshua 12-26):
+// wearing the look you just opened. One card for all the levels gained. Use Continue:
 // the first click finishes the card if it is still opening, the next one moves on, and after the last it is back to the podium.
 // The buttons on a card only do their own job. They make no click sound, but new titles do, as they change your title (sound.js).
 // Races where nothing was earned skip it. The race world is not drawn meanwhile, so it is light on weak laptops.
@@ -26,7 +26,7 @@ function rewardShow(cards, done) {
 }
 function rewardCard(i) {
   const r = rewardOn, card = r.cards[i], up = card.type === 'level', star = up && starsAt(card.to) > starsAt(card.from);
-  Object.assign(r, { i, t: 0, look: -1, lookT: 0, shown: false, hands: false, over: null });
+  Object.assign(r, { i, turn: 0, t: 0, look: -1, lookT: 0, shown: false, hands: false, over: null });
   const kind = k => KIND_NAMES[k][0].toUpperCase() + KIND_NAMES[k].slice(1);
   rewardEl.className = card.type;
   rewardEl.innerHTML = '<div class="rwCard" role="dialog" aria-live="polite"><small>' + (star ? 'Prestige ' + starsAt(card.to) + ' &#9733;' : up ? 'Level up' : card.type === 'titles' ? 'For your profile' : 'Achievement unlocked') + '</small>' +
@@ -34,7 +34,8 @@ function rewardCard(i) {
         : '<h2>' + card.a.name + '</h2><p>' + card.a.desc + '</p>') +
     (card.looks.length ? '<div class="rwLooks"><em>' + (up && card.looks.some(l => l.price) ? 'New in the Garage shop' : 'Yours to use in the Garage') + '</em>' + card.looks.map((l, k) =>
       '<button type="button" class="rwLook" data-k="' + k + '">' + lookSlot(l.kind + ':' + l.id) + '<b>' + itemName(l.kind, l.id) + '</b><span>' + kind(l.kind) + (up ? '<br>' + (l.price ? money(l.price) : 'Free') : '') + '</span></button>').join('') + '</div>' : '') +
-    goOnHint(r.cards.length > 1 ? ' <b>' + (i + 1) + ' / ' + r.cards.length + '</b>' : '') + '</div>' + RW_PARTS.map(k => '<div class="rwDot off" data-part="' + k + '" aria-hidden="true"></div>').join('');
+    continueButton(r.cards.length > 1 ? ' <b>' + (i + 1) + ' / ' + r.cards.length + '</b>' : '') + '</div>' + RW_PARTS.map(k => '<div class="rwDot off" data-part="' + k + '" aria-hidden="true"></div>').join('');
+  rewardEl.querySelector('.rewardContinue').onclick = rewardNext;
   rewardEl.querySelectorAll('.rwLook').forEach((b, k) => { b.onfocus = b.onpointerenter = () => rwPick(k); b.onclick = () => { rwPick(k); b.blur(); }; });      // blur: the next Space, Enter or A moves on
   rewardEl.querySelectorAll('[data-wear]').forEach(b => { b.onclick = () => {      // titles and banners: tap to wear
     const [k, id] = b.dataset.wear.split(':');
@@ -135,10 +136,37 @@ function rwPick(k) {
   r.hands = true;
   if (k !== r.look) { rwWear(r, k); r.lookT = RW_SWAP + 0.3; }
 }
+// Drag the exposed 3D area only. Buttons and scrollable cards own their gestures.
+let resultDrag = null;
+window.addEventListener('pointerdown', e => {
+  const target = rewardOn || (pod?.on && pod);
+  if (state !== 'finished' || !target || !e.isPrimary || e.button !== 0 ||
+      e.target.closest('button, input, .rwCard, #panel')) return;
+  resultDrag = { target, id:e.pointerId, x:e.clientX };
+  e.target.setPointerCapture(e.pointerId);
+});
+window.addEventListener('pointermove', e => {
+  const drag = resultDrag;
+  if (!drag || drag.id !== e.pointerId || drag.target !== (rewardOn || pod)) return;
+  const delta = e.clientX - drag.x;
+  if (Math.abs(delta) < 2) return;
+  drag.x = e.clientX;
+  const turn = delta * 2 * Math.PI / canvas.clientWidth;
+  if (rewardOn) {
+    rewardOn.hands = true;
+    rewardOn.turn -= turn;
+  } else if (pod) {
+    pod.angle -= turn;
+    pod.manual = true;
+  }
+});
+for (const event of ['pointerup','pointercancel','lostpointercapture']) {
+  window.addEventListener(event, e => { if (resultDrag?.id === e.pointerId) resultDrag = null; });
+}
+
 // the nearest part to the pointer
 function rwPoint(e) {
   const r = rewardOn;
-  if (r && e.type === 'pointerdown') r.tapped = false;
   if (!r || !r.shown) return;
   let best = null, reach = Math.max(48, 0.085 * window.innerHeight);
   if (!e.target.closest('.rwCard')) for (const kind in r.spots) {
@@ -147,7 +175,6 @@ function rwPoint(e) {
   }
   if (best) r.hands = true;                      // the view stays wide while you look round the car
   r.over = best;
-  if (e.type === 'pointerdown') r.tapped = !!best && e.pointerType === 'touch';      // fingers can't hover, so this tap only shows the part
 }
 rewardEl.addEventListener('pointermove', rwPoint);
 rewardEl.addEventListener('pointerdown', rwPoint);
@@ -218,7 +245,7 @@ function drawRewards(dt) {
   const want = rewardView(look, r.hands || (card.looks.length === 1 && r.lookT > dark + RW_HOLD)), tall = w / h < 1.05, still = quietMenus.matches;
   if (!r.pose) { r.pose = want.slice(); if (!still) r.pose[0] -= 0.5; }
   r.pose = r.pose.map((v, k) => lerp(v, want[k], still ? 1 : 1 - Math.exp(-3.5 * dt)));
-  const [yaw0, pitch, d0, x, y, z] = r.pose, yaw = yaw0 + (still ? 0 : 0.16 * Math.sin(r.t * 0.5)), dist = d0 * (tall ? 1.3 : 1.28) * Math.max(1, (tall ? 1.1 : 1.7) / (w / h));
+  const [yaw0, pitch, d0, x, y, z] = r.pose, yaw = yaw0 + r.turn + (still || r.turn ? 0 : 0.16 * Math.sin(r.t * 0.5)), dist = d0 * (tall ? 1.3 : 1.28) * Math.max(1, (tall ? 1.1 : 1.7) / (w / h));
   showroomCam.position.set(x + Math.sin(yaw) * Math.cos(pitch) * dist, y + Math.sin(pitch) * dist, z + Math.cos(yaw) * Math.cos(pitch) * dist);
   showroomCam.lookAt(x, y, z);
   showroomCam.setViewOffset(w, h, tall ? 0 : -0.215 * w, tall ? 0.2 * h : 0, w, h);
