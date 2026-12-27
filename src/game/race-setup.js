@@ -262,12 +262,23 @@ function setTailLights(m, mode) {
   m.glowMat.opacity = mode === 1 ? 0.9 : 0.35;
   m.glows.forEach(sp => { sp.visible = mode > 0; });
 }
+// The road ribbon is 6 cm above the driving reference. Keep the decals
+// parallel to the road even when the car has extra visual yaw in a slide.
+const roadPose = new THREE.Euler(), roadYaw = new THREE.Quaternion();
 function placeModel(car) {
   const m = car.model;
   setTailLights(m, car.lightMode || 0);
   m.group.position.set(car.x, car.y || 0, car.z);
   const yaw = car.heading + (car.slip || 0) + (car.wob || 0);
   m.group.rotation.set(car.tilt || 0, yaw, car.bankRoll || 0, 'YXZ');
+  const ground = m.ground;
+  ground.quaternion.copy(m.group.quaternion).invert();
+  ground.position.set(0, .068, 0).applyQuaternion(ground.quaternion);
+  roadPose.set(car.tilt || 0, car.heading, car.bankRoll || 0, 'YXZ');
+  ground.quaternion.multiply(roadYaw.setFromEuler(roadPose));
+  ground.rotateY(yaw - car.heading);
+  m.pools.position.copy(ground.position);
+  m.pools.quaternion.copy(ground.quaternion);
   if (m.ug && m.ug.visible) {
     m.ugPool.opacity = NIGHT ? 0.95 : 0.7;                       // stronger at night
     if (m.glowAnim) animGlow(m, clock, m.ugPool.opacity);

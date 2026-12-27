@@ -98,3 +98,22 @@ function menuTap(kind) {
   }
   if (kind === 'pick') engineKit.ping(e, t, 'triangle', 1480, 1480, .1 * TAP_LEVEL, .06);
 }
+
+// Mono signed 16-bit little-endian at 22050 Hz. Crossfaded before the engine rev.
+function makeKerb(ctx, out, b64buf) {
+  const src = ctx.createBufferSource(), gain = ctx.createGain();
+  const pcm = new DataView(b64buf('@asset(sounds/kerb.pcm)'));
+  src.buffer = ctx.createBuffer(1, pcm.byteLength / 2, 22050);
+  const samples = src.buffer.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) samples[i] = pcm.getInt16(i * 2, true) / 32768;
+  src.loop = true;
+  gain.gain.value = 0;
+  src.connect(gain); gain.connect(out); src.start();
+  return (live, now) => {
+    const i = player.idx, d = Math.abs(player.d), speed = Math.abs(player.speed || 0);
+    const contact = live && !RALLY && d > RW[i] && d <= RW[i] + KERB && !onPlanks(i) && !dirtAt(i);
+    const amount = contact ? clamp((speed - 2) / 32, 0, 1) : 0;
+    gain.gain.setTargetAtTime(.19 * amount, now, amount ? .012 : .035);
+    if (amount) src.playbackRate.setTargetAtTime(clamp(.55 + speed / 90, .75, 1.38), now, .025);
+  };
+}

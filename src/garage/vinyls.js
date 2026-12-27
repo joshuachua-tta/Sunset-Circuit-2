@@ -413,8 +413,9 @@ function makeCarModel(colour, design, custom) {
     if (z > 0) steerers.push(pivot);
   }
   const shadow = new THREE.Mesh(shadowGeo, shadowMat);
-  shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.1;
-  group.add(shadow);
+  shadow.rotation.x = -Math.PI / 2;
+  const ground = new THREE.Group(), pools = new THREE.Group();
+  ground.add(shadow); group.add(ground);
   chassis.traverse(o => { if (o.isMesh && !tyres.includes(o) && !rims.includes(o)) o.castShadow = true; });
   const beam = new THREE.Mesh(beamGeo, beamMat.clone());
   beam.rotation.x = Math.PI / 2; beam.position.set(0, 0.16, w.z + w.r + 9.2);
@@ -424,19 +425,20 @@ function makeCarModel(colour, design, custom) {
   const ugPool = new THREE.MeshBasicMaterial({ map: glowTex, color: 0xffffff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending,
     depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   const ugStrip = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const ug = new THREE.Group(); ug.visible = false;
+  const ug = new THREE.Group(); ug.visible = false; ug.add(pools);
   for (const sgn of [1, -1]) {
-    const pool = new THREE.Mesh(glowPoolGeo, ugPool); pool.rotation.x = -Math.PI / 2; pool.position.set(0, 0.15, sgn * (w.z + 0.45)); ug.add(pool);
+    const pool = new THREE.Mesh(glowPoolGeo, ugPool); pool.rotation.x = -Math.PI / 2; pool.position.z = sgn * (w.z + 0.45); pools.add(pool);
     const strip = new THREE.Mesh(new THREE.BoxGeometry(wx * 1.7, 0.035, 0.06), ugStrip); strip.position.set(0, 0.2, sgn * (w.z + w.r * 0.9)); ug.add(strip);
   }
-  const midPool = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4 * w.z), ugPool); midPool.rotation.x = -Math.PI / 2; midPool.position.y = 0.14; midPool.scale.set(1, 1, 1); ug.add(midPool);
+  const midPool = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4 * w.z), ugPool); midPool.rotation.x = -Math.PI / 2; pools.add(midPool);
   group.add(ug);
   const cast = new THREE.Mesh(shadowGeo, castMat);
-  cast.rotation.x = -Math.PI / 2; cast.position.y = 0.09; cast.scale.set(0.9, 0.95, 1);
+  cast.rotation.x = -Math.PI / 2; cast.scale.set(0.9, 0.95, 1);
   const contact = new THREE.Mesh(contactGeo(wx, w.z, w.r), contactMat);
-  contact.position.y = 0.12;
   cast.visible = gfx.shadows && !gfx.rtshadows; contact.visible = gfx.shadows;
-  group.add(cast, contact);
+  ground.add(cast, contact);
+  ground.position.y = pools.position.y = .008;
+  shadow.renderOrder = cast.renderOrder = contact.renderOrder = -1;
   const flame = flameMat.clone(), flameCore = flameCoreMat.clone();
   const flames = [];
   for (const [x, y, z, turn, wide] of g.exhaust) {
@@ -447,7 +449,7 @@ function makeCarModel(colour, design, custom) {
     chassis.add(f); flames.push(f);
   }
   scene.add(group);
-  const model = { group, chassis, skin, spoilerOn: 'stock', wheels, steerers, paint, glass, parts, tyres, rims, flame, flameCore, flames, brakeMat, glowMat, glows, lightMode: 0, design, decals: [], cast, contact, finish: 'gloss', beam, wheelX: wx, wheelZ: w.z, ug, ugPool, ugStrip };
+  const model = { group, chassis, skin, spoilerOn: 'stock', wheels, steerers, paint, glass, parts, tyres, rims, flame, flameCore, flames, brakeMat, glowMat, glows, lightMode: 0, design, decals: [], cast, contact, finish: 'gloss', beam, wheelX: wx, wheelZ: w.z, ground, pools, ug, ugPool, ugStrip };
   if (custom) applyCustom(model, custom); else reflectModel(model);
   return model;
 }

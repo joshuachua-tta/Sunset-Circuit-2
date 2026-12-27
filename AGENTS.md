@@ -42,6 +42,9 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
+- 2026-12-28 ChatGPT: dirt slide and drift sounds down four semitones. Uncommitted.
+- 2026-12-28 ChatGPT: lowered shadows and neon onto the road in races and the Garage. Uncommitted.
+- 2026-12-28 ChatGPT: trial road textures on Sunset Circuit and Corkscrew Ridge, Joshua's recorded kerb rumble on all kerbed tracks. Uncommitted.
 - 2026-12-27 Claude: Cloudbreak has a new song with the loop Joshua picked (cloudbreak.ogg) and Above the Clouds is removed, files too, by Joshua (audio/music.js, tracks/track-defs.js). Uncommitted.
 - 2026-12-27 Claude: loop button on the menu radio, by Joshua (rule in CLAUDE.md; audio/radio.js, styles/radio.css). Tested in Chrome, not on a real phone. Uncommitted.
 - 2026-12-26 ChatGPT: restored the three mode button colours across all menu themes. Uncommitted.

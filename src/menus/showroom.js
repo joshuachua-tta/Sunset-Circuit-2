@@ -103,16 +103,7 @@ function parkedScene(place) {
   const lane = 3.6;
   const origin = new THREE.Vector3(PX[i]+lane*NX[i], H[i]+.06+lane*BANK[i], PZ[i]+lane*NZ[i]);
   const fog = new THREE.Fog(scene.fog.color,18,93);
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(3.6,6.6),new THREE.MeshBasicMaterial({
-    transparent:true,depthWrite:false,map:canvasTexture(128,128,g=>{
-      const grad=g.createRadialGradient(64,64,0,64,64,64);
-      grad.addColorStop(0,'#000b'); grad.addColorStop(.62,'#0008'); grad.addColorStop(1,'#0000');
-      g.fillStyle=grad; g.fillRect(0,0,128,128);
-    })
-  }));
-  shadow.position.copy(origin).addScaledVector(up,.012);
-  shadow.quaternion.copy(rotation); shadow.rotateX(-Math.PI/2);
-  return world.userData.park = {origin, rotation, fog, shadow};
+  return world.userData.park = {origin, rotation, fog};
 }
 
 const studioSkies = {};
@@ -244,6 +235,7 @@ function bindStudioTurn(slot) {
   slot.onlostpointercapture = () => { studioDrag = null; studioTouched(); };
 }
 
+const studioGroundPos = new THREE.Vector3(), studioGroundRot = new THREE.Quaternion();
 function drawShowroom(dt) {
   const w = canvas.clientWidth, h = canvas.clientHeight;
   const garage = menuStep === 'garage', view = garage && garageView;
@@ -277,10 +269,16 @@ function drawShowroom(dt) {
   showroom.fog = set?.fog || null;
   showroom.background = set ? scene.background : studioSky(garage ? 'light' : menuStep === 'title' ? 'dusk' : 'dark');
   const car = player.model.group;
+  // Parked cars already sit at the surface. Reuse the car shadow once,
+  // without carrying over the race bank or the sun offset from the last lap.
+  const {ground, pools, cast} = player.model, hadCast = cast.visible;
+  studioGroundPos.copy(ground.position); studioGroundRot.copy(ground.quaternion);
+  ground.position.set(0, .008, 0); pools.position.copy(ground.position);
+  ground.quaternion.identity(); pools.quaternion.identity(); cast.visible = false;
   studioPos.copy(car.position); studioRot.copy(car.quaternion);
   showroom.add(car); car.position.set(0, 0, 0); car.quaternion.identity();
   if (set) {
-    showroom.add(world, set.shadow);
+    showroom.add(world);
     car.position.copy(set.origin); car.quaternion.copy(set.rotation);
     showroomCam.position.applyQuaternion(set.rotation).add(set.origin);
     showroomCam.quaternion.premultiply(set.rotation);
@@ -289,9 +287,12 @@ function drawShowroom(dt) {
     renderer.render(showroom, showroomCam);
   } finally {
     if (set) {
-      scene.add(world); showroom.remove(set.shadow);
+      scene.add(world);
       showroom.fog = null; showroomCam.near = .1; showroomCam.far = 80;
     }
+    ground.position.copy(studioGroundPos); pools.position.copy(studioGroundPos);
+    ground.quaternion.copy(studioGroundRot); pools.quaternion.copy(studioGroundRot);
+    cast.visible = hadCast;
     scene.add(car); car.position.copy(studioPos); car.quaternion.copy(studioRot);
     car.updateMatrixWorld(true);
   }

@@ -171,3 +171,47 @@ function palmCrown() {
   }
   return foliage(leaves);
 }
+
+// Finish the existing biome paint at twice the resolution. All detail is baked
+// once and filtered by the same mipmaps as the markings.
+function finishRoadTexture(tex, dirt) {
+  const base = tex.image, c = document.createElement('canvas'), random = seededRng(dirt ? 903 : 902);
+  const w = c.width = base.width * 2, h = c.height = base.height * 2, g = c.getContext('2d');
+  g.drawImage(base, 0, 0, w, h);
+  // Rubber and packed soil. Wrap strokes across the ends of the tile.
+  for (const lane of dirt ? [.27, .4, .6, .73] : [.3, .42, .58, .7]) {
+    for (let i = 0; i < 220; i++) {
+      const x = w * lane + (random() - random()) * 54, y = random() * h;
+      const length = 50 + random() * 560, bend = (random() - .5) * 24;
+      g.strokeStyle = dirt && i % 3 === 0 ? 'rgba(255,218,155,.065)' : 'rgba(23,15,22,.055)';
+      g.lineWidth = .7 + random() * (dirt ? 4 : 2);
+      g.beginPath();
+      for (let t = y; t + length > 0; t -= h) {
+        g.moveTo(x, t);
+        g.quadraticCurveTo(x + bend, t + length * .6, x + bend * .7, t + length);
+      }
+      g.stroke();
+    }
+  }
+  // Small banks of grit, concentrated outside the wheel paths.
+  for (let i = 0; i < (dirt ? 460 : 140); i++) {
+    const x = dirt ? random() * w : (random() < .5 ? 0 : w) + (random() - .5) * 220;
+    const y = random() * h;
+    for (let j = 0; j < 23; j++) {
+      const r = .6 + random() ** 2 * (dirt ? 4 : 1.7);
+      g.fillStyle = random() < .6 ? 'rgba(29,19,17,.28)' : 'rgba(255,232,185,.25)';
+      g.beginPath();
+      g.ellipse(x + random() * 46 - 23, y + random() * 100 - 50, r, r * .6, random() * Math.PI, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  const pixels = g.getImageData(0, 0, w, h), data = pixels.data;
+  for (let i = 0; i < data.length; i += 4) {
+    const grain = (random() + random() - 1) * (dirt ? 36 : 21);
+    const delta = data[i + 2] > 185 && !dirt ? Math.min(4, grain * 1.5) : grain;
+    data[i] += delta; data[i + 1] += delta; data[i + 2] += delta;
+  }
+  g.putImageData(pixels, 0, 0);
+  tex.image = c;
+  tex.needsUpdate = true;
+}

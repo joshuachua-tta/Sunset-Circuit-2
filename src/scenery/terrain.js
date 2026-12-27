@@ -275,6 +275,7 @@ function buildWorldInner() {
   // One tile covers the full road width and 48 m of length, so repeats are
   // hard to spot: fine aggregate, tar seams, patch repairs, darker worn tyre
   // lanes, slightly worn paint, and (island tracks) sand blown over the edges.
+  const detailedRoad = gfx.surfaces && (TRACK.id === 'sunset' || TRACK.id === 'ridge');
   const ROAD_TILE = 48;
   const roadTex = canvasTexture(512, 1024, (g, w, h) => {
     const R = rng;                                              // seeded, same look every load
@@ -299,6 +300,7 @@ function buildWorldInner() {
       const sz = R() < 0.9 ? 1 : 2;
       g.fillRect(R() * w, R() * h, sz, sz);
     }
+    if (detailedRoad) g.globalAlpha = .55;
     // patch repairs (slightly darker rectangles with a crisp edge)
     for (let i = 0; i < 3; i++) {
       const pw = 50 + R() * 90, ph = 60 + R() * 160, x = 40 + R() * (w - 80 - pw), y = R() * (h - ph);
@@ -315,6 +317,7 @@ function buildWorldInner() {
     }
     // a seam across the road where two lays of asphalt meet
     g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(0, h * 0.62, w, 2);
+    g.globalAlpha = 1;
     // painted lines, a little worn
     if (gfx.surfaces && (!RALLY || TRACK.tarmacDecks)) roadDetail(g, w, h, th.scenery);
     const paint = (x, y, pw, ph) => {
@@ -396,6 +399,10 @@ function buildWorldInner() {
       }
     }
     dirtTex.needsUpdate = true;
+  }
+  if (detailedRoad) {
+    if (!RALLY || mixed) finishRoadTexture(roadTex, false);
+    if (RALLY || TRACK.hybrid) finishRoadTexture(dirtTex, true);
   }
   dirtTex.wrapT = roadTex.wrapT = THREE.RepeatWrapping;
   dirtTex.anisotropy = roadTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());   // keeps the detail sharp at low angles

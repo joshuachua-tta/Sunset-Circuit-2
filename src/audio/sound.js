@@ -78,7 +78,7 @@ function startAudio() {
     const road = { gain: rGain, low: rLow };
     // biome sounds, waterfalls and the tunnels' echoes (ambience.js)
     const amb = startAmbience(ctx, car, sfx, master, b64buf);
-    audio = { ctx, master, clearOut, softOut, sfx, car, motor, amb, me, pack, nitro, scrape, drift, road, speedSound: speedSound(ctx,car,hiss) };
+    audio = { ctx, master, clearOut, softOut, sfx, car, motor, amb, me, pack, nitro, scrape, drift, road, kerb: makeKerb(ctx, car, b64buf), speedSound: speedSound(ctx,car,hiss) };
     // Decode once. The first click can arrive before its sample is ready.
     const decodeButton = data => ctx.decodeAudioData(b64buf(data)).catch(() => null);
     audio.press = decodeButton('@asset(sounds/menu-press.mp3)');
@@ -236,14 +236,16 @@ function updateAudio() {
   audio.nitro.on = nitroOn;
   updateRush(audio.nitro.rush, nitroOn ? 1 : 0, Math.abs(player.speed || 0), now, dt);
   updateScrape(live, now, dt);
+  audio.kerb(live, now);
 
   // drift: the squeal follows how fast the car is moving sideways
   {
     const h = player.heading, side = Math.abs((player.vx || 0) * Math.cos(h) - (player.vz || 0) * Math.sin(h));
-    const onRoad = dirtAt(player.idx || 0) || onPlanks(player.idx || 0) || Math.abs(player.d || 0) <= RW[player.idx || 0] + KERB, spd = Math.abs(player.speed || 0);
+    const onDirt = dirtAt(player.idx || 0);
+    const onRoad = onDirt || onPlanks(player.idx || 0) || Math.abs(player.d || 0) <= RW[player.idx || 0] + KERB, spd = Math.abs(player.speed || 0);
     const ok = live && state !== 'countdown' && onRoad && spd > 8;
     const sq = ok ? clamp((side - 3.5) / 9, 0, 1) : 0;
-    updateDrift(audio.drift, sq, spd, ok, now, dt, carType.id);
+    updateDrift(audio.drift, sq, spd, ok, now, dt, carType.id, onDirt);
   }
 
   // Rivals (Joshua 11-30): silent when far away; a very soft engine note plus a low tyre rumble

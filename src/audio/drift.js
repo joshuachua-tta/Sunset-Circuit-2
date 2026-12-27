@@ -1,6 +1,7 @@
 // ---------------------------------------------------------------- drift sounds
 // Picked by Joshua on the sound test page (sound-test/index.html), 12-24: one per make, all made from
 // Joshua's two tyre recordings. 140% on that page, against the engine level in audio/engines.js.
+const DIRT_DRIFT_PITCH = 2 ** (-4 / 12);   // four semitones below asphalt
 const DRIFT_LEVEL = 0.084;
 // layers: [recording, speed, extra speed at full slide, strength, pan, wobble depth, wobble Hz]
 // eq: [filter, Hz, dB];  attack: seconds to fade in;  chirp, out: one-shot as a slide starts and ends
@@ -22,6 +23,7 @@ function makeDrift(ctx, out, hiss) {
 }
 function driftVoice(d, mix) {
   const { ctx } = d, eq = ctx.createBiquadFilter(), main = ctx.createGain(), sources = [];
+  let scrubHz;
   [eq.type, eq.frequency.value, eq.gain.value] = mix.eq; eq.Q.value = .8;
   main.gain.value = 0; eq.connect(main); main.connect(d.out);
   const layers = mix.layers.map(([tape, rate, bend, strength, pan, wobble, hz], i) => {
@@ -33,22 +35,25 @@ function driftVoice(d, mix) {
   });
   if (mix.scrub) {
     const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    scrubHz = f.frequency;
     src.buffer = d.hiss; src.loop = true; f.type = 'bandpass'; f.frequency.value = 480; f.Q.value = .7; g.gain.value = mix.scrub;
     src.connect(f); f.connect(g); g.connect(main); src.start(); sources.push(src);
   }
-  return { mix, gain: main.gain, layers, sources };
+  return { mix, gain: main.gain, layers, sources, scrubHz };
 }
 // Called every frame. slide is 0 to 1, how fast the car moves sideways. ok is false when no tyre may be heard.
-function updateDrift(d, slide, speed, ok, now, dt, design) {
+function updateDrift(d, slide, speed, ok, now, dt, design, onDirt) {
   if (!d.tapes) return;
   const mix = DRIFT_VOICES[(ENGINE_TUNES[design] || ENGINE_TUNES.minos)[0]];
   if (d.voice?.mix !== mix) {
     if (d.voice) { d.voice.gain.setTargetAtTime(0, now, .03); d.voice.sources.forEach(s => s.stop(now + .3)); }
     d.voice = driftVoice(d, mix); d.on = false;
   }
+  const pitch = onDirt ? DIRT_DRIFT_PITCH : 1;
+  d.voice.scrubHz?.setTargetAtTime(480 * pitch, now, .05);
   const chirp = (level, rate) => {
     const src = d.ctx.createBufferSource(), g = d.ctx.createGain();
-    src.buffer = d.tapes.chirp; src.playbackRate.value = rate * d.vary;
+    src.buffer = d.tapes.chirp; src.playbackRate.value = rate * d.vary * pitch;
     g.gain.value = DRIFT_LEVEL * mix.trim * level * clamp(speed / 30, .4, 1);
     src.connect(g); g.connect(d.out); src.start();
   };
@@ -59,6 +64,6 @@ function updateDrift(d, slide, speed, ok, now, dt, design) {
   if (d.on && slide < .1) { d.on = false; d.quiet = 0; if (mix.out && ok) chirp(mix.out, mix.chirpRate * 1.12); }
   d.quiet += dt;
   d.voice.gain.setTargetAtTime(DRIFT_LEVEL * mix.trim * slide, now, slide > 0 ? mix.attack : .12);
-  for (const l of d.voice.layers) l.speed.setTargetAtTime(l.rate * d.vary * (1 + l.bend * (slide - .5) + .003 * (Math.min(40, speed) - 30)) *
+  for (const l of d.voice.layers) l.speed.setTargetAtTime(l.rate * d.vary * pitch * (1 + l.bend * (slide - .5) + .003 * (Math.min(40, speed) - 30)) *
     (1 + l.wobble * Math.sin(2 * Math.PI * l.hz * now)), now, .05);
 }
