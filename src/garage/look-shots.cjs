@@ -55,7 +55,7 @@ function shots(COLS) {
     const take = () => { renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H); renderer.render(stage, cam); };
     const g = canvasOf(640, 400), sweep = kind === 'glow' ? SWEEP[id] : kind === 'nitro' && id === 'rainbow' ? SWEEP.rainbow : null, n = sweep ? 160 : 1;
     for (let i = 0; i < n; i++) {
-      if (sweep) for (const mat of kind === 'glow' ? [m.ugPool, m.ugStrip] : [m.flame]) mat.color.copy(sweep(i / (n - 1)));
+      if (sweep) for (const mat of kind === 'glow' ? [m.ugPool] : [m.flame]) mat.color.copy(sweep(i / (n - 1)));
       take(); g.drawImage(canvas, W * i / n, 0, W / n, H, 640 * i / n, 0, 640 / n, 400);
     }
     stage.remove(m.group); applyAntenna(m, 'none');

@@ -236,14 +236,19 @@ function finishRoadTexture(tex, dirt) {
   tex.needsUpdate = true;
 }
 
-// Sunset Circuit surface trial. All marks are generated when the world loads.
-function forestTurf(g, w, h) {
+// All marks are generated when the world loads.
+function groundDetail(g, w, h, th) {
   const random = seededRng(296);
-  g.fillStyle = 'rgba(43,73,32,.25)'; g.fillRect(0,0,w,h);
+  const grass = th.scenery === 'pines' || th.scenery === 'jungle';
+  if (th.scenery === 'city') {
+    g.fillStyle = '#05091955';
+    for (let i=0; i<w; i+=64) { g.fillRect(i,0,2,h); g.fillRect(0,i,w,2); }
+  }
+  g.fillStyle = grass ? 'rgba(43,73,32,.25)' : '#00000005'; g.fillRect(0,0,w,h);
   for (let i = 0; i < 28000; i++) {
     const x = random()*w, y = random()*h;
-    g.strokeStyle = i % 3 ? 'rgba(25,63,31,.24)' : 'rgba(199,215,96,.38)';
-    g.beginPath(); g.moveTo(x,y); g.lineTo(x+random()*4-2,y+1+random()*4); g.stroke();
+    g.strokeStyle = grass ? (i % 3 ? 'rgba(25,63,31,.24)' : 'rgba(199,215,96,.38)') : th.ground[1+i%2];
+    g.beginPath(); g.moveTo(x,y); g.lineTo(x+random()*4-2,y+1+random()*(grass ? 4 : 1)); g.stroke();
   }
 }
 function wornKerb() {
@@ -287,25 +292,35 @@ function cornerRubber() {
   const mat = new THREE.MeshBasicMaterial({map, transparent:true, depthWrite:false, side:THREE.DoubleSide,
     polygonOffset:true, polygonOffsetFactor:-3, polygonOffsetUnits:-3});
   const marks = ribbon(i=>line[i]+width[i], i=>line[i]-width[i], .061,.061,mat,null,
-    Math.round(TRACK_LEN/19),false,i=>width[i]+width[wrap(i+1)]>.15);
+    Math.round(TRACK_LEN/19),false,i=>!dirtAt(i) && !onPlanks(i) && !TUN[i] && width[i]+width[wrap(i+1)]>.15);
   marks.renderOrder = -2;
 }
 
-// Sunset Circuit: the same pockets of undergrowth in either direction.
+// Use the same pockets of undergrowth in either direction.
 // Batch the low shrubs, grass and stones together outside the barrier.
-function forestVerge(lighting) {
+function roadsideVerge(lighting, biome) {
   const random = seededRng(514), T = TRACK.base.data, parts = [];
   const stone = new THREE.IcosahedronGeometry(1,0), leaf = new THREE.OctahedronGeometry(1);
-  const greens = [0x527f34,0x84a93d,0x378151,0x97b84d,0x316b44];
-  const rock = [0x948676,0x756b66,0x877d72,0x6b6664];
+  const [greens,rock] = {
+    pines: [[0x527f34,0x84a93d,0x378151,0x97b84d,0x316b44],[0x948676,0x756b66,0x877d72,0x6b6664]],
+    snowpines: [[0x53776e,0x406658,0xd6eaf4],[0x8897ac,0x637489,0xa5b7c7]],
+    cactus: [[0xbca05d,0x928440,0xd3aa65],[0xa15135,0xc37347,0xe19760]],
+    beach: [[0x43995f,0x76b84b,0x2a8353],[0x46414d,0x5c5152,0x38323b]],
+    jungle: [[0x236445,0x3d943d,0x78ad32,0x125a38],[0x4d5746,0x66684c]]
+  }[biome];
+  const snow = biome === 'snowpines', dry = biome === 'cactus';
+  const spacing = Math.max(1,Math.ceil(T.n/1400));
+  const blocked = i => T.BR[i] || T.TUN[i] || T.HW?.[i] || T.SHED?.[i];
   const pick = palette => palette[Math.floor(random()*palette.length)];
-  for (let i = 0; i < T.n; i += 2 + Math.floor(random()*4)) {
+  for (let i = 0; i < T.n; i += spacing*(2 + Math.floor(random()*4))) {
+    if (blocked(i)) continue;
     const side = random() < .5 ? -1 : 1;
     if (side > 0 && i > T.n - 50 && i < T.n - 10) continue;
     const d = side * (WALL + 5 + random()*6);
     const x = T.PX[i]+d*T.NX[i], z = T.PZ[i]+d*T.NZ[i];
-    if (classicReserved(x,z,4) || distToTrack(x,z) < WALL+4.5) continue;
-    const stones = random() < .34, size = 1.18 + random()*1.02;
+    if (skiBlocked(x,z) || peakBlocked(x,z) || hillAt(x,z)>groundAt(x,z)+1 ||
+        (biome === 'beach' && groundAt(x,z)<islandSeaLevel()+.3) || classicReserved(x,z,4) || distToTrack(x,z) < WALL+4.5) continue;
+    const stones = random() < (dry || snow ? .7 : .34), size = (1.18 + random()*1.02)*(dry ? .78 : biome === 'jungle' ? 1.3 : 1);
     if (lighting) lighting.shadow('rock',x,z,2*size,1.2*size);
     for (let j = 0; j < 5; j++) {
       const a = j*2.4, r = j ? size*(.45+random()*.45) : 0;
@@ -313,7 +328,10 @@ function forestVerge(lighting) {
       const k = j ? size*(.32+random()*.42) : size;
       const boulder = stones && j < 3;
       const geo = (boulder ? stone : leaf).clone().scale(k,k*(.66+random()*.6),k*.85).rotateY(a).rotateZ(random()*.55);
-      parts.push([geo,px,groundAt(px,pz)+k*.32,pz,pick(boulder ? rock : greens)]);
+      const y = groundAt(px,pz)+k*.32;
+      if (dry) geo.scale(1,.65,1);
+      parts.push([geo,px,y,pz,pick(boulder ? rock : greens)]);
+      if (snow && boulder) parts.push([geo.clone().scale(.94,.65,.94),px,y+k*.36,pz,0xeaf6ff]);
     }
     for (let j = 0; j < 2; j++) {
       const px = x+(random()-.5)*4, pz = z+(random()-.5)*4;
@@ -326,7 +344,8 @@ function forestVerge(lighting) {
     }
   }
   // Short tufts on the track side of the wall sit on the banked grass ribbon.
-  for (let i = 0; i < T.n; i += 2) {
+  for (let i = 0; i < T.n; i += 2*spacing) {
+    if (blocked(i) || RALLY || T.dirt?.[i] || T.RW[i]+KERB+2.5 > WALL) continue;
     const side = random() < .5 ? -1 : 1;
     for (let n = 0; n < 3; n++) {
       const d = side * (WALL - .5 - random()*1.35), along = random()*3 - 1.5;

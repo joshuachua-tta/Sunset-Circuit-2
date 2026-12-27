@@ -42,6 +42,8 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
+- 2026-12-28 ChatGPT: extended all five graphics phases to 30 tracks with biome-specific scenery. Track preview videos unchanged. Uncommitted.
+- 2026-12-28 ChatGPT: removed visible neon bars, tightened road glow and refreshed Garage previews. Uncommitted.
 - 2026-12-28 ChatGPT: committed Sunset Circuit graphics showcase, crowd removal, car height and four-sided neon. Other tracks pending.
 - 2026-12-28 ChatGPT: dirt slide and drift sounds down four semitones. Uncommitted.
 - 2026-12-28 ChatGPT: lowered shadows and neon onto the road in races and the Garage. Uncommitted.

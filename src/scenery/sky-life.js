@@ -78,13 +78,13 @@ function buildClouds(th, plan) {
   const sky = k => new THREE.Color(th.sky[k][0]), light = new THREE.Color(th.light[0]);
   const lit = night ? sky(2).lerp(light, 0.32) : light.lerp(new THREE.Color(0xffffff), 0.45);
   const shade = night ? sky(1).lerp(sky(2), 0.45) : sky(1).lerp(sky(3), 0.6);
-  if (world.userData.sunsetAir) {
+  if (gfx.sceneryLight && th.scenery === 'pines') {
     shade.setHex(night ? 0x222049 : 0x74396f);
     lit.setHex(night ? 0x999cd6 : 0xffce91);
   }
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    uniforms: { rim: { value: world.userData.sunsetAir ? .72 : 0 }, map: { value: cloudSheet() }, lit: { value: lit }, shade: { value: shade }, alpha: { value: night ? 0.7 : 0.92 },
+    uniforms: { rim: { value: gfx.sceneryLight ? .72 : 0 }, map: { value: cloudSheet() }, lit: { value: lit }, shade: { value: shade }, alpha: { value: night ? 0.7 : 0.92 },
       sunAt: { value: new THREE.Vector3(th.sun[2], th.sun[3], th.sun[4]).normalize() } },
     vertexShader: `
       attribute vec2 size;
@@ -104,7 +104,7 @@ function buildClouds(th, plan) {
         float a = t.a * alpha * (1.0 - smoothstep(0.975, 0.996, facing));    // never over the sun
         vec3 cloud = mix(shade, lit, t.r);
         float edge = smoothstep(.45, .99, facing) * (1.0 - t.a);
-        gl_FragColor = vec4(mix(cloud, vec3(1.0, .91, .8), rim * edge), a);
+        gl_FragColor = vec4(mix(cloud, mix(lit, vec3(1.0), .4), rim * edge), a);
       }`
   });
   const mesh = new THREE.Mesh(geo, mat);

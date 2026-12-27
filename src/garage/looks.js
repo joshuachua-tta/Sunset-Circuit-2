@@ -9,15 +9,15 @@ const envTex = (() => {
   t.mapping = THREE.EquirectangularReflectionMapping;
   return t;
 })();
-// Two cached panoramas for Sunset Circuit. The camera and body normals
+// Cache a panorama per biome and time of day. The camera and body normals
 // move the highlights across the car without a second scene render.
-const circuitSkies = [];
-function circuitSky(night) {
-  const key = night ? 1 : 0;
+const circuitSkies = {};
+function circuitSky(theme) {
+  const night = theme.night || NEON(theme), key = theme.scenery + (night ? '-night' : '-day');
   if (circuitSkies[key]) return circuitSkies[key];
   const tex = canvasTexture(512,256,(g,w,h) => {
     const random = seededRng(930), sky = g.createLinearGradient(0,0,0,h);
-    const colours = night ? ['#101534','#323779','#b56e99','#25253d','#100e20']
+    const colours = theme.scenery !== 'pines' ? [theme.sky[0][0], theme.sky[1][0], theme.sky[2][0], theme.road, '#211a29'] : night ? ['#101534','#323779','#b56e99','#25253d','#100e20']
                           : ['#373475','#af5485','#ffb169','#493949','#211a29'];
     [0,.34,.48,.54,1].forEach((k,i)=>sky.addColorStop(k,colours[i]));
     g.fillStyle = sky; g.fillRect(0,0,w,h);
@@ -28,6 +28,7 @@ function circuitSky(night) {
     }
     g.fillStyle = night ? '#17162d' : '#3e3449';
     for (let x=0;x<w;x+=5) {
+      if (theme.scenery === 'city') { g.fillRect(x,95+random()*30,6,38); continue; }
       g.beginPath(); g.moveTo(x-7,133); g.lineTo(x,125-random()*25); g.lineTo(x+7,133); g.fill();
     }
     for (let x=8;x<w;x+=32) {
@@ -130,19 +131,19 @@ function setEnv(mat, amount, combine, sky) {
 }
 function reflectModel(m) {
   const f = FINISHES[m.finish] || FINISHES.gloss, on = gfx.reflect;
-  const trial = !!on && m.circuitLight != null;
-  const sky = trial ? circuitSky(m.circuitLight) : envTex;
-  const coat = trial && f.mix >= .12 && f.shine >= 60;
+  const raceReflections = !!on && m.circuitLight != null;
+  const sky = raceReflections ? circuitSky(m.circuitLight) : envTex;
+  const coat = raceReflections && f.mix >= .12 && f.shine >= 60;
   if (m.paintCoat !== coat || m.coatFx !== f.fx) {
     m.paintCoat = coat; m.coatFx = f.fx;
     finishShader(m.paint, f.fx, coat);
   }
-  if (m.glassCoat !== trial) {
-    m.glassCoat = trial;
-    finishShader(m.glass, null, trial);
+  if (m.glassCoat !== raceReflections) {
+    m.glassCoat = raceReflections;
+    finishShader(m.glass, null, raceReflections);
   }
   setEnv(m.paint, on ? f.mix : f.env || 0, on ? THREE.MixOperation : THREE.MultiplyOperation, sky);
-  setEnv(m.glass, trial ? .41 : on ? .32 : 0, THREE.MixOperation, sky);
+  setEnv(m.glass, raceReflections ? .41 : on ? .32 : 0, THREE.MixOperation, sky);
   if (m.parts.chrome) setEnv(m.parts.chrome, on ? .5 : 0, THREE.MixOperation, sky);
   if (m.parts.rims) setEnv(m.parts.rims, on ? .3 : 0, THREE.MixOperation, sky);
 }
@@ -175,7 +176,7 @@ const NITRO_COLOURS = {
   starfire: { name: 'Starfire', outer: 0xff4fd8, core: 0xfff2a0 },     // prestige 2
   eclipse:  { name: 'Eclipse',  outer: 0x5a22ff, core: 0xffd890 }      // prestige 4
 };
-// Neon strips and road light along both sills and bumpers. Level rewards; Rainbow cycles.
+// Neon road light along both sills and bumpers. Level rewards; Rainbow cycles.
 const UNDERGLOW = {
   none:   { name: 'Off' },
   orange: { name: 'Sunset Orange', c: 0xff7a1a }, pink: { name: 'Hot Pink', c: 0xff2d95 }, red: { name: 'Racing Red', c: 0xff2a2a },
@@ -197,19 +198,19 @@ const UNDERGLOW = {
   legend: { name: 'Legend', c: 0xffc93a, anim: 'legend', css: 'linear-gradient(90deg,#ffe066,#ff4f9a,#5a2bd6)' }
 };
 const _ga = new THREE.Color(), _gb = new THREE.Color();
-// animated underglow: sets the pool and strip colours (and pool brightness) for this moment
+// animated underglow: sets the pool colour (and pool brightness) for this moment
 function animGlow(m, t, base) {
-  const a = m.glowAnim, pool = m.ugPool, strip = m.ugStrip;
-  if (a === 'rainbow') { pool.color.setHSL((t * 0.15) % 1, 1, 0.55); strip.color.copy(pool.color); return; }
-  if (a === 'pulse') { const k = 0.5 + 0.5 * Math.sin(t * 3.2); pool.color.setHex(0xff2d95); strip.color.setHex(0xff2d95); pool.opacity = base * (0.25 + 0.75 * k); return; }
-  if (a === 'police') { const red = Math.floor(t * 3) % 2 === 0; pool.color.setHex(red ? 0xff2030 : 0x2050ff); strip.color.setHex(red ? 0x2050ff : 0xff2030); return; }
-  if (a === 'fire') { const f = 0.5 + 0.25 * Math.sin(t * 17) + 0.25 * Math.sin(t * 29 + 1.3); pool.color.copy(_ga.setHex(0xff3a00).lerp(_gb.setHex(0xffc020), f)); strip.color.copy(pool.color); pool.opacity = base * (0.75 + 0.25 * f); return; }
-  if (a === 'halo') { const k = 0.5 + 0.5 * Math.sin(t * 1.4); pool.color.copy(_ga.setHex(0xffc93a).lerp(_gb.setHex(0xfffbe8), k)); strip.color.setHex(0xfffbe8); pool.opacity = base * (0.7 + 0.3 * k); return; }
-  if (a === 'prism') { pool.color.setHSL((t * 0.25) % 1, 1, 0.55); strip.color.setHSL((t * 0.25 + 0.5) % 1, 1, 0.55); return; }
+  const a = m.glowAnim, pool = m.ugPool;
+  if (a === 'rainbow') { pool.color.setHSL((t * 0.15) % 1, 1, 0.55); return; }
+  if (a === 'pulse') { const k = 0.5 + 0.5 * Math.sin(t * 3.2); pool.color.setHex(0xff2d95); pool.opacity = base * (0.25 + 0.75 * k); return; }
+  if (a === 'police') { const red = Math.floor(t * 3) % 2 === 0; pool.color.setHex(red ? 0xff2030 : 0x2050ff); return; }
+  if (a === 'fire') { const f = 0.5 + 0.25 * Math.sin(t * 17) + 0.25 * Math.sin(t * 29 + 1.3); pool.color.copy(_ga.setHex(0xff3a00).lerp(_gb.setHex(0xffc020), f)); pool.opacity = base * (0.75 + 0.25 * f); return; }
+  if (a === 'halo') { const k = 0.5 + 0.5 * Math.sin(t * 1.4); pool.color.copy(_ga.setHex(0xffc93a).lerp(_gb.setHex(0xfffbe8), k)); pool.opacity = base * (0.7 + 0.3 * k); return; }
+  if (a === 'prism') { pool.color.setHSL((t * 0.25) % 1, 1, 0.55); return; }
   if (a === 'legend') { const k = (t * 0.2) % 1, c = k < 1 / 3 ? [0xffe066, 0xff4f9a, k * 3] : k < 2 / 3 ? [0xff4f9a, 0x5a2bd6, k * 3 - 1] : [0x5a2bd6, 0xffe066, k * 3 - 2];
-    pool.color.copy(_ga.setHex(c[0]).lerp(_gb.setHex(c[1]), c[2])); strip.color.setHex(0xfff3b8); pool.opacity = base * (0.85 + 0.15 * Math.sin(t * 9)); return; }
+    pool.color.copy(_ga.setHex(c[0]).lerp(_gb.setHex(c[1]), c[2])); pool.opacity = base * (0.85 + 0.15 * Math.sin(t * 9)); return; }
   const [x, y] = a === 'aurora' ? [0x30ff90, 0x9040ff] : [0x00e0ff, 0x2040ff];
-  pool.color.copy(_ga.setHex(x).lerp(_gb.setHex(y), 0.5 + 0.5 * Math.sin(t * 0.9))); strip.color.copy(pool.color);
+  pool.color.copy(_ga.setHex(x).lerp(_gb.setHex(y), 0.5 + 0.5 * Math.sin(t * 0.9)));
 }
 const glowTex = canvasTexture(128, 128, (g, w, h) => {
   g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
@@ -218,7 +219,7 @@ const glowTex = canvasTexture(128, 128, (g, w, h) => {
   gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = gr; g.beginPath(); g.arc(0, 0, w * 0.5, 0, Math.PI * 2); g.fill(); g.restore();
 });
-const glowPoolGeo = new THREE.PlaneGeometry(1, 1), glowStripGeo = new THREE.BoxGeometry(1, .035, 1);
+const glowPoolGeo = new THREE.PlaneGeometry(1, 1);
 const DECALS = { none: 'None', circle: 'Roundel', square: 'Plate', bold: 'Racing', star: 'Star', shield: 'Shield', hex: 'Hex', bolt: 'Bolt Box', pixel: 'Pixel', diamond: 'Diamond', flag: 'Flag Tag', plug: 'Charge',
   // 12-12 rebalance: 10 more styles
   oval: 'Oval', outline: 'Outline', split: 'Split', stencil: 'Stencil', chequer: 'Chequer', speed: 'Speed', retro: 'Retro', tag: 'Graffiti', neon: 'Neon', badge: 'Rosette',
@@ -473,7 +474,7 @@ function applyCustom(m, c) {
   m.flame.color.setHex(n.outer); m.flameCore.color.setHex(n.core); m.rainbow = c.nitro === 'rainbow';
   const ugc = UNDERGLOW[c.glow] && UNDERGLOW[c.glow].c;
   m.ug.visible = !!ugc; m.glowAnim = UNDERGLOW[c.glow] && UNDERGLOW[c.glow].anim || null;
-  if (ugc) { m.ugPool.color.setHex(ugc); m.ugStrip.color.setHex(ugc); }
+  if (ugc) m.ugPool.color.setHex(ugc);
   applySpoiler(m, c.spoiler);           // before the art: vinyls and stripes run over it (12-24)
   applyStripes(m, VINYLS[c.vinyl] ? 'none' : c.stripes);   // painted stripes (12-12), see vinyls.js; a car wears a vinyl or stripes, never both (Joshua 12-24)
   applyVinyl(m, c.vinyl, c.vinylc == null ? 0xf2efe6 : c.vinylc, c.vhue);

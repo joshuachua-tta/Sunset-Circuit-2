@@ -424,27 +424,21 @@ function makeCarModel(colour, design, custom) {
   // Four separate light footprints, leaving the centre of the chassis dark.
   const ugPool = new THREE.MeshBasicMaterial({ map: glowTex, color: 0xffffff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending,
     depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-  const ugStrip = new THREE.MeshBasicMaterial({ color: 0xffffff });
   const ug = new THREE.Group(); ug.visible = false; ug.add(pools);
   if (!g.paint.boundingBox) g.paint.computeBoundingBox();
   const bounds = g.paint.boundingBox;
   const nose = bounds.max.z - .08, tail = bounds.min.z + .08;
   const sill = Math.min(bounds.max.x - .06, wx + .08);
-  const mount = Math.max(.12, bounds.min.y - .015);
-  function neonBar(x, z, width, length, spreadX, spreadZ) {
-    const strip = new THREE.Mesh(glowStripGeo, ugStrip);
-    strip.scale.set(width, 1, length);
-    strip.position.set(x, mount, z);
-    ug.add(strip);
+  function neonPool(x, z, spreadX, spreadZ) {
     const pool = new THREE.Mesh(glowPoolGeo, ugPool);
     pool.rotation.x = -Math.PI / 2;
     pool.scale.set(spreadX, spreadZ, 1);
     pool.position.set(x, 0, z);
     pools.add(pool);
   }
-  for (const z of [nose, tail]) neonBar(0, z, 1.85 * sill, .05, 2.65 * sill, 1.35);
-  // Keep the side tubes clear of the wheels. Light spills past the arches.
-  for (const x of [-sill, sill]) neonBar(x, 0, .05, 2 * (w.z - w.r - .06), 1.35, (nose - tail) * 1.22);
+  // Keep the glow close to the body, with no visible tubes.
+  for (const z of [nose, tail]) neonPool(0, z, 2.25 * sill, .88);
+  for (const x of [-sill, sill]) neonPool(x, 0, .88, (nose - tail) * 1.04);
   group.add(ug);
   const cast = new THREE.Mesh(shadowGeo, castMat);
   cast.rotation.x = -Math.PI / 2; cast.scale.set(0.9, 0.95, 1);
@@ -463,7 +457,7 @@ function makeCarModel(colour, design, custom) {
     chassis.add(f); flames.push(f);
   }
   scene.add(group);
-  const model = { group, chassis, skin, spoilerOn: 'stock', wheels, steerers, paint, glass, parts, tyres, rims, flame, flameCore, flames, brakeMat, glowMat, glows, lightMode: 0, design, decals: [], cast, contact, finish: 'gloss', beam, wheelX: wx, wheelZ: w.z, ground, pools, ug, ugPool, ugStrip };
+  const model = { group, chassis, skin, spoilerOn: 'stock', wheels, steerers, paint, glass, parts, tyres, rims, flame, flameCore, flames, brakeMat, glowMat, glows, lightMode: 0, design, decals: [], cast, contact, finish: 'gloss', beam, wheelX: wx, wheelZ: w.z, ground, pools, ug, ugPool };
   if (custom) applyCustom(model, custom); else reflectModel(model);
   return model;
 }

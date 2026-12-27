@@ -203,7 +203,7 @@ function gridReset() {
   clearSkids();
   const beam = player.model?.beam;
   if (beam) {
-    const wide = TRACK.base.id === 'sunset' && NIGHT;
+    const wide = NIGHT;
     beam.material.map = wide ? sunsetHeadlights() : beamTex;
     beam.material.color.setHex(wide ? 0xffebc8 : 0xffd896);
     beam.scale.set(wide ? 12/7 : 1, wide ? 28/18 : 1, 1);
@@ -214,7 +214,7 @@ function gridReset() {
   const middle = Math.floor(cars.length / 2), gap = solo ? GRID_GAP : gridGap(middle);
   cars.forEach((car, slot) => {
     if (car.model?.paint) {
-      car.model.circuitLight = TRACK.base.id === 'sunset' ? NIGHT : null;
+      car.model.circuitLight = TRACK.theme;
       reflectModel(car.model);
     }
     // F1-style staggered grid: two columns, each car one gap behind the one before.
