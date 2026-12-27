@@ -201,10 +201,22 @@ function resetDrive(car) {
 function gridReset() {
   packFront = -Infinity; packSplits.length = 0; packTime = 0;
   clearSkids();
+  const beam = player.model?.beam;
+  if (beam) {
+    const wide = TRACK.base.id === 'sunset' && NIGHT;
+    beam.material.map = wide ? sunsetHeadlights() : beamTex;
+    beam.material.color.setHex(wide ? 0xffebc8 : 0xffd896);
+    beam.scale.set(wide ? 12/7 : 1, wide ? 28/18 : 1, 1);
+    beam.position.z = player.model.wheelZ + (wide ? 14.2 : 9.2);
+  }
   const solo = cars.length === 1 || mode === 'test';
   // Even fields put the second middle driver on the stripe, with the player last.
   const middle = Math.floor(cars.length / 2), gap = solo ? GRID_GAP : gridGap(middle);
   cars.forEach((car, slot) => {
+    if (car.model?.paint) {
+      car.model.circuitLight = TRACK.base.id === 'sunset' ? NIGHT : null;
+      reflectModel(car.model);
+    }
     // F1-style staggered grid: two columns, each car one gap behind the one before.
     // The player is always last in the list, so always at the back.
     car.prog = (solo ? -9 - slot * gap : (middle - slot) * gap) / SEG;
@@ -264,16 +276,17 @@ function setTailLights(m, mode) {
 }
 // The road ribbon is 6 cm above the driving reference. Keep the decals
 // parallel to the road even when the car has extra visual yaw in a slide.
+const ROAD_SURFACE_Y = .06;
 const roadPose = new THREE.Euler(), roadYaw = new THREE.Quaternion();
 function placeModel(car) {
   const m = car.model;
   setTailLights(m, car.lightMode || 0);
-  m.group.position.set(car.x, car.y || 0, car.z);
+  m.group.position.set(car.x, (car.y || 0) + ROAD_SURFACE_Y, car.z);
   const yaw = car.heading + (car.slip || 0) + (car.wob || 0);
   m.group.rotation.set(car.tilt || 0, yaw, car.bankRoll || 0, 'YXZ');
   const ground = m.ground;
   ground.quaternion.copy(m.group.quaternion).invert();
-  ground.position.set(0, .068, 0).applyQuaternion(ground.quaternion);
+  ground.position.set(0, .008, 0).applyQuaternion(ground.quaternion);
   roadPose.set(car.tilt || 0, car.heading, car.bankRoll || 0, 'YXZ');
   ground.quaternion.multiply(roadYaw.setFromEuler(roadPose));
   ground.rotateY(yaw - car.heading);

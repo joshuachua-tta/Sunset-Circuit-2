@@ -193,11 +193,11 @@ function sweep(prof, keep, material, yAt, uvLen = 8) {
   return mesh;
 }
 // glowing flame sprites (one draw call): soft additive dots
-function glowPoints(list, colour, size) {
+function glowPoints(list, colour, size, map = softDot) {
   if (!list.length) return;
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(list.flat(), 3));
-  world.add(new THREE.Points(g, new THREE.PointsMaterial({ map: softDot, color: colour, size, transparent: true, depthWrite: false,
+  world.add(new THREE.Points(g, new THREE.PointsMaterial({ map, color: colour, size, transparent: true, depthWrite: false,
     blending: THREE.AdditiveBlending, sizeAttenuation: true })));
 }
 // Elevated highway (Joshua 12-11, Skyway Loop): the whole lap runs on a concrete deck. Tall grey

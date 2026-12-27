@@ -62,7 +62,6 @@ function frame(now) {
     ghostUpdate(dt);
     updateSmoke(gdt);
     updateSparks(gdt);
-    updateFlashes(gdt);
     if (raceConfetti) raceConfetti.update(gdt);
   }
   updateStartShow(dt);

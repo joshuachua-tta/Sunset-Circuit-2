@@ -177,7 +177,7 @@ function ghostUpdate(dt) {
   const t = live ? raceTime - player.lapStart : 0;
   if (!live || t > ghost.lap + 0.5) { g.visible = false; if (!live) $('t_ghost').textContent = '-'; return; }
   const p = ghostAt(t);
-  g.position.set(p.x, p.y, p.z);
+  g.position.set(p.x, p.y + ROAD_SURFACE_Y, p.z);
   g.rotation.set(p.tilt, p.yaw, 0, 'YXZ');
   g.visible = true;
   // see-through, and fainter still when it is right on top of you so it never hides the road

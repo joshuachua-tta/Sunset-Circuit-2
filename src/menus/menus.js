@@ -327,7 +327,6 @@ function settingsSheet(moved) {
     '<div class="mrow">' + mi('tree') + '<div class="mgrow"><b>Ambience</b><small>Birds, waves, rain and waterfalls</small></div><input type="range" class="vol" id="ambvol" min="0" max="100" step="5" value="' + Math.round(ambVolume * 100) + '" aria-label="Ambience volume"></div>' +
     (songsOnline ? '<div class="mrow">' + mi('music') + '<div class="mgrow"><b>Downloaded music</b><small id="songsKept">Songs are saved after their first play.</small></div><button type="button" class="mbtn small" id="songsClear" disabled>CLEAR</button></div>' : '') +
     '<div class="mlab">Race</div>' +
-    '<div class="mrow">' + mi('people') + '<div class="mgrow"><b>Crowd</b><small>Grandstands by the track</small></div>' + sw(crowdOn, 'crowd', crowdOn ? 'off' : 'on', 'Crowd') + '</div>' +
     (uiRoom() > 1 ? '<div class="mlab">Screen</div>' +
     '<div class="mrow">' + mi('eye') + '<div class="mgrow"><b>Menu size</b><small>Bigger menus and HUD for TVs and big screens. Now ' + Math.round(uiS * 100) + '%.</small></div>' +
       seg(UI_SCALES.map(v => [v, v === 'auto' ? 'AUTO' : v + '%']), uiPick, 'uiscale') + '</div>' : '') +
@@ -359,7 +358,6 @@ function bindSettings(on, refresh) {
     else { $('tcode').value = ''; $('tcode').placeholder = 'Try again'; $('tcode').focus(); }
   });
   if ($('tcode')) $('tcode').addEventListener('keydown', e => { if (e.code === 'Enter') $('tcodego').click(); });
-  on('[data-crowd]', b => { crowdOn = b.dataset.crowd === 'on'; store.set('crowd', crowdOn ? 1 : 0); buildWorld(); fitMap(); refresh('[data-crowd]'); });
   if ($('musicvol')) $('musicvol').addEventListener('input', e => { startAudio(); setMusicVolume(e.target.value / 100); });
   if ($('sfxvol')) $('sfxvol').addEventListener('input', e => { startAudio(); setSfxVolume(e.target.value / 100); });
   if ($('ambvol')) $('ambvol').addEventListener('input', e => { startAudio(); setAmbVolume(e.target.value / 100); });
@@ -380,6 +378,10 @@ function showMenu(step, back) {
   if (sunsetDuel && step === 'title') leaveSunsetDuel();
   const moved = step !== menuStep || state !== 'menu' || back !== undefined;
   if (step !== 'car' && !(step === 'garage' && garageTab === 'cars')) peekCar(null);
+  if (player.model.circuitLight != null) {
+    player.model.circuitLight = null;
+    reflectModel(player.model);
+  }
   if (step !== 'garage') { endPeek(); closeCart(); }
   if (!['garage', 'settings', 'profile', 'miles', 'titles'].includes(step)) emptyCart();      // a look at Settings or your profile keeps the cart
   closeBuy();

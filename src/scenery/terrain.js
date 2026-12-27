@@ -141,9 +141,19 @@ function applyTheme(th, cx, cz) {
   scene.background = canvasTexture(4, 256, (g, w, h) => {
     const sky = g.createLinearGradient(0, 0, 0, h);
     for (const [c, at] of th.sky) sky.addColorStop(at, c);
+    if (world.userData.sunsetAir) {
+      sky.addColorStop(.41, th.night ? '#191945' : '#cf5380');
+      sky.addColorStop(.52, th.night ? '#433264' : '#ffb267');
+    }
     g.fillStyle = sky; g.fillRect(0, 0, w, h);
   });
   scene.fog.color.setHex(th.fog[0]); scene.fog.near = th.fog[1]; scene.fog.far = th.fog[2];
+  if (world.userData.sunsetAir) {
+    // Keep the first 85 metres clear.
+    scene.fog.near = 85;
+    scene.fog.far = th.night ? 510 : 625;
+    scene.fog.color.setHex(th.night ? 0x443763 : 0xf79783);
+  }
   hemi.color.setHex(th.hemi[0]); hemi.groundColor.setHex(th.hemi[1]); hemi.intensity = th.hemi[2];
   sunLight.color.setHex(th.light[0]); sunLight.intensity = th.light[1];
   sun.material.color.setHex(th.sun[0]);
@@ -230,9 +240,16 @@ function buildWorldInner() {
   const th = TRACK.theme;
   const minX = Math.min(...PX), maxX = Math.max(...PX), minZ = Math.min(...PZ), maxZ = Math.max(...PZ);
   const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
+  world.userData.sunsetAir = gfx.sceneryLight && TRACK.base.id === 'sunset';
   applyTheme(th, cx, cz);
   const lighting = gfx.sceneryLight ? sceneryLight(th, cx, cz, Math.max(maxX - minX, maxZ - minZ) + 180) : null;   // null, not false: classic.js uses lighting?.
   if (lighting) world.userData.lightTex = lighting.tex;
+  const sunsetLight = lighting && TRACK.base.id === 'sunset';
+  if (sunsetLight && !th.night) {
+    sunLight.color.lerp(new THREE.Color(0xff9845), .48);
+    hemi.color.lerp(new THREE.Color(0xbfcfff), .14);
+    sunLight.intensity *= 1.08;
+  }
   SUN_DIR.set(-300, 180, 500);
   if (lighting) SUN_DIR.set(-SUN_AWAY.x, 1 / lighting.reach, -SUN_AWAY.z);
   SUN_DIR.normalize();
@@ -242,8 +259,11 @@ function buildWorldInner() {
   const rng = (() => { let s = 12345; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
 
   // ground
-  const groundTex = canvasTexture(128, 128, (g, w, h) => {
+  const surfaceTrial = gfx.surfaces && TRACK.base.id === 'sunset';
+  const turfSize = surfaceTrial ? 512 : 128;
+  const groundTex = canvasTexture(turfSize, turfSize, (g, w, h) => {
     g.fillStyle = th.ground[0]; g.fillRect(0, 0, w, h);
+    if (surfaceTrial) return forestTurf(g,w,h);
     for (let i = 0; i < 900; i++) {
       g.fillStyle = Math.random() < 0.5 ? th.ground[1] : th.ground[2];
       g.fillRect(Math.random() * w, Math.random() * h, 2, 2);
@@ -275,7 +295,7 @@ function buildWorldInner() {
   // One tile covers the full road width and 48 m of length, so repeats are
   // hard to spot: fine aggregate, tar seams, patch repairs, darker worn tyre
   // lanes, slightly worn paint, and (island tracks) sand blown over the edges.
-  const detailedRoad = gfx.surfaces && (TRACK.id === 'sunset' || TRACK.id === 'ridge');
+  const detailedRoad = surfaceTrial || (gfx.surfaces && TRACK.id === 'ridge');
   const ROAD_TILE = 48;
   const roadTex = canvasTexture(512, 1024, (g, w, h) => {
     const R = rng;                                              // seeded, same look every load
@@ -440,10 +460,15 @@ function buildWorldInner() {
   // kerbs, then the barriers
   const stripes = (every, a, b) => i => (Math.floor(i / every) % 2 ? b : a);
   const kerbMat = lambert(0xffffff, Object.assign({ vertexColors: true }, flat));
+  const kerbRepeat = surfaceTrial ? Math.round(TRACK_LEN / 12) : 0;
+  if (surfaceTrial) {
+    kerbMat.map = wornKerb();
+    cornerRubber();
+  }
   const kerbCols = stripes(2, [0.85, 0.16, 0.2], [0.95, 0.93, 0.88]);
   if (!RALLY) {                                    // no kerbs on dirt
-    ribbon(k => RW[k] + KERB, k => RW[k], 0.08, 0.08, kerbMat, kerbCols, 0, false, k => !onPlanks(k) && !dirtAt(k));
-    ribbon(k => -RW[k], k => -RW[k] - KERB, 0.08, 0.08, kerbMat, kerbCols, 0, false, k => !onPlanks(k) && !dirtAt(k));
+    ribbon(k => RW[k] + KERB, k => RW[k], 0.08, 0.08, kerbMat, kerbCols, kerbRepeat, false, k => !onPlanks(k) && !dirtAt(k));
+    ribbon(k => -RW[k], k => -RW[k] - KERB, 0.08, 0.08, kerbMat, kerbCols, kerbRepeat, false, k => !onPlanks(k) && !dirtAt(k));
   }
   if (lighting) world.children.forEach(o => {
     const mat = o.material;
@@ -488,9 +513,6 @@ function buildWorldInner() {
   if (TRACK.ski) buildSkiResort(th);
   lava = null;
   if (TRACK.volcano) buildVolcano();
-  // the crowd paints with its own random numbers, so switching it
-  // off never moves the trees, props and ads that are placed after it
-  if (crowdOn) buildCrowd((() => { let s = 777; return () => (s = (s * 16807) % 2147483647) / 2147483647; })());
   NIGHT = NEON(th) || !!th.night;
   HOT = th.scenery === 'cactus' || th.scenery === 'beach';
   DUST = new THREE.Color((RALLY || TRACK.hybrid) ? th.rally.dirt : th.ground[0]).lerp(new THREE.Color(0xffffff), 0.25).getHex();
@@ -602,6 +624,8 @@ function buildWorldInner() {
   }
 
   if (th.scenery === 'pines' || th.scenery === 'snowpines') {
+    const forestTrial = gfx.trees && TRACK.base.id === 'sunset';
+    if (forestTrial) forestVerge(lighting);
     const snowy = th.scenery === 'snowpines';
     const spots = scatter(420, () => 7, 150);
     addClassicGroves(spots);
@@ -616,12 +640,17 @@ function buildWorldInner() {
         }
       }
     }
-    instanced(new THREE.CylinderGeometry(0.4, 0.55, 3, 6), lambert(0x5a3b2e), spots,
+    instanced(new THREE.CylinderGeometry(0.4, 0.55, 3, 6), forestTrial ? lambert(0xffffff, {map:pineBark()}) : lambert(0x5a3b2e), spots,
       ([x, z, k], s, v, q) => { s.setScalar(k); v.set(x, Math.max(groundAt(x, z), hillAt(x, z)) + 1.5 * k, z); q.identity(); });
-    if (lighting) for (const [x,z,k,r] of spots) lighting.shadow('pine',x,z,3.4*k,11.5*k*(gfx.trees ? 0.88+0.04*r : 1));
+    if (lighting) for (const [x,z,k,r] of spots) lighting.shadow('pine',x,z,3.4*k,11.5*k*(forestTrial ? .78+.075*r : gfx.trees ? 0.88+0.04*r : 1));
     if (gfx.trees) {
-      instanced(pineCrown(snowy), phongFlat(0xffffff, { vertexColors: true }), spots,
-        ([x,z,k,r], s,v,q) => { s.set(k,k*(0.88+0.04*r),k); v.set(x,Math.max(groundAt(x,z),hillAt(x,z)),z); q.setFromAxisAngle(up,r); });
+      const crowns = instanced(pineCrown(snowy), phongFlat(0xffffff, { vertexColors: true }), spots,
+        ([x,z,k,r], s,v,q) => { s.set(k, k*(forestTrial ? .78+.075*r : .88+.04*r), k); v.set(x,Math.max(groundAt(x,z),hillAt(x,z)),z); q.setFromAxisAngle(up,r); });
+      if (forestTrial) {
+        const palette = [0xb8e3dc,0xe5ffa9,0xffffff,0xc3e7ac,0xaec6ca];
+        const tint = new THREE.Color();
+        spots.forEach((spot,i) => crowns.setColorAt(i,tint.setHex(palette[i%palette.length])));
+      }
     } else instanced(new THREE.ConeGeometry(3.2, 9, 7), phongFlat(snowy ? 0x2d5e57 : 0x1f6b57), spots,
       ([x, z, k], s, v, q) => { s.setScalar(k); v.set(x, Math.max(groundAt(x, z), hillAt(x, z)) + 7 * k, z); q.identity(); });
     if (snowy && !gfx.trees) {
@@ -780,7 +809,28 @@ function buildWorldInner() {
       const [x, , z] = head(L);
       lighting.pool(x,z,th.scenery === 'snowpines' || th.scenery === 'city');
     }
-    glowPoints(lamps.map(L => head(L)), 0xffd79a, 3.5);
+    if (world.userData.sunsetAir) {
+      const halo = canvasTexture(64,64,g => {
+        const grad = g.createRadialGradient(32,32,0,32,32,32);
+        grad.addColorStop(0,'#ffffff'); grad.addColorStop(.12,'#dadada');
+        grad.addColorStop(.3,'#565656'); grad.addColorStop(.65,'#151515');
+        grad.addColorStop(1,'#000000'); g.fillStyle = grad; g.fillRect(0,0,64,64);
+      });
+      glowPoints(lamps.map(L => head(L)), 0xffce91, 6, halo);
+    } else glowPoints(lamps.map(L => head(L)), 0xffd79a, 3.5);
   }
+  if (sunsetLight) lighting.soften();
 }
 
+function distToTrack(x, z) {
+  if (hybridReserved(x,z,16)) return 0;
+  if (TRACK.data.lake && lakeIn(x, z) > -8) return 0;    // nothing stands on the lake (trees, props, signs)
+  if (TRACK.data.gorge && gorgeBlocked(x, z)) return 0;  // nor in Cascade Gorge's gorge, pyramid or gallery cliff (gorge.js)
+  const V = volcanoInfo();
+  if (V && Math.hypot(x - V.x, z - V.z) < V.R + 40) return 0;   // nor on the volcano (bare rock)
+  const Q = quarryInfo();
+  if (Q) { const pd = polyDist(Q.pit, x, z); if (pd > -6 && pd < QUARRY_WALL + 4) return 0; }   // nor on the quarry's steep walls
+  let nearest = 1e9;
+  for (let i = 0; i < SAMPLES; i += 4) nearest = Math.min(nearest, Math.hypot(x - PX[i], z - PZ[i]));
+  return nearest;
+}

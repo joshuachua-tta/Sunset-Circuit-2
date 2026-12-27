@@ -22,6 +22,27 @@ const beamTex = canvasTexture(128, 256, (g, w, h) => {
     g.fillStyle = gr; g.beginPath(); g.arc(0, 0, w * 0.34, 0, Math.PI * 2); g.fill(); g.restore();
   }
 });
+// Twin beams widen with distance. Plane UVs put the bumper at the bottom.
+let sunsetBeam;
+function sunsetHeadlights() {
+  if (sunsetBeam) return sunsetBeam;
+  return sunsetBeam = canvasTexture(128,256,(g,w,h) => {
+    const pixels = g.createImageData(w,h);
+    for (let y=0; y<h; y++) {
+      const t = 1-y/(h-1), spread = .56+2.15*t;
+      const fade = smooth01(Math.min(1,t*8)) * (1-smooth01(t));
+      for (let x=0; x<w; x++) {
+        const lateral = Math.abs((x/(w-1)-.5)*12);
+        const a = (lateral-.78-.42*t)/spread, b = (lateral+.78+.42*t)/spread;
+        const light = 205 * fade * (Math.exp(-a*a)+Math.exp(-b*b)) * (1-smooth01(lateral/6));
+        const i = (y*w+x)*4;
+        pixels.data[i] = pixels.data[i+1] = pixels.data[i+2] = light;
+        pixels.data[i+3] = 255;
+      }
+    }
+    g.putImageData(pixels,0,0);
+  });
+}
 const beamGeo = new THREE.PlaneGeometry(7, 18);
 const beamMat = new THREE.MeshBasicMaterial({ map: beamTex, color: 0xffd896, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending,
                                               depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });

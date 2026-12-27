@@ -9,6 +9,36 @@ const envTex = (() => {
   t.mapping = THREE.EquirectangularReflectionMapping;
   return t;
 })();
+// Two cached panoramas for Sunset Circuit. The camera and body normals
+// move the highlights across the car without a second scene render.
+const circuitSkies = [];
+function circuitSky(night) {
+  const key = night ? 1 : 0;
+  if (circuitSkies[key]) return circuitSkies[key];
+  const tex = canvasTexture(512,256,(g,w,h) => {
+    const random = seededRng(930), sky = g.createLinearGradient(0,0,0,h);
+    const colours = night ? ['#101534','#323779','#b56e99','#25253d','#100e20']
+                          : ['#373475','#af5485','#ffb169','#493949','#211a29'];
+    [0,.34,.48,.54,1].forEach((k,i)=>sky.addColorStop(k,colours[i]));
+    g.fillStyle = sky; g.fillRect(0,0,w,h);
+    if (!night) {
+      const sun = g.createRadialGradient(176,104,3,176,104,74);
+      sun.addColorStop(0,'#fffbe1'); sun.addColorStop(.3,'#ffca81bf'); sun.addColorStop(1,'#ff914400');
+      g.fillStyle = sun; g.fillRect(0,0,w,h);
+    }
+    g.fillStyle = night ? '#17162d' : '#3e3449';
+    for (let x=0;x<w;x+=5) {
+      g.beginPath(); g.moveTo(x-7,133); g.lineTo(x,125-random()*25); g.lineTo(x+7,133); g.fill();
+    }
+    for (let x=8;x<w;x+=32) {
+      g.fillStyle = night ? '#b6daff' : '#ffcf9a';
+      g.fillRect(x,129,24,2);
+      if (night) g.fillRect(x,104,10,5);
+    }
+  });
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  return circuitSkies[key] = tex;
+}
 // Paint finishes (12-11: 5 old + 11 new): the shader finishes (patterns made from the
 // car's own coordinates, so they need no textures)
 const FINISHES = {
@@ -78,29 +108,43 @@ vec3 rainbow(float t){ return 0.5 + 0.5*cos(6.2832*(t + vec3(0.0, 0.33, 0.67)));
       float crack = 1.0 - smoothstep(0.02, 0.09, m); gl_FragColor.rgb += mix(diffuse, vec3(1.0, 0.85, 0.4), 0.3) * crack * 1.6; }`
   }
 };
-function finishShader(mat, fx) {
-  mat.onBeforeCompile = fx ? sh => {
+function finishShader(mat, fx, coat = false) {
+  mat.onBeforeCompile = fx || coat ? sh => {
+    if (coat) sh.fragmentShader = sh.fragmentShader.replace('#include <envmap_fragment>',
+      'float edge = 1.0 - abs(dot(normalize(vViewPosition), normal));\nspecularStrength *= .72 + 1.9 * edge * edge;\n#include <envmap_fragment>');
+    if (!fx) return;
     sh.vertexShader = 'varying vec3 vObj; varying vec3 vObjN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position; vObjN = normal;');
     sh.fragmentShader = FX_GLSL.common + '\n' + sh.fragmentShader
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (FX_GLSL.diffuse[fx] || ''))
       .replace('#include <tonemapping_fragment>', (FX_GLSL.final[fx] || '') + '\n#include <tonemapping_fragment>');
   } : () => {};
-  mat.customProgramCacheKey = () => 'fin-' + (fx || 'none');
+  mat.customProgramCacheKey = () => 'fin-' + (fx || 'none') + (coat ? '-coat' : '');
   mat.needsUpdate = true;
 }
 // Reflections setting on: paint, glass, chrome and rims mix in the sky picture.
 // Off: only the shiny finishes reflect, the old way.
-function setEnv(mat, amount, combine) {
-  const env = amount > 0 ? envTex : null;
+function setEnv(mat, amount, combine, sky) {
+  const env = amount > 0 ? sky : null;
   if (mat.envMap !== env || mat.combine !== combine) { mat.envMap = env; mat.combine = combine; mat.needsUpdate = true; }
   mat.reflectivity = amount;
 }
 function reflectModel(m) {
   const f = FINISHES[m.finish] || FINISHES.gloss, on = gfx.reflect;
-  setEnv(m.paint, on ? f.mix : f.env || 0, on ? THREE.MixOperation : THREE.MultiplyOperation);
-  setEnv(m.glass, on ? 0.32 : 0, THREE.MixOperation);
-  if (m.parts.chrome) setEnv(m.parts.chrome, on ? 0.5 : 0, THREE.MixOperation);
-  if (m.parts.rims) setEnv(m.parts.rims, on ? 0.3 : 0, THREE.MixOperation);
+  const trial = !!on && m.circuitLight != null;
+  const sky = trial ? circuitSky(m.circuitLight) : envTex;
+  const coat = trial && f.mix >= .12 && f.shine >= 60;
+  if (m.paintCoat !== coat || m.coatFx !== f.fx) {
+    m.paintCoat = coat; m.coatFx = f.fx;
+    finishShader(m.paint, f.fx, coat);
+  }
+  if (m.glassCoat !== trial) {
+    m.glassCoat = trial;
+    finishShader(m.glass, null, trial);
+  }
+  setEnv(m.paint, on ? f.mix : f.env || 0, on ? THREE.MixOperation : THREE.MultiplyOperation, sky);
+  setEnv(m.glass, trial ? .41 : on ? .32 : 0, THREE.MixOperation, sky);
+  if (m.parts.chrome) setEnv(m.parts.chrome, on ? .5 : 0, THREE.MixOperation, sky);
+  if (m.parts.rims) setEnv(m.parts.rims, on ? .3 : 0, THREE.MixOperation, sky);
 }
 const NITRO_COLOURS = {
   orange:  { name: 'Orange',  outer: 0xff8a2a, core: 0xcfe8ff },
@@ -131,8 +175,7 @@ const NITRO_COLOURS = {
   starfire: { name: 'Starfire', outer: 0xff4fd8, core: 0xfff2a0 },     // prestige 2
   eclipse:  { name: 'Eclipse',  outer: 0x5a22ff, core: 0xffd890 }      // prestige 4
 };
-// Neon underglow (Joshua 12-01): a coloured pool on the road under the nose and the tail,
-// plus a thin glowing strip under each bumper. Level rewards; Rainbow cycles.
+// Neon strips and road light along both sills and bumpers. Level rewards; Rainbow cycles.
 const UNDERGLOW = {
   none:   { name: 'Off' },
   orange: { name: 'Sunset Orange', c: 0xff7a1a }, pink: { name: 'Hot Pink', c: 0xff2d95 }, red: { name: 'Racing Red', c: 0xff2a2a },
@@ -170,12 +213,12 @@ function animGlow(m, t, base) {
 }
 const glowTex = canvasTexture(128, 128, (g, w, h) => {
   g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
-  g.save(); g.translate(w / 2, h / 2); g.scale(1, 0.62);
+  g.save(); g.translate(w / 2, h / 2);
   const gr = g.createRadialGradient(0, 0, 0, 0, 0, w * 0.5);
   gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = gr; g.beginPath(); g.arc(0, 0, w * 0.5, 0, Math.PI * 2); g.fill(); g.restore();
 });
-const glowPoolGeo = new THREE.PlaneGeometry(3.0, 2.6);
+const glowPoolGeo = new THREE.PlaneGeometry(1, 1), glowStripGeo = new THREE.BoxGeometry(1, .035, 1);
 const DECALS = { none: 'None', circle: 'Roundel', square: 'Plate', bold: 'Racing', star: 'Star', shield: 'Shield', hex: 'Hex', bolt: 'Bolt Box', pixel: 'Pixel', diamond: 'Diamond', flag: 'Flag Tag', plug: 'Charge',
   // 12-12 rebalance: 10 more styles
   oval: 'Oval', outline: 'Outline', split: 'Split', stencil: 'Stencil', chequer: 'Chequer', speed: 'Speed', retro: 'Retro', tag: 'Graffiti', neon: 'Neon', badge: 'Rosette',
@@ -416,7 +459,6 @@ function applyCustom(m, c) {
   c = Object.assign({}, DEFAULT_CUSTOM, c);
   m.paint.color.setHex(c.body);
   const f = FINISHES[c.finish] || FINISHES.gloss;
-  if (m.fx !== (f.fx || null)) { m.fx = f.fx || null; finishShader(m.paint, f.fx); }
   if (f.spec === 'pearl') { const h = hexToHSV(c.body); m.paint.specular.setHex(hsvToHex((h[0] + 150) % 360, 0.45, 0.85)); }
   else m.paint.specular.setHex(f.spec);
   m.paint.shininess = f.shine;

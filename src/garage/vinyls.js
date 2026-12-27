@@ -421,16 +421,30 @@ function makeCarModel(colour, design, custom) {
   beam.rotation.x = Math.PI / 2; beam.position.set(0, 0.16, w.z + w.r + 9.2);
   beam.visible = false;
   group.add(beam);
-  // underglow: road pools front and back, and a strip under each bumper (hidden until chosen)
+  // Four separate light footprints, leaving the centre of the chassis dark.
   const ugPool = new THREE.MeshBasicMaterial({ map: glowTex, color: 0xffffff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending,
     depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   const ugStrip = new THREE.MeshBasicMaterial({ color: 0xffffff });
   const ug = new THREE.Group(); ug.visible = false; ug.add(pools);
-  for (const sgn of [1, -1]) {
-    const pool = new THREE.Mesh(glowPoolGeo, ugPool); pool.rotation.x = -Math.PI / 2; pool.position.z = sgn * (w.z + 0.45); pools.add(pool);
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(wx * 1.7, 0.035, 0.06), ugStrip); strip.position.set(0, 0.2, sgn * (w.z + w.r * 0.9)); ug.add(strip);
+  if (!g.paint.boundingBox) g.paint.computeBoundingBox();
+  const bounds = g.paint.boundingBox;
+  const nose = bounds.max.z - .08, tail = bounds.min.z + .08;
+  const sill = Math.min(bounds.max.x - .06, wx + .08);
+  const mount = Math.max(.12, bounds.min.y - .015);
+  function neonBar(x, z, width, length, spreadX, spreadZ) {
+    const strip = new THREE.Mesh(glowStripGeo, ugStrip);
+    strip.scale.set(width, 1, length);
+    strip.position.set(x, mount, z);
+    ug.add(strip);
+    const pool = new THREE.Mesh(glowPoolGeo, ugPool);
+    pool.rotation.x = -Math.PI / 2;
+    pool.scale.set(spreadX, spreadZ, 1);
+    pool.position.set(x, 0, z);
+    pools.add(pool);
   }
-  const midPool = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4 * w.z), ugPool); midPool.rotation.x = -Math.PI / 2; pools.add(midPool);
+  for (const z of [nose, tail]) neonBar(0, z, 1.85 * sill, .05, 2.65 * sill, 1.35);
+  // Keep the side tubes clear of the wheels. Light spills past the arches.
+  for (const x of [-sill, sill]) neonBar(x, 0, .05, 2 * (w.z - w.r - .06), 1.35, (nose - tail) * 1.22);
   group.add(ug);
   const cast = new THREE.Mesh(shadowGeo, castMat);
   cast.rotation.x = -Math.PI / 2; cast.scale.set(0.9, 0.95, 1);

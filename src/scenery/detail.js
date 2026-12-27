@@ -79,7 +79,27 @@ function sceneryLight(th, cx, cz, span) {
         shader.fragmentShader.replace('#include <envmap_fragment>', '#include <envmap_fragment>\noutgoingLight *= texture2D(sceneryMap, clamp(sceneryUV, 0.0, 1.0)).rgb * (255.0 / 128.0);');
     };
   }
-  return { tex, apply, shadow, pool, reach };
+  function soften() {
+    // Bake contact shade under the barriers before feathering the entire map.
+    g.save();
+    g.lineJoin = 'round';
+    g.strokeStyle = night ? '#17192c66' : '#24223877';
+    g.lineWidth = 1.6;
+    for (const side of [-1,1]) {
+      g.beginPath();
+      for (let i=0; i<SAMPLES; i++) {
+        const d = side * wallAt(i);
+        g.lineTo(PX[i]+NX[i]*d, PZ[i]+NZ[i]*d);
+      }
+      g.closePath(); g.stroke();
+    }
+    g.resetTransform();
+    g.filter = 'blur(1.4px)';
+    g.drawImage(tex.image,0,0);
+    g.restore();
+    tex.needsUpdate = true;
+  }
+  return { tex, apply, shadow, pool, reach, soften };
 }
 
 // Draw once into the existing asphalt tile. Use a separate seed so changes here
@@ -214,4 +234,121 @@ function finishRoadTexture(tex, dirt) {
   g.putImageData(pixels, 0, 0);
   tex.image = c;
   tex.needsUpdate = true;
+}
+
+// Sunset Circuit surface trial. All marks are generated when the world loads.
+function forestTurf(g, w, h) {
+  const random = seededRng(296);
+  g.fillStyle = 'rgba(43,73,32,.25)'; g.fillRect(0,0,w,h);
+  for (let i = 0; i < 28000; i++) {
+    const x = random()*w, y = random()*h;
+    g.strokeStyle = i % 3 ? 'rgba(25,63,31,.24)' : 'rgba(199,215,96,.38)';
+    g.beginPath(); g.moveTo(x,y); g.lineTo(x+random()*4-2,y+1+random()*4); g.stroke();
+  }
+}
+function wornKerb() {
+  const random = seededRng(309);
+  const tex = canvasTexture(64, 512, (g,w,h) => {
+    g.fillStyle = '#f8f8f8'; g.fillRect(0,0,w,h);
+    for (let i = 0; i < 4000; i++) {
+      g.fillStyle = i % 3 ? '#20161614' : '#30201828';
+      g.fillRect(random()*w,random()*h,1+random()*2,1+random()*4);
+    }
+    for (let y = 0; y < h; y += 64) {
+      g.fillStyle = '#21191166'; g.fillRect(0,y,w,2);
+      g.fillStyle = '#ffffff'; g.fillRect(0,y+2,w,1);
+    }
+    g.fillStyle = '#251d1833'; g.fillRect(0,0,4,h); g.fillRect(w-4,0,4,h);
+  });
+  tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+function cornerRubber() {
+  // One strip follows the inside of each turn. Widen the tyre paths
+  // approaching the apex and taper them away on the straights.
+  const line = [], width = [];
+  for (let i = 0; i < SAMPLES; i++) {
+    let bend = 0;
+    for (let j = -8; j <= 8; j++) bend += BEND[wrap(i+j)] * (9-Math.abs(j)) / 81;
+    line.push(RW[i] * .65 * clamp(bend * 60,-1,1));
+    width.push(1.95 * smooth01(clamp(Math.abs(bend)*85,0,1)));
+  }
+  const map = canvasTexture(128,128,(g,w,h) => {
+    const random = seededRng(983);
+    for (const x of [39,89]) {
+      const grad = g.createLinearGradient(x-23,0,x+23,0);
+      grad.addColorStop(0,'#17132700'); grad.addColorStop(.5,'#17132738'); grad.addColorStop(1,'#17132700');
+      g.fillStyle = grad; g.fillRect(x-23,0,46,h);
+      g.fillStyle = '#14121e0b';
+      for (let i=0;i<65;i++) g.fillRect(x+random()*22-11,random()*h,1,random()*70);
+    }
+  });
+  map.wrapT = THREE.RepeatWrapping;
+  const mat = new THREE.MeshBasicMaterial({map, transparent:true, depthWrite:false, side:THREE.DoubleSide,
+    polygonOffset:true, polygonOffsetFactor:-3, polygonOffsetUnits:-3});
+  const marks = ribbon(i=>line[i]+width[i], i=>line[i]-width[i], .061,.061,mat,null,
+    Math.round(TRACK_LEN/19),false,i=>width[i]+width[wrap(i+1)]>.15);
+  marks.renderOrder = -2;
+}
+
+// Sunset Circuit: the same pockets of undergrowth in either direction.
+// Batch the low shrubs, grass and stones together outside the barrier.
+function forestVerge(lighting) {
+  const random = seededRng(514), T = TRACK.base.data, parts = [];
+  const stone = new THREE.IcosahedronGeometry(1,0), leaf = new THREE.OctahedronGeometry(1);
+  const greens = [0x527f34,0x84a93d,0x378151,0x97b84d,0x316b44];
+  const rock = [0x948676,0x756b66,0x877d72,0x6b6664];
+  const pick = palette => palette[Math.floor(random()*palette.length)];
+  for (let i = 0; i < T.n; i += 2 + Math.floor(random()*4)) {
+    const side = random() < .5 ? -1 : 1;
+    if (side > 0 && i > T.n - 50 && i < T.n - 10) continue;
+    const d = side * (WALL + 5 + random()*6);
+    const x = T.PX[i]+d*T.NX[i], z = T.PZ[i]+d*T.NZ[i];
+    if (classicReserved(x,z,4) || distToTrack(x,z) < WALL+4.5) continue;
+    const stones = random() < .34, size = 1.18 + random()*1.02;
+    if (lighting) lighting.shadow('rock',x,z,2*size,1.2*size);
+    for (let j = 0; j < 5; j++) {
+      const a = j*2.4, r = j ? size*(.45+random()*.45) : 0;
+      const px = x+Math.cos(a)*r, pz = z+Math.sin(a)*r;
+      const k = j ? size*(.32+random()*.42) : size;
+      const boulder = stones && j < 3;
+      const geo = (boulder ? stone : leaf).clone().scale(k,k*(.66+random()*.6),k*.85).rotateY(a).rotateZ(random()*.55);
+      parts.push([geo,px,groundAt(px,pz)+k*.32,pz,pick(boulder ? rock : greens)]);
+    }
+    for (let j = 0; j < 2; j++) {
+      const px = x+(random()-.5)*4, pz = z+(random()-.5)*4;
+      const y = groundAt(px,pz);
+      for (let n = -1; n <= 1; n++) {
+        const h = .4+random()*.6;
+        const blade = new THREE.ConeGeometry(.115,h,3,1,true).translate(0,h*.5,0).rotateZ(n*.58).rotateY(i+j);
+        parts.push([blade,px,y-.06,pz,pick(greens)]);
+      }
+    }
+  }
+  // Short tufts on the track side of the wall sit on the banked grass ribbon.
+  for (let i = 0; i < T.n; i += 2) {
+    const side = random() < .5 ? -1 : 1;
+    for (let n = 0; n < 3; n++) {
+      const d = side * (WALL - .5 - random()*1.35), along = random()*3 - 1.5;
+      const px = T.PX[i]+d*T.NX[i]+along*T.TX[i], pz = T.PZ[i]+d*T.NZ[i]+along*T.TZ[i];
+      const y = T.H[i]+T.BANK[i]*d-.04;
+      const h = .19+random()*.29;
+      for (const tilt of [-.52,.32]) {
+        const blade = new THREE.ConeGeometry(.08,h,3,1,true).translate(0,h*.5,0).rotateZ(tilt).rotateY(i);
+        parts.push([blade,px,y,pz,pick(greens)]);
+      }
+    }
+  }
+  if (parts.length) world.add(new THREE.Mesh(foliage(parts),phongFlat(0xffffff,{vertexColors:true})));
+}
+
+function pineBark() {
+  const random = seededRng(73);
+  return canvasTexture(128,128,(g,w,h) => {
+    g.fillStyle = '#654238'; g.fillRect(0,0,w,h);
+    for (let i=0; i<350; i++) {
+      g.fillStyle = i%3 ? '#27171855' : '#e290543d';
+      g.fillRect(random()*w,random()*h,1+random()*4,4+random()*45);
+    }
+  });
 }

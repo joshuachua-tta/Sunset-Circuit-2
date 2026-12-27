@@ -42,6 +42,7 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
+- 2026-12-28 ChatGPT: committed Sunset Circuit graphics showcase, crowd removal, car height and four-sided neon. Other tracks pending.
 - 2026-12-28 ChatGPT: dirt slide and drift sounds down four semitones. Uncommitted.
 - 2026-12-28 ChatGPT: lowered shadows and neon onto the road in races and the Garage. Uncommitted.
 - 2026-12-28 ChatGPT: trial road textures on Sunset Circuit and Corkscrew Ridge, Joshua's recorded kerb rumble on all kerbed tracks. Uncommitted.

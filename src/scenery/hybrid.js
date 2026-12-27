@@ -19,7 +19,7 @@ function prepareHybridSites() {
       offset, water: ['ice','pond','lagoon','inlet'].includes(kind) };
   });
 }
-// Keep random buildings, trees and crowd sections from obscuring the sites.
+// Keep random buildings and trees from obscuring the sites.
 function hybridReserved(x, z, pad) {
   for (const s of hybridSites) {
     const dx = x-s.x, dz = z-s.z;
