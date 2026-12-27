@@ -177,7 +177,9 @@ Look and feel
   spins while something plays. It drops down on hover or a tap: play / pause, next song, volume, stations, playlist.
   No song belongs to one menu any more (Classy Display was My Profile's). One station per biome, filled by itself from its tracks' recorded songs (SOON until there is one),
   and Sunset Circuit Radio for slower, fun menu songs and songs that didn't make it onto a track: add those to SONGS and to RADIO_EXTRAS.
-  Every song in SONGS needs a `title`, as players see it. The radio plays every song once, from its intro to its real ending, and never loops it.
+  Every song in SONGS needs a `title`, as players see it. The radio plays every song once, from its intro to its real ending.
+  Its loop button (Joshua 12-27, `radioLoop`) keeps the song in its race loop until it is switched off, and then the song ends normally. Switched on past loopEnd,
+  the song ends, starts from the beginning and loops from there. It stays on for the next songs. Races always loop, so it is hidden there.
 - Locked songs (Joshua 12-26): a track's song opens once the player has driven that track (`noteDriven()` at the first GO, any mode, saved in
   `profile.driven`; old saves count the tracks they have results or laps on). Sunset Circuit Radio is always open. `openroad` opens songs
   only while it is on. The radio shows which track opens a locked song.
@@ -187,8 +189,8 @@ Look and feel
   `chorus`, `loopStart`, `loopEnd`, `blend` and a `sting` too. Leaving a race or Time Trial early hands the song to the menu radio
   where it is (`radioTakeOver`), without a restart.
 - Song files are full recordings, not loops (Joshua 12-26): the race loops loopStart to loopEnd inside the file, joined by `blend` when the race
-  loads it (loopBlend in `audio/music.js`), so one file serves the race and the radio. Four songs have no full recording yet (`cut: true`):
-  Pine Circuit, Tundra Twinkle, Summit Sleigh Ride and Above the Clouds. The radio plays what there is once and fades out.
+  loads it (loopBlend in `audio/music.js`), so one file serves the race and the radio. Three songs have no full recording yet (`cut: true`):
+  Pine Circuit, Tundra Twinkle and Summit Sleigh Ride. The radio plays what there is once and fades out.
 - All songs and finish music are 64 kbps Ogg Opus (libopus VBR; Joshua picked it by ear, 12-26). Encode new ones the same way, from the full-quality file.
 - To add a song: put `name.ogg` and `name-finish.ogg` in assets/music, add its SONGS entry with `file: '@song(name.ogg)'` and
   `sting: '@song(name-finish.ogg)'`, set the track's `music` (or add it to RADIO_EXTRAS), then `node build.js`.

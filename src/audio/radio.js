@@ -15,7 +15,7 @@ const STATIONS = [{ id: 'sunset', name: 'Sunset Circuit Radio', tab: 'Sunset', c
       .filter((s, i, all) => all.findIndex(o => o.id === s.id) === i) })));
 const RADIO_FADE = 4;                    // seconds: a song without a full recording (`cut`) fades out over its end
 const radio = { on: store.get('radio') !== '0', station: STATIONS[0], n: 0, src: null, gain: null, buf: null, loading: null, at: 0, t0: 0, begun: false, fails: 0, wait: 0, ahead: null,
-  open: false, browsing: null, list: store.get('radioList') === '1', el: null };
+  loop: store.get('radioLoop') === '1', join: null, fading: false, open: false, browsing: null, list: store.get('radioList') === '1', el: null };
 {
   const [st, song] = (store.get('radioSong') || '').split('/'), s = STATIONS.find(x => x.id === st && x.songs.length);
   if (s) { radio.station = s; radio.n = Math.max(0, s.songs.findIndex(x => x.id === song)); }
@@ -41,22 +41,74 @@ function radioView() {
 }
 const radioId = () => radio.station.songs[radio.n].id;
 const radioTitle = () => { const { station, n } = radioView(); return n < 0 ? 'Track music' : SONGS[station.songs[n].id].title; };
-// Every song plays once, from its intro to its real ending, and never loops here (Joshua 12-26)
+// Every song plays once, from its intro to its real ending (Joshua 12-26), unless the loop button is on (Joshua 12-27).
+// Then it goes round its race loop: from anywhere before loopEnd it plays on and jumps there. Past loopEnd it plays its
+// ending, starts again from the beginning and loops from then on. Switched off, the song plays through to its ending.
 const radioLength = song => song.cut ? song.loopEnd : radio.buf.duration;
 const radioAt = () => radio.src ? radio.at + audio.ctx.currentTime - radio.t0 : radio.at;       // seconds since the song began
 
 // `level`: go on at once from this loudness, for a song that is playing already
 function radioStart(level = 0) {
-  const song = SONGS[radioId()], ctx = audio.ctx, src = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime + 0.02;
-  const left = Math.max(0.1, radioLength(song) - radio.at), fade = Math.min(RADIO_FADE, left);
-  src.buffer = radio.buf;
+  const song = SONGS[radioId()], ctx = audio.ctx, g = ctx.createGain(), t = ctx.currentTime + 0.02;
+  const left = Math.max(0.1, radioLength(song) - radio.at);
   g.gain.setValueAtTime(level, t); g.gain.linearRampToValueAtTime(song.gain, t + Math.min(radio.at ? 0.6 : 0.05, left / 2));
-  if (song.cut && left > 1) { g.gain.setValueAtTime(song.gain, t + left - fade + 0.01); g.gain.linearRampToValueAtTime(0, t + left); }
-  src.connect(g); g.connect(audio.music.dry);
-  src.start(t, radio.at);
-  src.stop(t + left);
-  Object.assign(radio, { src, gain: g, t0: t, begun: true, fails: 0 });
+  g.connect(audio.music.dry);
+  Object.assign(radio, { gain: g, t0: t, begun: true, fails: 0, join: null, fading: false });
+  const part = radioPart(t, radio.at);
+  radio.src = part.src; radio.part = part.fade;
   radioPaint();
+}
+// the song from second `at`, starting at ctx time `t`, with its own gain for the jump in a loop
+function radioPart(t, at) {
+  const src = audio.ctx.createBufferSource(), fade = audio.ctx.createGain();
+  src.buffer = radio.buf;
+  src.connect(fade); fade.connect(radio.gain);
+  const whole = (x, rate) => Math.round(x * rate) / rate;     // whole samples, so nothing gets resampled
+  src.start(whole(t, audio.ctx.sampleRate), whole(at, radio.buf.sampleRate));
+  return { src, fade };
+}
+// The jump from loopEnd back to loopStart: a second copy of the song takes over, mixed like loopBlend does it for a race.
+// It is set up LOOP_AHEAD seconds before, so slow timers can't break it, and can be called off until the mix begins.
+const LOOP_AHEAD = 3, LOOP_CURVE = Array.from({ length: 65 }, (_, i) => i / 64);
+function radioJoin(song, left) {
+  const mix = Math.min(song.blend || 0.005, left - 0.03), end = radio.t0 + song.loopEnd - radio.at, from = end - mix;
+  const { src, fade } = radioPart(from, song.loopStart - mix), old = radio.part.gain;
+  const curve = song.blend ? x => Math.sin(x * Math.PI / 2) : x => x;      // `cut` songs have their blend in the file already
+  fade.gain.setValueCurveAtTime(LOOP_CURVE.map(curve), from, mix);
+  old.setValueCurveAtTime(LOOP_CURVE.map(x => curve(1 - x)), from, mix);
+  radio.src.stop(end + 0.05);
+  radio.join = { src, fade, from, end };
+}
+function radioUnjoin() {
+  const { join, src, part } = radio;
+  radio.join = null;
+  join.src.stop(); join.fade.disconnect();
+  part.gain.cancelScheduledValues(0); part.gain.value = 1;
+  src.stop(audio.ctx.currentTime + radio.buf.duration);      // the latest stop counts
+}
+// once the jump has been made, the second copy is the song
+function radioJoined() {
+  const { join } = radio;
+  if (!join || audio.ctx.currentTime < join.end) return;
+  Object.assign(radio, { src: join.src, part: join.fade, at: SONGS[radioId()].loopStart, t0: join.end, join: null });
+}
+function radioLoop() {
+  radio.loop = !radio.loop;
+  store.set('radioLoop', radio.loop ? 1 : 0);
+  if (radio.src) {
+    radioJoined();
+    if (!radio.loop && radio.join && audio.ctx.currentTime < radio.join.from - 0.02) radioUnjoin();     // in the mix already: one more round, then its ending
+  }
+  radioPaint();
+}
+// a song without a full recording fades out over its end, and comes back up if the loop is switched on meanwhile
+function radioFade(song, left) {
+  const out = !!song.cut && !radio.loop && !radio.join && left < RADIO_FADE;
+  if (out === radio.fading) return;
+  radio.fading = out;
+  const g = radio.gain.gain, t = audio.ctx.currentTime, level = g.value;
+  g.cancelScheduledValues(t); g.setValueAtTime(level, t);
+  g.linearRampToValueAtTime(out ? 0 : song.gain, t + (out ? Math.max(0.05, left) : 0.3));
 }
 // the race was completed: its song goes on in the menus from the same spot, and from here on plays through to its real ending
 function radioTakeOver() {
@@ -73,12 +125,14 @@ function radioTakeOver() {
 function radioHush(fade = 0.15) {
   radio.loading = null; radio.buf = null;
   if (!radio.src) return;
+  radioJoined();
   const t = audio.ctx.currentTime, g = radio.gain.gain;
   radio.at = Math.max(0, radioAt());
   const level = g.value;
   g.cancelScheduledValues(t); g.setValueAtTime(level, t); g.setTargetAtTime(0, t, fade);
   radio.src.stop(t + fade * 6);
-  radio.src = null;
+  if (radio.join) radio.join.src.stop(t + fade * 6);
+  radio.src = radio.join = null;
   radioPaint();
 }
 // called by musicTick, 40 times a second: `wanted` in the menus only
@@ -117,7 +171,16 @@ function radioNextIndex(station, n) {
 function radioTick(wanted) {
   if (!wanted || !radio.on) { if (radio.src || radio.buf || radio.loading) radioHush(); return; }
   if (radio.src) {
-    const left = radioLength(SONGS[radioId()]) - radioAt(), { songs } = radio.station, index = radioNextIndex(radio.station, radio.n), next = SONGS[songs[index].id].file;
+    radioJoined();
+    const song = SONGS[radioId()], left = radioLength(song) - radioAt(), toJump = song.loopEnd - radioAt();
+    radioFade(song, left);
+    if (radio.join) return;
+    if (radio.loop) {
+      if (toJump > 0.06) { if (toJump < LOOP_AHEAD) radioJoin(song, toJump); }
+      else if (left <= 0) { radio.src.stop(); radio.src = null; radio.at = 0; radioStart(); }      // past the loop: from the beginning again
+      return;
+    }
+    const { songs } = radio.station, index = radioNextIndex(radio.station, radio.n), next = SONGS[songs[index].id].file;
     if (left <= 0) radioPlay(radio.station, index, false);
     else if (left < RADIO_AHEAD && radio.ahead !== next && !inFile(next)) { radio.ahead = next; songJob(next).bytes.catch(() => {}); }
     return;
@@ -154,7 +217,7 @@ function radioToggle() {
 const racePlaying = () => !!musicFile.src || (!music.hold && !SONGS[music.song]?.file);
 
 // ---- the tab and its drop-down. One element for the whole visit: it moves into each new top bar, the "how to" page and the pause menu.
-const RI = { pause: '<path d="M8 5v14M16 5v14"/>', skip: '<path d="M6 5l9 7-9 7zM18.5 5v14"/>', list: '<path d="M4 6h16M4 12h16M4 18h10"/>' };
+const RI = { loop: '<path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/>', pause: '<path d="M8 5v14M16 5v14"/>', skip: '<path d="M6 5l9 7-9 7zM18.5 5v14"/>', list: '<path d="M4 6h16M4 12h16M4 18h10"/>' };
 const ri = n => '<svg class="mi" viewBox="0 0 24 24" aria-hidden="true">' + (RI[n] || MI[n]) + '</svg>';
 const record = '<span class="rrec" aria-hidden="true"><i></i></span>';
 const stationIcon = s => s.icon ? '<i class="rico" style="--icon:url(' + s.icon + ')"></i>' : '<i class="rsun"></i>';
@@ -165,6 +228,7 @@ function radioBuild() {
     '<div id="radioBox" role="group" aria-label="Radio" hidden>' +
       '<div class="rhead">' + record + '<div class="rnow" aria-live="polite"><small></small><b></b><em></em></div></div>' +
       '<div class="rctl"><button type="button" id="radioPlay"></button><button type="button" id="radioNext" aria-label="Next song">' + ri('skip') + '</button>' +
+        '<button type="button" id="radioLoop" aria-label="Loop this song" title="Loop">' + ri('loop') + '</button>' +
         '<label class="rvol">' + mi('music') + '<input type="range" id="radioVol" min="0" max="100" step="5" aria-label="Music volume"></label></div>' +
       '<div class="rstations">' + STATIONS.map(s => '<button type="button" data-station="' + s.id + '" aria-label="' + s.name + (s.songs.length ? '' : ', coming soon') + '"' + (s.songs.length ? '' : ' disabled') + '>' +
         stationIcon(s) + '<span>' + s.tab + '</span>' + (s.songs.length ? '' : '<em>SOON</em>') + mi('lock', 'rlock') + '</button>').join('') + '</div>' +
@@ -176,6 +240,7 @@ function radioBuild() {
   const q = s => el.querySelector(s);
   q('#radioPlay').onclick = radioToggle;
   q('#radioNext').onclick = () => { const { station, n } = radioView(); radioPlay(station, radioNextIndex(station, n)); };
+  q('#radioLoop').onclick = radioLoop;
   q('#radioTrack').onclick = () => { playSongFor(TRACK); pickSong(music.song); q('#radioTab').focus(); };
   q('#radioVol').oninput = e => { setMusicVolume(e.target.value / 100); const o = $('musicvol'); if (o) o.value = e.target.value; };
   q('#radioList').onclick = () => { radio.list = !radio.list; store.set('radioList', radio.list ? 1 : 0); radioDraw(); };
@@ -257,6 +322,9 @@ function radioPaint() {
   const b = q('#radioPlay');
   b.innerHTML = on ? ri('pause') : mi('play', 'fill'); b.setAttribute('aria-label', on ? 'Pause' : 'Play');
   el.querySelector('#radioTab').setAttribute('aria-label', 'Radio: ' + radioTitle() + (playing ? ', playing' : ''));
+  const loop = q('#radioLoop');
+  loop.hidden = race;                      // a race always loops its song
+  loop.classList.toggle('on', radio.loop); loop.setAttribute('aria-pressed', radio.loop);
   const v = el.querySelector('#radioVol');
   if (document.activeElement !== v || +v.value !== Math.round(music.volume * 100)) v.value = Math.round(music.volume * 100);
 }

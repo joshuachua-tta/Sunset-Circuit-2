@@ -335,7 +335,7 @@ const TRACKS = [
     start: [590.1826215,171.5527034], scale: 0.9810411,
     corners: [[575,280,46], [610,367,36], [715,360,51], [755,430,18.3725778], [365,365,34], [220,585,55], [127,640,39], [40,625,43.0775828], [110,175,36], [205,156,51], [275,75,20.6603094], [298,149,34], [355,190,18.9099433], [-60,365,36], [160,510,51], [375,470,41], [500,600,34], [565,511,55], [665,495,39], [723,560,46], [825,581,36], [910,540,51], [895,458,41], [975,380,34], [960,265,48.973265], [856,282,39], [790,180,46], [863,99,36], [880,0,51], [787,-50,25.3744923], [770,15,34], [708,60,55], [610,30,39]],
     crosses: [{ at: [67.3843335,448.9578562], over: 'second', gap: 150, span: 42, clear: 13 }, { at: [284.7259036,486.7951807], over: 'second', gap: 150, span: 42, clear: 13 }, { at: [90.3037249,301.6189112], over: 'second', gap: 150, span: 42, clear: 13 }] },
-  { id: 'cloudbreak', startMove: 744, name: 'Cloudbreak', biome: 'Mountain', level: 'Hybrid', music: 'aboveTheClouds', laps: 2, road: 11, grip: 1,
+  { id: 'cloudbreak', startMove: 744, name: 'Cloudbreak', biome: 'Mountain', level: 'Hybrid', music: 'cloudbreak', laps: 2, road: 11, grip: 1,
     blurb: 'Climb above the pass, then descend through rapid changes of direction.',
     hybrid: { base: 'threepeaks', length: 4970, grid: 283, changes: [501.58,1910.58,3329.58,4424.58],
       heights: [[0,50],[830,4],[1672,41],[3000,144]] },

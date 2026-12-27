@@ -151,9 +151,11 @@ SONGS.frozenDivide = { title: 'Frozen Divide', bpm: 166,
 SONGS.summitSleigh = { title: 'Summit Sleigh Ride', genre: 'Bubblegum dance', bpm: 160,
   file: '@song(summit-sleigh.ogg)', sting: '@song(summit-sleigh-finish.ogg)',
   chorus: 9, loopStart: 8.963243, loopEnd: 154.465243, cut: true, gain: 0.28 };
-SONGS.aboveTheClouds = { title: 'Above the Clouds', genre: 'Liquid drum and bass', bpm: 170,
-  file: '@song(above-the-clouds.ogg)', sting: '@song(above-the-clouds-finish.ogg)',
-  chorus: 9, loopStart: 8.961814, loopEnd: 167.071814, cut: true, gain: 0.296 };
+// Cloudbreak (Joshua's song): steady 174 BPM, first drop on GO; it plays almost to its end, then lands on an earlier
+// drop, blended over 60 ms (picked by Joshua by ear, 12-27).
+SONGS.cloudbreak = { title: 'Cloudbreak', bpm: 174,
+  file: '@song(cloudbreak.ogg)', sting: '@song(cloudbreak-finish.ogg)',
+  chorus: 11.369, loopStart: 55.4874, loopEnd: 165.8322, blend: 0.06, gain: 0.275 };
 // Songs without a track, on Sunset Circuit Radio. They can be picked for a race too, so they have a drop, a loop and finish music as well.
 // Classy Display (Joshua's song; first made for My Profile, 12-26): about 108 BPM. GO is the drop after the hush; the loop keeps the beat
 // going, its end rings on over the first 0.5 s of the next part (loop picked by Joshua by ear).

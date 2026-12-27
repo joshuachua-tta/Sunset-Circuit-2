@@ -28,7 +28,7 @@
 .rhead .rnow em { font: 600 13px var(--body); color: #e6d8ff; }
 .rctl { display: flex; align-items: center; gap: 10px; }
 .rctl button { width: 46px; height: 46px; flex: none; display: grid; place-items: center; font-size: 22px; border-radius: 50%; background: #ffffff2e; }
-#radio #radioPlay { color: #42128a; background: #fff; }
+#radio #radioPlay, #radio #radioLoop.on { color: #42128a; background: #fff; } #radio #radioLoop[hidden] { display: none; }
 .rvol { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 18px; }
 .rvol input { flex: 1; min-width: 0; margin: 0; accent-color: #fff; cursor: pointer; height: 32px; }
 .rstations { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
