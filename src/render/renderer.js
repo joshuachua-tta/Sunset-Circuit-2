@@ -27,7 +27,7 @@ const GFX_OPTS = [
   ['blur', 'Speed blur', 'Screen edges blur at high speed and on nitro'],
   ['lines', 'Speed lines', 'Streaks near the edges at high speed'],
   ['debris', 'Airborne particles', 'Leaves, sand, snow and city lights'],
-  ['sky', 'Clouds and sky life', 'Clouds, blimps, balloons and birds. Costs very little'],
+  ['sky', 'Clouds and sky life', 'Biome skies, clouds, stars and aircraft. Scenery lighting adds auroras and searchlights.'],
   ['weather', 'Weather', 'Light rain, snow, blowing sand or leaves, by biome. Only for looks'],
   ['spin', 'Wheel blur', 'Soften fast spinning spokes'],
   ['trails', 'Light trails', 'Short streaks behind rivals at night'],

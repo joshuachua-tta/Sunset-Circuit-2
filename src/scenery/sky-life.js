@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------- sky life
 // Something to look at in the top half of the screen (Joshua 12-23): clouds, and blimps, balloons, birds
-// and more by biome. Looks only. Two draw calls in all: every cloud is one mesh, everything that flies is
+// and more by biome. Looks only. The dome and night stars each use one draw call: every cloud is one mesh, everything that flies is
 // another, and the graphics card does the moving. Switch: gfx.sky (on in every preset).
 // Objects stand ahead of the straighter parts of the lap, so each one comes up in front of the driver.
 // They have their own random numbers, so the trees, props and ads stay where they are.
@@ -15,7 +15,7 @@ const SKY_LIFE = {
 };
 const SKY_GAP = 270;           // metres of lap for each object
 const SKY_PAINT = [[0xe8433a, 0xfff1d8], [0x1f9fae, 0xffd257], [0xf08a24, 0x5a2d82], [0x3b6fd4, 0xfff1d8], [0xd9417f, 0xffc93c], [0x3fa45b, 0xfdf3c0]];
-const skyLife = { clouds: null, things: null, map: null };
+const skyLife = { dome: null, clouds: null, things: null, map: null };
 
 // four clouds in a 2 x 2 sheet, the last one thin streaks. Red = how much light it catches, alpha = shape.
 function cloudSheet() {
@@ -54,13 +54,129 @@ function cloudSheet() {
   return skyLife.map;
 }
 
+// Horizon, lower sky, zenith and halo. The dome stays centred on the camera.
+// City uses its existing night-forward, day-reverse lighting.
+const SKY_PALETTES = {
+  pines:     [[0xffbd68,0xe56778,0x381e72,0xffb551], [0x825391,0x342064,0x090c2b,0xc2aaff]],
+  cactus:    [[0xffcf83,0xe97447,0x663868,0xff9139], [0xa43e52,0x4e1836,0x100e29,0xff947c]],
+  snowpines: [[0xe1f7ff,0x65b4ef,0x174594,0xfffbe2], [0x436899,0x102d59,0x040f29,0x9edcff]],
+  jungle:    [[0xd3ecc2,0x42b7ba,0x164875,0xffeca1], [0x418c82,0x124354,0x06122f,0x84fada]],
+  beach:     [[0xffc08f,0xef789d,0x553b9e,0xffb373], [0x416fa4,0x172f68,0x080e30,0x83caff]],
+  city:      [[0xf09db1,0x4664ae,0x191d56,0xffb3aa], [0xa24b99,0x361863,0x080829,0xcc93ff]]
+};
+function buildAtmosphere(kind) {
+  const [horizon, low, high, halo] = SKY_PALETTES[kind][+NIGHT].map(c => new THREE.Color(c));
+  const uniforms = { horizon: {value:horizon}, low: {value:low}, high: {value:high}, halo: {value:halo},
+    lightDir: {value:new THREE.Vector3()}, time: {value:0}, detail: {value:0} };
+  const mat = new THREE.ShaderMaterial({
+    uniforms, side: THREE.BackSide, transparent: true, depthWrite: false,
+    defines: { NIGHT_SKY: +NIGHT, AURORA: +(NIGHT && kind === 'snowpines'), BEAMS: +(NIGHT && kind === 'city') },
+    vertexShader: `
+      varying vec3 ray;
+      varying float azimuth;
+      void main(){
+        ray = position;
+        azimuth = uv.x * 6.2831853;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
+      }`,
+    fragmentShader: `
+      varying vec3 ray;
+      varying float azimuth;
+      uniform vec3 horizon, low, high, halo, lightDir;
+      uniform float time, detail;
+      void main(){
+        vec3 d = normalize(ray);
+        float y = max(0.,d.y);
+        float a = azimuth;
+        float dist = length(d-lightDir);
+        vec3 col = mix(horizon,low,smoothstep(.01,.24,y));
+        col = mix(col,high,smoothstep(.18,.72,y));
+        float haze = 1.-smoothstep(.0,.24,y);
+        col += .045*haze*halo*(.6+.4*sin(5.*a+22.*y));
+        #if NIGHT_SKY
+          col += halo*(.13*exp(-7.*dist)+.28*exp(-30.*dist));
+        #else
+          float shafts = max(0.,sin(41.*dot(d-lightDir,vec3(lightDir.z,0.,-lightDir.x))/(.16+dist)));
+          col += halo*(.30*exp(-3.8*dist)+.32*exp(-13.*dist)+detail*.055*shafts*exp(-4.*dist));
+        #endif
+        #if AURORA
+          float wave = 3.*a + .12*time;
+          float fold = sin(7.*a+.22*time+1.4*sin(wave));
+          float h = y-.23-.067*sin(wave)-.035*fold;
+          float ribbon = smoothstep(-.024,.015,h)*exp(-max(h,0.)*9.);
+          float threads = .78+.12*sin(153.*a+6.*fold+time)+.1*sin(92.*a-.46*time);
+          col += detail*ribbon*threads*mix(vec3(.04,.69,.44),vec3(.48,.16,.72),smoothstep(.01,.22,h));
+        #endif
+        #if BEAMS
+          float b = a*4.;
+          float width = .019+.37*y;
+          vec2 delta = abs(sin(vec2(b-.17,b+.17)+y*vec2(2.5*sin(time*.33),2.7*cos(time*.28))));
+          vec2 beams = 1.-smoothstep(vec2(0.),vec2(width),delta);
+          col += detail*(beams.x*vec3(.12,.31,.38)+beams.y*vec3(.35,.15,.32))*(1.-smoothstep(.08,.48,y));
+        #endif
+        gl_FragColor = vec4(col,1.);
+      }`
+  });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(2890,64,32),mat);
+  dome.renderOrder = -7;
+  if (NIGHT) dome.add(buildStars(uniforms,kind));
+  return dome;
+}
+
+// A single point cloud for the star field and a travelling, tapered meteor trail.
+function buildStars(uniforms,kind) {
+  const rnd = seededRng(917 + SAMPLES), positions = [], seeds = [];
+  for (let i=0;i<1650;i++) {
+    const a = rnd()*Math.PI*2, y = .08+.92*rnd(), r = Math.sqrt(1-y*y);
+    positions.push(r*Math.sin(a),y,r*Math.cos(a));
+    seeds.push(rnd());
+  }
+  for (let i=0;i<96;i++) { positions.push(0,0,0); seeds.push(-1-i/96); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geo.setAttribute('seed',new THREE.Float32BufferAttribute(seeds,1));
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {...uniforms, interval:{value:kind === 'cactus' ? 4.8 : 10.5}, pixel:{value:1}},
+    transparent:true, blending:THREE.AdditiveBlending, depthWrite:false,
+    vertexShader:`
+      attribute float seed;
+      uniform float time, detail, interval, pixel;
+      uniform vec3 lightDir;
+      varying float alpha;
+      void main(){
+        vec3 p = position;
+        float size = .8 + seed*seed*1.45;
+        alpha = (.26+.54*seed+.16*sin(time*(.8+seed)+seed*340.))*smoothstep(.09,.32,p.y)*smoothstep(.05,.25,length(p-lightDir));
+        if(seed<0.){
+          float tail = -1.-seed;
+          float age = mod(time,interval)-.8;
+          float u = clamp(age-.34*tail,0.,1.);
+          float a = floor(time/interval)*2.4 + u*.47;
+          p = normalize(vec3(sin(a),.63-.37*u,cos(a)));
+          alpha = .56*detail*(1.-tail)*smoothstep(0.,.12,u)*(1.-smoothstep(.65,1.,u));
+          size = 1.6+2.*(1.-tail);
+        }
+        gl_PointSize = max(1.,size*pixel);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p*2820.,1.);
+      }`,
+    fragmentShader:`
+      varying float alpha;
+      void main(){
+        gl_FragColor = vec4(.83,.91,1.,alpha*(1.-smoothstep(.04,.5,length(gl_PointCoord-.5))));
+      }`
+  });
+  const stars = new THREE.Points(geo,mat);
+  stars.renderOrder = -6; stars.layers.set(1); stars.frustumCulled = false;
+  return stars;
+}
+
 function buildClouds(th, plan) {
   const R = seededRng(5501 + SAMPLES), [count, thin] = plan.clouds, night = NIGHT;
   const pos = [], uv = [], size = [], idx = [], FAR = 2700, n = night ? Math.round(count * 0.75) : count;
   for (let k = 0; k < n; k++) {
     const streak = R() < thin, az = (k + 0.7 * R()) / n * Math.PI * 2;
     const el = streak ? 0.3 + 0.35 * R() : 0.17 + 0.3 * R() * R() + (k % 2) * 0.12;       // radians above the horizon
-    const w = FAR * (streak ? 0.42 + 0.25 * R() : (0.24 + 0.2 * R()) * (0.75 + el)), h = w * (streak ? 0.36 : 0.5);
+    const w = FAR * (streak ? 0.42 + 0.25 * R() : (0.24 + 0.2 * R()) * (0.75 + el)), h = w * (streak ? 0.36 : th.scenery === 'jungle' ? .73 : .5);
     const cell = streak ? 3 : Math.floor(R() * 3), flip = R() < 0.5, b = pos.length / 3;
     for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
       pos.push(Math.sin(az) * Math.cos(el) * FAR, Math.sin(el) * FAR, Math.cos(az) * Math.cos(el) * FAR);
@@ -84,13 +200,16 @@ function buildClouds(th, plan) {
   }
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    uniforms: { rim: { value: gfx.sceneryLight ? .72 : 0 }, map: { value: cloudSheet() }, lit: { value: lit }, shade: { value: shade }, alpha: { value: night ? 0.7 : 0.92 },
+    uniforms: { drift: {value:0}, rim: { value: gfx.sceneryLight ? .72 : 0 }, map: { value: cloudSheet() }, lit: { value: lit }, shade: { value: shade }, alpha: { value: night ? 0.7 : 0.92 },
       sunAt: { value: new THREE.Vector3(th.sun[2], th.sun[3], th.sun[4]).normalize() } },
     vertexShader: `
-      attribute vec2 size;
+      attribute vec2 size; uniform float drift;
       varying vec2 vUv; varying vec3 vDir;
       void main() {                                    // always square to the picture, so no cloud leans at the edges
-        vec4 at = modelViewMatrix * vec4(position, 1.0);
+        float angle = drift * (.6 + position.y / 950.);
+        vec3 centre = position;
+        centre.xz = mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*centre.xz;
+        vec4 at = modelViewMatrix * vec4(centre, 1.0);
         at.xy += size;
         vUv = uv; vDir = at.xyz * mat3(viewMatrix);
         gl_Position = projectionMatrix * at;
@@ -284,7 +403,7 @@ function buildThings(th, plan) {
       if (bend < best) { best = bend; at = i; }
     }
     const lift = th.scenery === 'city' || th.scenery === 'jungle' ? 0.27 : 0.2;     // over the towers and the tall trees
-    // up ahead and to one side (more often the left: the map is on the right), clear of the mirror in the middle and of its neighbours
+    // up ahead and to one side (usually left), spaced away from its neighbours
     for (let tries = 0; tries < 10; tries++) {
       const d = ahead * (0.9 + 0.3 * R()), off = d * (0.2 + 0.28 * R()) * ((k + tries) % 3 ? 1 : -1);
       const x = PX[at] + TX[at] * d + NX[at] * off, z = PZ[at] + TZ[at] * d + NZ[at] * off;
@@ -336,22 +455,29 @@ function buildThings(th, plan) {
 
 function buildSkyLife(th) {
   const plan = SKY_LIFE[th.scenery] || SKY_LIFE.pines;
+  skyLife.dome = buildAtmosphere(th.scenery);
   skyLife.clouds = buildClouds(th, plan);
   skyLife.things = buildThings(th, plan);
   if (/^docks/.test(TRACK.id)) { const i = SAMPLES >> 1; soundSpot('gulls', [[PX[i], H[i], PZ[i]]], 1, 150); }      // harbour gulls
-  for (const m of [skyLife.clouds, skyLife.things]) {
+  for (const m of [skyLife.dome, skyLife.clouds, skyLife.things]) {
     m.frustumCulled = false; m.visible = gfx.sky;
-    m.layers.set(1); camera.layers.enable(1);          // the main view only: the mirror and the weather's shelter picture skip it
+    m.layers.set(1); camera.layers.enable(1);          // the main view only: skip the weather shelter picture
     world.add(m);
   }
 }
 function updateSkyLife() {
-  const { clouds, things } = skyLife;
+  const { dome, clouds, things } = skyLife;
   if (!clouds) return;
-  clouds.visible = things.visible = gfx.sky;
+  dome.visible = clouds.visible = things.visible = gfx.sky;
   if (!gfx.sky) return;
   const t = quietMenus.matches ? 0 : clock;
   clouds.position.copy(camera.position);
-  clouds.rotation.y = t * 0.0016;
+  clouds.material.uniforms.drift.value = t * .0016;
+  dome.position.copy(camera.position);
+  const u = dome.material.uniforms;
+  u.lightDir.value.subVectors(sun.position,camera.position).normalize();
+  u.time.value = t;
+  u.detail.value = gfx.sceneryLight ? 1 : 0;
+  if (dome.children.length) dome.children[0].material.uniforms.pixel.value = clamp(viewH * renderer.getPixelRatio() / 850, .8, 2);
   things.material.uniforms.time.value = t;
 }

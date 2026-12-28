@@ -74,16 +74,16 @@ const TRACKS = [
       sun: [0xfff0b8, 110, -1200, 230, 2000], ground: ['#4c8a55', 'rgba(30,70,40,0.22)', 'rgba(150,200,120,0.16)'],
       road: '#3a3742', walls: [[0.85, 0.16, 0.2], [0.95, 0.93, 0.88]], scenery: 'pines', far: 'mountains', farColour: 0x8b4f8c
     } },
-  { id: 'canyon', startMove: 48, n: 810, name: 'Red Rock Canyon', biome: 'Desert', level: 'Medium', rail: { at: [555, -190] }, music: 'desertRock', laps: 3, road: 12.5, grip: 1, grade: 0.06, hills: [[3, 1.3, 1], [4, 0.2, 0.5], [7, 2.5, 0.2]],
-    blurb: 'Huge desert straights and wide, fast bends. Save nitro for the long run home.',
+  { id: 'canyon', startMove: 48, n: 870, name: 'Red Rock Canyon', biome: 'Desert', level: 'Medium', rail: { at: [555, -190] }, music: 'redRockCanyon', laps: 3, road: 12.5, grip: 1, grade: 0.06, hills: [[3, 1.3, 1], [4, 0.2, 0.5], [7, 2.5, 0.2]],
+    blurb: 'Brake for the canyon dogleg and save nitro for the long run home.',
     start: [0, 0],
-    corners: [[0, 330, 80], [210, 450, 70], [430, 340, 70], [370, 130, 60], [570, -40, 70],
-              [540, -330, 80], [270, -400, 60], [150, -200, 55], [0, -330, 70]],
+    corners: [[0, 330, 65], [175, 450, 52], [295, 320, 34], [440, 410, 35], [475, 230, 49],
+              [340, 130, 32], [570, -40, 65], [540, -330, 65], [270, -400, 40], [150, -200, 36], [0, -330, 50]],
     theme: DESERT },
   // Rattlesnake Rails (Joshua's own layout + name, 12-11; Desert, Easy): three loops strung on one long
   // north-south straight that runs up on a railway viaduct (def.viaduct: bridge id 8, 10% narrower,
   // a sleepers-and-rails deck) over both roads that cross it.
-  { id: 'rattlesnake', name: 'Rattlesnake Rails', biome: 'Desert', level: 'Easy', music: 'desertRock', laps: 3, road: 12, grip: 1, grade: 0.035,
+  { id: 'rattlesnake', name: 'Rattlesnake Rails', biome: 'Desert', level: 'Easy', music: 'rattlesnakeRails', laps: 3, road: 12, grip: 1, grade: 0.035,
     hills: [[1, 1.57, 1], [3, 0.5, 0.3]],
     blurb: 'Up the old railway viaduct, round three desert loops and back underneath it twice.',
     start: [2, 8], viaduct: { from: [28, -210], to: [49, 169] },
@@ -97,7 +97,7 @@ const TRACKS = [
   // wall (def.quarry.shelves: the left one, and the lower-right one that climbs into the mine); the mine shaft
   // runs underground below the quarry's edge (def.tunnel style 'mine'); every other raised stretch hangs on
   // a suspended rail viaduct (bridge id 8, as on Rattlesnake Rails; Joshua 12-13). def.levels sets the heights.
-  { id: 'quarry', name: 'Quarry Climb', biome: 'Desert', level: 'Hard', music: 'desertRock', laps: 3, road: 11, grip: 1, grade: 0.04,
+  { id: 'quarry', name: 'Quarry Climb', biome: 'Desert', level: 'Hard', music: 'quarryClimb', laps: 3, road: 11, grip: 1, grade: 0.04,
     hills: [[1, 0, 1]],
     blurb: 'Under the rail viaducts, up the cliffside shelves and through the old mine shaft. 20 m of climb.',
     start: [15, 4],
@@ -118,7 +118,7 @@ const TRACKS = [
               [-317, -215, 22], [-215, -173, 22], [-213, -86, 30], [-295, -40, 22], [-280, 74, 59], [-314, 268, 30], [-192, 268, 22], [-173, 228, 22],
               [-86, 209, 22], [-27, 240, 22], [13, 237, 22], [31, 186, 22], [129, 203, 22], [132, 154, 22]],
     theme: DESERT },
-  { id: 'docks', startMove: 982, n: 780, name: 'Midnight Docks', biome: 'City', level: 'Medium', bank: false, aiBoost: 1.24, music: 'darkTechno', laps: 3, road: 10.5, grip: 1, grade: 0.04, hills: [[2, 1.0, 1], [5, 0.3, 0.3]],
+  { id: 'docks', startMove: 982, n: 780, name: 'Midnight Docks', biome: 'City', level: 'Medium', bank: false, aiBoost: 1.24, music: 'midnightDocks', laps: 3, road: 10.5, grip: 1, grade: 0.04, hills: [[2, 1.0, 1], [5, 0.3, 0.3]],
     blurb: 'A night street circuit of square corners and hairpins. Brake early.',
     start: [0, -50],
     corners: [[0, 180, 26], [150, 180, 26], [150, 330, 26], [360, 330, 30], [360, -330, 30],
@@ -128,7 +128,7 @@ const TRACKS = [
   // the road sits on a concrete deck on piers with the city below, widened 0.5 m per side,
   // no grass or kerbs (the road runs to the walls, so the walls are the track limits), tall grey
   // concrete walls and the usual slight banking in the bends.
-  { id: 'skyway', name: 'Skyway Loop', biome: 'City', level: 'Easy', music: 'darkTechno', laps: 3, road: 10.4, grip: 1, grade: 0.025,
+  { id: 'skyway', name: 'Skyway Loop', biome: 'City', level: 'Easy', music: 'skywayLoop', laps: 3, road: 10.4, grip: 1, grade: 0.025,
     hills: [[1, 0.5, 1], [2, 1.3, 0.4]], highway: { lift: 10 },
     blurb: 'A night run on the elevated highway, high above the city lights.',
     start: [-59, -181],
@@ -141,7 +141,7 @@ const TRACKS = [
   // marks the highway part (concrete deck on piers, tall walls, widened 0.5 m per side, banked); the rest is street
   // with semicircular hairpins. Crossings: the highway over the start straight, the bottom
   // loop's exit over its entry, and the spiral's exit over both roads below it.
-  { id: 'cityhard', startMove: 114, name: 'Neon Spiral', biome: 'City', level: 'Hard', music: 'darkTechno', laps: 3, road: 11, grip: 1, grade: 0.04,
+  { id: 'cityhard', startMove: 114, name: 'Neon Spiral', biome: 'City', level: 'Hard', music: 'neonSpiral', laps: 3, road: 11, grip: 1, grade: 0.04,
     hills: [[1, 0, 1]], highway: { from: [-25, -8], to: [238, -45] },
     levels: [[-25, -8, 0.5], [-309, -102, 9.5], [-168, -219, 9.5], [-168, -219, 18.5], [-7, -8, 9.5], [-7, 89, 9.5], [-40, 89, 9.5],
              [-40, 89, 18.5], [-7, 89, 18.5], [238, -45, 0.5]],
@@ -302,14 +302,14 @@ const TRACKS = [
     corners: [[265,505,55],[420,440,55],[420,60,55],[550,-45,55],[795,10,55],[850,225,51.05518],[660,155,55],[540,260,55],[75,260,55],[-70,385,55],[-195,210,55],[-100,40,55],[145,15,55],[250,145,55],[120,360,55],[-85,505,38.31722]],
     levels: [[144.73069,505,6],[420,260,5],[672.5,-17.5,10],[755,190,6],[420,260,18],[180.46512,260,18],[-147.5,125,10],[180.46512,260,5]],
     crosses: [{ at: [420,260], over: 'second', gap: 140, span: 52 }, { at: [180.46512,260], over: 'first', gap: 140, span: 52 }] },
-  { id: 'meteor', startMove: -741, name: 'Meteor Bowl', biome: 'Desert', level: 'Rally', music: 'desertRock', laps: 3, road: 11, grip: 0.7,
+  { id: 'meteor', startMove: -741, name: 'Meteor Bowl', biome: 'Desert', level: 'Rally', music: 'meteorBowl', laps: 3, road: 11, grip: 0.7,
     rally: { seed: 4188, dirt: '#c47842', theme: 'canyon' },
     blurb: 'Trace the crater rim, curl into the bowl and race beneath the sandstone arch.',
     start: [191.31922,505], scale: 0.72891,
     corners: [[365,505,55],[630,455,55],[810,265,55],[685,40,55],[320,0,55],[320,365,55],[545,300,55],[505,160,55],[0,160,55],[-100,40,41.76717],[-165,235,55],[75,295,45.73199],[-90,415,52.20447],[0,505,55]],
     levels: [[191.31922,505,12],[497.5,480,18],[747.5,152.5,32],[320,160,23],[320,160,4],[-132.5,137.5,10],[-7.5,355,6]],
     crosses: [{ at: [320,160], over: 'first', gap: 140, span: 48 }] },
-  { id: 'switchyard', startMove: -696, name: 'Switchyard', biome: 'City', level: 'Rally', music: 'darkTechno', laps: 3, road: 11, grip: 0.7,
+  { id: 'switchyard', startMove: -696, name: 'Switchyard', biome: 'City', level: 'Rally', music: 'switchyard', laps: 3, road: 11, grip: 0.7,
     rally: { seed: 4246, dirt: '#6e6870', theme: 'docks' },
     blurb: 'Take the high freight viaduct, then double back under its girders past the signal box.',
     start: [213.92279,650], scale: 0.55285,
@@ -317,7 +317,7 @@ const TRACKS = [
     levels: [[213.92279,650,5],[667.5,525,7],[529.62963,230,16],[340,230,16],[340,230,3],[529.62963,230,3],[337.5,-80,8],[40,350,4]],
     crosses: [{ at: [340,230], over: 'first', gap: 140, span: 48 }, { at: [529.62963,230], over: 'first', gap: 140, span: 48 }] },
   // Hybrid distances are measured from the grid. The first and last stretches share the same asphalt.
-  { id: 'nightshift', startMove: 963, name: 'Night Shift', biome: 'City', level: 'Hybrid', music: 'darkTechno', laps: 2, road: 11, grip: 1,
+  { id: 'nightshift', startMove: 963, name: 'Night Shift', biome: 'City', level: 'Hybrid', music: 'nightShift', laps: 2, road: 11, grip: 1,
     blurb: 'Link the depot to the expressway on a sweeping 270-degree ramp.',
     hybrid: { base: 'switchyard', length: 4411, grid: 342, changes: [900,1740,2869,3808],
       heights: [[0,16],[1095,2],[2141,25],[2681,9],[3539,37]] },
@@ -327,7 +327,7 @@ const TRACKS = [
               [640,85,90], [640,265,90], [820,265,90], [820,-60,55], [440,-164,110], [440,530,35.8533439],
               [330,471,34], [241,592,48.0348258], [160,530,39], [140,455,31.777228], [71,482,36], [-18,438,51], [-80,460,22.3019937]],
     crosses: [{ at: [440,355], over: 'second', gap: 150, span: 42, clear: 13 }, { at: [820,85], over: 'first', gap: 150, span: 42, clear: 13 }] },
-  { id: 'mirage', name: 'Mirage Mile', biome: 'Desert', level: 'Hybrid', music: 'desertRock', laps: 2, road: 11, grip: 1,
+  { id: 'mirage', name: 'Mirage Mile', biome: 'Desert', level: 'Hybrid', music: 'mirageMile', laps: 2, road: 11, grip: 1,
     blurb: 'Three crossings and a long loose run through the salt flats.',
     hybrid: { base: 'meteor', length: 4470, grid: 360, gridSample: 460, widen: [81,135,32],   // the asphalt hairpin, rounded from a 14 m radius (Joshua 12-23)
       changes: [445.91,1952.91,2824.91,3910.91],

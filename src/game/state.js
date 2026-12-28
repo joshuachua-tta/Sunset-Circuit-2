@@ -31,6 +31,7 @@ function flash(text, seconds) { $('flash').textContent = text; flashTime = secon
 // best laps are kept per difficulty (Medium keeps the original key)
 // Separate lap records and ghosts after a redesign, keeping career wins intact.
 function timingId(id) {
+  if (/^canyon(-rev)?$/.test(id)) return 'r6-' + id;   // Canyon dogleg
   // Hillzone was laid out again on 12-22, so its times start afresh (r3).
   // So do Mirage Mile's, whose hairpin was rounded on 12-23.
   return (/^(hillzone|mirage)/.test(id) ? 'r3-' : 'r2-') + id;
@@ -39,6 +40,7 @@ function timingId(id) {
 // older laps used the stronger off-road nitro of before 12-23 (Joshua). Track Test,
 // race and Apex records keep timingId.
 function trialId(id) {
+  if (/^canyon(-rev)?$/.test(id)) return 'r6-' + id;   // Canyon dogleg
   const t = ALL_TRACKS.find(t => t.id === id);
   if (t?.startMove) return 'r5-' + id;   // start line moved 12-23: old ghosts and laps began elsewhere
   return t?.rally || t?.hybrid ? 'r4-' + id : timingId(id);

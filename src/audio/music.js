@@ -79,25 +79,22 @@ const SONGS = {
 // before loopEnd fade into the audio just before loopStart, so the jump can't be heard; loopBlend mixes that when a race loads the song.
 // `cut: true` marks a file that stops at its loop end, as there is no full recording of it yet: its blend is already in the
 // file, and the radio fades it out at loopEnd. `gain` sets a song's level against the synth songs.
-//   pineCircuit (Hillzone Scramble since 12-25): Joshua's MusicGPT demo "Pine Circuit v2" (liquid DnB, measured 174.1 BPM). The file
-//   holds the full song from its real beginning to bar 120 (2:46, cut from his WAV on 12-24); chorus = the big drop
-//   after the breakdown (bar 88); the loop wraps the post-break return at bar 120 onto the one at bar 24, so the
-//   opening bars only play after the finish (musicIntro). The blend is 0.2 s before loopEnd and the music carries on
-//   past it, so browsers that decode MP3s with a slightly different delay still loop cleanly.
+// Pine Circuit v2, full WAV. GO at bar 88, race loop from bar 24 to 120.
+// The old encode had 27.23 ms of extra lead-in.
 const PINE_CIRCUIT = '@song(pine-circuit.ogg)';
 // finish-line sting (12-14): the song's last 4 s (two pickup hits into the final hit at +0.4 s, then
 // its ring-out), played when you cross the line at the end of a race
 const PINE_CIRCUIT_END = '@song(pine-circuit-finish.ogg)';
-SONGS.pineCircuit = { title: 'Pine Circuit', file: PINE_CIRCUIT, sting: PINE_CIRCUIT_END, bpm: 174.125, chorus: 122.0024, loopStart: 33.976054, loopEnd: 166.294762, cut: true, gain: 0.3 };
+SONGS.pineCircuit = { title: 'Pine Circuit', file: PINE_CIRCUIT, sting: PINE_CIRCUIT_END, bpm: 174.125, chorus: 121.975171, loopStart: 33.948825, loopEnd: 166.267533, blend: 0.2, gain: 0.3 };
 // Upbeat Funky Synthwave (Joshua's song, Sunset Circuit, in place of Sunset Drive, which moved to the radio): steady
 // 136.7 BPM, drop on GO; the loop keeps the beat going, blended over 0.1 s (picked by Joshua by ear, 12-25). The title is a placeholder.
 SONGS.upbeatFunky = { title: 'Upbeat Funky Synthwave', genre: 'Funky synthwave', bpm: 136.72,
   file: '@song(upbeat-funky.ogg)', sting: '@song(upbeat-funky-finish.ogg)',
   chorus: 15.373, loopStart: 78.3331, loopEnd: 162.5999, blend: 0.1, gain: 0.376 };
-// Mountain race edits. The lead-in plays once, then the loop returns just before the drop.
+// Full Frozen Victory and Winter Cheer recordings restore 22.56 s and 3.10 s before their old race edits.
 SONGS.tundraTwinkle = { title: 'Tundra Twinkle', genre: 'Melodic trance', bpm: 138,
   file: '@song(tundra-twinkle.ogg)', sting: '@song(tundra-twinkle-finish.ogg)',
-  chorus: 9, loopStart: 8.968957, loopEnd: 106.328934, cut: true, gain: 0.27 };
+  chorus: 31.56, loopStart: 31.528957, loopEnd: 128.888934, blend: 0.03, gain: 0.27 };
 // Jet-Set Holiday (Joshua's song, Frostpeak Pass): evened out to a steady 155 BPM, first drop on GO; the loop goes back to
 // the calm part before that drop, blended over 60 ms (picked by Joshua by ear, 12-25).
 SONGS.jetSetHoliday = { title: 'Jet-Set Holiday', bpm: 155,
@@ -150,12 +147,43 @@ SONGS.frozenDivide = { title: 'Frozen Divide', bpm: 166,
   chorus: 12.786, loopStart: 35.8988, loopEnd: 139.9952, blend: 0.06, gain: 0.34 };
 SONGS.summitSleigh = { title: 'Summit Sleigh Ride', genre: 'Bubblegum dance', bpm: 160,
   file: '@song(summit-sleigh.ogg)', sting: '@song(summit-sleigh-finish.ogg)',
-  chorus: 9, loopStart: 8.963243, loopEnd: 154.465243, cut: true, gain: 0.28 };
+  chorus: 12.1, loopStart: 12.063243, loopEnd: 157.565243, blend: 0.03, gain: 0.28 };
 // Cloudbreak (Joshua's song): steady 174 BPM, first drop on GO; it plays almost to its end, then lands on an earlier
 // drop, blended over 60 ms (picked by Joshua by ear, 12-27).
 SONGS.cloudbreak = { title: 'Cloudbreak', bpm: 174,
   file: '@song(cloudbreak.ogg)', sting: '@song(cloudbreak-finish.ogg)',
   chorus: 11.369, loopStart: 55.4874, loopEnd: 165.8322, blend: 0.06, gain: 0.275 };
+// Desert: full recordings for radio, with race loops before the outros.
+SONGS.rattlesnakeRails = { title: 'Rattlesnake Rails', genre: 'Chiptune rock', bpm: 147,
+  file: '@song(rattlesnake-rails.ogg)', sting: '@song(rattlesnake-rails-finish.ogg)',
+  chorus: 21.845, loopStart: 62.63, loopEnd: 108.34, blend: 0.05, gain: 0.275 };
+SONGS.mirageMile = { title: 'Mirage Mile', genre: 'Psytrance', bpm: 135,
+  file: '@song(mirage-mile.ogg)', sting: '@song(mirage-mile-finish.ogg)',
+  chorus: 30.638, loopStart: 30.605, loopEnd: 172.815, blend: 0.05, gain: 0.355 };
+SONGS.meteorBowl = { title: 'Meteor Bowl', genre: 'Electronic rock', bpm: 131.2,
+  file: '@song(meteor-bowl.ogg)', sting: '@song(meteor-bowl-finish.ogg)',
+  chorus: 16.418, loopStart: 60.575, loopEnd: 163.04, blend: 0.05, gain: 0.218 };
+SONGS.quarryClimb = { title: 'Quarry Climb', genre: 'Industrial metal', bpm: 169,
+  file: '@song(quarry-climb.ogg)', sting: '@song(quarry-climb-finish.ogg)',
+  chorus: 12.406, loopStart: 12.372, loopEnd: 132.15, blend: 0.05, gain: 0.206 };
+SONGS.redRockCanyon = { title: 'Red Rock Canyon', genre: 'Desert rock', bpm: 140,
+  file: '@song(red-rock-canyon.ogg)', sting: '@song(red-rock-canyon-finish.ogg)',
+  chorus: 36.091, loopStart: 36.055, loopEnd: 207.488, blend: 0.05, gain: 0.42 };
+SONGS.skywayLoop = { title: 'Skyway Loop', genre: 'Progressive trance', bpm: 132.6,
+  file: '@song(skyway-loop.ogg)', sting: '@song(skyway-loop-finish.ogg)',
+  chorus: 14.59, loopStart: 14.555, loopEnd: 161.835, blend: 0.05, gain: 0.32 };
+SONGS.midnightDocks = { title: 'Midnight Docks', genre: 'Melodic techno', bpm: 150,
+  file: '@song(midnight-docks.ogg)', sting: '@song(midnight-docks-finish.ogg)',
+  chorus: 14.41, loopStart: 14.375, loopEnd: 116.615, blend: 0.05, gain: 0.19 };
+SONGS.neonSpiral = { title: 'Neon Spiral', genre: 'Drum and bass', bpm: 175,
+  file: '@song(neon-spiral.ogg)', sting: '@song(neon-spiral-finish.ogg)',
+  chorus: 16.74, loopStart: 16.705, loopEnd: 159.595, blend: 0.05, gain: 0.205 };
+SONGS.switchyard = { title: 'Switchyard', genre: 'Electro rock', bpm: 136.8,
+  file: '@song(switchyard.ogg)', sting: '@song(switchyard-finish.ogg)',
+  chorus: 17.65, loopStart: 17.615, loopEnd: 91.335, blend: 0.05, gain: 0.33 };
+SONGS.nightShift = { title: 'Night Shift', genre: 'Hard trance', bpm: 170.6,
+  file: '@song(night-shift.ogg)', sting: '@song(night-shift-finish.ogg)',
+  chorus: 14.49, loopStart: 14.455, loopEnd: 142.515, blend: 0.05, gain: 0.34 };
 // Songs without a track, on Sunset Circuit Radio. They can be picked for a race too, so they have a drop, a loop and finish music as well.
 // Classy Display (Joshua's song; first made for My Profile, 12-26): about 108 BPM. GO is the drop after the hush; the loop keeps the beat
 // going, its end rings on over the first 0.5 s of the next part (loop picked by Joshua by ear).
@@ -307,7 +335,6 @@ function menuMusic(earlyExit = false) {
   } else radioDraw();
 }
 // after the finish (Joshua 12-24): the track's song from its beginning, then looping as usual through the podium and rewards.
-// The recordings begin where their file does: Pine Circuit's and Jet-Set Holiday's with their real intro, the other mountain songs with a 9 s lead-in.
 function musicIntro() {
   if (musicFile.ending) {                  // the finish show was skipped: the ending music makes way for the song
     const { src, g } = musicFile.ending, t = audio.ctx.currentTime;
