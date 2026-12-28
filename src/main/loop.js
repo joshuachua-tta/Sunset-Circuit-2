@@ -95,6 +95,7 @@ function frame(now) {
   updatePlates(dt);
 }
 
+keepPartnerUnlocks();
 // restore the last choices
 if (store.get('difficulty') === 'Normal') store.set('difficulty', 'Medium');
 if (DIFFICULTY[store.get('difficulty')]) difficulty = store.get('difficulty');
