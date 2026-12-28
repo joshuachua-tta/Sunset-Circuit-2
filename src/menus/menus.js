@@ -683,10 +683,10 @@ function showLoading() {
       '<div class="tile nitrotile"><h3>Nitro</h3><div class="keys">' + key('Shift', 'mid cool') + '</div>' +
         '<p>Hold with the throttle for a burst of speed. Watch the blue bar.</p></div>' +
       '<div class="tile"><h3>More</h3><div class="minis">' +
-        mini('C', 'Change camera') + mini('V', 'Rear-view mirror') + mini('R', mode === 'test' ? 'Restart Track Test' : 'Back to the track') +
+        mini('C', 'Change camera') + mini('R', mode === 'test' ? 'Restart Track Test' : 'Back to the track') +
         mini('P', 'Pause') + mini('Esc', 'Pause menu') + mini('M', 'Mute') + '</div></div>' +
     '</div>') +
-    (pad.on ? '<p class="padhelp"><b>Gamepad:</b> left stick steer · RT throttle · LT brake · A drift · X or RB nitro · Y camera · LB back to track · View mirror · Start pause</p>' : '') +
+    (pad.on ? '<p class="padhelp"><b>Gamepad:</b> left stick steer · RT throttle · LT brake · A drift · X or RB nitro · Y camera · LB back to track · Start pause</p>' : '') +
     (touch.on ? '<button type="button" class="ready" id="ready">Tap here to start racing</button>' :
     '<button type="button" class="ready" id="ready">Press <span class="key wide hot">Space</span>' + (pad.on ? ' or <span class="key hot">A</span>' : '') + ' to start racing</button>');
   if (mode === 'trial' && ghostBoardOk() && ghostPick.data) {
@@ -842,14 +842,17 @@ function pausePage(page, focus, scroll = 0) {
     on('#tmLeave', () => { resumeRace(); quitRace(); });
   } else {
     box.innerHTML = '<span id="radioSlot"></span>' + header('Paused') + '<p>' + lbEsc((TRACK.base || TRACK).name) + dirTag(reverseOn) + '</p>' +
-      (mode === 'race' && state === 'race' ? '<div class="raceTimes"><div><small>Position</small><b>' + ordinal(standings().indexOf(player) + 1) + '</b></div><div><small>Race</small><b>' + fmt(raceTime) + '</b></div>' +
+      (mode === 'race' && state === 'race' ? '<div class="raceTimes"><div><small>Position</small><b>' + (standings().indexOf(player) + 1) + '/' + cars.length + '</b></div><div><small>Race</small><b>' + fmt(raceTime) + '</b></div>' +
         player.laps.map((l, i) => '<div><small>Lap ' + (i + 1) + '</small><b>' + fmt(l.t) + '</b></div>').join('') + '</div>' : '') +
       action('tmResume', 'play', 'Continue') +
       (mode === 'race' && !cupOn ? action('tmRestart', 'restart', 'Restart race') : '') +
       action('tmSettings', 'gear', 'Settings') +
       action('tmQuit', 'back', ending ? 'Finish time trial' : 'Return to menu') +
       '<footer>' + action('tmCam', 'eye', CAMS[camMode].name) +
-      (state === 'race' ? action('tmReset', 'car', 'Back to track') : '') + '</footer>';
+      (state === 'race' ? action('tmReset', 'car', 'Back to track') : '') + '</footer>' +
+      (touch.on ? '' : '<div class="pauseKeys"><b>W / S</b> accelerate and brake &nbsp; <b>A / D</b> steer<br>Arrow keys also work &nbsp; <b>Space</b> drift<br>' +
+        (mode === 'test' ? '' : '<b>Shift</b> nitro &nbsp; ') + '<b>C</b> camera &nbsp; <b>R</b> ' + (mode === 'test' ? 'restart test' : 'back to track') +
+        '<br><b>P / Esc</b> pause &nbsp; <b>M</b> mute all</div>');
     on('#tmResume', continueRace);
     on('#tmRestart', () => pausePage('restart'));
     on('#tmSettings', () => pausePage('settings'));

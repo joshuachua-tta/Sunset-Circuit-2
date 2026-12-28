@@ -90,7 +90,6 @@ function setMode(m) {
   if (m === 'test') { savedCar = carType; raceDifficulty = difficulty; difficulty = 'Hard'; setCarType(testCar(), true); }
   else if (mode === 'test') { if (savedCar) setCarType(savedCar, true); if (raceDifficulty) difficulty = raceDifficulty; }
   mode = m;
-  $('resetHint').textContent = m === 'test' ? 'restart test' : 'back to track';
   document.body.classList.toggle('test', m === 'test');
   refreshBest();
 }

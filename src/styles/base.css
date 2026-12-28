@@ -35,7 +35,7 @@ body.fx-grade #view { filter: saturate(1.2) contrast(1.1) brightness(0.97); }
 .hud { position: absolute; pointer-events: none; font-family: var(--display);
        text-shadow: 0 2px 6px rgba(20, 8, 30, 0.75); font-variant-numeric: tabular-nums; }
 /* Menu + HUD size on big screens: --ui comes from applyUiScale (main/resize.js), 1 on phones/laptops.
-   The race display has its own unit, --u (styles/hud.css). The mirror and plates are sized in JS instead (renderMirror, plate scale). */
+   The race display has its own unit, --u (styles/hud.css). The plates are sized in JS instead (plate scale). */
 :root { --ui: 1; }
 #panel, #lbview, #loading, #tmenu, #tpreview, .buyask, .buyok, .gpeek, #flash { zoom: var(--ui); }
 .label { font-family: var(--body); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
@@ -58,8 +58,6 @@ body.cine .hud:not(#flash), body.cine #plates { opacity: 0; transition: none; }
 .plate .ps { background: #fff6e9; color: #1a0e2c; }
 .plate .st { width: 6px; padding: 0; }
 .plate .nm { background: rgba(20, 10, 36, 0.88); color: #fff6e9; text-transform: uppercase; letter-spacing: 0.06em; }
-#mirror { top: 10px; left: 50%; transform: translateX(-50%); border: 3px solid rgba(26, 14, 44, 0.85);
-          border-radius: 10px; box-shadow: 0 4px 14px rgba(20, 8, 30, 0.5); display: none; }
 #panel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
          width: min(440px, calc(100% - 32px)); padding: 26px 28px; border-radius: 14px;
          background: var(--panel); backdrop-filter: blur(6px); text-align: left; }

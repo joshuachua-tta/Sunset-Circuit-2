@@ -32,9 +32,9 @@
 
 <!-- The race display: one layer over the 3D picture. It never takes clicks; only buttons inside it do (styles/hud.css). -->
 <div id="hud">
+<div class="hud card" id="position"><div class="label">Position</div><div><span id="pos">1</span><small id="fieldSize"></small></div></div>
 <div id="hudleft">
 <div class="hud card" id="topleft"><div class="in">
-  <div><div class="label">Position</div><div class="value pos"><span id="pos">1</span><small id="posSuf">st</small></div></div>
   <div><div class="label">Lap</div><div class="value"><span id="lap">1</span><small id="laps"> / 3</small></div></div>
 </div></div>
 <div class="hud card" id="times"><div class="in">
@@ -61,12 +61,6 @@
   </div></div>
 </div>
 <div class="hud" id="slipTag">Slipstream</div>
-<div class="hud" id="keys">
-  <b>W / S</b> or <b>arrows</b> accelerate and brake &nbsp; <b>A / D</b> steer<br>
-  <b>Space</b> handbrake drift &nbsp; <b>Shift</b> nitro &nbsp; <b>C</b> camera (3 views) &nbsp; <b>V</b> mirror<br>
-  <b>R</b> <span id="resetHint">back to track</span> &nbsp; <b>P</b> pause &nbsp; <b>Esc</b> menu &nbsp; <b>M</b> mute all
-</div>
-<div class="hud" id="mirror"></div>
 <div class="hud" id="notice"></div>
 <div class="hud" id="split">
   <div class="card" id="spOwn"><div class="in"><small></small><b class="tnum"></b></div></div>

@@ -10,9 +10,57 @@ function travelBias() {
   const h = camMode === 2 ? p.heading : camHeading;
   return clamp(((p.vx || 0)*Math.cos(h) - (p.vz || 0)*Math.sin(h)) / p.speed,-.45,.45);
 }
+// The exhaust light follows the same road plane as the tyre shadows.
+// Keep it independent of the equipped underglow and out of the camera maths.
+function exhaustLight(m) {
+  const light = new THREE.Group();
+  const mat = m.ugPool.clone();
+  mat.color.setHex(0x369fff);
+  for (const f of m.flames) {
+    const patch = new THREE.Mesh(glowPoolGeo, mat);
+    patch.rotation.set(-Math.PI / 2, f.rotation.y, 0, 'YXZ');
+    patch.position.copy(f.position).setY(0);
+    patch.translateY(.46);
+    patch.scale.set(1.25, 2.2, 1);
+    light.add(patch);
+  }
+  m.ground.add(light);
+  return { light, mat, last: -1, empty: false };
+}
+
+function showJets() {
+  const p = player, m = p.model;
+  const live = state === 'race' && !rewardOn && !pod?.on;
+  if (!live || !gfx.boostFX || quietMenus.matches) {
+    if (m.jets) { m.jets.light.visible = false; m.jets.last = -1; }
+    if (live) for (const f of m.flames) { f.visible = !!p.nitroOn; f.scale.set(1, 1, 1); }
+    return;
+  }
+  if (!p.nitroOn && (!m.jets || m.jets.last < 0)) return;
+  const j = m.jets || (m.jets = exhaustLight(m));
+  if (p.nitroOn) {
+    j.last = clock;
+    j.empty = false;
+  } else if (p.nitroLock && p.nitro < .02) j.empty = true;
+  const elapsed = clock - j.last;
+  const fade = 1 - smooth01(elapsed / .15);
+  j.light.visible = fade > 0;
+  if (!fade) j.last = -1;
+  // A single short afterburn on an empty tank. Manual release tapers smoothly.
+  const power = j.empty ? fade * (.68 + .32 * Math.cos(elapsed * 75)) : fade;
+  const kick = 1 - smooth01((p.ignT || 0) / .22);
+  j.mat.opacity = power * (.32 + .12 * kick) / Math.sqrt(Math.max(1, m.flames.length));
+  m.flames.forEach((f, i) => {
+    const ripple = Math.sin(clock * 29 + i) + .5 * Math.sin(clock * 47 + i * 3);
+    const width = (1.12 + .14 * kick + .045 * ripple) * Math.sqrt(power);
+    f.visible = power > 0;
+    f.scale.set(width, width, power * (2.4 + .95 * kick + .16 * ripple));
+  });
+}
+
 function drawRush() {
   const p = player, speed = Math.abs(p.speed), k = smooth01((speed*3.6-90)/165);
-  const boost = gfx.boostFX ? p.nKick || 0 : 0;
+  const boost = gfx.boostFX ? (p.nKick || 0) * (.25 + .75 * k) : 0;
   const lines = gfx.lines ? k : 0;
   const specks = gfx.debris && !TUN[p.idx] && speed > 14;
   if (state !== 'race' || quietMenus.matches || !(boost || lines || specks)) {
@@ -27,7 +75,7 @@ function drawRush() {
   if (boost && p.nitroOn && p.ignT < .32) {
     const pulse = g.createRadialGradient(cx,cy,h*.3,cx,cy,w*.58);
     pulse.addColorStop(0,colour+'00'); pulse.addColorStop(1,colour);
-    g.globalAlpha = .5*(1-p.ignT/.32); g.fillStyle = pulse; g.fillRect(0,0,w,h);
+    g.globalAlpha = .24*(1-p.ignT/.32); g.fillStyle = pulse; g.fillRect(0,0,w,h);
   }
   const biome = TRACK.theme.scenery;
   const snow = biome === 'snowpines', leaves = biome === 'pines' || biome === 'jungle';
@@ -38,11 +86,17 @@ function drawRush() {
     const dx = vertical ? (b-.5)*w : i%2 ? w-cx : -cx;
     const dy = vertical ? (i%2 ? h-cy : -cy) : (b-.5)*h*1.28;
     const x = cx + dx*q, y = cy + dy*q;
-    if (i < 70 && (lines || boost)) {
-      const length = (.05+.23*c)*(lines+.85*boost);
+    if (i < 70 && gfx.lines && (lines || boost)) {
+      const length = (.05+.19*c)*(lines+.72*boost);
       g.strokeStyle = boost && d<.7 ? colour : '#fff6da';
-      g.lineWidth = .85+d*2.2;
-      g.globalAlpha = Math.min(.78,(.14+.41*d)*(lines+boost)*t);
+      g.lineWidth = .8+d*1.5;
+      g.globalAlpha = Math.min(.55,(.14+.41*d)*(lines+boost)*t);
+      if (boost && i % 5) {
+        const tail = g.createLinearGradient(x,y,x+dx*length,y+dy*length);
+        const tint = d < .7 ? colour : '#fff6da';
+        tail.addColorStop(0,tint+'00'); tail.addColorStop(.84,tint); tail.addColorStop(1,tint+'50');
+        g.strokeStyle = tail;
+      }
       g.beginPath(); g.moveTo(x,y); g.lineTo(x+dx*length,y+dy*length); g.stroke();
     } else if (i>=70 && (specks || boost)) {
       const spark = boost && (i%3 || !specks);

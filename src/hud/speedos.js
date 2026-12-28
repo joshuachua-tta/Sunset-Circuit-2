@@ -61,7 +61,7 @@ const SPEEDOS = (() => {
       rr(g, 118, 16, 144, 62, 9); g.fillStyle = '#fbf1d9'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#d9b36a'; g.stroke();
       txt(g, 'KM/H', 190, 98, '700 14px ' + TIT, '#ffe7b0', 'center'); txt(g, 'RPM', 323, 92, '700 10px ' + TIT, '#2a211c', 'center'); txt(g, 'NITRO', 57, 92, '700 10px ' + TIT, '#2a211c', 'center'); },
     live(g, s) { const n = String(Math.round(s.kmh)).length; num(g, s.kmh, 190 + n * 22, 66, 44, '900 50px ' + ORB, '#2a211c');
-      needle(g, 323, 56, 46, s.revs + (s.revs > 0.95 ? Math.sin(s.t * 60) * 0.01 : 0), '#d8281c'); g.globalAlpha = s.low ? 0.45 : 1; needle(g, 57, 56, 46, s.nitro + (s.boost ? Math.sin(s.t * 70) * 0.012 : 0), '#0b6f9b'); g.globalAlpha = 1; } };
+      needle(g, 323, 56, 46, s.revs + (s.revs > 0.95 ? Math.sin(s.t * 60) * 0.01 : 0), '#d8281c'); g.globalAlpha = s.low ? 0.45 : 1; needle(g, 57, 56, 46, s.nitro, '#0b6f9b'); g.globalAlpha = 1; } };
 
   // 3 ---------------------------------------------------------------- Digital 86
   const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' };
@@ -88,7 +88,7 @@ const SPEEDOS = (() => {
       txt(g, 'RPM', 12, 52, '700 11px ' + TIT, '#ff9bd6'); txt(g, 'NITRO', 14, 23, '700 12px ' + TIT, '#8ff0ff'); txt(g, 'KM/H', 208, 52, '700 11px ' + TIT, '#ffd3ee', 'right'); },
     live(g, s) { const n = s.revs * sky.length; sky.forEach((b, i) => { const f = cl(n - i); if (!f) return; const hot = i > 14, y0 = 106 - b.h; g.globalAlpha = f; g.fillStyle = hot ? '#ff3b5c' : grad(g, 0, y0, 0, 106, '#ff62c0', '#7a2bd6'); g.fillRect(b.x, y0, b.w, b.h); g.fillStyle = '#fff3b8'; for (let y = 109 - b.h, k = 0; y < 103; y += 5, k++) for (const dx of [2, 6]) if ((i * 7 + k * 3 + dx) % 5) g.fillRect(b.x + dx, y, 2, 2.4); g.globalAlpha = 1; });
       g.save(); g.lineJoin = 'round'; g.strokeStyle = 'rgba(30,6,60,0.9)'; g.lineWidth = 7; g.font = '900 54px ' + ORB; g.textAlign = 'center'; digits(g, s.kmh, 364, 100, 48, (c, x, y) => g.strokeText(c, x, y)); g.restore(); num(g, s.kmh, 364, 100, 48, '900 54px ' + ORB, '#ffffff');
-      g.globalAlpha = s.low ? 0.45 : s.boost ? 0.85 + 0.15 * Math.sin(s.t * 40) : 1; tube(g, 68, 68 + 294 * s.nitro, 19, '#2fe4ff', 7); g.globalAlpha = 1; g.fillStyle = '#fff'; g.fillRect(68 + 294 * MIN, 11, 2, 16); } };
+      g.globalAlpha = s.low ? 0.45 : 1; tube(g, 68, 68 + 294 * s.nitro, 19, '#2fe4ff', 7); g.globalAlpha = 1; g.fillStyle = '#fff'; g.fillRect(68 + 294 * MIN, 11, 2, 16); } };
 
   // 5 ---------------------------------------------------------------- 8-Bit
   const PX5 = { 0: ['01110', '11011', '11011', '11011', '11011', '11011', '01110'], 1: ['00110', '01110', '00110', '00110', '00110', '00110', '01111'], 2: ['01110', '11011', '00011', '00110', '01100', '11000', '11111'], 3: ['11110', '00011', '00011', '01110', '00011', '00011', '11110'], 4: ['11011', '11011', '11011', '11111', '00011', '00011', '00011'], 5: ['11111', '11000', '11110', '00011', '00011', '11011', '01110'], 6: ['01110', '11000', '11000', '11110', '11011', '11011', '01110'], 7: ['11111', '00011', '00110', '00110', '01100', '01100', '01100'], 8: ['01110', '11011', '11011', '01110', '11011', '11011', '01110'], 9: ['01110', '11011', '11011', '01111', '00011', '00011', '01110'],
@@ -101,7 +101,7 @@ const SPEEDOS = (() => {
       word(g, 'RPM', 14, 44, 2, '#fcfcfc'); word(g, 'NITRO', 14, 16, 2, '#fcfcfc'); word(g, 'KM/H', 172, 44, 2, '#fcfcfc'); for (let i = 0; i < 16; i++) { g.fillStyle = '#2a2a50'; g.fillRect(14 + i * 13, 60, 10, 36); } for (let i = 0; i < 10; i++) px(g, PBOLT, 84 + i * 28, 11, 3, '#2a2a50'); },
     live(g, s) { digits(g, s.kmh, 366, 45, 42, (c, x, y) => { px(g, PX5[c], x - 14, y + 3, 7, '#b8281c'); px(g, PX5[c], x - 17, y, 7, '#fce03c'); });
       const n = Math.round(s.revs * 16); for (let i = 0; i < n; i++) { g.fillStyle = i > 13 ? '#f83800' : i > 9 ? '#fca044' : '#58d854'; g.fillRect(14 + i * 13, 60, 10, 36); }
-      for (let i = 0; i < 10; i++) { const f = cl(s.nitro * 10 - i); if (f <= 0) continue; g.save(); g.beginPath(); g.rect(84 + i * 28, 5, 18 * Math.ceil(f * 6) / 6, 40); g.clip(); px(g, PBOLT, 84 + i * 28, 11 - (s.boost && (Math.floor(s.t * 12) + i) % 3 === 0 ? 3 : 0), 3, s.low ? '#2a7890' : '#3cdcfc'); g.restore(); } } };
+      for (let i = 0; i < 10; i++) { const f = cl(s.nitro * 10 - i); if (f <= 0) continue; g.save(); g.beginPath(); g.rect(84 + i * 28, 5, 18 * Math.ceil(f * 6) / 6, 40); g.clip(); px(g, PBOLT, 84 + i * 28, 11 - (s.boost && !quietMenus.matches && (Math.floor(s.t * 12) + i) % 3 === 0 ? 3 : 0), 3, s.low ? '#2a7890' : '#3cdcfc'); g.restore(); } } };
 
   // 6 ---------------------------------------------------------------- Pit Wheel
   const pit = {
@@ -172,7 +172,7 @@ const SPEEDOS = (() => {
     live(g, s) { sweep(g, 0, Math.max(0.01, s.revs), 0, 0, 7, 19); g.fillStyle = s.revs > 0.9 ? '#ff3344' : grad(g, 14, 0, 366, 0, '#ffd21f', '#ff8a1f', '#ff3b30'); g.fill();
       const [x, y] = sweepPt(cl(s.revs)); g.strokeStyle = '#fff'; g.lineWidth = 3; g.lineCap = 'butt'; g.beginPath(); const flat = s.revs > 0.42; g.moveTo(x, y); g.lineTo(x + (flat ? 0 : mix(8, 2, s.revs / 0.42)), y + (flat ? mix(7, 19, s.revs) : mix(2, 12, s.revs / 0.42))); g.stroke();
       g.save(); g.transform(1, 0, -0.16, 1, 16, 0); num(g, s.kmh, 326, 103, 42, '900 46px ' + ORB, '#ffffff'); g.restore();
-      g.save(); g.beginPath(); g.moveTo(64, 23); g.lineTo(68, 8); g.lineTo(368, 8); g.lineTo(364, 23); g.closePath(); g.clip(); g.fillStyle = s.low ? '#2a7488' : s.boost && Math.floor(s.t * 20) % 2 ? '#b8f6ff' : '#35dcff'; g.fillRect(64, 7, 304 * s.nitro, 18); g.restore(); g.fillStyle = '#fff'; g.fillRect(66 + 302 * MIN, 7, 2, 18); } };
+      g.save(); g.beginPath(); g.moveTo(64, 23); g.lineTo(68, 8); g.lineTo(368, 8); g.lineTo(364, 23); g.closePath(); g.clip(); g.fillStyle = s.low ? '#2a7488' : s.boost ? '#b8f6ff' : '#35dcff'; g.fillRect(64, 7, 304 * s.nitro, 18); g.restore(); g.fillStyle = '#fff'; g.fillRect(66 + 302 * MIN, 7, 2, 18); } };
 
   // 12 --------------------------------------------------------------- Doodle
   const HAND = { 0: [[[.5, 0], [.05, .25], [.05, .75], [.5, 1], [.95, .75], [.95, .25], [.5, 0]]], 1: [[[.2, .22], [.55, 0], [.55, 1]]], 2: [[[.05, .22], [.45, -.02], [.92, .22], [.75, .55], [.05, 1]], [[.05, 1], [.98, .97]]], 3: [[[.08, .1], [.55, -.02], [.9, .22], [.4, .46]], [[.4, .46], [.98, .6], [.75, .98], [.02, .92]]], 4: [[[.7, 1], [.72, 0]], [[.72, 0], [.02, .68]], [[.02, .68], [1, .66]]], 5: [[[.9, .02], [.18, .03]], [[.18, .03], [.12, .45]], [[.12, .45], [.7, .34], [1, .7], [.6, 1.02], [.03, .9]]], 6: [[[.82, .02], [.2, .35], [.05, .75], [.5, 1.02], [.93, .75], [.6, .46], [.08, .68]]], 7: [[[.03, .03], [.95, .02]], [[.95, .02], [.35, 1]]], 8: [[[.5, .46], [.08, .22], [.5, -.01], [.9, .22], [.5, .46], [.02, .76], [.5, 1.02], [.98, .76], [.5, .46]]], 9: [[[.9, .3], [.5, .52], [.08, .28], [.5, 0], [.92, .25], [.8, .7], [.4, 1.02]]] };
@@ -191,6 +191,36 @@ const SPEEDOS = (() => {
 
   return { classic: motorsport, bars, dials, pixel, digital, doodle, tape, jet, pit, comic, street, fizz, neon };
 })();
+// Nitro fill bounds in the speedometer's own 380 x 112 coordinates.
+const nitroBounds = {
+  classic: [134,12,228,20], bars: [10,10,360,20], digital: [64,11,298,13],
+  neon: [68,15,294,8], pixel: [84,11,270,30], pit: [20,73,124,22],
+  comic: [14,12,352,19], jet: [16,32,216,12], fizz: [14,12,330,24],
+  tape: [72,14,280,13], street: [66,9,300,13], doodle: [78,10,288,22]
+};
+function tankHighlight(g, id, s) {
+  if (!gfx.boostFX || (s.boost ? quietMenus.matches : s.nitro < 1)) return;
+  const phase = (s.t / .85) % 1;
+  g.save();
+  g.shadowColor = '#4de1ff'; g.shadowBlur = 7;
+  if (id === 'dials') {
+    const angle = Math.PI * (.75 + 1.5 * s.nitro);
+    const start = s.boost ? .75 * Math.PI + (angle - .75 * Math.PI) * (1 - phase) : .75 * Math.PI;
+    g.strokeStyle = '#32caee'; g.lineWidth = 3;
+    g.beginPath(); g.arc(57, 56, 43, start, s.boost ? Math.min(angle, start + .7) : angle); g.stroke();
+  } else {
+    const [x,y,w,h] = nitroBounds[id], fill = w * s.nitro;
+    if (s.boost) {
+      const mid = x - 28 + (fill + 56) * phase;
+      const shine = g.createLinearGradient(mid-28,y,mid+28,y+12);
+      shine.addColorStop(0,'#ffffff00'); shine.addColorStop(.5,'#ffffffa8'); shine.addColorStop(1,'#ffffff00');
+      g.fillStyle = shine; g.fillRect(x,y,fill,h);
+    } else {
+      g.fillStyle = '#72edffcc'; g.fillRect(x,y+h-2,w,2);
+    }
+  }
+  g.restore();
+}
 const speedoBacks = new Map();
 // paint a style into g, w pixels wide
 function drawSpeedo(g, id, s, w) {
@@ -203,6 +233,7 @@ function drawSpeedo(g, id, s, w) {
   }
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.drawImage(back, 0, 0);
   g.save(); g.scale(k, k); style.live(g, s); g.restore();
+  g.save(); g.scale(k, k); tankHighlight(g, id, s); g.restore();
 }
 // a canvas only uses a font once it is loaded: load them all, then repaint the backs
 Promise.all(['900 20px Orbitron', '700 20px Orbitron', '600 20px "Titillium Web"', '700 20px "Titillium Web"', '900 20px "Titillium Web"',

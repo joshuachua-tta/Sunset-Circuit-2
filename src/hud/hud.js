@@ -29,20 +29,24 @@ function drawMixedRoad(g, def, point, width, visible) {
   g.restore();
 }
 // The race map turns with you: you sit near the bottom middle pointing up, and
-// the track ahead fills the circle (about 164 m ahead, 80 m behind).
-const MAP_RANGE = 115 / 0.7, MAP_CX = 150, MAP_CY = 205;
+// Tilt the road away from the driver, keeping markers legible at distance.
+const MAP_CX = 150, MAP_CY = 224;
 function drawMap() {
-  const g = mapCtx, s = (MAP_CY - 12) / MAP_RANGE;
+  const g = mapCtx, s = 1.2;
   const h = camHeading, sh = Math.sin(h), ch = Math.cos(h), px = player.x, pz = player.z;
   // world -> map: forward is up, your right is right
-  const pt = (x, z) => { const dx = x - px, dz = z - pz; return [MAP_CX + (-dx * ch + dz * sh) * s, MAP_CY - (dx * sh + dz * ch) * s]; };
+  const pt = (x, z) => {
+    const dx = x - px, dz = z - pz, forward = dx * sh + dz * ch;
+    const scale = s / Math.max(0.75, 1 + forward / 820);
+    return [MAP_CX + (-dx * ch + dz * sh) * scale, MAP_CY - forward * scale * 0.88];
+  };
   g.clearRect(0, 0, 300, 300);
   g.save();
   g.beginPath(); g.arc(150, 150, 148, 0, Math.PI * 2); g.clip();
   g.fillStyle = 'rgba(26,14,44,0.55)'; g.fillRect(0, 0, 300, 300);
   g.lineJoin = 'round'; g.lineCap = 'round';
   // only the part of the track near you, so it stays cheap
-  const reach = (MAP_RANGE * 1.5) ** 2;
+  const reach = 340 ** 2;
   const road = (width, colour) => {
     g.strokeStyle = colour; g.lineWidth = width; g.beginPath();
     let pen = false;
@@ -99,7 +103,7 @@ function drawMap() {
 
 // Text on the race display: written only when it changes, never as HTML.
 const hudEl = {};
-for (const id of ['pos', 'posSuf', 'lap', 't_race', 't_lap', 't_best', 'notice', 'slipTag', 'kmh', 'gearNo', 'gauge', 'rpmArc', 'boostFill', 'speedo']) hudEl[id] = $(id);
+for (const id of ['pos', 'fieldSize', 'lap', 't_race', 't_lap', 't_best', 'notice', 'slipTag', 'kmh', 'gearNo', 'gauge', 'rpmArc', 'boostFill', 'speedo']) hudEl[id] = $(id);
 function hudText(el, text) { text = String(text); if (el.hudWas !== text) { el.hudWas = text; el.textContent = text; } }
 function hudVar(el, name, v) { v = v.toFixed(3); if (el.hudWas !== v) { el.hudWas = v; el.style.setProperty(name, v); } }
 
@@ -127,6 +131,8 @@ function updateSpeedo(dt) {
     const revs = revsNow(), cls = hudEl.gauge.classList;
     hudVar(hudEl.rpmArc, '--rpm', revs);
     hudVar(hudEl.boostFill, '--boost', clamp(nitro, 0, 1));
+    cls.toggle('charged', gfx.boostFX && nitro >= 1 && !player.nitroOn);
+    cls.toggle('sweep', gfx.boostFX && !!player.nitroOn && !quietMenus.matches);
     cls.toggle('hotrev', revs > 0.93); cls.toggle('low', nitro < NITRO_MIN && !player.nitroOn); cls.toggle('boosting', !!player.nitroOn);
     if (speedoTick > 0) return;
     speedoTick = 1 / 20;
@@ -156,7 +162,8 @@ function updateHud(dt, now) {
   if (hudTick > 0) return;
   hudTick = 0.05;
   hudEl.slipTag.style.opacity = player.inTow && state === 'race' ? 1 : (player.tow || 0) * 0.5;
-  { const n = standings().indexOf(player) + 1, o = ordinal(n); hudText(hudEl.pos, n); hudText(hudEl.posSuf, o.slice(String(n).length)); }
+  hudText(hudEl.pos, standings().indexOf(player) + 1);
+  hudText(hudEl.fieldSize, '/' + cars.length);
   hudText(hudEl.lap, clamp(player.lapsDone + 1, 1, LAPS));
   hudText(hudEl.t_race, fmt(player.finish != null ? player.finish : raceTime));
   hudText(hudEl.t_lap, fmt(player.finish != null || (rolling() && !player.timing) ? null : raceTime - player.lapStart));

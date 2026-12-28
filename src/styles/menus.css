@@ -105,7 +105,7 @@
 .lineinfo b { color: var(--accent); }
 .link { background: none; border: 0; padding: 0; color: var(--cool); font: inherit; text-decoration: underline; cursor: pointer; }
 .hidden { display: none !important; }
-body.inmenu #topleft, body.inmenu #times, body.inmenu #map, body.inmenu #speedo, body.inmenu #keys { display: none; }
+body.inmenu #topleft, body.inmenu #times, body.inmenu #map, body.inmenu #speedo, body.inmenu #hud #position { display: none; }
 /* step-by-step menu */
 .step { animation: stepIn 0.35s ease-out; }
 .step.back { animation-name: stepBack; }

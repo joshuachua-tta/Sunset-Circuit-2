@@ -2,7 +2,7 @@
 // Any pad the browser reports with the standard layout (Xbox, PlayStation,
 // most USB pads). Race: left stick or d-pad steers, RT throttle, LT brake
 // (both analog), A handbrake drift, X or RB nitro, Y camera, LB back to the
-// track, View/Select mirror, Start pause. Menus: stick or d-pad moves,
+// track, Start pause. Menus: stick or d-pad moves,
 // A selects, B goes back, right stick paints the car on the car screen.
 const pad = { on: false, steer: 0, gas: 0, brake: 0, hand: false, nitro: false, prev: [], dir: '', next: 0 };
 const deadzone = (v, dz) => (Math.abs(v) < dz ? 0 : Math.sign(v) * (Math.abs(v) - dz) / (1 - dz));
@@ -76,7 +76,6 @@ function pollPad() {
     if (hit(3)) tapKey('KeyC');
     if (hit(4)) tapKey('KeyR');
   }
-  if (hit(8)) tapKey('KeyV');
   if (hit(9)) {                                       // Start
     if (state === 'loading') beginRace();
     else if (driving) tapKey('KeyP');

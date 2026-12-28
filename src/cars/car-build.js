@@ -1,8 +1,24 @@
-// nitro: a small flame out of each exhaust (outer orange, inner white-blue core)
+// Cone UV runs from the pipe at zero to the tip at one. Keep the selected
+// outer colour, with a cool transition around the hot core.
+const jetFade = canvasTexture(4, 64, (g, w, h) => {
+  const ramp = g.createLinearGradient(0, h, 0, 0);
+  ramp.addColorStop(0, '#ffffff');
+  ramp.addColorStop(.44, '#ffffffdb');
+  ramp.addColorStop(1, '#ffffff00');
+  g.fillStyle = ramp; g.fillRect(0, 0, w, h);
+});
+const jetCore = canvasTexture(4, 64, (g, w, h) => {
+  const ramp = g.createLinearGradient(0, h, 0, 0);
+  ramp.addColorStop(0, '#ffffff');
+  ramp.addColorStop(.38, '#ffffff');
+  ramp.addColorStop(.72, '#54edff');
+  ramp.addColorStop(1, '#2474ff00');
+  g.fillStyle = ramp; g.fillRect(0, 0, w, h);
+});
 const flameGeo = new THREE.ConeGeometry(0.065, 0.34, 8, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -0.17);
-const flameCoreGeo = new THREE.ConeGeometry(0.035, 0.18, 6, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -0.09);
-const flameMat = new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-const flameCoreMat = new THREE.MeshBasicMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+const flameCoreGeo = new THREE.ConeGeometry(0.048, 0.25, 6, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -0.125);
+const flameMat = new THREE.MeshBasicMaterial({ map: jetFade, color: 0xff8a2a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+const flameCoreMat = new THREE.MeshBasicMaterial({ map: jetCore, color: 0xcfe8ff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
 const designGeo = {};
 // the middle of the tail lamps on each side, for the brake glows
 function brakeGlowSpots(lights) {

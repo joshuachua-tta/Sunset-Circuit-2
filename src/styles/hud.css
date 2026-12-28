@@ -16,15 +16,15 @@
 body.fx-glass .card:is(#hud *) { background: var(--glass); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .card:is(#hud *) > .in { transform: skewX(var(--slant)); }        /* the card leans, the words stay upright */
 
-/* top left: place and lap, then the times */
+/* top left: lap, then the times */
 #hudleft { position: absolute; top: calc(16 * var(--u)); left: calc(26 * var(--u) + env(safe-area-inset-left)); display: grid; justify-items: start; gap: calc(8 * var(--u)); }
 #hudleft .hud { position: static; }
 #topleft > .in { display: flex; gap: calc(26 * var(--u)); padding: calc(8 * var(--u)) calc(20 * var(--u)) calc(10 * var(--u)); }
 #topleft .value { font-size: calc(30 * var(--u)); font-weight: 900; line-height: 1.4; white-space: nowrap; }
 #topleft .value small { font-size: calc(16 * var(--u)); color: var(--dim); font-weight: 500; }
-#topleft .value.pos { font-size: calc(42 * var(--u)); line-height: 1; min-width: 2.5em; }      /* room for "24th", so the lap never moves */
-#topleft .value.pos { font-family: var(--display); }      /* the place changes rarely: Orbitron's own spacing keeps "1st" together */
-#topleft .value.pos small { font-size: calc(22 * var(--u)); color: var(--ink); font-weight: 700; margin-left: 1px; }
+#hud #position { top: calc(16 * var(--u)); right: calc(18 * var(--u) + env(safe-area-inset-right)); transform: none; display: grid; align-content: center; justify-items: center;
+  width: calc(112 * var(--u)); aspect-ratio: 1; border-radius: calc(20 * var(--u)); font-size: calc(33 * var(--u)); font-weight: 900; line-height: 1.4; }
+#fieldSize { font-size: .62em; color: var(--dim); }
 #times > .in { display: grid; grid-template-columns: auto auto; align-items: baseline; gap: calc(2 * var(--u)) calc(16 * var(--u)); padding: calc(9 * var(--u)) calc(16 * var(--u));
                font-size: max(11px, calc(16 * var(--u))); font-weight: 500; line-height: 1.3; }
 #times .tnum { text-align: right; min-width: 5.4em; }
@@ -34,8 +34,8 @@ body.fx-glass .card:is(#hud *) { background: var(--glass); -webkit-backdrop-filt
 #lapboard .best { color: #ffe27a; }
 #t_ghost.faster { color: #5dff8a; } #t_ghost.slower { color: var(--hot); }
 
-#map { top: calc(16 * var(--u)); right: calc(18 * var(--u)); width: min(calc(300 * var(--u)), 38vw, 42vh); height: min(calc(300 * var(--u)), 38vw, 42vh); border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.4); }
-#testTimes { display: none; right: calc(18 * var(--u)); top: calc(min(300 * var(--u), 38vw, 42vh) + 26 * var(--u)); font-size: max(11px, calc(13 * var(--u))); background: #160e29ba; padding: 4px 8px; border-radius: 6px; }
+#map { bottom: calc(16 * var(--u) + env(safe-area-inset-bottom)); left: calc(18 * var(--u) + env(safe-area-inset-left)); width: min(calc(300 * var(--u)), 38vw, 42vh); height: min(calc(300 * var(--u)), 38vw, 42vh); border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.4); }
+#testTimes { display: none; right: calc(18 * var(--u)); top: calc(138 * var(--u)); font-size: max(11px, calc(13 * var(--u))); background: #160e29ba; padding: 4px 8px; border-radius: 6px; }
 body.test:not(.inmenu) #testTimes { display: block; }
 
 /* bottom right: the picked speedometer, always 380 x 112. Motorsport is drawn here, the other styles on the canvas (hud/speedos.js) */
@@ -63,6 +63,11 @@ body.test:not(.inmenu) #testTimes { display: block; }
 #boostFill { --boost: 0; position: absolute; inset: 0; background: var(--cool); transform: scaleX(var(--boost)); transform-origin: 0 50%; will-change: transform; }
 #gauge.low #boostFill { opacity: 0.4; }
 #gauge.boosting #boostFill { background: #b8f6ff; }
+#gauge.charged #boost { box-shadow: 0 0 calc(10 * var(--s)) #4de1ff99; }
+#gauge.sweep #boostFill { overflow: hidden; background: #66e6ff; }
+#gauge.sweep #boostFill::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 30%, #fff 50%, transparent 70%); animation: nitroSweep .85s linear infinite; }
+@keyframes nitroSweep { from { transform: translateX(-75%); } to { transform: translateX(75%); } }
+body.paused #gauge.sweep #boostFill::after { animation-play-state: paused; }
 #boost u { position: absolute; left: 20%; top: 0; bottom: 0; width: calc(2 * var(--s)); background: rgba(255, 255, 255, 0.85); }        /* nitro fires from here up */
 #boost span { position: absolute; right: calc(9 * var(--s)); top: 0; font: 700 calc(12 * var(--s))/calc(20 * var(--s)) var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: #fff;
               transform: skewX(var(--slant)); text-shadow: 0 0 3px #0a0c10, 0 0 2px #0a0c10; }
@@ -85,13 +90,10 @@ body.test #slipTag { display: none; }
 #split b { font-size: calc(34 * var(--u)); font-weight: 900; line-height: 1.15; }
 #split .faster b { color: #5dff8a; } #split .slower b { color: #ff8096; } #split .record :is(b, small) { color: #ffe27a; }
 
-#keys { left: calc(18 * var(--u)); bottom: calc(16 * var(--u)); font-size: max(11px, calc(13 * var(--u))); color: var(--dim); line-height: 1.5; }
-#hud #keys { font-family: var(--body); }
-#keys b { color: var(--ink); font-weight: 600; }
-
-@media (max-width: 640px) { #keys { display: none; } }
+.pauseKeys { margin-top: 12px; font-size: 14px; line-height: 1.5; color: var(--dim); }
+.pauseKeys b { color: var(--ink); }
 body.touch #speedo { right: auto; left: 50%; transform: translateX(-50%); bottom: 10px; --s: 0.79px; }
-body.touch #keys { display: none; }
+body.touch #map { bottom: 116px; width: min(26vw, 36vh, 250px); height: auto; }
 /* phones held sideways */
 @media (max-height: 500px) {
   #hud { --u: 0.7px; }
@@ -100,11 +102,12 @@ body.touch #keys { display: none; }
   #topleft > .in { gap: 14px; padding: 4px 12px 5px; }
   #times > .in { padding: 4px 11px; gap: 0 10px; }
   #lapboard .old { display: none; }                     /* only the last lap, so the road stays clear */
-  #map { top: 8px; right: calc(10px + env(safe-area-inset-right)); width: min(192px, 38vw, 42vh); height: min(192px, 38vw, 42vh); }
+  body.touch #hudleft { grid-auto-flow: column; align-items: start; gap: 12px; }
+  body.touch #map { width: clamp(68px, 100vh - 224px, 136px); }
   #speedo { --s: 0.68px; }
   body.touch #speedo { bottom: 5px; --s: 0.46px; }      /* small enough to leave the whole car showing (Joshua 12-24) */
   #notice { font-size: 20px; }
-  #split .in { padding: 2px 12px 3px; } #split b { font-size: 20px; }      /* clear of the mirror */
+  #split .in { padding: 2px 12px 3px; } #split b { font-size: 20px; }
 }
 
 /* start, pause and results: the same dark glass and slant */

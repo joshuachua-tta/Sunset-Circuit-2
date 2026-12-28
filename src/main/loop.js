@@ -68,6 +68,7 @@ function frame(now) {
   for (const car of cars) blurWheels(car);
   updateTrails();
   updateCamera(dt);
+  showJets();
   updateBackdrop();
   updateSkyLife();
   // rivals far down the road are only a few pixels in the fog: skip drawing them
@@ -82,14 +83,13 @@ function frame(now) {
   followSunShadow(player);
   animDecals(clock);                    // moving number decals (12-13)
   if (state === 'menu') {
-    drawBigSpeedo(); drawShowroom(dt); drawTrackModel(); renderMirror(); updatePlates(dt);
+    drawBigSpeedo(); drawShowroom(dt); drawTrackModel(); updatePlates(dt);
     return;
   }
-  if (rewardOn) { drawRewards(dt); renderMirror(); updatePlates(dt); return; }
-  if (pod && drawPodium(dt)) { renderMirror(); updatePlates(dt); return; }
+  if (rewardOn) { drawRewards(dt); updatePlates(dt); return; }
+  if (pod && drawPodium(dt)) { updatePlates(dt); return; }
   updateWeather(dt * pace);
   renderer.render(scene, camera);
-  renderMirror();
   updateBloom(dt);
   drawRush();
   updatePlates(dt);
