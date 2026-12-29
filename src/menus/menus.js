@@ -341,6 +341,9 @@ function settingsSheet(moved) {
         seg(opts.map(n => [n, n === 1 ? 'MAX' : Math.round(hz / n) + '']), fpsDiv, 'fpsdiv') + '</div>'; })() +
     '<div class="mrow">' + mi('eye') + '<div class="mgrow"><b>Quality</b><small>Low suits school laptops. Max adds real-time shadows.</small></div>' +
       seg(Object.keys(GFX_PRESETS).map(n => [n, n.toUpperCase()]).concat(cur === 'Custom' ? [['Custom', 'CUSTOM']] : []), cur, 'preset') + '</div>' +
+    '<div class="mrow">' + mi('eye') + '<div class="mgrow"><b>Resolution</b><small>Lower is faster. Only the 3D view gets softer, not the menus or the race display.</small></div>' +
+      seg(VIEW_SCALES.map(v => [v, v + '%']), viewScale, 'viewscale') + '</div>' +
+    '<div class="mrow">' + mi('clock') + '<div class="mgrow"><b>FPS counter</b><small>Shows the frames drawn each second in a race</small></div>' + sw(showFps, 'showfps', '1', 'FPS counter') + '</div>' +
     GFX_OPTS.map(([key, name, about]) => '<div class="mrow">' + mi('sparkle') + '<div class="mgrow"><b>' + name + '</b><small>' + about + '</small></div>' + sw(gfx[key], 'gfx', key, name) + '</div>').join('') +
     '<div class="mnav"><button id="allfx" class="ghost small" type="button">All effects on</button><button id="nofx" class="ghost small" type="button">All effects off</button></div>' +
     '</div>';
@@ -363,6 +366,8 @@ function bindSettings(on, refresh) {
   if ($('ambvol')) $('ambvol').addEventListener('input', e => { startAudio(); setAmbVolume(e.target.value / 100); });
   on('[data-fpsdiv]', b => { setFpsDiv(+b.dataset.fpsdiv); refresh('[data-fpsdiv="' + b.dataset.fpsdiv + '"]'); });   // Frame rate (Joshua 12-16)
   on('[data-uiscale]', b => { const v = b.dataset.uiscale; setUiScale(v === 'auto' ? 'auto' : +v); refresh('[data-uiscale="' + v + '"]'); });   // Menu size (Joshua 12-14)
+  on('[data-viewscale]', b => { setViewScale(+b.dataset.viewscale); refresh('[data-viewscale="' + b.dataset.viewscale + '"]'); });   // Resolution (Joshua 12-29)
+  on('[data-showfps]', () => { setShowFps(!showFps); refresh('[data-showfps]'); });
   on('[data-gfx]', b => { setGfx(b.dataset.gfx, !gfx[b.dataset.gfx]); refresh('[data-gfx="' + b.dataset.gfx + '"]'); });
   on('[data-preset]', b => { if (b.dataset.preset === 'Custom') return; const keys = presetKeys(b.dataset.preset); setGfxGroup(keys); refresh('[data-preset="' + b.dataset.preset + '"]'); });
   on('#allfx', () => { setGfxGroup(presetKeys('Max')); refresh('#allfx'); });
@@ -371,6 +376,7 @@ function bindSettings(on, refresh) {
 
 function showMenu(step, back) {
   step = step || 'title';
+  applyLighter();
   leaveCup(); leaveDaily();
   if (step !== 'title') modesOpen = false;
   if (step !== 'cups') cupSure = false;
@@ -658,6 +664,7 @@ function showMenu(step, back) {
 // the race starts when the player presses Space.
 function showLoading() {
   releaseFlight();
+  applyLighter();
   if (world?.userData.trackId !== TRACK.id) buildWorld();
   if (state !== 'loading') musicBeforeRace();
   state = 'loading';

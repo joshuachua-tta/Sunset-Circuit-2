@@ -32,6 +32,7 @@
 
 <!-- The race display: one layer over the 3D picture. It never takes clicks; only buttons inside it do (styles/hud.css). -->
 <div id="hud">
+<div class="hud tnum" id="fps" hidden></div>
 <div class="hud card" id="position"><div class="label">Position</div><div><span id="pos">1</span><small id="fieldSize"></small></div></div>
 <div id="hudleft">
 <div class="hud card" id="topleft"><div class="in">
@@ -224,7 +225,9 @@ requestAnimationFrame(() => requestAnimationFrame(() => {
 // @include src/hud/mirror-and-plates.js
 // @include src/render/speed.js
 // @include src/render/weather.js
+// @include src/render/fx-chip.js
 // @include src/render/post-fx.js
+// @include src/render/smooth.js
 // @include src/menus/showroom.js
 // @include src/menus/track-model.js
 // @include src/menus/rewards.js

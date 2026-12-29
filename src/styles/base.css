@@ -22,7 +22,7 @@ body { background: #1a0e2c; color: var(--ink); font-family: var(--body); overflo
 #vignette { position: absolute; inset: 0; pointer-events: none; display: none;
             background: radial-gradient(ellipse 78% 72% at 50% 52%, rgba(12,4,24,0) 58%, rgba(12,4,24,0.38) 100%); }
 body.fx-vignette #vignette { display: block; }
-body.fx-grade #view { filter: saturate(1.2) contrast(1.1) brightness(0.97); }
+body.fx-grade #view:not(.fxdone) { filter: saturate(1.2) contrast(1.1) brightness(0.97); }
 #flare { position: absolute; inset: 0; pointer-events: none; overflow: hidden; opacity: 0; mix-blend-mode: plus-lighter; }
 #flare i { position: absolute; left: 0; top: 0; border-radius: 50%; }
 .setrows { display: grid; gap: 6px; margin: 6px 0 14px; }

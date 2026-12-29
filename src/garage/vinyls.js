@@ -416,7 +416,8 @@ function makeCarModel(colour, design, custom) {
   shadow.rotation.x = -Math.PI / 2;
   const ground = new THREE.Group(), pools = new THREE.Group();
   ground.add(shadow); group.add(ground);
-  chassis.traverse(o => { if (o.isMesh && !tyres.includes(o) && !rims.includes(o)) o.castShadow = true; });
+  // the body, windows and dark parts (wings, racks) make the whole outline of the shadow: lamps and trim don't add to it (Joshua 12-29)
+  chassis.children.forEach(o => { if (o === skin.paint || o === skin.detail || o.material === glass) o.castShadow = true; });
   const beam = new THREE.Mesh(beamGeo, beamMat.clone());
   beam.rotation.x = Math.PI / 2; beam.position.set(0, 0.16, w.z + w.r + 9.2);
   beam.visible = false;

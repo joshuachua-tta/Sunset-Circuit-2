@@ -7,6 +7,7 @@ flareEl.insertAdjacentHTML('beforeend', '<i style="width:700px;height:10px;margi
 FLARE_GHOSTS.push([0]);
 const flareDots = [...flareEl.children];
 const sunNdc = new THREE.Vector3();
+let flareWarm = 0;                      // seconds the flare has been drawn unseen, see updateBloom
 let glowSoft = null, glowSoftCtx = null;
 // Average small highlights before the steep bloom threshold. Reuse both
 // reductions, skipping stages that would enlarge a small screen.
@@ -28,6 +29,41 @@ function sampleBloom(source, dest) {
   dest.drawImage(source, 0, 0, width, height);
   return source;                       // the smallest reduced copy, reused for the blur/flare copy
 }
+// Is the sun in view, or behind something? The colour of the picture where the sun should be tells.
+// Asking for it and waiting stalls the game until the graphics card has caught up, so with WebGL 2 the card copies
+// that spot aside and the answer is picked up a frame or two later, without waiting (Joshua 12-29).
+const isSun = (r, g, b, c) => Math.abs(r - c.r * 255) < 28 && Math.abs(g - c.g * 255) < 28 && Math.abs(b - c.b * 255) < 34 ? 1 : 0;
+const sunAsk = { gl: renderer.capabilities.isWebGL2 ? renderer.getContext() : null, buffer: null, size: 0, sync: null, colour: new THREE.Color(), pixels: null };
+// col and row: the pixel of the small copy (fxBlur) the sun is in. Reads the same piece of the full picture.
+function askSun(col, row) {
+  const { gl } = sunAsk, W = canvas.width, Hh = canvas.height;
+  const x = Math.floor(col * W / fxBlur.width), y = Math.floor(row * Hh / fxBlur.height);
+  const w = Math.max(1, Math.floor(W / fxBlur.width)), h = Math.max(1, Math.floor(Hh / fxBlur.height)), size = w * h * 4;
+  if (!sunAsk.buffer) { sunAsk.buffer = gl.createBuffer(); sunAsk.size = 0; }
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, sunAsk.buffer);
+  if (sunAsk.size !== size) { gl.bufferData(gl.PIXEL_PACK_BUFFER, size, gl.STREAM_READ); sunAsk.size = size; sunAsk.pixels = new Uint8Array(size); }
+  gl.readPixels(x, Hh - y - h, w, h, gl.RGBA, gl.UNSIGNED_BYTE, 0);
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+  sunAsk.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  sunAsk.colour.copy(sun.material.color);
+}
+// Picks up the answer once it is there. Call it before the frame is drawn: right after, even a finished answer has to
+// wait until the graphics card has been handed the whole frame.
+function sunAnswer() {
+  const { gl, pixels: d } = sunAsk;
+  if (!sunAsk.sync) return;
+  const got = gl.clientWaitSync(sunAsk.sync, 0, 0);
+  if (got === gl.TIMEOUT_EXPIRED) return;
+  gl.deleteSync(sunAsk.sync); sunAsk.sync = null;
+  if (got === gl.WAIT_FAILED) { sunAsk.buffer = null; return; }      // the graphics card was reset: start again
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, sunAsk.buffer);
+  gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, d);
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+  let r = 0, g = 0, b = 0;
+  for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+  const n = d.length / 4;
+  flareSeen = isSun(r / n, g / n, b / n, sunAsk.colour);
+}
 function updateBloom(dt) {
   if (!paused) {
     // nitro bloom follows the FOV kick: a flash on ignition, settling while the boost holds
@@ -38,14 +74,14 @@ function updateBloom(dt) {
   const kmh = Math.abs(player.speed || 0) * 3.6;
   const wantBlur = gfx.blur && racing ? clamp((kmh - 130) / 120, 0, 1) * 0.85 + bloom * 0.15 : 0;
   blurAmt += (wantBlur - blurAmt) * Math.min(1, dt * 4);
-  const needCopy = (!gfx.bloom && bloom > 0.01) || blurAmt > 0.01 || gfx.flare;
+  const needCopy = !chipOk && ((!gfx.bloom && bloom > 0.01) || blurAmt > 0.01 || gfx.flare);      // with WebGL 2, fx-chip.js does all this
   // Read the full-size 3D frame only once per frame (Joshua 12-16 stutter fix: copying the
   // WebGL canvas is slow, and it was copied twice a frame when bloom and blur/flare were on).
   let small = canvas;
-  if (gfx.bloom) { glowCtx.globalCompositeOperation = 'copy'; small = sampleBloom(canvas, glowCtx); }
+  if (gfx.bloom && !chipOk) { glowCtx.globalCompositeOperation = 'copy'; small = sampleBloom(canvas, glowCtx); }
   if (needCopy) fxCtx.drawImage(small, 0, 0, fxBlur.width, fxBlur.height);   // one small copy of the frame, right after it is drawn
   // bloom: the bright parts (the small copy multiplied by itself) screened over the frame
-  if (bloom > 0.01 || gfx.bloom) {
+  if (!chipOk && (bloom > 0.01 || gfx.bloom)) {
     if (!gfx.bloom) { glowCtx.globalCompositeOperation = 'copy'; glowCtx.drawImage(fxBlur, 0, 0); }
     if (gfx.bloom) {
       // nitro (Joshua 12-05): keep a softer glow (x^2: mid-bright parts too) to add on top, so the
@@ -71,20 +107,20 @@ function updateBloom(dt) {
   if (gfx.flare && sun.visible) {
     sunNdc.copy(sun.position).project(camera);
     const onScreen = sunNdc.z < 1 && Math.abs(sunNdc.x) < 1.1 && Math.abs(sunNdc.y) < 1.1;
-    // reading a pixel back makes the CPU wait for the graphics card, so do it ~7 times a second
-    // whatever the frame rate (was every 10th frame: 16 waits a second at 165 Hz; Joshua 12-16)
+    // look ~7 times a second whatever the frame rate (was every 10th frame: 16 a second at 165 Hz; Joshua 12-16)
     flareWait -= dt;
-    if (onScreen && flareWait <= 0) {
+    if (!onScreen) flareSeen = 0;
+    else if (flareWait <= 0 && !sunAsk.sync) {
       flareWait = 0.15;
-      const px = (sunNdc.x + 1) / 2 * fxBlur.width, py = (1 - sunNdc.y) / 2 * fxBlur.height;
-      let seen = 0;
-      if (px >= 0 && py >= 0 && px < fxBlur.width && py < fxBlur.height) {
-        probeCtx.drawImage(fxBlur, Math.floor(px), Math.floor(py), 1, 1, 0, 0, 1, 1);
-        const d = probeCtx.getImageData(0, 0, 1, 1).data, sc = sun.material.color;
-        seen = Math.abs(d[0] - sc.r * 255) < 28 && Math.abs(d[1] - sc.g * 255) < 28 && Math.abs(d[2] - sc.b * 255) < 34 ? 1 : 0;
+      const px = Math.floor((sunNdc.x + 1) / 2 * fxBlur.width), py = Math.floor((1 - sunNdc.y) / 2 * fxBlur.height);
+      if (px < 0 || py < 0 || px >= fxBlur.width || py >= fxBlur.height) flareSeen = 0;
+      else if (sunAsk.gl) askSun(px, py);
+      else {                                         // no WebGL 2: read the small copy and wait for it
+        probeCtx.drawImage(fxBlur, px, py, 1, 1, 0, 0, 1, 1);
+        const d = probeCtx.getImageData(0, 0, 1, 1).data;
+        flareSeen = isSun(d[0], d[1], d[2], sun.material.color);
       }
-      flareSeen = seen;
-    } else if (!onScreen) flareSeen = 0;
+    }
     flareA = flareSeen;
   }
   flareEl.dataset.a = (+(flareEl.dataset.a || 0) + (flareA - (flareEl.dataset.a || 0)) * Math.min(1, dt * 6)).toFixed(3);
@@ -97,9 +133,16 @@ function updateBloom(dt) {
     });
     const central = 1 - Math.min(1, Math.hypot(sunNdc.x, sunNdc.y) * 0.55);
     flareEl.style.opacity = (fa * (0.45 + 0.55 * central)).toFixed(3);
-  } else if (flareEl.style.opacity !== '0') flareEl.style.opacity = '0';
+  } else {
+    // The first time the flare shows, the browser stops for about 0.1 s to prepare it. Get that over with before the
+    // race: half a second of a flare too faint to see (Joshua 12-29).
+    const warm = gfx.flare && flareWarm < 0.5 && !document.body.classList.contains('inmenu');
+    if (warm) flareWarm += dt;
+    const o = warm ? '0.01' : '0';
+    if (flareEl.style.opacity !== o) flareEl.style.opacity = o;
+  }
   // speed blur: the small copy zoomed out from the centre a few times, shown only at the screen edges
-  if (blurAmt > 0.01) {
+  if (!chipOk && blurAmt > 0.01) {
     const W = fxBlur.width, Hh = fxBlur.height;
     for (const [k, a] of [[1.05, 0.5], [1.1, 0.4], [1.18, 0.3]]) {
       fxCtx.globalAlpha = a;
@@ -108,6 +151,7 @@ function updateBloom(dt) {
     fxCtx.globalAlpha = 1;
     fxBlur.style.opacity = blurAmt.toFixed(3);
   } else if (fxBlur.style.opacity !== '0') fxBlur.style.opacity = '0';
+  if (chipOk) drawChipFx(dt);             // last: it paints over the frame the flare check reads
 }
 // Settings menu toggles
 // Apply all preset changes before rebuilding the track once.

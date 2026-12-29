@@ -17,6 +17,7 @@ function frame(now) {
   rafGaps[rafN++ % 60] = raw;
   if (fpsDiv > 1 && --rafSkip > 0) return;          // not this refresh: wait for the next frame slot
   rafSkip = fpsDiv;
+  notePace(now);
   pollPad();
   // The first animation timestamp can predate startup work on slower devices.
   const dt = clamp((now - last) / 1000, 0, 0.05);
@@ -75,7 +76,12 @@ function frame(now) {
   const cx = camera.position.x, cz = camera.position.z;
   // menus show your car alone on the start line (Joshua 12-13, menuGrid)
   const grid = state !== 'menu' && state !== 'loading';
-  for (const car of cars) if (!car.isPlayer) car.model.group.visible = grid && !(mode === 'test' && state === 'countdown') && (car.x - cx) ** 2 + (car.z - cz) ** 2 < 450 * 450;
+  const zoom = Math.tan(camera.fov * Math.PI / 360) / Math.tan(35 * Math.PI / 180);      // a zoomed-in shot sees far cars bigger
+  for (const car of cars) if (!car.isPlayer) {
+    const away = Math.hypot(car.x - cx, car.z - cz);
+    car.model.group.visible = grid && !(mode === 'test' && state === 'countdown') && away < 450;
+    farCar(car, away * zoom);           // fewer parts in the distance (render/smooth.js)
+  }
   updateHud(dt, now);
   updateCineBars();
   updateAudio();
@@ -83,12 +89,13 @@ function frame(now) {
   followSunShadow(player);
   animDecals(clock);                    // moving number decals (12-13)
   if (state === 'menu') {
-    drawBigSpeedo(); drawShowroom(dt); drawTrackModel(); updatePlates(dt);
+    chipGrade(false); drawBigSpeedo(); drawShowroom(dt); drawTrackModel(); updatePlates(dt);
     return;
   }
-  if (rewardOn) { drawRewards(dt); updatePlates(dt); return; }
-  if (pod && drawPodium(dt)) { updatePlates(dt); return; }
+  if (rewardOn) { chipGrade(false); drawRewards(dt); updatePlates(dt); return; }
+  if (pod && drawPodium(dt)) { chipGrade(false); updatePlates(dt); return; }
   updateWeather(dt * pace);
+  sunAnswer();
   renderer.render(scene, camera);
   updateBloom(dt);
   drawRush();

@@ -42,6 +42,7 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
+- 2026-12-29 Claude: smoother races, by Joshua (rules in CLAUDE.md): the lens flare no longer waits for the graphics card or freezes the first time it shows, and new render/smooth.js has the resolution setting, FPS counter, slow race offer and simpler cars past 100 m. Real-time shadows are cast by fewer car parts. Not tested on a laptop or real phone. Bloom, speed blur and colour grading now run on the graphics chip (new render/fx-chip.js), same look, approved by Joshua from pictures. Next: automatic resolution, once Joshua has picked a target frame rate. On branch claude/project-thread-x6awds, not on main yet.
 - 2026-12-29 Claude: race loops and endings Joshua picked for the Desert and City songs; all Island tracks now play their own songs (Volcano Ridge has a new recording, Breakwater Bay plays City of Lights); golden-rush.ogg removed (Joshua).
 - 2026-12-29 Claude: the five Desert finish files in assets/music were silent; now each is the last hit of its full song. Offline version rebuilt with the full Pine Circuit.
 - 2026-12-29 ChatGPT: Desert and City music, three full recordings, biome skies and revised Red Rock Canyon. Pending Canyon Track Test both ways and preview. Claude to integrate Island Ogg files (Golden Rush is happy festival house for Breakwater Bay).

@@ -515,6 +515,7 @@ function checkRaceProgress() {
   }
 }
 function startRace(keepGrid = false) {
+  applyLighter(); resetPace();
   LAPS = rolling() ? Infinity : raceLaps(TRACK);
   checkSingleDay(true);
   player.trialCr = 0; player.trialLaps = 0; player.trialUp = { before: { level: profile.level, xp: profile.xp, credits: profile.credits }, unlocked: [], ach: [], miles: [] }; player.bestGhost = null; player.medalBefore = trialMedal(); player.openBefore = openLayouts(); ghostRec = null;
@@ -625,6 +626,7 @@ function finishRace(timedOut = false) {
     resultStep = 1;
     resultNext = () => { resultNext = null; showRewards('Time Trial rewards', payRows([['Laps completed', n + (n === 1 ? ' lap' : ' laps'), player.trialCr, true]], miles), before, { unlocked }, ach, null, checkTitles()); };
     $('cont').addEventListener('click', () => resultNext?.());
+    offerLighter($('cont'));
     startPodium(0);
     return;
   }

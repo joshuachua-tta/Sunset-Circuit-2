@@ -32,6 +32,7 @@ function showPlacement(order, place, next, apexJustUnlocked, note = '') {
   let done = false;
   resultNext = () => { if (done) return; done = true; resultNext = null; next(); };
   $('cont').onclick = resultNext;
+  offerLighter($('cont'));
   $('cont').focus();
 }
 // 2) the rewards, one at a time (Joshua 12-24): each one shows its credits, the balance counts up, then its XP fills

@@ -24,6 +24,7 @@ body.fx-glass .card:is(#hud *) { background: var(--glass); -webkit-backdrop-filt
 #topleft .value small { font-size: calc(16 * var(--u)); color: var(--dim); font-weight: 500; }
 #hud #position { top: calc(16 * var(--u)); right: calc(18 * var(--u) + env(safe-area-inset-right)); transform: none; display: grid; align-content: center; justify-items: center;
   width: calc(112 * var(--u)); aspect-ratio: 1; border-radius: calc(20 * var(--u)); font-size: calc(33 * var(--u)); font-weight: 900; line-height: 1.4; }
+#fps { top: calc(20 * var(--u)); right: calc(142 * var(--u) + env(safe-area-inset-right)); font-size: max(11px, calc(15 * var(--u))); font-weight: 700; }
 #fieldSize { font-size: .62em; color: var(--dim); }
 #times > .in { display: grid; grid-template-columns: auto auto; align-items: baseline; gap: calc(2 * var(--u)) calc(16 * var(--u)); padding: calc(9 * var(--u)) calc(16 * var(--u));
                font-size: max(11px, calc(16 * var(--u))); font-weight: 500; line-height: 1.3; }
