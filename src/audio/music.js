@@ -153,37 +153,54 @@ SONGS.summitSleigh = { title: 'Summit Sleigh Ride', genre: 'Bubblegum dance', bp
 SONGS.cloudbreak = { title: 'Cloudbreak', bpm: 174,
   file: '@song(cloudbreak.ogg)', sting: '@song(cloudbreak-finish.ogg)',
   chorus: 11.369, loopStart: 55.4874, loopEnd: 165.8322, blend: 0.06, gain: 0.275 };
-// Desert: full recordings for radio, with race loops before the outros.
+// Desert and City (Joshua's songs): loops and endings picked by Joshua by ear, 12-29.
 SONGS.rattlesnakeRails = { title: 'Rattlesnake Rails', genre: 'Chiptune rock', bpm: 147,
   file: '@song(rattlesnake-rails.ogg)', sting: '@song(rattlesnake-rails-finish.ogg)',
-  chorus: 21.845, loopStart: 62.63, loopEnd: 108.34, blend: 0.05, gain: 0.275 };
+  chorus: 21.845, loopStart: 21.8409, loopEnd: 90.4142, blend: 0.06, gain: 0.275 };
 SONGS.mirageMile = { title: 'Mirage Mile', genre: 'Psytrance', bpm: 135,
   file: '@song(mirage-mile.ogg)', sting: '@song(mirage-mile-finish.ogg)',
-  chorus: 30.638, loopStart: 30.605, loopEnd: 172.815, blend: 0.05, gain: 0.355 };
+  chorus: 30.638, loopStart: 79.1484, loopEnd: 192.9081, blend: 0.5, gain: 0.355 };
 SONGS.meteorBowl = { title: 'Meteor Bowl', genre: 'Electronic rock', bpm: 131.2,
   file: '@song(meteor-bowl.ogg)', sting: '@song(meteor-bowl-finish.ogg)',
-  chorus: 16.418, loopStart: 60.575, loopEnd: 163.04, blend: 0.05, gain: 0.218 };
+  chorus: 16.418, loopStart: 60.8978, loopEnd: 163.0706, blend: 0.06, gain: 0.218 };
 SONGS.quarryClimb = { title: 'Quarry Climb', genre: 'Industrial metal', bpm: 169,
   file: '@song(quarry-climb.ogg)', sting: '@song(quarry-climb-finish.ogg)',
-  chorus: 12.406, loopStart: 12.372, loopEnd: 132.15, blend: 0.05, gain: 0.206 };
+  chorus: 12.406, loopStart: 26.1904, loopEnd: 117.0848, blend: 0.5, gain: 0.206 };
 SONGS.redRockCanyon = { title: 'Red Rock Canyon', genre: 'Desert rock', bpm: 140,
   file: '@song(red-rock-canyon.ogg)', sting: '@song(red-rock-canyon-finish.ogg)',
-  chorus: 36.091, loopStart: 36.055, loopEnd: 207.488, blend: 0.05, gain: 0.42 };
+  chorus: 36.091, loopStart: 72.0899, loopEnd: 195.5123, blend: 0.06, gain: 0.42 };
 SONGS.skywayLoop = { title: 'Skyway Loop', genre: 'Progressive trance', bpm: 132.6,
   file: '@song(skyway-loop.ogg)', sting: '@song(skyway-loop-finish.ogg)',
   chorus: 14.59, loopStart: 14.555, loopEnd: 161.835, blend: 0.05, gain: 0.32 };
 SONGS.midnightDocks = { title: 'Midnight Docks', genre: 'Melodic techno', bpm: 150,
   file: '@song(midnight-docks.ogg)', sting: '@song(midnight-docks-finish.ogg)',
-  chorus: 14.41, loopStart: 14.375, loopEnd: 116.615, blend: 0.05, gain: 0.19 };
+  chorus: 14.41, loopStart: 65.5986, loopEnd: 155.1761, blend: 0.06, gain: 0.19 };
 SONGS.neonSpiral = { title: 'Neon Spiral', genre: 'Drum and bass', bpm: 175,
   file: '@song(neon-spiral.ogg)', sting: '@song(neon-spiral-finish.ogg)',
-  chorus: 16.74, loopStart: 16.705, loopEnd: 159.595, blend: 0.05, gain: 0.205 };
+  chorus: 16.74, loopStart: 23.0019, loopEnd: 165.6339, blend: 0.5, gain: 0.205 };
 SONGS.switchyard = { title: 'Switchyard', genre: 'Electro rock', bpm: 136.8,
   file: '@song(switchyard.ogg)', sting: '@song(switchyard-finish.ogg)',
   chorus: 17.65, loopStart: 17.615, loopEnd: 91.335, blend: 0.05, gain: 0.33 };
 SONGS.nightShift = { title: 'Night Shift', genre: 'Hard trance', bpm: 170.6,
   file: '@song(night-shift.ogg)', sting: '@song(night-shift-finish.ogg)',
   chorus: 14.49, loopStart: 14.455, loopEnd: 142.515, blend: 0.05, gain: 0.34 };
+// Island (Joshua's songs): loops and endings picked by Joshua by ear, 12-29. Lagoon Loop speeds up from 151 to 157 BPM.
+// City of Lights (Breakwater Bay) sped up from 160 to 165 BPM: evened out to 162, bass of its first and last drops matched. The loop is Joshua's: last drop onto the first.
+SONGS.coconutCove = { title: 'Coconut Cove', bpm: 117,
+  file: '@song(coconut-cove.ogg)', sting: '@song(coconut-cove-finish.ogg)',
+  chorus: 17.46, loopStart: 38.4678, loopEnd: 128.7168, blend: 0.5, gain: 0.418 };
+SONGS.lagoonLoop = { title: 'Lagoon Loop', bpm: 154,
+  file: '@song(lagoon-loop.ogg)', sting: '@song(lagoon-loop-finish.ogg)',
+  chorus: 38.38, loopStart: 63.6064, loopEnd: 125.7746, blend: 0.06, gain: 0.456 };
+SONGS.mantaRay = { title: 'Manta Ray', bpm: 149,
+  file: '@song(manta-ray.ogg)', sting: '@song(manta-ray-finish.ogg)',
+  chorus: 13.09, loopStart: 58.7137, loopEnd: 129.6499, blend: 0.5, gain: 0.327 };
+SONGS.volcanoRidge = { title: 'Volcano Ridge', bpm: 160,
+  file: '@song(volcano-ridge.ogg)', sting: '@song(volcano-ridge-finish.ogg)',
+  chorus: 13.89, loopStart: 41.3873, loopEnd: 137.3889, blend: 0.5, gain: 0.284 };
+SONGS.cityOfLights = { title: 'City of Lights', bpm: 162,
+  file: '@song(city-of-lights.ogg)', sting: '@song(city-of-lights-finish.ogg)',
+  chorus: 35.57, loopStart: 35.5558, loopEnd: 142.2091, blend: 0.06, gain: 0.448 };
 // Songs without a track, on Sunset Circuit Radio. They can be picked for a race too, so they have a drop, a loop and finish music as well.
 // Classy Display (Joshua's song; first made for My Profile, 12-26): about 108 BPM. GO is the drop after the hush; the loop keeps the beat
 // going, its end rings on over the first 0.5 s of the next part (loop picked by Joshua by ear).

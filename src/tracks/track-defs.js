@@ -208,7 +208,7 @@ const TRACKS = [
   // ---- Island biome: three tracks over a tropical island (easy, medium, hard)
   // Coconut Cove v2 (Lighthouse Point, picked by Joshua 12-05): out along a headland, through a rock
   // arch, round one slow hairpin under the lighthouse at the tip and back; wide and fast everywhere else.
-  { id: 'cove2', name: 'Coconut Cove', biome: 'Island', level: 'Easy', music: 'islandSteel', laps: 3, road: 13, grip: 1, grade: 0.07,
+  { id: 'cove2', name: 'Coconut Cove', biome: 'Island', level: 'Easy', music: 'coconutCove', laps: 3, road: 13, grip: 1, grade: 0.07,
     hills: [[1, 0.6, 1], [2, 1.9, 0.5], [4, 0.3, 0.15]],
     blurb: 'Out along the headland, through the rock arch and round the lighthouse hairpin.',
     start: [0, 0], scale: 0.8, tunnel: { from: [560, 290], to: [700, 282], dip: 2 }, lighthouse: [815, 230],
@@ -216,7 +216,7 @@ const TRACKS = [
     theme: ISLAND },
   // Lagoon Loop v2 (Joshua's own layout, 12-05): a road that crosses itself twice (crosses, each
   // `at` a point near the crossing, `over` says which pass is on top), with the start on the long diagonal.
-  { id: 'lagoon2', startMove: 66, name: 'Lagoon Loop', biome: 'Island', level: 'Medium', music: 'islandSteel', laps: 3, road: 12, grip: 1, grade: 0.08,
+  { id: 'lagoon2', startMove: 66, name: 'Lagoon Loop', biome: 'Island', level: 'Medium', music: 'lagoonLoop', laps: 3, road: 12, grip: 1, grade: 0.08,
     hills: [[1, 2.2, 1], [2, 0.4, 0.6], [5, 1.1, 0.2]],
     blurb: 'Two bridges and a long diagonal across the lagoon: under one, over the other, round the loop.',
     start: [0, -4], crosses: [{ at: [44, -40], over: 'first' }, { at: [-164, 118], over: 'first' }],
@@ -227,7 +227,7 @@ const TRACKS = [
   // then into the volcano (def.volcano: centre, crater radius, rim radius, base radius, peak height over
   // the crater road) through a tunnel in its side (Joshua 12-08: a tall cone, in and out by tunnels),
   // a horseshoe above the lava in the crater, out by a second tunnel, and a teardrop loop under its own bridge.
-  { id: 'volcano2', startMove: -108, name: 'Volcano Ridge', biome: 'Island', level: 'Hard', music: 'islandSteel', laps: 3, road: 11, grip: 1, grade: 0.08,
+  { id: 'volcano2', startMove: -108, name: 'Volcano Ridge', biome: 'Island', level: 'Hard', music: 'volcanoRidge', laps: 3, road: 11, grip: 1, grade: 0.08,
     hills: [[1, 2.6, 1], [3, 0.5, 0.25]],
     blurb: 'Sweep around the loop, fly out over the bridge, then right through the crater above the lava.',
     start: [-39, 212], volcano: { chicane: [-287, 2], at: [111, 70], r: 80, rim: 95, R: 185, top: 88 },
@@ -295,7 +295,7 @@ const TRACKS = [
     corners: [[-55,580,55],[-55,250,55],[865,250,55],[870,45,55],[685,0,55],[685,435,55],[455,460,55],[455,70,55],[235,30,55],[235,375,55],[60,405,31.72583],[350,580,45.25405]],
     levels: [[93.70941,580,17],[235,250,27],[455,250,28],[685,250,27],[685,250,11],[570,447.5,4],[455,250,11],[345,50,6],[235,250,11]],
     crosses: [{ at: [685,250], over: 'first', gap: 140, span: 62 }, { at: [455,250], over: 'first', gap: 140, span: 62 }, { at: [235,250], over: 'first', gap: 140, span: 62 }] },
-  { id: 'manta', startMove: -1164, name: 'Manta Ray', biome: 'Island', level: 'Rally', music: 'islandSteel', laps: 3, road: 11, grip: 0.7,
+  { id: 'manta', startMove: -1164, name: 'Manta Ray', biome: 'Island', level: 'Rally', music: 'mantaRay', laps: 3, road: 11, grip: 0.7,
     rally: { seed: 4159, dirt: '#d5ac72', theme: 'cove2' }, woodCross: true, tarmacDecks: true,
     blurb: 'Skim two sand spits and climb the timber causeway above the reef.',
     start: [144.73069,505], scale: 0.72057,
@@ -356,7 +356,7 @@ const TRACKS = [
     start: [268.3065577,541.9242296], scale: 0.984397,
     corners: [[145,500,34], [114,416,34.1271461], [45,446,39], [-29,400,46], [-40,295,36], [62,215,51], [50,100,36], [139,28,51], [209,12,41], [278,42,34], [365,-30,55], [453,-30,39], [520,50,32.2108982], [570,-23,36], [675,25,49.0679049], [725,-35,41], [799,13,34], [845,115,55], [750,240,39], [900,350,21.613122], [816,377,36], [849,453,51], [804,516,41], [680,545,34], [450,450,55], [440,105,39], [349,99,46], [279,192,36], [190,180,29.5181504], [215,284,41], [310,350,34], [615,310,55], [642,221,39], [585,165,29.0275599], [690,105,36], [745,360,51], [395,585,41]],
     crosses: [{ at: [544.3676471,488.9779412], over: 'second', gap: 150, span: 42, clear: 13 }, { at: [446.5822485,332.087574], over: 'first', gap: 150, span: 42, clear: 13 }] },
-  { id: 'breakwater', name: 'Breakwater Bay', biome: 'Island', level: 'Hybrid', music: 'islandSteel', laps: 2, road: 11, grip: 1,
+  { id: 'breakwater', name: 'Breakwater Bay', biome: 'Island', level: 'Hybrid', music: 'cityOfLights', laps: 2, road: 11, grip: 1,
     blurb: 'A long launch straight leads to sand and two overlapping coastal loops.',
     hybrid: { base: 'manta', length: 4340, grid: 363, changes: [917,1821,3253,4101],
       heights: [[0,12],[1100,44],[1744,32],[2027,25],[2481,5],[2932,4]] },

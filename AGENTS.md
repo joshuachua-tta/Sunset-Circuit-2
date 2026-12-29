@@ -42,7 +42,8 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
-- 2026-12-29 Claude: the five Desert finish files in assets/music were silent; now each is the last hit of its full song. Offline version rebuilt with the full Pine Circuit. Uncommitted.
+- 2026-12-29 Claude: race loops and endings Joshua picked for the Desert and City songs; all Island tracks now play their own songs (Volcano Ridge has a new recording, Breakwater Bay plays City of Lights); golden-rush.ogg removed (Joshua).
+- 2026-12-29 Claude: the five Desert finish files in assets/music were silent; now each is the last hit of its full song. Offline version rebuilt with the full Pine Circuit.
 - 2026-12-29 ChatGPT: Desert and City music, three full recordings, biome skies and revised Red Rock Canyon. Pending Canyon Track Test both ways and preview. Claude to integrate Island Ogg files (Golden Rush is happy festival house for Breakwater Bay).
 - 2026-12-28 ChatGPT: extended all five graphics phases to 30 tracks with biome-specific scenery. Track preview videos unchanged. Uncommitted.
 - 2026-12-28 ChatGPT: removed visible neon bars, tightened road glow and refreshed Garage previews. Uncommitted.
