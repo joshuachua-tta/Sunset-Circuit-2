@@ -6,10 +6,10 @@
 // Prices are in CREDIT_LOOKS (career.js). Car space: x across, y up, z forward, in metres.
 // zf..zr: the part of the deck or roof a spoiler may stand on; w: half the width there; h: height scale
 const SPOILER_AT = {
-  minos: { zf: -1.72, zr: -1.94, w: .74 }, kuruma: { zf: -1.62, zr: -2.08, w: .86 }, drifter: { zf: -1.55, zr: -2.02, w: .86 }, raijin: { zf: -1.52, zr: -2.0, w: .86 },
+  minos: { zf: -1.72, zr: -1.94, w: .74 }, kuruma: { zf: -1.69, zr: -1.994, w: .79 }, drifter: { zf: -1.64, zr: -2.02, w: .86 }, raijin: { zf: -1.52, zr: -2.0, w: .86 },
   mallardo: { zf: -1.62, zr: -2.04, w: .88 }, zeno: { zf: -1.6, zr: -2.08, w: .88 }, donza: { zf: -1.72, zr: -2.12, w: .88 }, volta: { zf: -1.6, zr: -2.0, w: .88 },
   oasis: { zf: 0.02, zr: -.63, w: .6, h: .55, kind: 'cage' }, dune: { zf: -1.35, zr: -1.78, w: .84, h: .6, kind: 'roof' }, rally: { zf: -1.02, zr: -1.41, w: .74, h: .7, kind: 'roof' },
-  scorpion: { zf: -1.62, zr: -1.79, w: .8, h: .6, kind: 'roof' }, buck: { zf: -1.58, zr: -1.97, w: .8 }, gt: { zf: -1.52, zr: -2.08, w: .84 }, eagle: { zf: -1.66, zr: -2.08, w: .88 },
+  scorpion: { zf: -1.62, zr: -1.79, w: .8, h: .6, kind: 'roof' }, buck: { zf: -1.58, zr: -1.97, w: .8 }, gt: { zf: -1.66, zr: -2.08, w: .84 }, eagle: { zf: -1.74, zr: -2.08, w: .88 },
   rocket: { zf: -1.55, zr: -2.02, w: .88 }, dyna: { zf: -1.45, zr: -1.89, w: .83, kind: 'bed' }, watta: { zf: -.98, zr: -1.29, w: .74, h: .7, kind: 'roof' },
   ampera: { zf: -1.52, zr: -1.88, w: .78 }, omega: { zf: -1.6, zr: -2.06, w: .84, kind: 'pods' }
 };

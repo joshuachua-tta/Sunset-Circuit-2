@@ -22,10 +22,10 @@ function shots(COLS) {
     finish: id => ({ car: 'gt', keep: 'body', looks: { finish: id, body: 0xb0101c }, view: [0.85, 0.28, 4.1, 0.1, 0.6, 0.85] }),
     vinyl: id => ({ car: 'gt', looks: { vinyl: id, vinylc: 0xff7a1e }, view: [1.18, 0.24, 6.2, 0, 0.55, 0.03] }),
     stripes: id => ({ car: 'gt', looks: { stripes: id, stripe: 0xffffff }, view: [0.6, 0.6, 6.7, 0, 0.35, 0] }),
-    rim: id => ({ car: 'gt', keep: 'rims', looks: { rim: id, rims: 0xa4aab6 }, view: [1.3, 0.06, 1.6, 0.774, 0.36, 1.354] }),
+    rim: id => ({ car: 'gt', keep: 'rims', looks: { rim: id, rims: 0xa4aab6 }, view: [1.3, 0.06, 1.6, 0.82, 0.378, 1.362] }),
     spoiler: id => ({ car: 'drifter', looks: { spoiler: id, trim: 0xaeb4c2 }, view: [2.5, 0.3, 3.7, 0, 1.0, -1.6], paint: ORANGE }),
     antenna: id => ({ car: 'minos', looks: { antenna: id }, view: [3.75, 0.1, 1.95, -0.55, 1.76, -0.72] }),
-    decal: id => ({ car: 'gt', looks: { decal: id, num: 7 }, view: [1.35, 0.12, 1.5, 0.8, 0.63, -0.28] }),
+    decal: id => ({ car: 'gt', looks: { decal: id, num: 7 }, view: [1.35, 0.12, 1.5, 0.89, 0.61, -0.056] }),
     nitro: id => ({ car: 'raijin', looks: { nitro: id }, view: [2.4, 0.2, 1.75, 0.08, 0.42, -2.45], sky: 'night', flames: true }),
     glow: id => ({ car: 'kuruma', looks: { glow: id }, view: [0.8, 0.28, 6.2, 0, 0.4, 0.15], sky: 'night' })
   };

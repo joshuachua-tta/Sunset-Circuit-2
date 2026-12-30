@@ -159,19 +159,19 @@ const NUMBERS = {
   raijin: { side: [0.12, 0.61, 0.4], bonnet: [1.4, 0.36] },
   volta: { side: [0.79, 0.53, 0.29], roof: [0.33, 0.5] },
   scorpion: { side: [0.2, 0.82, 0.54], bonnet: [1.45, 0.6] },
-  rocket: { side: [0.21, 0.745, 0.37], roof: [-0.426, 0.48] },
-  drifter: { side: [0.14, 0.625, 0.43], roof: [-0.33, 0.6] },
+  rocket: { side: [0.182, 0.535, 0.324], roof: [-0.013, 0.446] },
+  drifter: { side: [0.205, 0.555, 0.355], bonnet: [1.518, 0.39] },
   minos: { side: [0.06, 0.667, 0.28], roof: [-0.36, 0.6] },
-  kuruma: { side: [0.04, 0.625, 0.45], roof: [-0.49, 0.6] },
+  kuruma: { side: [-0.075, 0.574, 0.352], roof: [-0.451, 0.422] },
   mallardo: { side: [0.36, 0.605, 0.36], roof: [-0.1, 0.6] },
   zeno: { side: [-2.06, 0.68, 0.36], roof: [-0.13, 0.6] },
   donza: { side: [0.7, 0.57, 0.35], bonnet: [1.6, 0.5] },
   oasis: { side: [0.53, 0.595, 0.24], bonnet: [1.4, 0.56] },
   dune: { side: [0, 0.79, 0.52], bonnet: [1.33, 0.6] },
   buck: { side: [0.02, 0.645, 0.42], roof: [-0.23, 0.56] },
-  eagle: { side: [-0.06, 0.68, 0.48], roof: [-0.4, 0.6] },
+  eagle: { side: [-0.176, 0.608, 0.346], bonnet: [1.192, 0.38] },
   rally: { side: [0.06, 0.68, 0.54], roof: [-0.98, 0.6] },
-  gt: { side: [-0.28, 0.63, 0.46], roof: [-0.7, 0.6] }
+  gt: { side: [-0.056, 0.61, 0.397], roof: [-0.395, 0.58] }
 };
 // Each number as a square on the bodywork: its middle p, the way it faces n, its own right and up, and its size.
 function decalSpots(design) {
