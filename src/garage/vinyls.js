@@ -352,6 +352,7 @@ for (const [id, build] of Object.entries(DESIGNS)) {
       P.wheel.z *= k;
     }
   }
+  sculptBody(P, id);
   // Nitro flames start at the middle of each exhaust mouth, measured on the finished car (Joshua 12-26).
   const exhaust = P.tips.map(({ geo, turn = 0 }) => {
     const b = geo.boundingBox;

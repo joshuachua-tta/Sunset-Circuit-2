@@ -452,7 +452,7 @@ const DESIGNS = {
     bodyShell(P, top, 0.26, WZ, R + 0.06, R, W - 0.1, 0.06);
     const { cabin, shape, trim, led, thruster, plate, mark, bar, detail, mirror, soften } = voltaParts(P);
     cabin(1.491, [[1.235, 0.57], [0.36, 1.133], [0.17, 1.187], [-0.394, 1.187], [-1.552, 0.763], [-1.64, 0.671]],
-      [[[1.015, 0.669], [0.32, 1.079], [0.131, 1.124], [-0.365, 1.124], [-0.862, 0.912], [-0.48, 0.774]]],
+      [[[0.735, 0.775], [0.32, 1.079], [0.131, 1.124], [-0.365, 1.124], [-0.63, 0.966], [-0.395, 0.824]]],
       [1.19, 0.599, 0.38, 1.12, 1.292], [-0.456, 1.164, -1.507, 0.779, 1.019], [0.168, 1.187, -0.392, 1.187, 1.245]);
     for (const s of [-1, 1]) {
       const x = s * 0.746;
@@ -486,7 +486,7 @@ const DESIGNS = {
   },
   // ---- Tier 4 (Joshua 12-04): one flagship per make
   // Shinobi Raijin: time-attack coupe. Bolt-on arch flares, swan-neck wing on
-  // tall end plates, front canards, big splitter, roof scoop, slit lamps
+  // tall end plates, front canards, big splitter, slit lamps
   raijin(P) {
     const W = 1.92, R = 0.4 * WHEEL_SIZE, WZ = 1.36;
     P.smooth = 3;
@@ -503,8 +503,6 @@ const DESIGNS = {
     for (const s of [-1, 1]) {
       detail(shape([[-0.742, 1.273], [-1.435, 1.152], [-1.548, 0.927], [-1.352, 0.942]], 0.045, s * 0.643), COL.carbon);
     }
-    P.paint.push(shape([[0.03, 1.24], [0.03, 1.477], [-0.19, 1.464], [-0.63, 1.26]], 0.495, 0, 0.014));
-    trim(COL.grille, 0.394, 0.112, 0.032, 0, 1.387, 0.043);
     P.spoiler(() => { detail(shape([[-1.71, 1.409], [-1.82, 1.455], [-2.255, 1.492], [-2.31, 1.54],
       [-2.32, 1.45], [-1.86, 1.382]], 2.012, 0), COL.carbon);
       bar(0x676375, 1.93, 0.015, 0.021, 0, 1.485, -2.316); });

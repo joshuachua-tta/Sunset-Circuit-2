@@ -446,3 +446,110 @@ function glazedCabin(P, roof, width, bevel, round, side, over, soften) {
   skin.done(P, soften, true);
   P.cabinX = half;
 }
+
+// Shape the finished panels together so the glass, seals and trim follow the paint.
+// Called once per design after length adjustments, before decals and exhaust anchors.
+function sculptBody(P, id) {
+  if (['minos', 'raijin', 'scorpion', 'dyna', 'watta', 'ampera'].includes(id)) return;
+  const bounds = list => list.reduce((b, g) => b.union(g.boundingBox), new THREE.Box3());
+  const body = bounds(P.paint), glass = bounds(P.glass);
+  const sport = !['dune', 'rally', 'oasis', 'gt', 'buck'].includes(id);
+  const radius = ['kuruma', 'drifter'].includes(id) ? .14 : sport ? .52 : .38;
+  const unit = t => clamp(t, 0, 1);
+  const ease = t => { t = unit(t); return t * t * (3 - 2 * t); };
+  function bend(x, y, z) {
+    const u = Math.abs(x), length = Math.abs(z);
+    // Leave just 10% of the horizontal bow across the window openings.
+    const bow = glass.isEmpty() ? 1 : 1 - .9 * ease((y - glass.min.y + .26) / .23) *
+      ease((glass.max.x + .19 - u) / .17) * ease((glass.max.z + .36 - z) / .32) * ease((z - glass.min.z + .36) / .32);
+    if (id === 'buck') {
+      const front = unit(z / 1.7);
+      return [x * (1 + bow * front * .028 * Math.exp(-((y - .62) ** 2) / .085)),
+        y - bow * front * .036 * x * x * unit((y - .42) * 2),
+        z - front * (bow * .022 * x * x + .42 * Math.max(0, u - .53) ** 2)];
+    }
+    let weight = 1;
+    switch (id) {
+      case 'zeno': case 'mallardo': case 'rally': weight = .5; break;
+      case 'oasis': weight = ease(z / 1.15); break;
+      case 'dune': weight = ease(z / 1.15) * ease((1.34 - y) / .5); break;
+      case 'donza': weight = ease((1.82 - length) / .64); break;
+      case 'drifter': weight = unit((.705 - y) / .23); break;
+      case 'gt': case 'eagle': weight = 1 - unit((-z - .25) / .45) * unit((y - .51) / .24); break;
+    }
+    const end = z > 0 ? body.max.z : -body.min.z;
+    const corner = .225 * Math.max(0, u + length - end - body.max.x + radius) ** 2 / radius;
+    const roof = clamp(y - (sport ? .75 : .95), 0, .56) * unit(1.95 + z);
+    const arch = Math.exp(-((length - 1.35) ** 2) / .24);
+    const shoulder = (.046 + .048 * arch) * Math.max(0, 1 - ((y - .66) / .55) ** 2);
+    const width = shoulder - (sport ? .33 : .19) * roof * roof - .023 * Math.max(0, length - 1.38) ** 2;
+    let X = x + weight * (x * bow * width - Math.sign(x) * corner);
+    let Y = y - weight * bow * .078 * x * x * unit((y - .39) * 2.2);
+    let Z = z - weight * Math.sign(z) * (corner + bow * .043 * x * x * Math.max(0, length - 1.22));
+    if (id === 'kuruma') Y += .05 * unit((.59 - y) / .295);
+    if (id === 'zeno') {
+      Y -= .1 * ease((y - .38) / .4) * ease((1.76 + z) / .85) * ease((1.2 - z) / .5) * ease((1.1 - y) / .28);
+      Y += (y - Y) * ease((y - 1.05) / .08);
+    }
+    if (id === 'donza') {
+      const t = .1 * ease((y - .58) / .22) * ease((.95 - u) / .21) * ease((1.85 + z) / .7) * ease((1.5 - z) / .6);
+      X *= 1 + t; Y += (y - .74) * t; Z += z * t;
+    }
+    if (id === 'volta') Z -= .24 * ease((y - .55) / .24) * ease((.96 - u) / .23) * ease((1.57 + z) / 1.2) * ease((1.99 - z) / .62);
+    return [X, Y, Z];
+  }
+
+  // Share transformed positions and normal matrices between adjoining triangles.
+  const points = new Map();
+  function point(x, y, z) {
+    const key = x + ',' + y + ',' + z;
+    let p = points.get(key);
+    if (!p) { p = { x, y, z, at: bend(x, y, z) }; points.set(key, p); }
+    return p;
+  }
+  const normal = new THREE.Vector3();
+  function reshape(geo) {
+    const { position, normal: normals } = (geo.index ? geo.toNonIndexed() : geo).attributes;
+    const pos = [], nor = [];
+    function emit({ p, n }) {
+      const { x, y, z, at } = p;
+      if (!p.matrix) {
+        const dx = bend(x + .001, y, z), dy = bend(x, y + .001, z), dz = bend(x, y, z + .001);
+        p.matrix = new THREE.Matrix3().set(
+          dx[0] - at[0], dy[0] - at[0], dz[0] - at[0],
+          dx[1] - at[1], dy[1] - at[1], dz[1] - at[1],
+          dx[2] - at[2], dy[2] - at[2], dz[2] - at[2]).invert().transpose();
+      }
+      normal.copy(n).applyMatrix3(p.matrix).normalize();
+      pos.push(...at); nor.push(normal.x, normal.y, normal.z);
+    }
+    // Both faces sharing an edge use the same midpoint test. Keep tiny trim intact.
+    const length2 = (p, q) => (p.x - q.x) ** 2 + (p.y - q.y) ** 2 + (p.z - q.z) ** 2;
+    function split(a, b, c, depth) {
+      const p = a.p, q = b.p;
+      const len2 = length2(p, q);
+      if (len2 < .0324) return false;
+      const m = point((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2);
+      if (len2 < 1.44 && m.at.every((v, i) => Math.abs(v - (p.at[i] + q.at[i]) / 2) < .012)) return false;
+      const mid = { p: m, n: a.n.clone().lerp(b.n, .5) };
+      triangle(a, mid, c, depth + 1); triangle(mid, b, c, depth + 1);
+      return true;
+    }
+    function triangle(a, b, c, depth = 0) {
+      const ab = length2(a.p, b.p), bc = length2(b.p, c.p), ca = length2(c.p, a.p);
+      if (bc > ab && bc >= ca) [a, b, c] = [b, c, a];
+      else if (ca > ab) [a, b, c] = [c, a, b];
+      if (depth < 14 && (split(a, b, c, depth) || split(b, c, a, depth) || split(c, a, b, depth))) return;
+      emit(a); emit(b); emit(c);
+    }
+    const vertex = i => ({ p: point(position.getX(i), position.getY(i), position.getZ(i)), n: new THREE.Vector3().fromBufferAttribute(normals, i) });
+    for (let i = 0; i < position.count; i += 3) triangle(vertex(i), vertex(i + 1), vertex(i + 2));
+    geo.setIndex(null); geo.deleteAttribute('uv');
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    geo.computeBoundingBox();
+  }
+  for (const part of [...P.paint, ...P.glass, ...P.detail, ...P.light]) {
+    if (!P.own.has(part)) reshape(Array.isArray(part) ? part[0] : part);
+  }
+}
