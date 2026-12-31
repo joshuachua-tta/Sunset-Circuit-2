@@ -1,21 +1,28 @@
 // ---------------------------------------------------------------- garage looks
 // A soft sky-and-ground picture the shiny paint finishes reflect.
-const envTex = (() => {
-  const t = canvasTexture(256, 128, (g, w, h) => {
+function studioReflectionMap(w, h) {
+  const t = canvasTexture(w, h, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, 0, h);
     gr.addColorStop(0, '#6f8fd8'); gr.addColorStop(0.42, '#ffd9b0'); gr.addColorStop(0.5, '#fff6e9'); gr.addColorStop(0.56, '#5a4a52'); gr.addColorStop(1, '#2a2230');
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
   });
   t.mapping = THREE.EquirectangularReflectionMapping;
   return t;
-})();
+}
+const envTex = studioReflectionMap(256, 128), glassEnv = studioReflectionMap(512, 256);
 // Cache a panorama per biome and time of day. The camera and body normals
 // move the highlights across the car without a second scene render.
 const circuitSkies = {};
-function circuitSky(theme) {
+function circuitSky(theme, glass = false) {
   const night = theme.night || NEON(theme), key = theme.scenery + (night ? '-night' : '-day');
-  if (circuitSkies[key]) return circuitSkies[key];
-  const tex = canvasTexture(512,256,(g,w,h) => {
+  const slot = glass ? 'glass' : key;
+  if (circuitSkies[slot]?.name === key) return circuitSkies[slot];
+  // Only one circuit is active. Share one higher resolution glass map across the grid.
+  if (glass) circuitSkies[slot]?.dispose();
+  const scale = glass ? 2 : 1;
+  const tex = canvasTexture(512 * scale, 256 * scale, (g, width, height) => {
+    const w = width / scale, h = height / scale;
+    g.scale(scale, scale);
     const random = seededRng(930), sky = g.createLinearGradient(0,0,0,h);
     const colours = theme.scenery !== 'pines' ? [theme.sky[0][0], theme.sky[1][0], theme.sky[2][0], theme.road, '#211a29'] : night ? ['#101534','#323779','#b56e99','#25253d','#100e20']
                           : ['#373475','#af5485','#ffb169','#493949','#211a29'];
@@ -38,7 +45,20 @@ function circuitSky(theme) {
     }
   });
   tex.mapping = THREE.EquirectangularReflectionMapping;
-  return circuitSkies[key] = tex;
+  tex.name = key;
+  if (glass) {
+    // Filter once at creation, wrapping the horizon so the panorama has no hard join.
+    const c = tex.image, pad = 10, strip = document.createElement('canvas');
+    strip.width = c.width + 2 * pad; strip.height = c.height;
+    const ctx = strip.getContext('2d');
+    for (const x of [-c.width, 0, c.width]) ctx.drawImage(c, x + pad, 0);
+    const g = c.getContext('2d');
+    g.resetTransform();
+    g.filter = 'blur(2.5px)';
+    g.drawImage(strip, -pad, 0);
+    g.filter = 'none';
+  }
+  return circuitSkies[slot] = tex;
 }
 // Paint finishes (12-11: 5 old + 11 new): the shader finishes (patterns made from the
 // car's own coordinates, so they need no textures)
@@ -143,7 +163,7 @@ function reflectModel(m) {
     finishShader(m.glass, null, raceReflections);
   }
   setEnv(m.paint, on ? f.mix : f.env || 0, on ? THREE.MixOperation : THREE.MultiplyOperation, sky);
-  setEnv(m.glass, raceReflections ? .41 : on ? .32 : 0, THREE.MixOperation, sky);
+  setEnv(m.glass, raceReflections ? .41 : on ? .32 : 0, THREE.MixOperation, raceReflections ? circuitSky(m.circuitLight, true) : glassEnv);
   if (m.parts.chrome) setEnv(m.parts.chrome, on ? .5 : 0, THREE.MixOperation, sky);
   if (m.parts.rims) setEnv(m.parts.rims, on ? .3 : 0, THREE.MixOperation, sky);
 }

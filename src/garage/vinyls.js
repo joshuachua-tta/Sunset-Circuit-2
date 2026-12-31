@@ -353,6 +353,9 @@ for (const [id, build] of Object.entries(DESIGNS)) {
     }
   }
   sculptBody(P, id);
+  // Blend shallow glass seams after bending. Seals and paint stay independent.
+  const { soften } = bodyParts(P);
+  for (const pane of P.glass) soften(pane);
   if (P.doors) doorSeams(P, P.doors, squeeze);
   // Nitro flames start at the middle of each exhaust mouth, measured on the finished car (Joshua 12-26).
   const exhaust = P.tips.map(({ geo, turn = 0 }) => {

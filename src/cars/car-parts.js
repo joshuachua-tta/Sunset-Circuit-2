@@ -4,7 +4,7 @@
 // paint, glass, details (vertex coloured), lamps, and four wheels.
 const COL = { trim: 0x2a2238, carbon: 0x17151d, chrome: 0xc9ccd6, rubber: 0x141219, grille: 0x0d0b12,
               plate: 0xeeeae0, amber: 0xffa53a, white: 0xf4ecdc, lamp: 0xfff2b0, red: 0xff2a3c, lens: 0x3a3442 };
-const glassMat = new THREE.MeshPhongMaterial({ color: 0x1a2030, specular: 0x8899aa, shininess: 90 });
+const glassMat = new THREE.MeshPhongMaterial({ color: 0x1a2030, specular: 0x8899aa, shininess: 64 });
 const detailMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 const tyreMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
 const lightMat = new THREE.MeshBasicMaterial({ vertexColors: true });

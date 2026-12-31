@@ -42,6 +42,7 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
+- 2026-12-31 ChatGPT: smoothed glass normals, softer highlights and higher-resolution window reflections. Uncommitted.
 - 2026-12-31 ChatGPT: next race video and rotating track model on saved cups. Uncommitted.
 - 2026-12-31 ChatGPT: rounded lap and timing cards, unfinished cup races stay pending, Next race opens cup overview with Pause cup. Uncommitted.
 - 2026-12-31 ChatGPT: flatter Garage wings and lower roof tips for chase visibility. Uncommitted.
