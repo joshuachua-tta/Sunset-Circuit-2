@@ -50,8 +50,6 @@ function frame(now) {
       for (let step = 0; step < 2; step++) {
         updatePlayer(gdt / 2);
         listenWalls();
-        backmarker = backmarkerFactor();
-        updatePackGaps();
         for (const car of cars) if (!car.isPlayer) updateRival(car, gdt / 2);
         if (state === 'race' || state === 'finished') { collideCars(); cars.forEach(placeModel); }
       }

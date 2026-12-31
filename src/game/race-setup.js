@@ -133,7 +133,10 @@ function chooseField() {
   const rivals = allRivals.slice(0, fieldSize - 1);
   // Vary driver targets across the grid without changing the underlying car.
   rivals.forEach((car, i) => {
-    const t = rivals.length > 1 ? i / (rivals.length - 1) : 0;
+    // Mix nearby skill ranks so faster drivers can catch slower starters.
+    const group = Math.floor(i / 4) * 4;
+    const rank = group + 4 <= rivals.length ? group + [0, 3, 1, 2][i % 4] : i;
+    const t = rivals.length > 1 ? rank / (rivals.length - 1) : 0;
     const range = { Easy: .20, Medium: .12, Hard: .06 }[difficulty];
     car.pace = 1 - range * t;
     car.spread = (i % 2 ? -1 : 1) * (1.1 + (i % 3)*.55);
@@ -144,6 +147,7 @@ function chooseField() {
     car.wander = { a: 0.8 + 0.7 * r(1), w1: 2 * Math.PI / (280 + 260 * r(2)), w2: 2 * Math.PI / (130 + 90 * r(3)), p1: r(4) * 6.28, p2: r(5) * 6.28, p3: r(6) * 6.28 };
     car.bias = 1 - .025 * r(7);
     car.lanePref = r(8);
+    car.driver = racing && !sunsetDuel ? DRIVER_STYLES[i % DRIVER_STYLES.length] : null;
     car.packAssist = car.recovery = car.flow = 0;
     if (sunsetDuel || mode === 'test') { car.pace = 1; car.spread = 0; car.wander.a = 0; car.bias = 1; }   // the test car drives the pure line
   });
@@ -198,7 +202,6 @@ function resetDrive(car) {
 }
 
 function gridReset() {
-  packFront = -Infinity; packSplits.length = 0; packTime = 0;
   clearSkids();
   const beam = player.model?.beam;
   if (beam) {
@@ -252,7 +255,7 @@ function gridReset() {
       car.vz = Math.cos(car.heading) * car.speed;
       car.gear = gearOf(car.speed / speedScale());
     }
-    car.yawRate = 0; car.steerAngle = 0; car.roll = 0; car.slip = 0; car.aimOff = undefined; car.dodgeT = 0; car.dodge = 0; car.wobble = 0; car.wob = 0;
+    car.yawRate = 0; car.steerAngle = 0; car.roll = 0; car.slip = 0; car.pass = null; car.passAfter = 0; car.aimOff = undefined; car.dodgeT = 0; car.dodge = 0; car.wobble = 0; car.wob = 0;
   });
   if (mode === 'trial') {
     player.speed = ROLL_SPEED();

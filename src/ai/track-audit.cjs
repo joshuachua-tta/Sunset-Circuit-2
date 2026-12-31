@@ -1,4 +1,4 @@
-// Node-only. Run --references first, then --solo or --grid. Optional --track=id.
+// Node-only. Run --solo or --grid. Optional --track=id.
 const fs = require('node:fs'), path = require('node:path');
 const {Worker, isMainThread, parentPort, workerData} = require('node:worker_threads');
 const task = process.argv[2], only = process.argv.find(x=>x.startsWith('--track='))?.slice(8);
@@ -55,7 +55,7 @@ function simulate(){
       sunsetDuel=level==='Apex'?{apex:true}:null;
       useTrackData(t);
       const times=[],sums=new Float64Array(SAMPLES),counts=new Uint16Array(SAMPLES);
-      let wide=0,boost=0,stuck=0;
+      let passes=0,wide=0,boost=0,stuck=0;
       if(gridMode){
         // Fill the player slot with a pace-matched AI so the whole grid moves.
         const slot=()=>({model:{design:carType.design,group:{},flames:[]}});
@@ -74,8 +74,7 @@ function simulate(){
       let last=0;
       for(let step=1;step<=hz*(gridMode?240:650);step++){
         raceTime=step/hz;
-        if(gridMode){backmarker=backmarkerFactor();updatePackGaps();}
-        else player.prog=cars[0].prog;
+        if(!gridMode)player.prog=cars[0].prog;
         for(const c of cars){
           updateRival(c,1/hz);
           if(!Number.isFinite(c.speed+c.prog))throw Error(t.id+' invalid speed');
@@ -83,6 +82,10 @@ function simulate(){
           if(Math.abs(c.d)>RW[c.idx]+KERB)wide++;
           if(c.nitroOn)boost++;
           if(gridMode){
+            if(c.pass && c.pass !== c.attempt){c.attempt=c.pass;c.watching=true;}
+            if(c.watching && raceTime <= c.attempt.until && loopDelta(c.prog-c.attempt.other.prog)*SEG>5){
+              passes++;c.watching=false;
+            }
             c.still=c.speed<2?c.still+1:0;stuck=Math.max(stuck,c.still);
             if(c.prog>=c.goal){times.push(raceTime);c.done=true;}
           }else{
@@ -133,7 +136,7 @@ function simulate(){
           }
           Object.assign(row[level],{deviation:round(peak),startMetres:Math.round(start*SEG)});
         }
-        if(gridMode)Object.assign(row[level],{finished:times.length,spread:round(times.at(-1)-times[0]),slow:round(stuck/hz)});
+        if(gridMode)Object.assign(row[level],{passes,finished:times.length,spread:round(times.at(-1)-times[0]),slow:round(stuck/hz)});
       }
     }
     send(row);

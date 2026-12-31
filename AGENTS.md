@@ -44,6 +44,7 @@ Rules don't go here: they go in `CLAUDE.md`.
 
 - 2026-12-31 Claude: flat windows on every car, by Joshua: all panes are flat with straight edges and even corners, thin outlines as before. sculptBody (cars/car-shell.js) leans each cabin evenly instead of bending it (P.flatCabin sets the lean by hand), paneOf draws the corners, and window feet were raised where bodywork cut into them. Mallardo and Lambda have new cabins made with glazedCabin (tempoCabin is gone). Ampera, Rocket, Lambda, Pegasus, Watta, Kuruma and Raijin windscreens are taller (Joshua), with the fenders lower at their foot. Softer flash on glass, antennas reseated on Lambda, Zeno and Donza. Minos rear after the 80s Trueno hatch: longer quarter windows, smoked lamps, painted bumper, and no spoiler of its own (Joshua). Garage look pictures not retaken. Uncommitted.
 - 2026-12-31 Claude: cup screen shows a small standings window (top 3, you, next grid place) instead of the full table; no Menu button after a cup race. Uncommitted.
+- 2027-01-01 ChatGPT: added Canyon lines and medals, five rival styles, passing and softer corner targets without pack assists. All 60 layouts simulated, live play untested. Uncommitted.
 - 2026-12-31 ChatGPT: smoothed glass normals, softer highlights and higher-resolution window reflections. Uncommitted.
 - 2026-12-31 ChatGPT: next race video and rotating track model on saved cups. Uncommitted.
 - 2026-12-31 ChatGPT: rounded lap and timing cards, unfinished cup races stay pending, Next race opens cup overview with Pause cup. Uncommitted.
