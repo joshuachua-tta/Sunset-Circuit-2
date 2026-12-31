@@ -106,7 +106,7 @@ function rwGlowOn(kind) {
   };
   const list = [], add = (host, geo, mat, from) => { const o = new THREE.Mesh(geo, mat); if (from) { o.position.copy(from.position); o.quaternion.copy(from.quaternion); o.scale.copy(from.scale); } o.renderOrder = 3; host.add(o); list.push(o); };
   if (kind === 'finish') add(m.chassis, designGeo[m.design].paint, light());
-  if (kind === 'rim') { const mat = light(); m.rims.forEach(r => add(r.parent, r.geometry, mat)); }
+  if (kind === 'rim') { const mat = light(); m.rims.forEach(r => add(r.parent, r.geometry, mat, r)); }
   if (kind === 'vinyl' && m.vinylMesh) add(m.chassis, m.vinylMesh.geometry, light(m.vinylMesh.material.map));
   if (kind === 'decal' && m.decals.length) { const mat = light(m.decals[0].material.map); m.decals.forEach(d => add(m.chassis, d.geometry, mat, d)); }
   return list;

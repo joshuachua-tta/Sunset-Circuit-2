@@ -447,18 +447,90 @@ function glazedCabin(P, roof, width, bevel, round, side, over, soften) {
   P.cabinX = half;
 }
 
+// Cross sections of the body in metres. Belt height, front and rear flare,
+// crest over each axle, door scallop depth, roof taper, corner radius effect
+// and skirt drop. The Pegasus has its own loft and the Oasis an open frame.
+const BODY_FORM = {
+  minos:    [.84, .070, .085, .052, .042, .032, .155, .085, .065],
+  kuruma:   [.84, .024, .054, .048, .057, .054, .088, .036, .052],
+  raijin:   [.90, .060, .087, .045, .069, .053, .144, .145, .067],
+  mallardo: [.80, .037, .060, .058, .068, .060, .054, .124, .058],
+  zeno:     [.82, .024, .044, .021, .065, .054, .091, .102, .044],
+  donza:    [.83, .010, .009, .070, .059, .067, .076, .087, .052],
+  volta:    [.79, .008, .025, .049, .072, .068, .038, .098, .045],
+  dune:     [1.2, .064, .080, .022, .012, .022, .078, .067, .012],
+  rally:    [1.0, .077, .100, .045, .044, .044, .112, .108, .022],
+  scorpion: [1.2, .090, .106, .038, .026, .031, .086, .118, .018],
+  buck:     [.92, .060, .097, .024, .073, .052, .142, .078, .059],
+  gt:       [.95, .011, .038, .042, .070, .052, .139, .094, .060],
+  eagle:    [.84, .008, .029, .029, .039, .063, .101, .067, .012],
+  rocket:   [.76, .002, .010, .050, .053, .069, .082, .099, .018],
+  dyna:     [1.0, .084, .083, .042, .016, .045, .125, .101, .042],
+  watta:    [.94, .084, .101, .049, .045, .036, .161, .169, .028],
+  ampera:   [.89, .077, .119, .073, .083, .058, .175, .187, .066],
+  omega:    [.79, .000, .018, .026, .041, .054, .066, .056, .032]
+};
+
+function coachwork(P, id, ease) {
+  const [belt, front, rear, hood, tail, inset, taper, corner, drop] = BODY_FORM[id];
+  const axle = P.wheel.z, height = belt > .98 ? .69 : .46;
+  const utility = ['dyna', 'dune', 'scorpion'].includes(id);
+  const wedge = ['mallardo', 'donza', 'volta', 'zeno', 'omega', 'rocket'].includes(id);
+  const rake = utility ? .035 : wedge ? .09 : .055;
+  const bell = t => Math.exp(-t * t);
+  return (x, y, z) => {
+    const u = Math.abs(x), l = Math.abs(z), side = Math.sign(x);
+    const frontHalf = z > 0, wing = bell((l - axle) / (frontHalf ? .53 : .61));
+    const door = ease((axle - l) / (wedge ? .62 : .82));
+    // Ease into the pillars without bending the middle of the windows.
+    const t = clamp((y - belt + .055) / (height + .08), 0, 1);
+    const roof = (t < .1 ? 5 * t * t : t > .9 ? .9 - 5 * (1 - t) ** 2 : t - .05) / .9;
+    const flank = ease((u - .43) / .39);
+    // A high shoulder and a rising hollow below it. Keep the lower edge
+    // and the wheel openings proud of the door.
+    const waist = belt - (utility ? .17 : .125) - (utility ? .012 : wedge ? .104 : .048) * z;
+    const haunch = wing * (frontHalf ? front : rear);
+    const ridge = .019 * bell((y - waist) / .143) * (1 - .82 * wing);
+    const scoop = inset * bell((y - (waist - .222)) / (utility ? .26 : .195)) * door;
+    const skirt = ease((.44 - y) / .2);
+    const relief = haunch * (.88 + .12 * bell((y - waist) / .26)) + ridge - scoop + .014 * skirt;
+    // Raise the fender crowns while keeping the middle of the bonnet low.
+    // Curve the ends in plan view, leaving the centre of the lamp panel flat.
+    const crest = wing * (frontHalf ? hood : tail) * ease((y - .39) / .39);
+    const nose = ease((l - axle - .24) / .53);
+    const wrap = corner * nose * Math.max(0, (u - .31) / .66) ** 2;
+    const cabin = roof * ease((axle + .54 - l) / .48);
+    const archTop = ease((u - .345) / .394) - .45 * ease((u - .795) / .237);
+    const X = x * (1 - taper * cabin) + side * (flank * relief * (1 - roof) - .48 * wrap);
+    const Y = y + (crest * archTop - .022 * flank * flank * ease((y - .54) / .24)) * (1 - roof)
+      - drop * ease((.55 - y) / .315);
+    const Z = z - Math.sign(z) * wrap - rake * cabin * ease((z + .23) / .62);
+    return [X, Y, Z];
+  };
+}
+
 // Shape the finished panels together so the glass, seals and trim follow the paint.
 // Called once per design after length adjustments, before decals and exhaust anchors.
 function sculptBody(P, id) {
-  if (['minos', 'raijin', 'scorpion', 'dyna', 'watta', 'ampera'].includes(id)) return;
+  const straight = ['minos', 'raijin', 'scorpion', 'dyna', 'watta', 'ampera'].includes(id);
   const bounds = list => list.reduce((b, g) => b.union(g.boundingBox), new THREE.Box3());
   const body = bounds(P.paint), glass = bounds(P.glass);
   const sport = !['dune', 'rally', 'oasis', 'gt', 'buck'].includes(id);
-  const radius = ['kuruma', 'drifter'].includes(id) ? .14 : sport ? .52 : .38;
+  const radius = id === 'kuruma' ? .14 : sport ? .52 : .38;
   const unit = t => clamp(t, 0, 1);
   const ease = t => { t = unit(t); return t * t * (3 - 2 * t); };
+  const form = BODY_FORM[id] && coachwork(P, id, ease);
   function bend(x, y, z) {
+    const p = straight ? [x, y, z] : base(x, y, z);
+    return form ? form(...p) : p;
+  }
+  function base(x, y, z) {
     const u = Math.abs(x), length = Math.abs(z);
+    if (id === 'drifter') {
+      // Taper the glasshouse, keeping the roof flat at the antenna foot.
+      const roof = ease((y - .805) / .43);
+      return [x * (1 - .15 * roof * ease((.82 - u) / .065)), y, z];
+    }
     // Leave just 10% of the horizontal bow across the window openings.
     const bow = glass.isEmpty() ? 1 : 1 - .9 * ease((y - glass.min.y + .26) / .23) *
       ease((glass.max.x + .19 - u) / .17) * ease((glass.max.z + .36 - z) / .32) * ease((z - glass.min.z + .36) / .32);
@@ -474,7 +546,6 @@ function sculptBody(P, id) {
       case 'oasis': weight = ease(z / 1.15); break;
       case 'dune': weight = ease(z / 1.15) * ease((1.34 - y) / .5); break;
       case 'donza': weight = ease((1.82 - length) / .64); break;
-      case 'drifter': weight = unit((.705 - y) / .23); break;
       case 'gt': case 'eagle': weight = 1 - unit((-z - .25) / .45) * unit((y - .51) / .24); break;
     }
     const end = z > 0 ? body.max.z : -body.min.z;
@@ -509,6 +580,11 @@ function sculptBody(P, id) {
   }
   const normal = new THREE.Vector3();
   function reshape(geo) {
+    // Keep extra samples on curved panels. Short trim pieces need only
+    // follow the surface, and subdivision of hidden faces adds no detail.
+    const curved = form && (geo.skin || geo.seated || P.paint.includes(geo));
+    const minEdge2 = !form ? .0324 : curved ? .0225 : .0529;
+    const tolerance = !form ? .012 : curved ? .006 : .009;
     const { position, normal: normals } = (geo.index ? geo.toNonIndexed() : geo).attributes;
     const pos = [], nor = [];
     function emit({ p, n }) {
@@ -528,9 +604,9 @@ function sculptBody(P, id) {
     function split(a, b, c, depth) {
       const p = a.p, q = b.p;
       const len2 = length2(p, q);
-      if (len2 < .0324) return false;
+      if (len2 < minEdge2) return false;
       const m = point((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2);
-      if (len2 < 1.44 && m.at.every((v, i) => Math.abs(v - (p.at[i] + q.at[i]) / 2) < .012)) return false;
+      if (len2 < (curved && Math.abs(m.x) > .68 && m.y > .31 ? .0841 : 1.44) && m.at.every((v, i) => Math.abs(v - (p.at[i] + q.at[i]) / 2) < tolerance)) return false;
       const mid = { p: m, n: a.n.clone().lerp(b.n, .5) };
       triangle(a, mid, c, depth + 1); triangle(mid, b, c, depth + 1);
       return true;
@@ -550,6 +626,6 @@ function sculptBody(P, id) {
     geo.computeBoundingBox();
   }
   for (const part of [...P.paint, ...P.glass, ...P.detail, ...P.light]) {
-    if (!P.own.has(part)) reshape(Array.isArray(part) ? part[0] : part);
+    if (form || !P.own.has(part)) reshape(Array.isArray(part) ? part[0] : part);
   }
 }

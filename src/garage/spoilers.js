@@ -6,16 +6,16 @@
 // Prices are in CREDIT_LOOKS (career.js). Car space: x across, y up, z forward, in metres.
 // zf..zr: the part of the deck or roof a spoiler may stand on; w: half the width there; h: height scale
 const SPOILER_AT = {
-  minos: { zf: -1.72, zr: -1.94, w: .74 }, kuruma: { zf: -1.69, zr: -1.994, w: .79 }, drifter: { zf: -1.64, zr: -2.02, w: .86 }, raijin: { zf: -1.52, zr: -2.0, w: .86 },
-  mallardo: { zf: -1.62, zr: -2.04, w: .88 }, zeno: { zf: -1.6, zr: -2.08, w: .88 }, donza: { zf: -1.72, zr: -2.12, w: .88 }, volta: { zf: -1.6, zr: -2.0, w: .88 },
+  minos: { zf: -1.72, zr: -1.94, w: .74 }, kuruma: { zf: -1.69, zr: -1.936, w: .79 }, drifter: { zf: -1.57, zr: -1.991, w: .838 }, raijin: { zf: -1.52, zr: -1.96, w: .83 },
+  mallardo: { zf: -1.62, zr: -1.975, w: .814 }, zeno: { zf: -1.6, zr: -2.04, w: .85 }, donza: { zf: -1.72, zr: -2.12, w: .88 }, volta: { zf: -1.6, zr: -1.92, w: .844 },
   oasis: { zf: 0.02, zr: -.63, w: .6, h: .55, kind: 'cage' }, dune: { zf: -1.35, zr: -1.78, w: .84, h: .6, kind: 'roof' }, rally: { zf: -1.02, zr: -1.41, w: .74, h: .7, kind: 'roof' },
-  scorpion: { zf: -1.62, zr: -1.79, w: .8, h: .6, kind: 'roof' }, buck: { zf: -1.58, zr: -1.97, w: .8 }, gt: { zf: -1.66, zr: -2.08, w: .84 }, eagle: { zf: -1.74, zr: -2.08, w: .88 },
-  rocket: { zf: -1.55, zr: -2.02, w: .88 }, dyna: { zf: -1.45, zr: -1.89, w: .83, kind: 'bed' }, watta: { zf: -.98, zr: -1.29, w: .74, h: .7, kind: 'roof' },
-  ampera: { zf: -1.52, zr: -1.88, w: .78 }, omega: { zf: -1.6, zr: -2.06, w: .84, kind: 'pods' }
+  scorpion: { zf: -1.62, zr: -1.79, w: .8, h: .6, kind: 'roof' }, buck: { zf: -1.58, zr: -1.97, w: .8 }, gt: { zf: -1.66, zr: -2.038, w: .82 }, eagle: { zf: -1.74, zr: -1.967, w: .855 },
+  rocket: { zf: -1.55, zr: -1.914, w: .825 }, dyna: { zf: -1.45, zr: -1.853, w: .821, kind: 'bed' }, watta: { zf: -.98, zr: -1.29, w: .696, h: .7, kind: 'roof' },
+  ampera: { zf: -1.52, zr: -1.88, w: .78 }, omega: { zf: -1.6, zr: -1.981, w: .84, kind: 'pods' }
 };
 // Retro Fins on the cars that need their own spot: [x, front, back, height]. Scorpion: outside the roof rack;
 // Mesa and Watta: on the shoulders beside the rear glass
-const SPOILER_FINS = { minos: [.785, -1.3, -1.92, .32], scorpion: [.83, -.95, -1.78, .26], rally: [.875, -1.12, -1.9, .3], watta: [.855, -1.05, -1.76, .28], dune: [.83, -.95, -1.79, .26] };
+const SPOILER_FINS = { minos: [.785, -1.3, -1.92, .32], scorpion: [.83, -.95, -1.78, .26], rally: [.834, -1.12, -1.811, .3], watta: [.815, -1.05, -1.687, .28], dune: [.83, -.95, -1.79, .26] };
 const spoilerSpots = {};
 function spoilerSpot(design) {
   if (spoilerSpots[design]) return spoilerSpots[design];
@@ -75,76 +75,207 @@ function spoilerKit(c) {
   }
   // the car's surface along z at x, sunk a little: a flush foot for posts and fins (front to back)
   const foot = (x, z0, z1, n = 6, sink = .02) => Array.from({ length: n + 1 }, (_, i) => { const z = z0 + (z1 - z0) * i / n; return [z, Math.min(c.y(x - .02, z), c.y(x + .02, z), c.y(x, z)) - sink]; });
-  // raked post from the deck up to (y, z), with its flat foot plate
-  function post(x, y, z, k = 'trim', len = .15, t = .034, zb) { if (c.kind === 'bed') { zb = -1.862; len = .085; } if (c.id === 'minos') { zb = -1.932; len = .075; }   // Minos: on the strip behind its big rear glass
-    const b = zb === undefined ? Math.max(c.zr + .1, Math.min(z + .06, c.zf - .1)) : zb;
-    plate(k, [...foot(x, b + len / 2, b - len / 2), [z - len * .42, y], [z + len * .42, y]], t, x);
-    const f = foot(x, b + len / 2 + .025, b - len / 2 - .025, 4, .012); plate('trim', [...f, ...f.slice().reverse().map(([a, h]) => [a, h + .026])], t + .05, x); }
-  const ball = (x, y, z, r, k, sz = 1) => { const geo = new THREE.SphereGeometry(r, 16, 12); geo.scale(1, 1, sz); geo.translate(x, y, z); return add(geo, k); };
+  const ball = (x, y, z, r, k, sz = 1) => { const geo = new THREE.SphereGeometry(r, 9, 6); geo.scale(1, 1, sz); geo.translate(x, y, z); return add(geo, k); };
   // a round bar through the points, with round ends
   const tube = (pts, r, k, seg = 24) => {
     for (const p of [pts[0], pts[pts.length - 1]]) { const end = new THREE.SphereGeometry(r, 8, 6); end.translate(...p); add(end, k); }
     return add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), seg, r, 8), k);
   };
-  return { parts, glows, add, glow, loft, sec, blade, plate, foot, post, tube, ball };
+  return { parts, glows, add, glow, loft, sec, blade, plate, foot, tube, ball };
 }
-const spoilerSpan = c => c.kind === 'cage' ? .84 : Math.min(.94, c.w + .06), spoilerFeet = c => c.kind === 'pods' ? .74 : c.kind === 'cage' ? .5 : .46;
-const spoilerZ = c => c.zr + .02;
+// The exposed deck differs from the width at the axles. Use the measured
+// landing area for the feet, the rear quarters for the tips of a free wing.
+function wingFit(c) {
+  const roof = c.kind === 'roof' || c.kind === 'cage';
+  const bed = c.kind === 'bed', pods = c.kind === 'pods';
+  const short = c.id === 'minos' || bed;
+  const span = roof ? c.w + .075 : Math.min(c.wide - .025, c.w + .128);
+  const feet = pods ? .686 : bed ? .771 : roof ? c.w * .72 : c.w * .55;
+  const rear = c.zr + .012;
+  const front = Math.min(c.zf, rear + (short ? .079 : .189));
+  const base = Math.max(c.top, c.y(feet, front), c.y(feet, rear), c.y(0, front));
+  return { roof, bed, pods, span, feet, rear, front, base, z: c.zr - (roof ? .073 : .045) };
+}
+
+// Lean the uprights back from two short plinths. The bottom follows the
+// finished metal under each mounting pad, including ridges and sloping boots.
+function wingStands(c, K, x, y, z, colour = 'trim') {
+  const { front, rear } = wingFit(c);
+  for (const s of [-1, 1]) {
+    const xx = s * x, pad = K.foot(xx, front, rear, 5, .012);
+    const top = pad.slice().reverse().map(([a, b]) => [a, b + .033]);
+    K.plate('trim', [...pad, ...top], .102, xx);
+    K.plate(colour, [...pad, [z - .059, y], [z + .067, y]], .051, xx);
+    const h = (y + pad[2][1]) * .5;
+    K.ball(xx + s * .03, h, (z + pad[2][0]) * .5, .015, 'chrome');
+  }
+}
+
+// A continuous return along a tailgate or deck. Use different heights at
+// the leading edge and the two rear corners, especially on the Omega.
+function deckLip(c, K, drag) {
+  const { front, rear, pods, span, base, roof } = wingFit(c);
+  const w = c.w - .024, end = c.zr - (drag ? .238 : .138) * (roof ? .8 : 1);
+  const rise = (drag ? .306 : .152) * c.h;
+  const at = t => {
+    const x = t * w, q = t * t;
+    // Keep the valley between the Omega's two raised fenders.
+    const deck = pods ? lerp(c.y(0, rear), base, smooth01((Math.abs(t)-.37)/.5)) : base;
+    const y = deck + rise * (drag ? 1 - .08 * q : .88 + .12 * q);
+    const z = end + (drag ? .055 : .118) * q;
+    const lead = lerp(front, rear, .15 * q);
+    const bottom = K.foot(x, lead, rear, 4, .026);
+    const h = c.y(x, lead);
+    return [[x,h+.004,lead], [x,lerp(h,y,.31),lerp(lead,z,.39)], [x,y-.024,z+.045],
+      [x,y,z+.009], [x,y-.011,z-.011], [x,y-.045,z], ...bottom.reverse().map(([a,b]) => [x,b,a])];
+  };
+  K.loft(Array.from({length: 29}, (_, i) => at(i / 14 - 1)), 'paint');
+  const edge = Array.from({length: 19}, (_, i) => at(i / 9 - 1)[3]);
+  K.tube(edge, drag ? .021 : .014, 'trim', 26);
+  if (!drag) {
+    K.tube(edge.slice(6, 13).map(([x,y,z]) => [x,y-.024,z-.019]), .012, 'lamp', 12);
+    return;
+  }
+  for (const s of [-1, 1]) {
+    const x = s * (w - .02), [, , , [ , y, z]] = at(s);
+    K.plate('trim', [...K.foot(x, front, rear), [z-.047,y-.085], [z-.035,y+.063],
+      [z+.071,y+.06]], .03, x);
+    const q = s * (pods ? .21 : Math.min(.342, span * .42));
+    const [, y1, z1] = at(q / w)[3];
+    const footZ = c.y(q, c.zr - .036) > .65 ? c.zr - .036 : rear;
+    K.tube([[q,c.y(q,footZ)-.012,footZ], [q,y1-.029,z1-.006]], .014, 'chrome', 3);
+  }
+}
+
 const SPOILERS = {
   stock: { name: 'Default' }, none: { name: 'None' },
-  twin: { name: 'Twin Deck', make: (c, K) => { const w = spoilerSpan(c), z = spoilerZ(c), y = c.top + .25 * c.h, y2 = y + .23 * Math.max(.75, c.h);
-    for (const s of [-1, 1]) { K.post(s * spoilerFeet(c), y, z);
-      K.plate('paint', [[z + .2, y - .05], [z + .2, y + .06], [z + .1, y2 + .05], [z - .18, y2 + .1], [z - .22, y2 + .04], [z - .16, y - .05]], .03, s * w); }
-    K.blade('trim', w, () => [y, z, .3, .036]); K.blade('paint', w, () => [y2, z - .05, .24, .034, .2]); } },
-  whale: { name: 'Whale Tail', make: (c, K) => { const roof = c.id === 'dune' ? (x, z) => Math.max(...[-.12, -.06, 0, .06, .12].map(d => c.y(x + d, z))) : c.y, w = c.kind === 'pods' ? .5 : c.kind === 'cage' ? .6 : spoilerSpan(c) - .06, n = 20, rim = [], back = c.kind === 'roof' ? .17 : .16, up = .17 * Math.max(.8, c.h), rings = [];
-    for (let i = 0; i <= n; i++) { const t = 2 * i / n - 1, x = w * t, q = Math.pow(Math.abs(t), 3.2), z0 = c.zr + .3 - .06 * q - (c.id === 'minos' || c.kind === 'bed' ? .16 : c.id === 'scorpion' ? .13 : 0), z1 = c.zr - back + (back + .02) * q, y1 = c.y(x, c.zr + .04) + up * (1 - .35 * q);
-      const s0 = roof(x, z0), s1 = c.y(x, c.zr + .03), bot = Math.min(s1, c.y(x, c.zr + .1)), top = [], N = 6;
-      for (let k = 0; k <= N; k++) { const u = k / N, z = z0 + (z1 - z0) * u, base = s0 + (y1 - s0) * (u * u * .75 + u * .25); top.push([x, z > c.zr + .03 ? Math.max(base, roof(x, z) + .004) : base, z]); }
-      rings.push([...top, [x, y1 - .05, z1 + .01], [x, bot - .025, c.zr + .02], [x, (s0 + bot) / 2 - .03, (z0 + c.zr) / 2], [x, c.y(x, z0) - .03, z0 - .02]]); rim.push([x, y1 + .004, z1 + .004]); }
-    K.loft(rings, 'paint'); K.tube(rim, .026, 'trim', 60); for (const p of [rim[0], rim[n]]) K.ball(...p, .026, 'trim');
-    for (let k = 0; k < 4; k++) { const u = .3 + k * .13, r = [6, 10, 14].map(i => { const R = rings[i], f = u * 6, a = Math.floor(f); return [R[a][0], R[a][1] + (R[a + 1][1] - R[a][1]) * (f - a) + .001, R[a][2] + (R[a + 1][2] - R[a][2]) * (f - a)]; }); K.tube(r, .011, 'trim', 14); } } },
-  hoop: { name: 'Hoop Wing', make: (c, K) => { // one body-coloured arch: its legs grow out of the rear corners and flow into a low flat wing
-    const F = SPOILER_FINS[c.id] && c.id !== 'rally' && c.id !== 'watta' ? SPOILER_FINS[c.id] : null, r = c.kind === 'roof' || c.kind === 'cage';
-    const x0 = F ? F[0] : c.kind === 'cage' ? .6 : c.kind === 'pods' ? .8 : c.kind === 'bed' ? .83 : r ? c.w - .03 : c.w - .05, z0 = F ? F[1] + (r ? .1 : 0) : r ? c.zf + .06 : c.zr + .66, z1 = F ? F[2] : c.zr + .015;
-    const y = c.top + .25 * Math.max(.72, c.h), zb = z1 - .1, zf = zb + (r ? .25 : .28), x1 = x0 - .07, R = .075, rings = [], N = 18;
-    const M = 14, prof = Array.from({ length: 2 * M }, (_, i) => { const up = i <= M, u = up ? i / M : 2 - i / M; return [u, (up ? 1 : -1) * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(2 * u - 1), 6)), .5)]; });
-    // half path: up the leg, round the corner, along the wing. u runs front to back, side is the outer or inner skin
-    const leg = 10, half = [];
-    for (let i = 0; i <= leg; i++) { const t = i / leg; half.push(prof.map(([u, sd]) => { const g = t, e = Math.pow(1 - t, 1.7), a = z0 * e + zf * (1 - e), b = z1 * (1 - t) + zb * t, z = a + (b - a) * u, base = c.y(x0 - .01, z) - .025, yt = y - R; return [x0 + (x1 - x0) * t + sd * (.034 - .008 * t), base + (yt - base) * g, z]; })); }
-    for (let i = 1; i <= 6; i++) { const a = i / 6 * Math.PI / 2, cx = x1 - R, cy = y - R; half.push(prof.map(([u, sd]) => { const q = R + sd * (.026 - .006 * i / 6); return [cx + Math.cos(a) * q, cy + Math.sin(a) * q + (u - .5) * .035 * i / 6, zf + (zb - zf) * u]; })); }
-    for (let i = 1; i <= 6; i++) { const x = (x1 - R) * (1 - i / 6); half.push(prof.map(([u, sd]) => [x, y + sd * .02 + (u - .5) * .035, zf + (zb - zf) * u])); }
-    const other = half.slice(0, -1).reverse().map(q => q.map(([x, yy, z]) => [-x, yy, z]));
-    K.loft([...half, ...other], 'paint'); } },
-  light: { name: 'Light Blade', make: (c, K) => { const w = spoilerSpan(c), z = spoilerZ(c), y = c.top + .24 * c.h, f = a => y + .05 * a * a;
-    for (const s of [-1, 1]) K.post(s * spoilerFeet(c), y + .02, z, 'trim', .11, .026);
-    K.blade('trim', w, a => [f(a), z, .2 - .06 * a, .03, .1]);
-    const at = (dz, dy) => Array.from({ length: 13 }, (_, i) => { const t = i / 6 - 1; return [t * w * .985, f(Math.abs(t)) + dy, z + dz + .03 * Math.abs(t) * Math.sign(-dz)]; });
-    K.tube(at(-.105, .018), .021, 'neon', 40); K.tube(at(.1, -.016), .012, 'neon', 40);
-    for (const x of [-.6, -.2, .2, .6]) K.glow(x * w, y + .03, z - .13, .7, .35); } },
-  bat: { name: 'Bat Wing', make: (c, K) => { const w = spoilerSpan(c), z = spoilerZ(c) + .1, y = (c.kind === 'pods' ? c.y(0, c.zr) + .14 : c.top) + .16 * c.h, n = 72, ribs = [0, .34, .67, 1], rise = a => y + .3 * Math.max(.7, c.h) * Math.pow(a, 1.35);
-    const lead = a => z + .08 - .2 * a, trail = a => { const i = Math.min(2, Math.floor(a * 3)), u = a * 3 - i; return z - .27 - .05 * a + (.13 - .02 * i) * Math.sin(Math.PI * u); };
-    K.loft(Array.from({ length: n + 1 }, (_, i) => { const x = w * (2 * i / n - 1), a = Math.abs(x) / w, l = lead(a), t = trail(a), h = rise(a), k = [[l, 0], [l - .02, .013], [(l + t) / 2, .02], [t, .012], [t, 0], [(l + t) / 2, -.008]]; return k.map(([zz, d]) => [x, h + d + (l - zz) * .16, zz]); }), 0x3a2a63);
-    for (const a of ribs) for (const s of a ? [-1, 1] : [1]) { const l = lead(a), t = trail(a) - .02; K.tube([0, .5, 1].map(u => { const zz = l + (t - l) * u; return [s * a * w * .995, rise(a) + .012 + (l - zz) * .16, zz]; }), .014, 'trim', 10); }
-    for (const s of [-1, 1]) { K.tube(Array.from({ length: 9 }, (_, i) => { const a = i / 8; return [s * a * w, rise(a) + .008, lead(a)]; }), .018, 'trim', 24); K.post(s * .3, rise(.3 / w) + .012, z - .06, 'trim', .13); } } },
-  gull: { name: 'Gull Wing', make: (c, K) => { const w = spoilerSpan(c), z = spoilerZ(c), y = (c.kind === 'pods' ? c.y(0, c.zr) + .1 : c.top) + (c.kind === 'roof' ? .16 : .13) * c.h + (c.kind === 'roof' ? .02 : 0), f = a => y + .17 * Math.max(.6, c.h) * Math.pow(a, 1.15), q = c.kind === 'cage' ? .3 : .16;
-    for (const s of [-1, 1]) K.post(s * q, f(q / w) - .008, z, 'trim', .17, .04);
-    K.blade('paint', w, a => [f(a), z - .1 * a, .33 - .13 * a, .042], 32);
-    for (const s of [-1, 1]) K.plate('trim', [[z + .02, f(1) - .02], [z - .21, f(1) - .02], [z - .25, f(1) + .13], [z - .15, f(1) + .13]], .024, s * w, s * .25, f(1)); } },
-  fins: { name: 'Retro Fins', make: (c, K) => { const F = SPOILER_FINS[c.id] || [], r = c.kind === 'roof' || c.kind === 'cage', x = F[0] || (c.kind === 'cage' ? .56 : c.kind === 'pods' ? .78 : c.kind === 'bed' ? .83 : c.w - .07), z0 = F[1] || (r ? c.zf + .1 : c.id === 'minos' ? -1.3 : c.zr + .72), z1 = F[2] || c.zr + .02, H = F[3] || (r ? .24 : .32);
-    for (const s of [-1, 1]) { const f = K.foot(s * x, z0, z1, 22), yb = f[22][1]; const n = 8, top = Array.from({ length: n }, (_, i) => { const u = 1 - i / n, z = z0 + (z1 - z0) * u; return [z - .1 * u, c.y(s * x, z) + H * Math.pow(u, 1.5) - .01]; });
-      K.plate('paint', [...f, [z1 - .02, yb + .06], ...top], .07, s * x, s * .16, yb); const lx = s * x + s * .16 * H * .45;
-      for (const [d, k] of [[.42, .036], [.62, .03]]) { K.ball(s * x + s * .16 * H * d, yb + H * d, z1 - .02 - .1 * d, k, 'lamp', 1.7); } } } },
-  drag: { name: 'Drag Wing', make: (c, K) => { const w = c.kind === 'pods' ? .5 : Math.min(.9, c.w + .02), n = 14, z0 = c.zr + (c.id === 'minos' ? .06 : c.kind === 'bed' ? .14 : c.id === 'scorpion' ? .14 : .2), z1 = c.zr - .24, up = .36 * Math.max(.7, c.h), rings = [], ye = c.y(0, c.zr + .05) + up;
-    for (let i = 0; i <= n; i++) { const x = w * (2 * i / n - 1), y0 = c.y(x, z0); rings.push([[x, y0 - .015, z0 + .02], [x, y0 + .022, z0 + .0], [x, (y0 + ye) / 2 + .022, (z0 + z1) / 2 + .02], [x, ye + .012, z1], [x, ye + .06, z1 - .012], [x, ye + .056, z1 - .032], [x, ye - .012, z1 - .024], [x, (y0 + ye) / 2 - .02, (z0 + z1) / 2]]); }
-    K.loft(rings, 'paint'); K.blade('trim', w, () => [ye + .058, z1 - .02, .05, .03, .5], 4);
-    for (const s of [-1, 1]) { const f = K.foot(s * (w - .01), z0 + .06, c.zr + .01, 6); K.plate('trim', [...f, [z1 + .03, ye - up * .42], [z1 - .07, ye - .02], [z1 - .05, ye + .1], [z1 + .06, ye + .09]], .024, s * (w + .004)); }
-    for (const x of [-.3, .3]) if (x < w) K.tube([[x, c.y(x, c.zr + .015) - .015, c.zr + .015], [x, ye - .03, z1 - .0]], .015, 'chrome', 2); } },
-  surf: { name: 'Surfboard', make: (c, K) => { const w = c.kind === 'cage' ? .9 : Math.min(.98, c.wide + .05), z = spoilerZ(c) + .02, y = c.top + .27 * c.h, n = 48, half = t => .19 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t), 2.5)), .62) * (1 - .12 * t), lift = t => y + .1 * Math.pow(Math.abs(t), 4);
-    const ring = (t, k, up) => Array.from({ length: 16 }, (_, j) => { const a = j / 16 * 2 * Math.PI, s = Math.sin(a); return [w * t, lift(t) + up + .026 * Math.min(1, half(t) / .08) * Math.sign(s) * Math.pow(Math.abs(s), .6), z + Math.max(.004, half(t) * k) * Math.cos(a)]; });
-    const ts = Array.from({ length: n + 1 }, (_, i) => Math.sin((i / n - .5) * Math.PI)); K.loft(ts.map(t => ring(t, 1, 0)), 0xfff4d8);
-    const band = (a, b, k, wd = 1.012) => K.loft(Array.from({ length: 9 }, (_, i) => { const t = a + (b - a) * i / 8; return ring(t, wd, 0).map(([x, yy, zz]) => [x, lift(t) + (yy - lift(t)) * 1.09, zz]); }), k);
-    band(-.62, -.42, 0xff5a4a); band(-.4, -.33, 0xffc23a); band(.33, .4, 0xffc23a); band(.42, .62, 0xff5a4a); K.loft(ts.map(t => ring(t * .97, .06, 0).map(([x, yy, zz]) => [x, lift(t) + (yy - lift(t)) * 1.1, zz])), 0x1fa7b8);
-    for (const s of [-1, 1]) K.post(s * spoilerFeet(c), y - .004, z, 'trim', .15); K.plate(0x1fa7b8, [[z + .06, y - .02], [z - .05, y - .02], [z - .1, y - .14], [z - .05, y - .13]], .016, -.78); } }
+  twin: { name: 'Twin Deck', make(c, K) {
+    const { span: w, feet, z, base } = wingFit(c);
+    const y = base + .177 * c.h, upper = y + .168 * Math.max(.7, c.h);
+    wingStands(c, K, feet, y, z);
+    K.blade('trim', w, t => [y + .022*t*t, z + .044*t*t, .318 - .077*t, .079]);
+    K.blade('paint', w, t => [upper + .021*t*t, z - .079 + .04*t*t, .236 - .04*t, .086, .215]);
+    for (const s of [-1, 1]) {
+      K.plate('paint', [[z+.21,y-.038],[z+.186,y+.044],[z+.044,upper+.071],
+        [z-.183,upper+.078],[z-.217,upper+.056],[z-.136,y-.063]], .047, s*w);
+      for (const [a,b] of [[.04,y+.023],[-.066,upper+.045]]) K.ball(s*(w+.026),b,z+a,.014,'chrome');
+    }
+  } },
+  whale: { name: 'Whale Tail', make: (c, K) => deckLip(c, K, false) },
+  hoop: { name: 'Hoop Wing', make(c, K) {
+    const { front, rear, z, base, bed } = wingFit(c);
+    const w = bed ? .79 : c.w - .052, y = base + .252*c.h;
+    // Join the two curved legs and the crown in one skin. Each ring
+    // turns from upright to horizontal around the shoulder.
+    const rings = [], n = 14, p = .122 * c.h;
+    function ring(x, h, a, centre, half, thickness, foot) {
+      rings.push(Array.from({length:n}, (_, i) => {
+        const t = i * 2 * Math.PI / n;
+        const u = Math.cos(t), v = Math.sign(Math.sin(t)) * Math.abs(Math.sin(t)) ** .54 * thickness;
+        const l = centre + half*u;
+        return [x+v*Math.cos(a), (foot ? c.y(x,l)-.023 : h-.013*u) + v*Math.sin(a), l];
+      }));
+    }
+    ring(w,0,0,(front+rear)/2,(front-rear)/2,.057,true);
+    ring(w-.006,y-p-.034,.09,z+.072,.133,.052);
+    for (let k=0;k<=6;k++) {
+      const a=k*Math.PI/12;
+      ring(w-.018-p*(1-Math.cos(a)), y-p+p*Math.sin(a), a, z+.021*Math.cos(a), .129, .046-.009*Math.sin(a));
+    }
+    for (let i=1;i<=7;i++) {
+      const t=1-i/7;
+      ring((w-.018-p)*t,y+.024*(1-t*t),Math.PI/2,z-.04*(1-t*t),.129,.037);
+    }
+    K.loft([...rings,...rings.slice(0,-1).reverse().map(row=>row.map(([x,h,l])=>[-x,h,l]))], 'paint');
+    K.tube([[-.262,y+.026,z-.163],[0,y+.027,z-.17],[.262,y+.026,z-.163]],.013,'lamp',12);
+  } },
+  light: { name: 'Light Blade', make(c, K) {
+    const { span:w, feet, z, base } = wingFit(c), y = base+.209*c.h, tip=y+.041*c.h;
+    const line = t => [lerp(y,tip,t*t),z+.092*t*t,.255-.058*t*t,.078,.11];
+    const [py,pz] = line(feet/w);
+    wingStands(c, K, feet, py, pz);
+    K.blade('trim',w,line,24);
+    const lights = Array.from({length:23},(_,i)=>{
+      const t=(i-11)/11, [h,l,ch]=line(t);
+      return [t*w,h+.018,l-ch*.488];
+    });
+    K.tube(lights,.022,'neon',32);
+    for (const i of [3,8,14,19]) {
+      const [x,h,l]=lights[i];
+      K.glow(x,h,l-.024,.409,.13);
+    }
+    for (const s of [-1,1]) K.plate('paint',[[z+.211,tip+.032],[z-.041,tip+.057],
+      [z-.036,tip-.024],[z+.128,tip-.046]],.045,s*w);
+  } },
+  bat: { name: 'Bat Wing', make(c, K) {
+    const { span:w, feet, base, z } = wingFit(c);
+    const y = base+.157*c.h, h=t=>y+.088*c.h*t*t;
+    const lead=t=>z+.135-.235*t*t;
+    const trail=t=>z-.176-.17*t*t+.114*Math.abs(Math.sin(3*t*Math.PI));
+    const rings = Array.from({length:49}, (_,i)=>{
+      const x = w*(i/24-1), t=Math.abs(x)/w, a=lead(t), b=trail(t);
+      return [[a,-.022],[a-.054,.029],[(a+b)/2,.037],[b,.034],[b-.017,.001],[(a+b)/2,-.031]]
+        .map(([l,d])=>[x,h(t)+d+(a-l)*.13,l]);
+    });
+    K.loft(rings,'trim');
+    const t=feet/w;
+    wingStands(c,K,feet,h(t)+.02,(lead(t)+trail(t))*.5);
+    for (const t of [-1,-2/3,-1/3,0,1/3,2/3,1]) {
+      const row=rings[Math.round(24*(t+1))];
+      K.tube(row.slice(1,4),.018,'paint',6);
+    }
+  } },
+  gull: { name: 'Gull Wing', make(c, K) {
+    const { span:w, feet, z, base } = wingFit(c);
+    // Scale the whole tip with the mount so roof wings stay below the sightline.
+    const y=base+.141*c.h, tip=y+.082*c.h;
+    const line=t=>[lerp(y,tip,t*t),z-.121*t*t,.316-.156*t*t,.087,.153];
+    const [h,l]=line(feet/w);
+    wingStands(c,K,feet,h,l,'paint');
+    K.blade('paint',w,line,32);
+    for (const s of [-1,1]) K.plate('trim',[[z-.034,tip-.046],[z-.049,tip+.001],[z-.181,tip+.068*c.h],
+      [z-.245,tip+.061*c.h],[z-.205,tip-.032]],.049,s*w,.16*s,tip);
+  } },
+  fins: { name: 'Retro Fins', make(c, K) {
+    const { feet, front, rear, roof, bed, pods } = wingFit(c);
+    const [x,z0,z1,height] = SPOILER_FINS[c.id] ||
+      [bed || pods ? feet : c.w-.086, roof ? front+.26 : rear+.636, rear+.016, roof ? .235 : .318];
+    for (const s of [-1,1]) {
+      const f=K.foot(x*s,z0,z1,18), h=f[18][1], cap=[];
+      for (let i=0;i<=18;i++) {
+        const t=i/18;
+        cap.push([f[i][0]-.135*t*t, f[i][1]+.019+height*t**1.64]);
+      }
+      K.plate('paint',[...f,[z1-.042,h+.077],...cap.slice().reverse()],.077,s*x,s*.205,h);
+      K.tube(cap.slice(2).map(([z,y])=>[s*(x+.205*(y-h)),y-.004,z]),.014,'chrome',18);
+      for (const d of [.42,.66]) {
+        const a=s*(x+.205*height*d), b=h+height*d, z=z1-.135*d;
+        K.ball(a,b,z,.041,'trim',1.36);
+        K.ball(a,b,z-.027,.032,'lamp',1.38);
+      }
+    }
+  } },
+  drag: { name: 'Drag Wing', make: (c, K) => deckLip(c, K, true) },
+  surf: { name: 'Surfboard', make(c, K) {
+    const { span, feet, z, base } = wingFit(c), w=span+.065, y=base+.237*c.h;
+    const row=(t,k=1)=>Array.from({length:14}, (_,i)=>{
+      const a=i*Math.PI/7, u=Math.sin(a);
+      const half=.203*Math.sqrt(Math.max(.002,1-Math.abs(t)**2.4))*(1-.152*t);
+      return [w*t, y+.059*c.h*t**4+.037*k*Math.sign(u)*Math.abs(u)**.58, z+half*k*Math.cos(a)];
+    });
+    K.loft(Array.from({length:41}, (_,i)=>row(i/20-1)),0xffefd2);
+    for (const [t,b,col] of [[-.72,.166,0x169997],[-.52,.052,0xff6438],[.34,.108,0xff6438],[.485,.114,0xffbd38]]) {
+      K.loft(Array.from({length:7},(_,i)=>row(t+b*i/6,1.031)),col);
+    }
+    wingStands(c,K,feet,y+.059*c.h*(feet/w)**4,z);
+    for (const s of [-1,1]) {
+      const a=feet/w;
+      const band=Array.from({length:16},(_,i)=>[s*feet, y+.059*c.h*a**4+.046*Math.sin(i*Math.PI/8),
+        z+.21*Math.sqrt(1-a**2.4)*(1-s*.152*a)*Math.cos(i*Math.PI/8)]);
+      K.tube([...band,band[0]],.014,'trim',20);
+    }
+    K.plate(0x169997,[[z+.079,y+.039],[z-.077,y+.053],[z-.104,y-.117],[z-.025,y-.081]],.019,-.82*w);
+  } }
 };
 // one design's shapes for one car, made the first time they are needed
 function spoilerGeo(design, id) {

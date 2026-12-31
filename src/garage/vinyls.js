@@ -353,6 +353,7 @@ for (const [id, build] of Object.entries(DESIGNS)) {
     }
   }
   sculptBody(P, id);
+  if (P.doors) doorSeams(P, P.doors, squeeze);
   // Nitro flames start at the middle of each exhaust mouth, measured on the finished car (Joshua 12-26).
   const exhaust = P.tips.map(({ geo, turn = 0 }) => {
     const b = geo.boundingBox;
@@ -409,6 +410,8 @@ function makeCarModel(colour, design, custom) {
     pivot.position.set(x, w.r, z);
     pivot.updateMatrix = seatWheel;
     const wheel = new THREE.Group(), tyre = new THREE.Mesh(wg.tyre, tyreMat), rim = new THREE.Mesh(wg.rim, parts.rims);
+    // Mirror the detailed face outwards while both wheels spin around +X.
+    tyre.scale.x = rim.scale.x = Math.sign(x);
     wheel.add(tyre, rim); tyres.push(tyre); rims.push(rim);
     pivot.add(wheel); chassis.add(pivot); wheels.push(wheel);
     if (z > 0) steerers.push(pivot);

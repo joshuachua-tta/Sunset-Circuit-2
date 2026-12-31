@@ -137,113 +137,195 @@ function mergeColoured(parts) {
   out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   return out;
 }
-// a wheel: tyre, dark rim barrel, spokes and lip on both faces, centre cap
-// A wheel is two meshes: the tyre (fixed colours) and the rim (can be
-// recoloured). Rim styles: stock (the car's own spokes) and eight designs Joshua picked
-// from the 12-01 mockups (Turbine, Dish and Mesh removed: Turbine's twisted spokes stuck out; Joshua disliked Mesh).
-// Every design lies flat on the rim face, inside the tyre wall.
-const RIM_STYLES = { stock: null, split: { n: 0 }, six: { n: 0 }, dial: { n: 0 }, threepiece: { n: 0 },
-  lattice: { n: 0 }, rally: { n: 0 }, spiral: { n: 0 }, starmesh: { n: 0 },
-  tenspoke: { n: 0 }, twinblade: { n: 0 }, yspoke: { n: 0 }, fan: { n: 0 }, monoblock: { n: 0 }, aero: { n: 0 } };   // 12-12: six smooth, tapered designs
 const RIM_NAMES = { stock: 'Stock', split: 'Split Five', six: 'Six Sport', dial: 'Dial', threepiece: 'Three-Piece',
   lattice: 'Lattice', rally: 'Rally Three', spiral: 'Spiral', starmesh: 'Star Mesh',
   tenspoke: 'Ten Spoke', twinblade: 'Twin Blade', yspoke: 'Y-Spoke', fan: 'Turbo Fan', monoblock: 'Monoblock', aero: 'Aero Swirl' };
-// builders for the new designs: push [geometry, colour] parts onto one face at x = fx (side = -1/+1)
-const RIM_BUILD = (() => {
-  const TAU = Math.PI * 2, DARK = 0x16131b, BOLT = 0x8f949e;
-  const spoke = (fx, a, r0, r1, wd, th = 0.02, off = 0) => {
-    const g = new THREE.BoxGeometry(th, r1 - r0, wd); g.translate(0, (r0 + r1) / 2, off); g.rotateX(a); g.translate(fx, 0, 0); return g; };
-  const seg = (fx, r0, a0, r1, a1, wd, th = 0.02) => {      // a bar between two polar points, so bent spokes join up
-    const y0 = Math.cos(a0) * r0, z0 = Math.sin(a0) * r0, y1 = Math.cos(a1) * r1, z1 = Math.sin(a1) * r1;
-    const g = new THREE.BoxGeometry(th, Math.hypot(y1 - y0, z1 - z0) + wd * 0.6, wd);
-    g.rotateX(Math.atan2(z1 - z0, y1 - y0)); g.translate(fx, (y0 + y1) / 2, (z0 + z1) / 2); return g; };
-  const disc = (fx, rad, th, segs = 28) => new THREE.CylinderGeometry(rad, rad, th, segs).rotateZ(Math.PI / 2).translate(fx, 0, 0);
-  // 12-12 (Joshua: stylish, not blocky): a flat part from a polar outline ([fraction of r, angle] points),
-  // smoothed with a spline and extruded with soft bevelled edges, lying on the rim face at x = fx
-  const blade = (fx, pts, r, th = 0.014) => {
-    const v = pts.map(([q, a]) => new THREE.Vector2(-Math.sin(a) * q * r, Math.cos(a) * q * r));
-    const sh = new THREE.Shape(); sh.moveTo(v[0].x, v[0].y); sh.splineThru(v.slice(1).concat([v[0]]));
-    const g = new THREE.ExtrudeGeometry(sh, { depth: th, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.0025, bevelSegments: 2, curveSegments: 6 });
-    g.deleteAttribute('uv'); g.rotateY(Math.PI / 2); g.translate(fx - th / 2, 0, 0); return g; };
-  const cap = (fx, side, r, col, out) => out.push([new THREE.CylinderGeometry(r * 0.2, r * 0.24, 0.024, 24).rotateZ(-side * Math.PI / 2).translate(fx + side * 0.006, 0, 0), col]);
-  return {
-    split(fx, side, r, out, col) { for (let k = 0; k < 5; k++) for (const s of [-1, 1]) out.push([spoke(fx, k * TAU / 5, r * 0.14, r * 0.66, 0.028, 0.02, s * 0.022), col]); },
-    six(fx, side, r, out, col) { for (let k = 0; k < 6; k++) { const a = k * TAU / 6; out.push([spoke(fx, a, r * 0.14, r * 0.4, 0.08), col], [spoke(fx, a, r * 0.38, r * 0.66, 0.055), col]); } },
-    dial(fx, side, r, out, col) {
-      out.push([disc(fx - side * 0.004, r * 0.66, 0.012), col]);
-      for (let k = 0; k < 8; k++) { const a = k * TAU / 8 + 0.2, h = disc(fx + side * 0.004, r * 0.085, 0.006, 14); h.translate(0, Math.cos(a) * r * 0.43, Math.sin(a) * r * 0.43); out.push([h, DARK]); } },
-    threepiece(fx, side, r, out, col) {
-      out.push([new THREE.RingGeometry(r * 0.5, r * 0.66, 32).rotateY(side * Math.PI / 2).translate(fx + side * 0.005, 0, 0), col]);
-      out.push([new THREE.TorusGeometry(r * 0.5, 0.008, 4, 28).rotateY(Math.PI / 2).translate(fx + side * 0.004, 0, 0), BOLT]);
-      for (let k = 0; k < 16; k++) { const a = k * TAU / 16; out.push([new THREE.CylinderGeometry(0.009, 0.009, 0.01, 6).rotateZ(Math.PI / 2).translate(fx + side * 0.012, Math.cos(a) * r * 0.56, Math.sin(a) * r * 0.56), BOLT]); }
-      for (let k = 0; k < 10; k++) out.push([spoke(fx, k * TAU / 10, r * 0.14, r * 0.5, 0.02, 0.018), col]); },
-    lattice(fx, side, r, out, col) { for (let k = 0; k < 12; k++) for (const s of [-1, 1]) { const a = k * TAU / 12; out.push([seg(fx + (s > 0 ? side * 0.003 : 0), r * 0.15, a, r * 0.66, a + s * 0.7, 0.011, 0.012), col]); } },
-    rally(fx, side, r, out, col) { out.push([disc(fx, r * 0.26, 0.03), col]); for (let k = 0; k < 3; k++) out.push([spoke(fx, k * TAU / 3 + 0.5, r * 0.2, r * 0.66, 0.11, 0.024), col]); },
-    spiral(fx, side, r, out, col) {
-      const pts = [[0.14, 0], [0.3, 0.12], [0.44, 0.32], [0.56, 0.58], [0.66, 0.86]];
-      for (let k = 0; k < 5; k++) { const a = k * TAU / 5; for (let i = 0; i < pts.length - 1; i++) out.push([seg(fx, r * pts[i][0], a + side * pts[i][1], r * pts[i + 1][0], a + side * pts[i + 1][1], 0.042 - i * 0.004), col]); } },
-    starmesh(fx, side, r, out, col) {
-      for (let k = 0; k < 5; k++) { const a = k * TAU / 5, b = a + TAU / 5; out.push([spoke(fx, a, r * 0.14, r * 0.66, 0.05), col]);
-        out.push([seg(fx, r * 0.4, a, r * 0.6, (a + b) / 2, 0.014, 0.014), col], [seg(fx, r * 0.4, b, r * 0.6, (a + b) / 2, 0.014, 0.014), col]); } },
-    // 12-12: six smooth designs built from tapered, bevelled outlines
-    tenspoke(fx, side, r, out, col) {
-      cap(fx, side, r, col, out);
-      for (let k = 0; k < 10; k++) { const a = k * TAU / 10; out.push([blade(fx, [[0.17, a - 0.2], [0.42, a - 0.075], [0.66, a - 0.045], [0.66, a + 0.045], [0.42, a + 0.075], [0.17, a + 0.2]], r), col]); } },
-    twinblade(fx, side, r, out, col) {
-      cap(fx, side, r, col, out);
-      for (let k = 0; k < 5; k++) { const a = k * TAU / 5; for (const s of [-1, 1])
-        out.push([blade(fx, [[0.17, a + s * 0.04], [0.42, a + s * 0.15], [0.66, a + s * 0.24], [0.66, a + s * 0.36], [0.42, a + s * 0.25], [0.17, a + s * 0.15]], r), col]); } },
-    yspoke(fx, side, r, out, col) {
-      cap(fx, side, r, col, out);
-      for (let k = 0; k < 5; k++) { const a = k * TAU / 5;
-        out.push([blade(fx, [[0.17, a - 0.12], [0.4, a - 0.08], [0.66, a - 0.36], [0.66, a - 0.22], [0.5, a - 0.03], [0.5, a + 0.03], [0.66, a + 0.22], [0.66, a + 0.36], [0.4, a + 0.08], [0.17, a + 0.12]], r), col]); } },
-    fan(fx, side, r, out, col) {
-      out.push([disc(fx, r * 0.27, 0.026), col]);
-      for (let k = 0; k < 12; k++) { const a = k * TAU / 12, d = side;
-        out.push([blade(fx, [[0.24, a], [0.45, a + d * 0.26], [0.66, a + d * 0.55], [0.66, a + d * 0.72], [0.45, a + d * 0.4], [0.24, a + d * 0.16]], r, 0.012), col]); } },
-    monoblock(fx, side, r, out, col) {
-      out.push([disc(fx - side * 0.004, r * 0.66, 0.012, 40), col]);
-      cap(fx, side, r, col, out);
-      for (let k = 0; k < 5; k++) { const a = k * TAU / 5 + TAU / 10;
-        out.push([blade(fx + side * 0.004, [[0.3, a], [0.4, a - 0.2], [0.56, a - 0.3], [0.62, a], [0.56, a + 0.3], [0.4, a + 0.2]], r, 0.008), DARK]); }
-      for (let k = 0; k < 5; k++) { const a = k * TAU / 5, h = disc(fx + side * 0.01, r * 0.035, 0.008, 10); h.translate(0, Math.cos(a) * r * 0.17, Math.sin(a) * r * 0.17); out.push([h, BOLT]); } },
-    aero(fx, side, r, out, col) {
-      cap(fx, side, r, col, out);
-      for (let k = 0; k < 7; k++) { const a = k * TAU / 7, d = side;
-        out.push([blade(fx, [[0.17, a - 0.11], [0.42, a + d * 0.3 - 0.05], [0.66, a + d * 0.78 - 0.035], [0.66, a + d * 0.78 + 0.035], [0.42, a + d * 0.3 + 0.05], [0.17, a + 0.11]], r), col]); } },
-  };
-})();
-function wheelGeo(r, w, rimCol, spokes, style, trail) {
-  const st = RIM_STYLES[style || 'stock'] || { n: spokes, t: 0.025, h: Math.min(0.13, 0.72 / spokes) };   // many spokes are thin ones, so they stay apart
-  // the rim sits recessed inside the tyre wall, not proud of it
-  const inset = Math.min(0.018, w * 0.05);
-  // tread + sidewall rings, so you can see into the wheel well where the rim sits
-  const treadR = trail ? r * 0.964 : r;
-  const tread = new THREE.CylinderGeometry(treadR, treadR, w, 20, 1, true).rotateZ(Math.PI / 2);
-  const tyre = [[tread, COL.rubber], [new THREE.CylinderGeometry(r * 0.7, r * 0.7, w, 20, 1, true).rotateZ(Math.PI / 2), 0x1d1a22],
-                [cylGeo(r * 0.66, w - inset * 2 + 0.005, 0, 0, 0, 'x', 18), 0x2a2630]];
-  for (const side of [-1, 1]) tyre.push([new THREE.RingGeometry(r * 0.7, treadR, 20).rotateY(side * Math.PI / 2).translate(side * w / 2, 0, 0), COL.rubber]);
-  // Recess the casing so tread blocks retain the stock rolling radius.
-  if (trail) for (let k = 0; k < 20; k++) {
-    const lug = boxGeo(w * 0.98, r * 0.067, r * 0.197, 0, r * 0.961, 0);
-    tyre.push([lug.rotateX(k * Math.PI / 10), 0x24212b]);
+const RIM_STYLES = RIM_NAMES;
+
+// One outward face per wheel, mirrored by the wheel meshes. Painted spokes
+// and the fixed hardware share the two existing draw calls. All dimensions
+// below are fractions of the rolling radius, measured in from the sidewall.
+const STOCK_RIMS = {
+  minos: 'petal', kuruma: 'forkFour', drifter: 'star', raijin: 'sprint',
+  mallardo: 'port', zeno: 'scissor', donza: 'sweep', volta: 'trident',
+  oasis: 'block', dune: 'steel', rally: 'gravel', scorpion: 'trail',
+  buck: 'vintage', gt: 'muscle', eagle: 'fork', rocket: 'rotor',
+  dyna: 'shield', watta: 'halo', ampera: 'wave', omega: 'evRing'
+};
+
+function wheelGeo(wheel, style, design) {
+  const { r, w, rim: colour, trail } = wheel;
+  const type = style === 'stock' ? STOCK_RIMS[design] || 'star' : style;
+  const tyre = [], rim = [], tau = Math.PI * 2;
+  const dark = 0x15151e, steel = 0x787f8b, bright = 0xc0c6cf;
+  const face = depth => w / 2 - r * depth;
+  const add = (g, hex) => (hex == null ? rim : tyre).push([g, hex == null ? colour : hex]);
+  // Revolve a section between two radii. The barrel and rotor stay dark
+  // even with bright custom paint. Off-road tyres keep a taller sidewall.
+  const scale = trail ? .88 : 1;
+  const lip = .723 * scale;
+  function ring(inner, outer, d0, d1, hex, n = 32) {
+    const g = new THREE.RingGeometry(inner * r, outer * r, n).rotateY(Math.PI / 2);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setX(i, face(i <= n ? d0 : d1));
+    if (d0 !== d1) g.computeVertexNormals();
+    add(g, hex);
   }
-  const rim = [[cylGeo(r * 0.16, w - inset * 2 + 0.05, 0, 0, 0, 'x', 10), rimCol]];
-  for (const side of [-1, 1]) {
-    const fx = side * (w / 2 - inset + 0.012);
-    const lip = new THREE.TorusGeometry(r * 0.66, 0.022, 4, 20);
-    lip.rotateY(Math.PI / 2); lip.translate(fx, 0, 0);
-    rim.push([lip, rimCol]);
-    if (RIM_BUILD[style]) RIM_BUILD[style](fx, side, r, rim, rimCol);
-    const n = st.n == null ? spokes : st.n;
-    for (let k = 0; k < n; k++) {
-      const s = new THREE.BoxGeometry(st.t || 0.025, r * (st.h || 0.13), r * 1.3);
-      if (st.twist) s.rotateY(st.twist * side);
-      s.rotateX(k * Math.PI / n);
-      s.translate(fx, 0, 0);
-      rim.push([s, rimCol]);
+  function disc(radius, depth, hex, count = 1, distance = 0, segments = 16, phase = 0) {
+    for (let k = 0; k < count; k++) {
+      const a = k * tau / count + phase;
+      add(new THREE.CircleGeometry(radius * r * scale, segments).rotateY(Math.PI / 2)
+        .translate(face(depth), r * scale * distance * Math.cos(a), r * scale * distance * Math.sin(a)), hex);
     }
   }
+  const tread = trail ? .961 : 1;
+  const shoulder = tread - .061;
+  add(new THREE.CylinderGeometry(r * tread, r * tread, w - .14 * r, 32, 1, true).rotateZ(Math.PI / 2), COL.rubber);
+  // A simple inboard sidewall and two rounded shoulders on the outer face.
+  add(new THREE.CircleGeometry(tread * r, 32).rotateY(-Math.PI / 2).translate(-face(.07), 0, 0), COL.rubber);
+  ring(shoulder, tread, .011, .07, 0x1b1a22);
+  ring(lip + .042, shoulder, 0, .011, 0x23212a);
+  ring(lip, lip + .042, .024, 0, COL.rubber);
+  if (trail) for (let k = 0; k < 24; k++) {
+    const block = boxGeo(w * .968, r * .06, r * .167, 0, r * .966, 0);
+    add(block.rotateX(k * tau / 24), 0x2e2b34);
+  }
+  // Brake rotor, hub, outer polished lip and the return into the barrel.
+  disc(.708, .19, dark, 1, 0, 32);
+  ring(.295 * scale, .536 * scale, .181, .181, 0x35353e);
+  disc(.021, .18, dark, 12, .457, 6);
+  ring(.501 * scale, .517 * scale, .18, .18, 0x51515b);
+  ring(.629 * scale, .662 * scale, .156, .06, 0x282730);
+  ring(.684 * scale, lip, .026, .018, bright);
+  ring(.643 * scale, .691 * scale, .064, .023);
+  // Spokes are strips through [radius, angle, half-width, inset] stations.
+  // The centre web is recessed and the sides roll down into the barrel.
+  const skin = skinMaker();
+  function blade(angle, rows) {
+    let prev;
+    for (const [radius, turn, half, depth] of rows) {
+      const a = angle + turn, c = Math.cos(a), s = Math.sin(a);
+      const at = (offset, d) => [face(d), r * scale * (radius * c - offset * s), r * scale * (radius * s + offset * c)];
+      const bevel = Math.min(half * .33, .021);
+      const row = [at(-half, depth + .059), at(-half, depth + .019), at(-half + bevel, depth),
+        at(half - bevel, depth), at(half, depth + .019), at(half, depth + .059)];
+      if (prev) for (let j = 0; j < 5; j++) {
+        const sign = Math.sign(j - 2);
+        skin.quad('paint', prev[j], row[j], row[j + 1], prev[j + 1], [1, -sign * s, sign * c]);
+      }
+      prev = row;
+    }
+  }
+  function repeat(n, rows, phase = 0) {
+    for (let k = 0; k < n; k++) blade(k * tau / n + phase, rows);
+  }
+  // Extra sections keep the swept blades round without extruding a spline
+  // separately for each one.
+  function sweep(n, width, tip, turn) {
+    const rows = [];
+    for (let i = 0; i <= 7; i++) {
+      const t = i / 7;
+      rows.push([.164 + .509 * t, turn * t * (.39 + .61 * t),
+        width + (tip - width) * t, .039 + .056 * (1 - t) ** 3]);
+    }
+    repeat(n, rows);
+  }
+  function pair(n, rows) {
+    repeat(n, rows);
+    repeat(n, rows.map(([q, a, b, d]) => [q, -a, b, d]));
+  }
+  // Solid rims have cut-through windows rather than painted dots.
+  function plate(count, points, radius = .673) {
+    const sh = new THREE.Shape();
+    sh.absarc(0, 0, radius, 0, tau, false);
+    for (let k = 0; k < count; k++) {
+      const a = k * tau / count;
+      const v = points.map(([u, v]) => new THREE.Vector2(u * Math.cos(a) - v * Math.sin(a), v * Math.cos(a) + u * Math.sin(a)));
+      sh.holes.push(new THREE.Path(v));
+    }
+    const g = new THREE.ExtrudeGeometry(sh, { depth: .05, bevelSize: .012, bevelThickness: .014, bevelSegments: 1, curveSegments: 16 });
+    g.scale(r * scale, r * scale, r).rotateY(Math.PI / 2).translate(face(.112), 0, 0);
+    add(g);
+  }
+  switch (type) {
+    // Factory patterns use different spoke counts or cut-outs from the
+    // purchasable wheels, even when wearing exactly the same paint.
+    case 'port':
+      plate(5, Array.from({length: 14}, (_, k) => [.445 + .151 * Math.cos(k * tau / 14), .176 * Math.sin(k * tau / 14)]));
+      ring(.315, .339, .041, .04, steel);
+      break;
+    case 'forkFour': pair(4, [[.163,.282,.041,.094],[.388,.209,.044,.057],[.673,.175,.05,.039]]); break;
+    case 'sprint': repeat(6, [[.157,0,.069,.083],[.369,.007,.059,.061],[.675,.144,.083,.025]]); break;
+    case 'scissor': pair(5, [[.183,.25,.039,.086],[.448,.079,.032,.052],[.673,.187,.049,.035]]); break;
+    case 'trident':
+      repeat(5, [[.16,0,.035,.093],[.676,0,.029,.046]]);
+      pair(5, [[.165,.25,.036,.095],[.439,.193,.024,.067],[.674,.353,.029,.035]]);
+      break;
+    case 'gravel':
+      repeat(8, [[.158,0,.057,.088],[.467,0,.051,.063],[.656,0,.081,.042]]);
+      ring(.514 * scale, .647 * scale, .058, .039);
+      disc(.024,.028,dark,8,.578,8,Math.PI/8);
+      break;
+    case 'rotor': sweep(9, .04, .106, -.363); break;
+    case 'wave': sweep(5, .072, .104, -.487); break;
+    case 'evRing':
+      sweep(10, .037, .06, .297);
+      ring(.479, .658, .029, .025);
+      ring(.49, .508, .025, .024, bright);
+      break;
+    case 'dial': case 'steel': case 'halo': {
+      const count = type === 'steel' ? 10 : type === 'halo' ? 6 : 8;
+      const size = type === 'halo' ? .155 : type === 'steel' ? .096 : .123;
+      plate(count, Array.from({ length: 12 }, (_, k) => [.462 + size * Math.cos(k * tau / 12), size * Math.sin(k * tau / 12)]));
+      if (type === 'halo') ring(.58 * scale, .625 * scale, .04, .04, bright);
+      break;
+    }
+    case 'monoblock': case 'shield':
+      plate(type === 'shield' ? 4 : 5, [[.297, 0], [.406, -.129], [.554, -.178], [.606, -.122],
+        [.62, 0], [.606, .122], [.554, .178], [.406, .129]]);
+      break;
+    case 'split': pair(5, [[.167,.178,.036,.094],[.387,.117,.034,.074],[.677,.135,.036,.036]]); break;
+    case 'six': repeat(6, [[.149,0,.088,.088],[.31,0,.081,.085],[.587,0,.056,.024],[.678,0,.077,.04]]); break;
+    case 'threepiece':
+      ring(.532 * scale, .65 * scale, .076, .043, steel);
+      disc(.021, .045, bright, 16, .595, 6);
+      repeat(10, [[.164,0,.048,.115],[.42,.035,.027,.084],[.562,.058,.046,.065]]);
+      break;
+    case 'lattice': pair(9, [[.173,0,.022,.09],[.406,.462,.021,.079],[.669,.611,.027,.047]]); break;
+    case 'rally': repeat(3, [[.14,0,.148,.093],[.347,0,.132,.057],[.591,.04,.139,.026],[.646,.056,.187,.041]], .52); break;
+    case 'spiral': sweep(5, .088, .038, .859); break;
+    case 'starmesh':
+      repeat(5, [[.146,0,.057,.091],[.402,0,.036,.074],[.674,0,.042,.039]]);
+      pair(5, [[.334,0,.031,.086],[.488,.401,.024,.059],[.668,.628,.032,.042]]);
+      break;
+    case 'tenspoke': repeat(10, [[.164,0,.041,.095],[.457,0,.029,.05],[.673,0,.043,.035]]); break;
+    case 'twinblade': pair(5, [[.173,.159,.033,.099],[.403,.196,.04,.047],[.672,.35,.052,.041]]); break;
+    case 'yspoke': case 'fork':
+      repeat(type === 'fork' ? 6 : 5, [[.155,0,.064,.098],[.413,0,.048,.062]]);
+      pair(type === 'fork' ? 6 : 5, [[.372,0,.043,.072],[.524,.158,.037,.033],[.678,.284,.033,.04]]);
+      break;
+    case 'fan': sweep(12, .034, .078, .532); break;
+    case 'aero': case 'sweep':
+      sweep(7, .05, type === 'aero' ? .086 : .038, type === 'aero' ? .52 : -.397);
+      if (type === 'aero') ring(.571 * scale, .664 * scale, .033, .026);
+      break;
+    case 'vintage': repeat(12, [[.152,0,.036,.102],[.493,0,.019,.039],[.664,0,.051,.057]]); break;
+    case 'petal': repeat(8, [[.167,0,.048,.091],[.446,0,.079,.062],[.646,0,.054,.052],[.678,0,.068,.041]]); break;
+    case 'trail': case 'block':
+      repeat(type === 'trail' ? 6 : 5, [[.158,0,.09,.092],[.407,0,.079,.075],[.657,0,.119,.052]]);
+      ring(.566 * scale, .665 * scale, .045, .032, dark);
+      disc(.023, .025, bright, 14, .617, 6);
+      break;
+    case 'muscle': repeat(5, [[.17,0,.097,.094],[.407,0,.074,.036],[.653,0,.134,.05]]); break;
+    case 'star': repeat(wheel.spokes, [[.15,0,.081,.099],[.291,0,.077,.076],[.568,0,.047,.021],[.668,0,.087,.04]]);
+  }
+  const spokes = skin.geo('paint');
+  if (spokes.attributes.position.count) add(spokes);
+  ring(.166 * scale, .229 * scale, .038, .082);
+  disc(.168, .038);
+  disc(.091, .032, dark);
+  disc(.051, .027, bright, 1, 0, 8);
+  disc(.032, .031, dark, 5, .135, 8);
+  disc(.016, .025, bright, 5, .135, 6);
   return { tyre: mergeColoured(tyre), rim: mergeColoured(rim) };
 }
-

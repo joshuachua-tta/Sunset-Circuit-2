@@ -147,6 +147,33 @@ function deckPanel(P, front, back, width, x = 0, lift = 0.007) {
     skin.quad('paint', [x - hw + c, t[1], t[0]], [x + hw - c, t[1], t[0]], [x + hw, f[1], f[0]], [x - hw, f[1], f[0]], [0, 1, d]);
   return skin.geo('paint');
 }
+// Lay each door gap on the finished panel. Sample both edges together, so a
+// crease in the door cannot hide half a straight trim strip. Both sides share
+// the same cross section. Coordinates along the car are pre-squeeze.
+function doorSeams(P, paths, squeeze = 1) {
+  const seam = skinMaker();
+  function edge(z, y, dz, dy) {
+    const x = skinHit(P.shell, 0, 1, z, y);
+    if (x === null) return null;
+    return [[x + .003, y - dy, z + dz], [x + .003, y + dy, z - dz]];
+  }
+  for (const path of paths) for (let i = 1; i < path.length; i++) {
+    const [az, ay] = path[i - 1], [bz, by] = path[i];
+    const dz = (bz - az) * squeeze, dy = by - ay, len = Math.hypot(dz, dy);
+    const count = Math.ceil(len / .027);
+    let prev;
+    for (let j = 0; j <= count; j++) {
+      const t = j / count;
+      const next = edge(az * squeeze + dz * t, ay + dy * t, .004 * dy / len, .004 * dz / len);
+      if (prev && next) for (const s of [-1, 1]) {
+        const at = ([x, y, z]) => [s * x, y, z];
+        seam.quad('dark', at(prev[0]), at(prev[1]), at(next[1]), at(next[0]), [s, 0, 0]);
+      }
+      prev = next;
+    }
+  }
+  P.detail.push([seam.geo('dark'), COL.trim]);
+}
 // ---- number decals
 // Where each car wears its numbers, clear of door lines, handles and vents:
 //   side: [z, y, size] on both sides;  roof: [z, size], reads from behind;  bonnet: [z, size], reads from the front
@@ -155,7 +182,7 @@ const NUMBERS = {
   dyna: { side: [0.17, 0.66, 0.5], roof: [0.1, 0.6] },
   watta: { side: [0.27, 0.615, 0.46], roof: [-0.39, 0.6] },
   ampera: { side: [0.16, 0.6, 0.42], roof: [-0.17, 0.6] },
-  omega: { side: [-2.03, 0.8, 0.31], roof: [-0.11, 0.5] },
+  omega: { side: [0.385, 0.522, 0.259], roof: [-0.11, 0.5] },
   raijin: { side: [0.12, 0.61, 0.4], bonnet: [1.4, 0.36] },
   volta: { side: [0.79, 0.53, 0.29], roof: [0.33, 0.5] },
   scorpion: { side: [0.2, 0.82, 0.54], bonnet: [1.45, 0.6] },
@@ -166,7 +193,7 @@ const NUMBERS = {
   mallardo: { side: [0.36, 0.605, 0.36], roof: [-0.1, 0.6] },
   zeno: { side: [-2.06, 0.68, 0.36], roof: [-0.13, 0.6] },
   donza: { side: [0.7, 0.57, 0.35], bonnet: [1.6, 0.5] },
-  oasis: { side: [0.53, 0.595, 0.24], bonnet: [1.4, 0.56] },
+  oasis: { side: [0.43, 0.594, 0.21], bonnet: [1.4, 0.56] },
   dune: { side: [0, 0.79, 0.52], bonnet: [1.33, 0.6] },
   buck: { side: [0.02, 0.645, 0.42], roof: [-0.23, 0.56] },
   eagle: { side: [-0.176, 0.608, 0.346], bonnet: [1.192, 0.38] },
