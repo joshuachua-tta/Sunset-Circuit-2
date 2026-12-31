@@ -136,6 +136,10 @@ Gameplay and scope
 - Reverse tracks = flipped time of day (night, except Midnight Docks reverse
   = day). New tracks get checkpoints, reverse, night lighting and leaderboard
   boards automatically: keep it that way.
+- Championships (Joshua 12-31): leaving or stalling in a cup race never counts as last place. The cup waits and the race can be driven again as often
+  as the player likes, so nobody feels pressured to keep going. The cup screen shows a small window with the top 3, the player and their next grid place, not the full table.
+  Race 1 starts from last place. After that the grid place is the last race's finish reversed (cupStart), not the cup standings.
+  After a cup race there is only "Next race", no Menu button.
 - Track lengths: Easy 1.6-2.2 km, Medium 2.0-2.8 km, Hard up to 3.5 km.
 - Time Trial boards are Medium and Hard only.
 - Time Trial medals (Joshua 12-23) are separate from race medals. Their times are

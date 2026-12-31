@@ -2,8 +2,8 @@
 // Joshua 12-23: 20 cups of three races cover all 60 layouts once, two forward and two reverse cups per level.
 // The player picks the race difficulty; trophies are kept per difficulty like the track medals, and every race
 // counts for its layout's medal too. All three races score the same, against the same drivers. Race 1 starts from
-// the back. After that only the player's slot is reversed (leading the cup = last on the grid, lowest score =
-// first) and the rivals fill the other slots in cup order. Rival speeds are untouched. The
+// the back. After that only the player's slot is reversed, from the last race's finish (won it = last on the
+// grid, came last = first; Joshua 12-31), and the rivals fill the other slots in cup order. Rival speeds are untouched. The
 // Sunrise and Breeze Cups are open from the start. A top 3 overall on any difficulty clears the layouts raced (see unlocks.js) and, for a forward cup,
 // its reverse cup and the next level's cup in the same biomes.
 // The cup being driven is saved between races in profile.cup; trophies in profile.cups ('id|difficulty').
@@ -41,7 +41,7 @@ function cupTable(c = profile.cup) {
   return c.field.concat([c.me]).sort((a, b) => b.pts - a.pts || a.sum - b.sum || a.last - b.last);
 }
 const cupRank = c => cupTable(c).indexOf(c.me) + 1;
-const cupStart = c => c.race === 0 || !c.field ? FIELD_BY_DIFF[c.diff] : FIELD_BY_DIFF[c.diff] - cupRank(c) + 1;   // 1 = front
+const cupStart = c => c.race === 0 || !c.field ? FIELD_BY_DIFF[c.diff] : FIELD_BY_DIFF[c.diff] - c.me.last + 1;   // 1 = front
 function startCup(cup, diff) {
   profile.cup = { id: cup.id, diff, car: carType.id, race: 0, field: null, me: { pts: 0, sum: 0, last: 0 } };
   saveProfile(); driveCup();
@@ -142,20 +142,25 @@ function cupStandings(res, next) {
 }
 
 // ---- the championships screen: the cups you can enter and the next ones, or the cup you are driving
-function cupPreviewHTML(leg) {
-  return '<div class="cupwins">' +
+function cupPreviewHTML(leg, extra = '') {
+  return '<div class="cupwins' + (extra ? ' withplace' : '') + '">' +
         '<div class="cupwin cupvid"><span id="flightSlot"></span><div id="cupLegName">' + legName(leg) + '</div><button type="button" id="flightToggle"></button></div>' +
-        '<div class="cupwin modelBox" id="modelSlot"></div></div>';
+        '<div class="cupwin modelBox" id="modelSlot"></div>' + extra + '</div>';
+}
+// the small window beside the 3D model: the top 3, you, and your place on the next grid (Joshua 12-31)
+function cupPlaceHTML(c) {
+  const table = cupTable(c), rank = cupRank(c);
+  const row = e => { const n = table.indexOf(e) + 1; return '<li class="p' + n + (e === c.me ? ' me' : '') + '"><b>' + ordinal(n) + '</b><span>' + (e === c.me ? 'You' : e.name) + '</span><i>' + e.pts + '</i></li>'; };
+  return '<div class="cupwin cupplace"><h3>Standings</h3><ol>' + table.slice(0, 3).map(row).join('') + (rank > 3 ? row(c.me) : '') + '</ol>' +
+    '<p>You start race ' + (c.race + 1) + ' in <b>' + ordinal(cupStart(c)) + '</b></p></div>';
 }
 function cupsHTML() {
   const c = profile.cup;
   if (c) {
-    const cup = cupOf(c.id), rank = c.race ? cupRank(c) : 0;
-    const rows = c.race ? cupTable(c).map((e, i) => '<tr' + (e === c.me ? ' class="me"' : '') + ' data-podium="' + (i + 1) + '"><td>' + ordinal(i + 1) + '</td><td>' + (e === c.me ? 'You' : e.name) + '</td><td>' + e.pts + '</td></tr>').join('') : '';
+    const cup = cupOf(c.id);
     return topBar('cups', 'CHAMPIONSHIPS') + '<div class="cupnow"><section><span class="mlv ' + cup.level + '">' + levelName(cup).toUpperCase() + '</span><h2>' + cup.name + '</h2>' +
-        '<p>' + c.diff + ' · ' + CAR_TYPES.find(t => t.id === c.car).name + (rank ? ' · You are ' + ordinal(rank) : '') + '</p>' +
-        '<ol class="cuplegs">' + cup.legs.map((t, i) => '<li class="' + (i < c.race ? 'done' : i === c.race ? 'on' : '') + '">' + legMap(t) + '<b>' + legName(t) + '</b><small>' + (i < c.race ? 'Finished' : i === c.race ? 'Next · start ' + ordinal(cupStart(c)) : 'Race ' + (i + 1)) + '</small></li>').join('') + '</ol>' +
-        (rows ? '<div class="cupscroll"><table class="standings">' + rows + '</table></div>' : '') + '</section>' + cupPreviewHTML(cup.legs[c.race]) + '</div>' +
+        '<p>' + c.diff + ' · ' + CAR_TYPES.find(t => t.id === c.car).name + '</p>' +
+        '<ol class="cuplegs">' + cup.legs.map((t, i) => '<li class="' + (i < c.race ? 'done' : i === c.race ? 'on' : '') + '">' + legMap(t) + '<b>' + legName(t) + '</b><small>' + (i < c.race ? 'Finished' : i === c.race ? (c.race ? 'Next' : 'Next · start ' + ordinal(cupStart(c))) : 'Race ' + (i + 1)) + '</small></li>').join('') + '</ol></section>' + cupPreviewHTML(cup.legs[c.race], c.race ? cupPlaceHTML(c) : '') + '</div>' +
       '<div class="mbar"><button type="button" class="ghost" id="cupquit">' + (cupSure ? 'Tap again to give up' : 'Give up this cup') + '</button>' +
         '<button type="button" class="ghost" id="cuppause">Pause cup</button>' +
         '<button id="go" type="button" class="mbtn">RACE ' + (c.race + 1) + mi('next') + '</button></div>';

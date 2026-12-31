@@ -183,10 +183,25 @@ function overArch(P, pts, more = 0) {
   }
   return pts;
 }
-// a window: the outline of its rubber and of the glass inside it
+// A window: the outline of its rubber and of the glass inside it. Both keep straight, parallel sides, and every
+// corner is an even curve: tight where the outline really turns, long and soft where it only bends a little.
 function paneOf(pts, round) {
-  const line = roundLine(lineArea(pts) < 0 ? pts.slice().reverse() : pts, round);
-  return { rim: growLine(line, SEAL / 2), pane: growLine(line, -SEAL / 2) };
+  const line = lineArea(pts) < 0 ? pts.slice().reverse() : pts, n = line.length;
+  const sides = i => {
+    const p = line[i], a = line[(i + n - 1) % n], b = line[(i + 1) % n], u = Math.hypot(p[0] - a[0], p[1] - a[1]), v = Math.hypot(b[0] - p[0], b[1] - p[1]);
+    return [[(p[1] - a[1]) / u, (a[0] - p[0]) / u], [(b[1] - p[1]) / v, (p[0] - b[0]) / v]];
+  };
+  const move = d => line.map((p, i) => {            // where the two sides of a corner meet after both move out by d
+    const [m, q] = sides(i), k = d / (1 + m[0] * q[0] + m[1] * q[1]);
+    return [p[0] + (m[0] + q[0]) * k, p[1] + (m[1] + q[1]) * k];
+  });
+  const soft = l => l.flatMap((p, i) => {
+    const [m, q] = sides(i), reach = m[0] * q[0] + m[1] * q[1] > 0.6 ? round * 4 : round;
+    const to = c => { const t = Math.min(0.45, reach / Math.hypot(c[0] - p[0], c[1] - p[1])); return [p[0] + (c[0] - p[0]) * t, p[1] + (c[1] - p[1]) * t]; };
+    const a = to(l[(i + n - 1) % n]), b = to(l[(i + 1) % n]);
+    return Array.from({ length: 7 }, (_, k) => { const s = k / 6; return [0, 1].map(d => a[d] * (1 - s) * (1 - s) + 2 * p[d] * s * (1 - s) + b[d] * s * s); });
+  });
+  return { rim: soft(move(SEAL / 2)), pane: soft(move(-SEAL / 2)) };
 }
 // ---- the skin itself: loose triangles by material, each turned to face the way `ref` points
 function skinMaker() {
@@ -228,7 +243,7 @@ function skinMaker() {
   }
   const make = list => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(list, 3)); g.computeVertexNormals(); return g; };
   function done(P, soften, trimmed) {
-    const geo = list => { const g = make(trimmed ? outsideWells(P, list) : list); g.skin = true; return g; };
+    const geo = list => { const g = make(trimmed ? outsideWells(P, list) : list); g.skin = true; g.cabin = !!trimmed; return g; };
     const paint = geo(soup.paint);
     P.paint.push(soften ? soften(paint, true) : paint);
     (P.shell = P.shell || []).push(paint);
@@ -451,7 +466,7 @@ function glazedCabin(P, roof, width, bevel, round, side, over, soften) {
 // crest over each axle, door scallop depth, roof taper, corner radius effect
 // and skirt drop. The Pegasus has its own loft and the Oasis an open frame.
 const BODY_FORM = {
-  minos:    [.84, .070, .085, .052, .042, .032, .155, .085, .065],
+  minos:    [.84, .070, .085, .052, .000, .032, .155, .085, .065],
   kuruma:   [.84, .024, .054, .048, .057, .054, .088, .036, .052],
   raijin:   [.90, .060, .087, .045, .069, .053, .144, .145, .067],
   mallardo: [.80, .037, .060, .058, .068, .060, .054, .124, .058],
@@ -478,6 +493,8 @@ function coachwork(P, id, ease) {
   const wedge = ['mallardo', 'donza', 'volta', 'zeno', 'omega', 'rocket'].includes(id);
   const rake = utility ? .035 : wedge ? .09 : .055;
   const bell = t => Math.exp(-t * t);
+  // a tall windscreen (Joshua 12-31): these fenders only rise ahead of its foot, from this far forward
+  const foot = { ampera: .85, rocket: .85, watta: .85, volta: 1.05, kuruma: .75, raijin: .85 }[id], cowl = z => foot ? ease((z - foot) / .35) : 1;
   return (x, y, z) => {
     const u = Math.abs(x), l = Math.abs(z), side = Math.sign(x);
     const frontHalf = z > 0, wing = bell((l - axle) / (frontHalf ? .53 : .61));
@@ -496,7 +513,7 @@ function coachwork(P, id, ease) {
     const relief = haunch * (.88 + .12 * bell((y - waist) / .26)) + ridge - scoop + .014 * skirt;
     // Raise the fender crowns while keeping the middle of the bonnet low.
     // Curve the ends in plan view, leaving the centre of the lamp panel flat.
-    const crest = wing * (frontHalf ? hood : tail) * ease((y - .39) / .39);
+    const crest = wing * (frontHalf ? hood * cowl(z) : tail) * ease((y - .39) / .39);
     const nose = ease((l - axle - .24) / .53);
     const wrap = corner * nose * Math.max(0, (u - .31) / .66) ** 2;
     const cabin = roof * ease((axle + .54 - l) / .48);
@@ -570,16 +587,56 @@ function sculptBody(P, id) {
     return [X, Y, Z];
   }
 
+  // Every window is a flat pane with straight edges (Joshua 12-31), so a cabin doesn't follow the curves of the body.
+  // It only leans, narrows and slides evenly: across it x is scaled by a + b * y + c * z, and y and z move evenly too,
+  // which keeps flat things flat. The numbers are the closest fit to where the curves would have put the glass,
+  // so each car keeps its shape. P.flatCabin = [width at the belt, width at the roof] sets the lean by hand.
+  const lean = P.flatCabin, panes = P.glass.filter(g => g.cabin || id === 'scorpion');
+  const high = Math.max(...panes.map(g => g.boundingBox.max.y)), low = Math.min(...panes.map(g => g.boundingBox.min.y));
+  let flat = null;
+  if (lean) {
+    const belt = BODY_FORM[id][0];
+    flat = (x, y, z) => [x * (lean[0] + (lean[1] - lean[0]) * (y - belt) / (high - belt)), y, z];
+  } else if (panes.length) {
+    const seen = new Set(), rows = [];
+    for (const { attributes: { position: a } } of panes) for (let i = 0; i < a.count; i++) {
+      const v = [a.getX(i), a.getY(i), a.getZ(i)], key = v.map(q => q.toFixed(3)).join();
+      if (!seen.has(key)) { seen.add(key); rows.push([v, bend(...v)]); }
+    }
+    // least squares for value = weight * (a + b * y + c * z)
+    const fit = (weight, value) => {
+      const m = new THREE.Matrix3(), e = m.elements.fill(0), r = new THREE.Vector3();
+      for (const [v, w] of rows) {
+        const k = weight(v), q = [k, k * v[1], k * v[2]], t = value(w);
+        for (let i = 0; i < 9; i++) e[i] += q[i % 3] * q[i / 3 | 0];
+        r.add(new THREE.Vector3(...q).multiplyScalar(t));
+      }
+      return r.applyMatrix3(m.invert());
+    };
+    const X = fit(v => v[0], w => w[0]), Y = fit(() => 1, w => w[1]), Z = fit(() => 1, w => w[2]);
+    const at = (f, y, z) => f.x + f.y * y + f.z * z;
+    flat = (x, y, z) => [x * at(X, y, z), at(Y, y, z), at(Z, y, z)];
+  }
+  // The Scorpion's windows are cut into its body: that is even from just under the glass up, and eases into the curves below.
+  const upper = (x, y, z) => {
+    const t = ease((y - low + .15) / .13), p = bend(x, y, z);
+    return t ? flat(x, y, z).map((v, i) => p[i] + (v - p[i]) * t) : p;
+  };
+  const whole = id === 'scorpion' ? upper : bend;
+
   // Share transformed positions and normal matrices between adjoining triangles.
-  const points = new Map();
+  let points, shaped;
+  const curvedPoints = new Map(), flatPoints = new Map();
   function point(x, y, z) {
     const key = x + ',' + y + ',' + z;
     let p = points.get(key);
-    if (!p) { p = { x, y, z, at: bend(x, y, z) }; points.set(key, p); }
+    if (!p) { p = { x, y, z, at: shaped(x, y, z) }; points.set(key, p); }
     return p;
   }
   const normal = new THREE.Vector3();
   function reshape(geo) {
+    const even = flat && geo.cabin;
+    points = even ? flatPoints : curvedPoints; shaped = even ? flat : whole;
     // Keep extra samples on curved panels. Short trim pieces need only
     // follow the surface, and subdivision of hidden faces adds no detail.
     const curved = form && (geo.skin || geo.seated || P.paint.includes(geo));
@@ -590,7 +647,7 @@ function sculptBody(P, id) {
     function emit({ p, n }) {
       const { x, y, z, at } = p;
       if (!p.matrix) {
-        const dx = bend(x + .001, y, z), dy = bend(x, y + .001, z), dz = bend(x, y, z + .001);
+        const dx = shaped(x + .001, y, z), dy = shaped(x, y + .001, z), dz = shaped(x, y, z + .001);
         p.matrix = new THREE.Matrix3().set(
           dx[0] - at[0], dy[0] - at[0], dz[0] - at[0],
           dx[1] - at[1], dy[1] - at[1], dz[1] - at[1],
