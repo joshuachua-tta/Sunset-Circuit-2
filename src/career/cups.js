@@ -55,6 +55,7 @@ function returnPick(b) {
 }
 // get ready for the cup's next race and show the loading screen
 function driveCup() {
+  cupSure = false;
   showMenu('cups');
   if (sunsetDuel) leaveSunsetDuel();
   setMode('race');
@@ -110,14 +111,6 @@ function cupScore(order) {
   saveProfile();
   return out;
 }
-// leaving or stalling mid-race: this race counts as last place
-function cupForfeit() {
-  const res = cupScore(standings().filter(c => c !== player).concat([player]));
-  if (res.bonus) earn(res.bonus);
-  state = 'finished'; paused = false;
-  cupStandings(res, () => resultsMenu(res));
-  startPodium(0, true);
-}
 function cupPodium(host, top) {
   lbPodium(host, top.map(e => e.uid == null ? { cid: carType.id, car: carType.name, look: lbLookOut(custom) }
     : (car => ({ cid: BUILT_CARS.find(t => t.design === car.model.design).id, look: JSON.stringify({ body: car.colour }) }))(allRivals.find(r => r.uid === e.uid))));
@@ -149,6 +142,11 @@ function cupStandings(res, next) {
 }
 
 // ---- the championships screen: the cups you can enter and the next ones, or the cup you are driving
+function cupPreviewHTML(leg) {
+  return '<div class="cupwins">' +
+        '<div class="cupwin cupvid"><span id="flightSlot"></span><div id="cupLegName">' + legName(leg) + '</div><button type="button" id="flightToggle"></button></div>' +
+        '<div class="cupwin modelBox" id="modelSlot"></div></div>';
+}
 function cupsHTML() {
   const c = profile.cup;
   if (c) {
@@ -156,9 +154,10 @@ function cupsHTML() {
     const rows = c.race ? cupTable(c).map((e, i) => '<tr' + (e === c.me ? ' class="me"' : '') + ' data-podium="' + (i + 1) + '"><td>' + ordinal(i + 1) + '</td><td>' + (e === c.me ? 'You' : e.name) + '</td><td>' + e.pts + '</td></tr>').join('') : '';
     return topBar('cups', 'CHAMPIONSHIPS') + '<div class="cupnow"><section><span class="mlv ' + cup.level + '">' + levelName(cup).toUpperCase() + '</span><h2>' + cup.name + '</h2>' +
         '<p>' + c.diff + ' · ' + CAR_TYPES.find(t => t.id === c.car).name + (rank ? ' · You are ' + ordinal(rank) : '') + '</p>' +
-        '<ol class="cuplegs">' + cup.legs.map((t, i) => '<li class="' + (i < c.race ? 'done' : i === c.race ? 'on' : '') + '">' + legMap(t) + '<b>' + legName(t) + '</b><small>' + (i < c.race ? 'Finished' : i === c.race ? 'Next · start ' + ordinal(cupStart(c)) : 'Race ' + (i + 1)) + '</small></li>').join('') + '</ol></section>' +
-        (rows ? '<div class="cupscroll"><table class="standings">' + rows + '</table></div>' : '') + '</div>' +
+        '<ol class="cuplegs">' + cup.legs.map((t, i) => '<li class="' + (i < c.race ? 'done' : i === c.race ? 'on' : '') + '">' + legMap(t) + '<b>' + legName(t) + '</b><small>' + (i < c.race ? 'Finished' : i === c.race ? 'Next · start ' + ordinal(cupStart(c)) : 'Race ' + (i + 1)) + '</small></li>').join('') + '</ol>' +
+        (rows ? '<div class="cupscroll"><table class="standings">' + rows + '</table></div>' : '') + '</section>' + cupPreviewHTML(cup.legs[c.race]) + '</div>' +
       '<div class="mbar"><button type="button" class="ghost" id="cupquit">' + (cupSure ? 'Tap again to give up' : 'Give up this cup') + '</button>' +
+        '<button type="button" class="ghost" id="cuppause">Pause cup</button>' +
         '<button id="go" type="button" class="mbtn">RACE ' + (c.race + 1) + mi('next') + '</button></div>';
   }
   if (!cupPick) { cupPick = CUPS.find(c => cupOpen(c) && !cupWon(c)) || CUPS[0]; cupLeg = 0; }
@@ -182,9 +181,7 @@ const cupTrophies = cup => MEDAL_DIFFS.map(d => {
 function cupInfoHTML(cup) {
   const open = cupOpen(cup);
   return '<section class="cupinfo"><header><h2>' + cup.name + '</h2>' + cupBadges(cup) + '</header>' +
-    '<div class="cupview"><div class="cupwins">' +
-        '<div class="cupwin cupvid"><span id="flightSlot"></span><div id="cupLegName">' + legName(cup.legs[cupLeg]) + '</div><button type="button" id="flightToggle"></button></div>' +
-        '<div class="cupwin modelBox" id="modelSlot"></div></div>' +
+    '<div class="cupview">' + cupPreviewHTML(cupPick.legs[cupLeg]) +
       '<div class="cuptracks">' + cup.legs.map((leg, i) => '<button type="button" class="' + (i === cupLeg ? 'on' : '') + '" data-leg="' + i + '" aria-pressed="' + (i === cupLeg) + '" aria-label="Track ' + (i + 1) + ': ' + legName(leg) + '">' +
         '<b>#' + (i + 1) + '</b>' + legMap(leg) + '</button>').join('') + '</div></div>' +
     '<p class="cupnote"><b>Suggested: Tier ' + cup.tier + ' car.</b> <span>Finish in the top 3 overall to beat the cup. The winner gets ' + money(CUP_PAY[cupDiff][0]) + '.</span></p>' +
@@ -212,6 +209,7 @@ function setupCups(on) {
   for (const b of $('panel').querySelectorAll('[data-leg]'))
     for (const type of ['pointerenter', 'focus', 'click']) b.addEventListener(type, () => showCupLeg(+b.dataset.leg));
   on('[data-cupdiff]', b => { cupDiff = b.dataset.cupdiff; showMenu('cups'); focusSel('[data-cupdiff="' + cupDiff + '"]'); });
+  on('#cuppause', menuBack);
   on('#cupquit', () => {
     if (!cupSure) cupSure = true; else { cupSure = false; profile.cup = null; saveProfile(); }
     showMenu('cups');

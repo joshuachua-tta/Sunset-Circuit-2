@@ -555,18 +555,16 @@ function backToTrack() {
 function quitRace() {
   if (mode !== 'test') menuMusic(true);
   if (mode === 'trial' && state === 'race' && player.laps && player.laps.length) { paused = false; finishRace(); }
-  else if (cupOn) cupForfeit();
   else showMenu();
 }
 function finishRace(timedOut = false) {
-  if (timedOut && cupOn) { cupForfeit(); return; }
   state = 'finished'; resultStep = 0; $('panel').onclick = null;
   const lines = testMode ? ' <button id="export" class="ghost" type="button">Save my lines (.json)</button>' : '', again = endButtons(null, true) + lines;
   const learnt = player.newLine ? '<p class="lineinfo">The rivals learned a new racing line from you.</p>' : '';
   $('panel').className = '';
   if (timedOut) {
     // Leave finish unset. A DNF earns no rewards or career results.
-    $('panel').innerHTML = '<h1>Did not finish</h1><p>No forward progress for ' + IDLE_LIMIT + ' seconds.</p>' + again;
+    $('panel').innerHTML = '<h1>Did not finish</h1><p>No forward progress for ' + IDLE_LIMIT + ' seconds.</p>' + (cupOn ? '<p>Your cup is paused. Finish this race to advance.</p>' : '') + again;
   } else if (sunsetDuel) {
     const rival = cars[0];
     if (sunsetDuel.apex && standings()[0] === player) { profile.stats.apex[folderOf(TRACK)] = 1; saveProfile(); }

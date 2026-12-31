@@ -544,7 +544,9 @@ function showMenu(step, back) {
   const keepScroll = moved ? [] : [...$('panel').querySelectorAll('*')].filter(e => e.scrollTop || e.scrollLeft)
     .map(e => [e.id, e.className, e.scrollTop, e.scrollLeft]);
   $('panel').className = cls;
-  const flightOf = step === 'setup' ? TRACK : step === 'cups' && !profile.cup ? cupPick.legs[cupLeg] : step === 'daily' ? dailyLeg() : null;
+  const flightOf = step === 'setup' ? TRACK :
+    step === 'cups' ? (profile.cup ? cupOf(profile.cup.id).legs[profile.cup.race] : cupPick.legs[cupLeg]) :
+    step === 'daily' ? dailyLeg() : null;
   const flight = flightOf && $('trackFlight')?.dataset.track === flightOf.id ? $('trackFlight') : null;
   if (!flight) releaseFlight();
   radio.focus = radio.el?.contains(document.activeElement) ? document.activeElement.id : null;
@@ -843,7 +845,7 @@ function pausePage(page, focus, scroll = 0) {
     on('#tmConfirmRestart', () => { resumeRace(); startRace(true); });
   } else if (page === 'exit') {
     box.innerHTML = header(ending ? 'Finish session?' : 'Return to menu?') +
-      '<p>' + (rolling() ? 'Completed laps are saved. Your current lap will end.' : cupOn ? 'This race will count as last place. Your championship is saved.' : 'You’ll lose progress in this race.') + '</p>' +
+      '<p>' + (rolling() ? 'Completed laps are saved. Your current lap will end.' : cupOn ? 'Your cup will pause. You’ll restart this race from the grid with your standings intact.' : 'You’ll lose progress in this race.') + '</p>' +
       action('tmBack', 'back', 'Stay here') + action('tmLeave', 'next', ending ? 'View results' : 'Return to menu');
     on('#tmBack', pauseBack);
     on('#tmLeave', () => { resumeRace(); quitRace(); });

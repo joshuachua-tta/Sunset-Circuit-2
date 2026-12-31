@@ -42,6 +42,8 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
+- 2026-12-31 ChatGPT: next race video and rotating track model on saved cups. Uncommitted.
+- 2026-12-31 ChatGPT: rounded lap and timing cards, unfinished cup races stay pending, Next race opens cup overview with Pause cup. Uncommitted.
 - 2026-12-31 ChatGPT: flatter Garage wings and lower roof tips for chase visibility. Uncommitted.
 - 2026-12-31 ChatGPT: 20 factory wheel patterns, 14 Garage rims, nine refitted spoilers and refreshed thumbnails. IDs and prices unchanged. Hardware FPS untested. Uncommitted.
 - 2026-12-31 ChatGPT: reshaped the other 19 cars, refitted spoilers, antennas and decals, refreshed Garage art. Edge race checks passed. Hardware FPS untested. Uncommitted.

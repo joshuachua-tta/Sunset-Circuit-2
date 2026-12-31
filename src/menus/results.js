@@ -137,8 +137,8 @@ function showRewards(title, rows, before, up, newAch, cup, titles) {
 const endButtons = (cup, shown) => '<div class="endbtns' + (shown ? ' shown' : '') + '" id="endBtns">' + (cup && cup.done ? '<button id="go" type="button">Menu</button>' :
   '<button id="go" type="button">' + (cup ? 'Next race' : mode === 'trial' ? 'Restart run' : 'Restart race') + '</button> <button id="menu" class="ghost" type="button">Menu</button>') + '</div>';
 function bindEndButtons(cup) {
-  $('go').addEventListener('click', () => { if (cup && cup.done) resultsMenu(cup); else if (cup) driveCup(); else { startRace(); canvas.focus(); } });
-  if ($('menu')) $('menu').addEventListener('click', () => resultsMenu(cup));
+  $('go').addEventListener('click', () => { if (cup) resultsMenu(cup); else { startRace(); canvas.focus(); } });
+  if ($('menu')) $('menu').addEventListener('click', () => resultsMenu(cup || (cupOn && profile.cup)));
 }
 // back to the mode you were playing, with that mode's own transition (Joshua 12-24)
 function resultsMenu(cup) {
