@@ -1,4 +1,4 @@
-// Node-only. Run --solo or --grid. Optional --track=id.
+// Node-only. Run --solo or --grid. --references rewrites HARD_CORNER_SPEED. Optional --track=id.
 const fs = require('node:fs'), path = require('node:path');
 const {Worker, isMainThread, parentPort, workerData} = require('node:worker_threads');
 const task = process.argv[2], only = process.argv.find(x=>x.startsWith('--track='))?.slice(8);
@@ -34,7 +34,7 @@ if (isMainThread) {
     if(!source.includes(target))throw Error('Missing steering target');
     source=source.replace(target,target+'car.targetIndex=j;car.targetD=aimD;');
   }
-  if(workerData.task==='--references') source=source.replace('const corner = hardPack &&','const corner = false &&');
+  if(workerData.task==='--references') source=source.replace('const reference = hardPack &&','const reference = false &&');
   new Function('THREE','store','job','send',source+'\n'+grid+'\n'+
     simulate.toString().slice(simulate.toString().indexOf('{')+1,-1))(
     require('../../assets/three.min.js'),new Map(),workerData,r=>parentPort.postMessage(r));
@@ -74,7 +74,8 @@ function simulate(){
       let last=0;
       for(let step=1;step<=hz*(gridMode?240:650);step++){
         raceTime=step/hz;
-        if(!gridMode)player.prog=cars[0].prog;
+        if(gridMode){backmarker=backmarkerFactor();updatePackGaps();}
+        else player.prog=cars[0].prog;
         for(const c of cars){
           updateRival(c,1/hz);
           if(!Number.isFinite(c.speed+c.prog))throw Error(t.id+' invalid speed');

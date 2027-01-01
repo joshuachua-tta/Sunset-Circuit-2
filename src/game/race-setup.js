@@ -137,7 +137,7 @@ function chooseField() {
     const group = Math.floor(i / 4) * 4;
     const rank = group + 4 <= rivals.length ? group + [0, 3, 1, 2][i % 4] : i;
     const t = rivals.length > 1 ? rank / (rivals.length - 1) : 0;
-    const range = { Easy: .20, Medium: .12, Hard: .06 }[difficulty];
+    const range = { Easy: .10, Medium: .06, Hard: .06 }[difficulty];
     car.pace = 1 - range * t;
     car.spread = (i % 2 ? -1 : 1) * (1.1 + (i % 3)*.55);
     // Each driver has their own habits, so they don't all trace the same rail:
@@ -202,6 +202,7 @@ function resetDrive(car) {
 }
 
 function gridReset() {
+  packFront = -Infinity; packSplits.length = 0; packTime = 0;
   clearSkids();
   const beam = player.model?.beam;
   if (beam) {

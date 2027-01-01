@@ -100,12 +100,14 @@ Gameplay and scope
 - Difficulty scales car speed (Easy 0.8x / Medium 1x / Hard 1.2x), not the
   game clock; handling is the same on every difficulty. Easy must stay
   followable for young students. Race laps 2/3/4 by difficulty.
-- Hard AI laps slower than Joshua's clean Track Test lap by a set margin, so
-  students stay competitive: Easy tracks 3-5%, Medium 5-8%, Hard 9-12%,
-  Rally 3-7%, Hybrid 9-12%. Set it with `ease` in FOREST_CORNERS; Apex keeps
-  its own pace. Since rivals got the player's nitro (12-25) they are about 0.5% quicker; Sunset Circuit is just under, at 2.9%.
-- Rivals keep open gaps, so players overtake one car at a time (Joshua 12-23):
-  SPACING in ai/rivals.js. The AI is there for the feel of racing, not to block.
+- Rival pace (Joshua 01-01, replaces the 12-23 bands): Easy and Medium are for feeling at ease, Medium as much as Easy, so students
+  get used to its car speed. Set by `cruise` in RIVAL_STYLE (ai/rivals.js): Easy laps about 25% and Medium about 20% slower than an average car driven well.
+  Hard is quick but leaves room: 2-6% slower than Joshua's clean Track Test lap (Mirage Mile 9%), set by `ease` in FOREST_CORNERS.
+  Apex rivals and medal times (Platinum too) get no slowdown, ever.
+- Easy and Medium rivals keep small gaps, so players overtake one car at a time (Joshua 12-23, 01-02): SPACING in ai/rivals.js, about 0.9 s and 0.8 s.
+  Bigger gaps (1.4 and 1.2 s) felt far too big to Joshua. Hard rivals may race close together. The AI is there for the feel of racing, not to block.
+- Slight rubberband on Easy and Medium (Joshua 01-02): only while the player is in last place, rivals ease off by up to 8% (backmarkerFactor in ai/rivals.js). Never on Hard or Apex.
+- Rivals have five driving styles and overtake each other (ChatGPT 01-01): DRIVER_STYLES and passingLine in ai/rivals.js.
 - Race display (12-26): everything lives in `#hud` (fixed, z-index 10, no pointer events except on buttons) and is sized in `--u` (one design px at 1080p, a clamp()), not with `zoom`.
   Text goes through `hudText` at 20 Hz; the RPM arc and nitro bar run every frame from `--rpm` / `--boost`. No innerHTML, and no animated width/left/top, in the game loop.
   Changing numbers use the class `tnum` (font "SC2 Timing": Orbitron digits of equal width, because Orbitron has none). Never call it `num`; menus.css uses that.
