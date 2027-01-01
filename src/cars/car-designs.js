@@ -326,7 +326,7 @@ const DESIGNS = {
     P.doors = [[[.613,.912], [.63,.539], [.581,.368], [.529,.354], [-.57,.354], [-.69,.57], [-.868,.847], [-.884,.959]], [[-.225,.354], [-.225,.978]]];
     const W = 1.88, R = 0.406 * WHEEL_SIZE, WZ = 1.18;
     P.smooth = 3;
-    P.wheel = wheelSpec({ r: R, w: 0.34, x: 0.898, z: WZ, rim: 0x3a3d44, spokes: 8 });
+    P.wheel = wheelSpec({ r: R, w: 0.34, x: 0.838, z: WZ, rim: 0x3a3d44, spokes: 8 });
     const top = [[1.84, 0.36], [1.86, 0.7], [1.72, 0.84], [1.2, 0.88], [0.95, 0.9], [-1.6, 0.94], [-1.82, 0.9], [-1.84, 0.36]];
     bodyShell(P, top, 0.3, WZ, R + 0.07, R, W - 0.1, 0.06);
     const { cabin, mirror, trim, led, thruster, plate, mark, bar, detail, lamp, shape } = voltaParts(P);
@@ -368,7 +368,7 @@ const DESIGNS = {
     P.doors = [[[.626,.835], [.666,.607], [.613,.354], [.529,.308], [-.417,.367], [-.483,.412], [-.525,.677], [-.497,.864]]];
     const R = 0.375 * WHEEL_SIZE, WZ = 1.234;
     P.smooth = 3;
-    P.wheel = wheelSpec({ r: R, w: 0.34, x: 0.911, z: WZ, rim: 0xaab4c4, spokes: 5 });
+    P.wheel = wheelSpec({ r: R, w: 0.34, x: 0.85, z: WZ, rim: 0xaab4c4, spokes: 5 });
     const top = [[1.94, 0.32], [2, 0.51], [1.947, 0.655], [1.74, 0.766], [1.24, 0.814],
       [0.79, 0.822], [-0.36, 0.825], [-1.16, 0.908], [-1.56, 0.928], [-1.862, 0.865],
       [-1.968, 0.715], [-1.965, 0.474], [-1.884, 0.31]];
@@ -478,7 +478,7 @@ const DESIGNS = {
     P.doors = [[[.52,.858], [.547,.58], [.495,.367], [-.361,.348], [-.46,.415], [-.46,.883]]];
     const W = 1.92, R = 0.414 * WHEEL_SIZE, WZ = 1.36;
     P.smooth = 3;
-    P.wheel = wheelSpec({ r: R, w: 0.36, x: 0.927, z: WZ, rim: 0xb08d57, spokes: 6 });
+    P.wheel = wheelSpec({ r: R, w: 0.36, x: 0.872, z: WZ, rim: 0xb08d57, spokes: 6 });
     const top = [[2.15, 0.38], [2.13, 0.58], [1.95, 0.67], [1.05, 0.765], [0.78, 0.782], [0.35, 0.852], [-1.3, 0.9], [-1.95, 0.95], [-2.15, 0.9], [-2.17, 0.5], [-2.1, 0.36]];
     const { soften, roundCorners, detail, lamp, trim, bar, shape, badge, pipe, mirror, inlay, slat } = bodyParts(P);
     P.archSkin = 0.085;
@@ -496,11 +496,11 @@ const DESIGNS = {
       bar(0x676375, 1.93, 0.015, 0.021, 0, 1.485, -2.316); });
     chin(P, 1.016, .262, 2.29, 1.87, .045);
     trim(COL.grille, 1.07, 0.21, 0.127, 0, 0.439, 2.153);
-    for (const y of [0.39, 0.432, 0.474]) bar(0x545161, 0.97, 0.016, 0.015, 0, y, 2.216);
+    for (const y of [0.39, 0.432, 0.474]) bar(0x545161, 0.97, 0.016, 0.015, 0, y, 2.228);
     for (const s of [-1, 1]) {
       for (const z of [WZ, -WZ]) {
-        P.paint.push(soften(archFlare(P, s, z, 0.075, 0.965), true));
-        flareBolts(P, s, z, 0.075, 0.965, COL.trim);
+        P.paint.push(soften(archFlare(P, s, z, 0.045, 0.935), true));
+        flareBolts(P, s, z, 0.045, 0.935, COL.trim);
       }
       P.spoiler(() => { P.paint.push(shape([[-1.61, 1.34], [-1.79, 1.52], [-2.345, 1.605],
         [-2.342, 1.335], [-2.15, 1.153], [-1.784, 1.238]], 0.052, s));
@@ -515,7 +515,7 @@ const DESIGNS = {
         lamp(boxGeo(0.141, 0.036, 0.032, s * x, 0.698 + y * 0.93, 2.094 - y * 0.37, 0.38), COL.lamp);
       trim(COL.carbon, 0.268, 0.182, 0.128, s * 0.744, 0.427, 2.151);
       for (const y of [0.388, 0.453]) bar(COL.lens, 0.238, 0.019, 0.035, s * 0.744, y, 2.217);
-      for (const y of [0.49, 0.584]) bar(COL.carbon, 0.214, 0.027, 0.35, s * 0.889, y, 2.021, 0.28);
+      for (const y of [0.49, 0.584]) bar(COL.carbon, 0.19, 0.027, 0.35, s * 0.845, y, 2.021, 0.28);
       inlay(COL.grille, 1.64, 1.13, 0.365, s * 0.384, 0.012);
       for (let i = 0; i < 4; i++) slat(COL.trim, 0.352, 0.027, 0.045, s * 0.384, 1.56 - 0.11 * i, 0.016, 0.1);
     }
@@ -737,20 +737,20 @@ const DESIGNS = {
   // deck, shoulder and sill heights so the wings rise either side of the bonnet.
   drifter(P) {
     const R = .401 * WHEEL_SIZE, axle = 1.365, arch = R + .061;
-    P.wheel = wheelSpec({ r: R, w: .35, x: .89, z: axle, rim: 0xd9a441, spokes: 5 });
+    P.wheel = wheelSpec({ r: R, w: .35, x: .862, z: axle, rim: 0xd9a441, spokes: 5 });
     const { soften, panel, detail, lamp, trim, bar, shape, pipe, mirror } = bodyParts(P);
     const skin = skinMaker();
     // z, half width, centre height, outer ridge height, floor
     const sections = [
-      [-2.15,.839,.889,.879,.264], [-2.13,.889,.915,.908,.233],
-      [-2.04,.946,.929,.934,.204], [-1.82,.985,.928,.957,.19],
-      [-1.45,1,.909,.97,.178], [-1.16,.995,.891,.946,.171],
-      [-.92,.982,.867,.905,.169], [-.62,.94,.843,.857,.167],
-      [-.29,.903,.818,.812,.165], [.13,.899,.799,.789,.165],
-      [.63,.924,.778,.79,.165], [.92,.953,.761,.775,.165],
-      [1.24,.978,.72,.886,.165], [1.43,.976,.681,.884,.165],
-      [1.62,.956,.632,.833,.165], [1.81,.937,.582,.739,.165],
-      [2,.914,.534,.611,.165], [2.105,.865,.512,.54,.165],
+      [-2.15,.839,.889,.879,.264], [-2.13,.882,.915,.908,.233],
+      [-2.04,.922,.929,.934,.204], [-1.82,.95,.928,.957,.19],
+      [-1.45,.963,.909,.97,.178], [-1.16,.96,.891,.946,.171],
+      [-.92,.955,.867,.905,.169], [-.62,.945,.843,.857,.167],
+      [-.29,.935,.818,.812,.165], [.13,.931,.799,.789,.165],
+      [.63,.934,.778,.79,.165], [.92,.941,.761,.775,.165],
+      [1.24,.95,.72,.886,.165], [1.43,.95,.681,.884,.165],
+      [1.62,.938,.632,.833,.165], [1.81,.923,.582,.739,.165],
+      [2,.903,.534,.611,.165], [2.105,.865,.512,.54,.165],
       [2.15,.796,.49,.49,.18]
     ];
     const section = z => {
@@ -775,7 +775,6 @@ const DESIGNS = {
         const well = Math.abs(dz) <= arch + 1e-6;
         const lip = well ? R + Math.sqrt(Math.max(0, arch*arch-dz*dz)) : floor;
         const at = (x,y) => [s*x,y,z];
-        const waist = smooth01((1.14-Math.abs(z))/.64);
         const bulge = Math.max(0,r-h);
         const crest = r-.055;
         const flank = t => lerp(lip,crest,t);
@@ -784,17 +783,18 @@ const DESIGNS = {
         const u = clamp((-z-.35)/.515,0,1);
         const bottom = scoop ? .337 + .067*u + .238*smooth01((u-.69)/.38) : flank(.27);
         const top = scoop ? .353 + .449*u - .04*smooth01((u-.91)/.09) : flank(.65);
-        const recess = scoop ? .115 * Math.sin(Math.PI*u) : .009 * waist;
+        const recess = scoop ? .115 * Math.sin(Math.PI*u) : 0;
         // Cross-section runs from the centre of the deck over the shoulder,
         // down the door to the arch lip, then back underneath to the centre.
         const ring = [
           at(0,h), at(.36,h-.004), at(.46,h-.005+.12*bulge),
           at(.61,Math.max(lip+.024,h-.005+.54*bulge)),
-          at(Math.max(.625,w-.213),lerp(h,r,.85)), at(w-.115,r),
-          at(w-.065,r-.007), at(w-.026,r-.023), at(w-.008,crest),
-          at(w-.006,lerp(crest,top,.38)), at(w-.012,top),
-          at(w-.021-recess,lerp(top,bottom,.16)), at(w-.018-recess,lerp(top,bottom,.84)),
-          at(w-.014,bottom), at(w-.009,flank(.105)), at(w-.008,lip+.012),
+          at(Math.max(.625,w-.213),lerp(h,r,.85)), at(w-.13,r),
+          at(w-.085,r-.007), at(w-.05,r-.023), at(w-.03,crest),
+          // the side widens very slightly in one smooth curve down to the sill (Joshua 01-02)
+          at(w-.018,lerp(crest,top,.38)), at(w-.008,top),
+          at(w-.005-recess,lerp(top,bottom,.16)), at(w+.002-recess,lerp(top,bottom,.84)),
+          at(w+.004,bottom), at(w+.005,flank(.105)), at(w+.003,lip+.012),
           at(w-.026,lip), at(.61,lip), at(.61,floor), at(0,floor)
         ];
         if (prev) {
@@ -880,7 +880,7 @@ const DESIGNS = {
           point((j+1)/n,.004),point((j+1)/n,-.004),[s,0,0]);
       }
       detail(seam.geo('dark'),COL.trim);
-      bar(COL.trim,.043,.032,.143,s*.89,.726,-.168);
+      bar(COL.trim,.043,.032,.143,s*.917,.726,-.168);
       bar(COL.trim,.119,.041,.075,s*.774,.857,.592);
       mirror(s,.883,.888,.59);
     }
@@ -903,7 +903,7 @@ const DESIGNS = {
     P.doors = [[[.5,.828], [.51,.672], [.48,.508]], [[-.48,.844], [-.48,.51]]];
     const W = 1.72, R = 0.368 * WHEEL_SIZE, WZ = 1.2;
     P.smooth = 3;
-    P.wheel = wheelSpec({ r: R, w: 0.3, x: 0.822, z: WZ, rim: 0xd5d8de, spokes: 8 });
+    P.wheel = wheelSpec({ r: R, w: 0.3, x: 0.775, z: WZ, rim: 0xd5d8de, spokes: 8 });
     const top = [[2.0, 0.4], [2.0, 0.62], [1.9, 0.7], [0.75, 0.8], [0.55, 0.81], [-1.55, 0.86], [-1.93, 0.875], [-2.0, 0.87], [-2.02, 0.84], [-2.0, 0.76], [-2.0, 0.38]];
     const { soften, roundCorners, panel, detail, lamp, trim, bar, shape, badge, pipe, mirror } = bodyParts(P);
     bodyShell(P, top, 0.3, WZ, R + 0.06, R, W - 0.1, 0.04);
@@ -917,18 +917,17 @@ const DESIGNS = {
     chin(P, .875, .284, 2.14, 1.739);
     for (const s of [-1, 1]) {
       detail(shape([[.82,.27],[.72,.331],[-.65,.33],[-.818,.39],[-.797,.26]],.069,s*.826),COL.carbon);
-      for (const z of [WZ, -WZ]) P.paint.push(soften(archFlare(P, s, z, .04, .844), true));
     }
     trim(COL.grille, 0.94, 0.09, 0.08, 0, 0.58, 2.028);
-    trim(COL.carbon, 1.74, 0.18, 0.14, 0, 0.42, 2.05);
+    trim(COL.carbon, 1.69, 0.18, 0.14, 0, 0.42, 2.05);
     trim(COL.grille, 0.84, 0.12, 0.032, 0, 0.42, 2.118);
     for (const y of [0.398, 0.441]) bar(COL.lens, 0.8, 0.014, 0.02, 0, y, 2.132);
     // Two-tone tail: a smoked lamp panel with the plate in the middle, a painted bumper with a rub strip and
     // a black valance, a rear wiper and a single tip.
     trim(COL.carbon, 1.66, 0.246, 0.075, 0, 0.675, -2.021);
-    P.paint.push(panel(1.75, 0.16, 0.14, 0, 0.468, -2.05));
-    trim(COL.carbon, 1.7, 0.13, 0.12, 0, 0.335, -2.035);
-    trim(COL.carbon, 1.764, 0.03, 0.147, 0, 0.5, -2.05);
+    P.paint.push(panel(1.665, 0.16, 0.14, 0, 0.468, -2.05));
+    trim(COL.carbon, 1.63, 0.13, 0.12, 0, 0.335, -2.035);
+    trim(COL.carbon, 1.68, 0.03, 0.147, 0, 0.5, -2.05);
     badge(0.752, -2.064);
     bar(COL.plate, 0.44, 0.112, 0.02, 0, 0.645, -2.064);
     pipe(0.5, 0.306, -2.14, 0.058);
@@ -939,7 +938,7 @@ const DESIGNS = {
       P.paint.push(shape([[1.87, 0.712], [1.87, 0.91], [1.76, 0.91], [1.47, 0.755]], 0.405, x));
       trim(COL.carbon, 0.38, 0.16, 0.052, x, 0.822, 1.879);
       lamp(panel(0.306, 0.104, 0.024, x, 0.824, 1.906), COL.lamp);
-      lamp(panel(0.19, 0.06, 0.028, s * 0.706, 0.453, 2.122), COL.amber);
+      lamp(panel(0.19, 0.06, 0.028, s * 0.69, 0.453, 2.122), COL.amber);
       lamp(panel(0.53, 0.078, 0.026, s * 0.54, 0.744, -2.062), COL.red);
       trim(0x4a1520, 0.35, 0.104, 0.022, s * 0.63, 0.633, -2.062);
       trim(0x5c3218, 0.15, 0.104, 0.022, s * 0.36, 0.633, -2.062);

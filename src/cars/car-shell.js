@@ -466,9 +466,9 @@ function glazedCabin(P, roof, width, bevel, round, side, over, soften) {
 // crest over each axle, door scallop depth, roof taper, corner radius effect
 // and skirt drop. The Pegasus has its own loft and the Oasis an open frame.
 const BODY_FORM = {
-  minos:    [.84, .070, .085, .052, .000, .032, .155, .085, .065],
-  kuruma:   [.84, .024, .054, .048, .057, .054, .088, .036, .052],
-  raijin:   [.90, .060, .087, .045, .069, .053, .144, .145, .067],
+  minos:    [.84, .040, .034, .052, .000, .024, .155, .085, .065],
+  kuruma:   [.84, .012, .030, .034, .040, .040, .088, .036, .052],
+  raijin:   [.90, .020, .032, .032, .044, .040, .144, .145, .067],
   mallardo: [.80, .037, .060, .058, .068, .060, .054, .124, .058],
   zeno:     [.82, .024, .044, .021, .065, .054, .091, .102, .044],
   donza:    [.83, .010, .009, .070, .059, .067, .076, .087, .052],
@@ -481,8 +481,8 @@ const BODY_FORM = {
   eagle:    [.84, .008, .029, .029, .039, .063, .101, .067, .012],
   rocket:   [.76, .002, .010, .050, .053, .069, .082, .099, .018],
   dyna:     [1.0, .084, .083, .042, .016, .045, .125, .101, .042],
-  watta:    [.94, .084, .101, .049, .045, .036, .161, .169, .028],
-  ampera:   [.89, .077, .119, .073, .083, .058, .175, .187, .066],
+  watta:    [.94, .026, .034, .026, .018, .030, .161, .125, .028],
+  ampera:   [.89, .022, .040, .042, .040, .046, .175, .140, .066],
   omega:    [.79, .000, .018, .026, .041, .054, .066, .056, .032]
 };
 
@@ -495,8 +495,16 @@ function coachwork(P, id, ease) {
   const bell = t => Math.exp(-t * t);
   // a tall windscreen (Joshua 12-31): these fenders only rise ahead of its foot, from this far forward
   const foot = { ampera: .85, rocket: .85, watta: .85, volta: 1.05, kuruma: .75, raijin: .85 }[id], cowl = z => foot ? ease((z - foot) / .35) : 1;
+  // full sides (Joshua 01-02): this much wider, and level, from the front door edge to the rear bumper, so they never look caved in
+  const full = { watta: .036, ampera: .036, minos: .034, kuruma: .034, raijin: .036 }[id] || 0;
+  // softly swelling sides (Joshua 01-02, no hourglass, very subtle): one smooth curve down the whole side, from the shoulder
+  // to the sill, that ends this much wider; the nose and tail corners wrap inwards less on the same curve
+  // [extra width, less wrap, height of the curve, how early it swells]
+  const swell = { watta: [.026, .62, .66, 1.4], ampera: [.04, .8, .8, 1], minos: [.022, .6, .66, 1.4], kuruma: [.055, .8, .8, 1], raijin: [.03, .35, .7, 1.2] }[id];
   return (x, y, z) => {
     const u = Math.abs(x), l = Math.abs(z), side = Math.sign(x);
+    const low = swell ? 1 - (1 - clamp((belt - y) / swell[2], 0, 1)) ** swell[3] : 0;
+    const fill = full && ease((axle - .2 - z) / .5);
     const frontHalf = z > 0, wing = bell((l - axle) / (frontHalf ? .53 : .61));
     const door = ease((axle - l) / (wedge ? .62 : .82));
     // Ease into the pillars without bending the middle of the windows.
@@ -506,16 +514,16 @@ function coachwork(P, id, ease) {
     // A high shoulder and a rising hollow below it. Keep the lower edge
     // and the wheel openings proud of the door.
     const waist = belt - (utility ? .17 : .125) - (utility ? .012 : wedge ? .104 : .048) * z;
-    const haunch = wing * (frontHalf ? front : rear);
-    const ridge = .019 * bell((y - waist) / .143) * (1 - .82 * wing);
-    const scoop = inset * bell((y - (waist - .222)) / (utility ? .26 : .195)) * door;
+    const haunch = lerp(wing * (frontHalf ? front : rear), full, fill);
+    const ridge = .019 * bell((y - waist) / .143) * (1 - .82 * wing) * (1 - fill);
+    const scoop = inset * bell((y - (waist - .222)) / (utility ? .26 : .195)) * door * (1 - fill);
     const skirt = ease((.44 - y) / .2);
-    const relief = haunch * (.88 + .12 * bell((y - waist) / .26)) + ridge - scoop + .014 * skirt;
+    const relief = haunch * (.88 + .12 * bell((y - waist) / .26)) + ridge - scoop + (swell ? swell[0] * low : .014 * skirt);
     // Raise the fender crowns while keeping the middle of the bonnet low.
     // Curve the ends in plan view, leaving the centre of the lamp panel flat.
     const crest = wing * (frontHalf ? hood * cowl(z) : tail) * ease((y - .39) / .39);
     const nose = ease((l - axle - .24) / .53);
-    const wrap = corner * nose * Math.max(0, (u - .31) / .66) ** 2;
+    const wrap = corner * (1 - .45 * fill * (id === 'raijin' ? 1 - roof : 1)) * (1 - (swell ? swell[1] * low : 0)) * nose * Math.max(0, (u - .31) / .66) ** 2;
     const cabin = roof * ease((axle + .54 - l) / .48);
     const archTop = ease((u - .345) / .394) - .45 * ease((u - .795) / .237);
     const X = x * (1 - taper * cabin) + side * (flank * relief * (1 - roof) - .48 * wrap);
@@ -569,7 +577,7 @@ function sculptBody(P, id) {
     const corner = .225 * Math.max(0, u + length - end - body.max.x + radius) ** 2 / radius;
     const roof = clamp(y - (sport ? .75 : .95), 0, .56) * unit(1.95 + z);
     const arch = Math.exp(-((length - 1.35) ** 2) / .24);
-    const shoulder = (.046 + .048 * arch) * Math.max(0, 1 - ((y - .66) / .55) ** 2);
+    const shoulder = (.046 + (id === 'kuruma' ? .008 : .048) * arch) * Math.max(0, 1 - ((y - .66) / .55) ** 2);
     const width = shoulder - (sport ? .33 : .19) * roof * roof - .023 * Math.max(0, length - 1.38) ** 2;
     let X = x + weight * (x * bow * width - Math.sign(x) * corner);
     let Y = y - weight * bow * .078 * x * x * unit((y - .39) * 2.2);
