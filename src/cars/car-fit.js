@@ -115,13 +115,13 @@ function sidePanel(pts, s, x0, x1, bevel = 0.012) {
   return geo;
 }
 // A flat-faced flare round a wheel arch, broadest over the top of the wheel.
-function archFlare(P, s, wz, band, x1) {
+function archFlare(P, s, wz, band, x1, x0 = P.sideX - 0.02) {
   const { R, r, floor } = P.wells, pts = [], a0 = Math.asin(clamp((floor + 0.012 - R) / r, -1, 1));
   for (const out of [true, false]) for (let i = 0; i <= 14; i++) {
     const a = a0 + (Math.PI - 2 * a0) * (out ? i : 14 - i) / 14, q = out ? r + band * (0.55 + 0.45 * Math.max(0, Math.sin(a))) : r - 0.004;
     pts.push([wz + Math.cos(a) * q * ARCH_KZ, Math.max(floor + 0.012, R + Math.sin(a) * q)]);
   }
-  return sidePanel(tidyLine(pts, true), s, P.sideX - 0.02, x1);
+  return sidePanel(tidyLine(pts, true), s, x0, x1);
 }
 // round bolt heads along a flare
 function flareBolts(P, s, wz, band, x1, colour) {

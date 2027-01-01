@@ -409,7 +409,7 @@ function makeCarModel(colour, design, custom) {
     this.position.y = clamp(y, w.r - SUSP_DOWN, w.r + SUSP_UP);
     THREE.Object3D.prototype.updateMatrix.call(this);
   };
-  for (const z of [w.z, -w.z]) for (const x of [-wx, wx]) {
+  for (const z of [w.z, -w.z]) for (const x of z < 0 ? [(w.rearIn || 0) - wx, wx - (w.rearIn || 0)] : [-wx, wx]) {
     const pivot = new THREE.Group();
     pivot.position.set(x, w.r, z);
     pivot.updateMatrix = seatWheel;

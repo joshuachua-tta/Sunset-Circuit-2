@@ -133,7 +133,8 @@ function archLine(wz, R, r, y) {
 // Take away the part of loose triangles that would show inside a wheel well (P.wells, set by bodyShell).
 function outsideWells(P, pos) {
   if (!P.wells) return pos;
-  const { zones } = P.wells, out = [];
+  const { room = 0 } = P.wells, out = [];      // room: how much higher the bodywork's curves lift the arch
+  const zones = P.wells.zones.map(({ x, lines }) => ({ x, lines: room ? lines.map(l => l.map(([z, y]) => [z, y + room])) : lines }));
   const cut = (poly, d) => {                         // split a polygon by the sign of d(point): [outside, inside]
     const a = [], b = [];
     poly.forEach((p, i) => {
@@ -177,7 +178,7 @@ function overArch(P, pts, more = 0) {
     const seq = pts.slice(start).concat(pts.slice(0, start)), meet = (a, b) => { let lo = 0, hi = 1; for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2, p = [a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m]; if (far(p) >= 0) lo = m; else hi = m; } return [a[0] + (b[0] - a[0]) * lo, a[1] + (b[1] - a[1]) * lo]; };
     const ins = seq.findIndex(p => far(p) < 0), last = seq.length - 1 - seq.slice().reverse().findIndex(p => far(p) < 0);
     const a = meet(seq[(ins + n - 1) % n], seq[ins]), b = meet(seq[(last + 1) % n], seq[last]);
-    const ang = p => Math.atan2(p[1] - R, (p[0] - wz) / ARCH_KZ), A = ang(a), B = ang(b), steps = Math.max(1, Math.round(Math.abs(B - A) / Math.PI * ARCH_N)), arc = [];
+    const ang = p => { const t = Math.atan2(p[1] - R, (p[0] - wz) / ARCH_KZ); return t < -Math.PI / 2 ? t + 2 * Math.PI : t; }, A = ang(a), B = ang(b), steps = Math.max(1, Math.round(Math.abs(B - A) / Math.PI * ARCH_N)), arc = [];
     for (let k = 0; k <= steps; k++) { const t = A + (B - A) * k / steps; arc.push([wz + Math.cos(t) * q * ARCH_KZ, R + Math.sin(t) * q]); }
     pts = seq.slice(0, ins).concat(arc, seq.slice(last + 1));
   }
@@ -422,7 +423,7 @@ function bodyShell(P, top, y0, WZ, archR, R, width, bevel) {
       for (let k = 1; k < N; k++) skin.tri('dark', [s * deep, under[0][1], under[0][0]], [s * deep, under[k][1], under[k][0]], [s * deep, under[k + 1][1], under[k + 1][0]], [s, 0, 0]);
     }
   });
-  P.line = deck;
+  P.line = deck; P.side = side.map(p => [p[0], p[1]]);
   P.deck = z => lineAt(deck, z);
   P.sideX = half;
   skin.done(P);
@@ -505,6 +506,12 @@ function coachwork(P, id, ease) {
     mallardo: [.06, .7, .8, 1], zeno: [.035, .5, .8, 1], donza: [.02, .1, .8, 1], volta: [.065, .6, .8, 1],
     buck: [.04, .7, .8, 1], gt: [.035, .6, .8, 1], eagle: [.045, .5, .8, 1], rocket: [.04, .4, .8, 1],
     dune: [.022, .5, .8, 1], rally: [.035, .6, .8, 1], scorpion: [.026, .5, .8, 2] }[id];
+  // bumpers (Joshua 01-02): the Omega's carry the width of its fenders on to both ends
+  // [extra width, less wrap]
+  const ends = { omega: [.022, .5] }[id];
+  // the Dyna's rear is 80% of the way back to the straight, boxy one it was drawn with (Joshua 01-02), from behind the doors on
+  const plain = id === 'dyna' ? z => .8 * ease((-.25 - z) / .45) : null;
+  const even = id === 'omega';      // straight fender tops and a flat face behind the headlights (Joshua 01-02)
   return (x, y, z) => {
     const u = Math.abs(x), l = Math.abs(z), side = Math.sign(x);
     const low = swell ? 1 - (1 - clamp((belt - y) / swell[2], 0, 1)) ** swell[3] : 0;
@@ -519,7 +526,7 @@ function coachwork(P, id, ease) {
     // and the wheel openings proud of the door.
     const waist = belt - (utility ? .17 : .125) - (utility ? .012 : wedge ? .104 : .048) * z;
     const haunch = lerp(wing * (frontHalf ? front : rear), full, fill);
-    const ridge = .019 * bell((y - waist) / .143) * (1 - .82 * wing) * (1 - fill);
+    const ridge = .019 * bell((y - waist) / .143) * (1 - .82 * wing) * (1 - fill) * (even ? door : 1);
     const scoop = inset * bell((y - (waist - .222)) / (utility ? .26 : .195)) * door * (1 - fill);
     const skirt = ease((.44 - y) / .2);
     const relief = haunch * (.88 + .12 * bell((y - waist) / .26)) + ridge - scoop + (swell ? swell[0] * low : .014 * skirt);
@@ -527,14 +534,16 @@ function coachwork(P, id, ease) {
     // Curve the ends in plan view, leaving the centre of the lamp panel flat.
     const crest = wing * (frontHalf ? hood * cowl(z) : tail) * ease((y - .39) / .39);
     const nose = ease((l - axle - .24) / .53);
-    const wrap = corner * (1 - .45 * fill * (id === 'raijin' ? 1 - roof : 1)) * (1 - (swell ? swell[1] * low : 0)) * nose * Math.max(0, (u - .31) / .66) ** 2;
+    const out = ends ? ease((l - axle - .18) / .3) * flank * ends[0] : 0;
+    const wrap = corner * (1 - (ends ? ends[1] : 0)) * (1 - .45 * fill * (id === 'raijin' ? 1 - roof : 1)) * (1 - (swell ? swell[1] * low : 0)) * nose * Math.max(0, even ? (u - .76) / .22 : (u - .31) / .66) ** 2;
     const cabin = roof * ease((axle + .54 - l) / .48);
-    const archTop = ease((u - .345) / .394) - .45 * ease((u - .795) / .237);
-    const X = x * (1 - taper * cabin) + side * (flank * relief * (1 - roof) - .48 * wrap);
-    const Y = y + (crest * archTop - .022 * flank * flank * ease((y - .54) / .24)) * (1 - roof)
+    const archTop = even ? ease((u - .3) / .2) : ease((u - .345) / .394) - .45 * ease((u - .795) / .237);
+    const X = x * (1 - taper * cabin) + side * (flank * relief * (1 - roof) + out - .48 * wrap);
+    const Y = y + (crest * archTop - (even ? 0 : .022) * flank * flank * ease((y - .54) / .24)) * (1 - roof)
       - drop * ease((.55 - y) / .315);
     const Z = z - Math.sign(z) * wrap - rake * cabin * ease((z + .23) / .62);
-    return [X, Y, Z];
+    const back = plain ? plain(z) : 0;
+    return back ? [lerp(X, x, back), lerp(Y, y, back), lerp(Z, z, back)] : [X, Y, Z];
   };
 }
 
@@ -574,7 +583,7 @@ function sculptBody(P, id) {
   const bounds = list => list.reduce((b, g) => b.union(g.boundingBox), new THREE.Box3());
   const body = bounds(P.paint), glass = bounds(P.glass);
   const sport = !['dune', 'rally', 'oasis', 'gt', 'buck'].includes(id);
-  const radius = id === 'kuruma' ? .14 : sport ? .52 : .38;
+  const radius = id === 'kuruma' ? .14 : id === 'omega' ? .2 : sport ? .52 : .38;
   const unit = t => clamp(t, 0, 1);
   const ease = t => { t = unit(t); return t * t * (3 - 2 * t); };
   const form = BODY_FORM[id] && coachwork(P, id, ease);
@@ -606,15 +615,16 @@ function sculptBody(P, id) {
       case 'donza': weight = ease((1.82 - length) / .64); break;
       case 'gt': case 'eagle': weight = 1 - unit((-z - .25) / .45) * unit((y - .51) / .24); break;
     }
-    const end = z > 0 ? body.max.z : -body.min.z;
+    // the Omega's fenders are level across, so the bow stops at their inner edge (Joshua 01-02)
+    const end = z > 0 ? body.max.z : -body.min.z, x2 = id === 'omega' ? Math.min(u, .5) ** 2 : x * x;
     const corner = .225 * Math.max(0, u + length - end - body.max.x + radius) ** 2 / radius;
     const roof = clamp(y - (sport ? .75 : .95), 0, .56) * unit(1.95 + z);
     const arch = Math.exp(-((length - 1.35) ** 2) / .24);
     const shoulder = (.046 + (['kuruma', 'mallardo', 'zeno', 'donza', 'volta', 'gt', 'eagle', 'rocket', 'dune', 'rally', 'scorpion'].includes(id) ? .008 : .048) * arch) * Math.max(0, 1 - ((y - .66) / .55) ** 2);
     const width = shoulder - (sport ? .33 : .19) * roof * roof - .023 * Math.max(0, length - 1.38) ** 2;
     let X = x + weight * (x * bow * width - Math.sign(x) * corner);
-    let Y = y - weight * bow * .078 * x * x * unit((y - .39) * 2.2);
-    let Z = z - weight * Math.sign(z) * (corner + bow * .043 * x * x * Math.max(0, length - 1.22));
+    let Y = y - weight * bow * .078 * x2 * unit((y - .39) * 2.2);
+    let Z = z - weight * Math.sign(z) * (corner + bow * .043 * x2 * Math.max(0, length - 1.22));
     if (id === 'kuruma') Y += .05 * unit((.59 - y) / .295);
     if (id === 'zeno') {
       Y -= .1 * ease((y - .38) / .4) * ease((1.76 + z) / .85) * ease((1.2 - z) / .5) * ease((1.1 - y) / .28);
@@ -681,8 +691,8 @@ function sculptBody(P, id) {
     // Keep extra samples on curved panels. Short trim pieces need only
     // follow the surface, and subdivision of hidden faces adds no detail.
     const curved = form && (geo.skin || geo.seated || P.paint.includes(geo));
-    const minEdge2 = !form ? .0324 : curved ? .0225 : .0529;
-    const tolerance = !form ? .012 : curved ? .006 : .009;
+    const minEdge2 = geo.fine ? .0036 : !form ? .0324 : curved ? .0225 : .0529;
+    const tolerance = geo.fine ? .0012 : !form ? .012 : curved ? .006 : .009;
     const { position, normal: normals } = (geo.index ? geo.toNonIndexed() : geo).attributes;
     const pos = [], nor = [];
     function emit({ p, n }) {
