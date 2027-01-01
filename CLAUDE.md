@@ -135,6 +135,10 @@ Gameplay and scope
   plates on top. Side trim is seated on the bodywork by `seatSides`. Race numbers sit level at
   the spots in NUMBERS (car-fit.js), clear of door lines and handles. Art on the paint takes
   its depth from `onPaint(level)` in vinyls.js.
+- Lamps and exhausts are never bent with the body (Joshua 01-02): round stays round, square stays square. `lampGroups` in car-shell.js finds them by
+  itself and moves each lamp with its bezel as one piece. Sides never pinch in like an hourglass: from the windows down they stay level or widen a little.
+- Lights, logos and the Kuruma's plate look painted on, never like blocks standing on the body (Joshua 01-02): `flattenDrawings` in car-shell.js presses them onto
+  the surface behind them. New logos go through `logo(...)` in car-designs.js. Exhausts, pop-up housings and separate spotlights (`geo.pod`, `geo.solid`) stay solid.
 - Reverse tracks = flipped time of day (night, except Midnight Docks reverse
   = day). New tracks get checkpoints, reverse, night lighting and leaderboard
   boards automatically: keep it that way.

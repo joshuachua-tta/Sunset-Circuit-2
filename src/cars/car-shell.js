@@ -469,17 +469,17 @@ const BODY_FORM = {
   minos:    [.84, .040, .034, .052, .000, .024, .155, .085, .065],
   kuruma:   [.84, .012, .030, .034, .040, .040, .088, .036, .052],
   raijin:   [.90, .020, .032, .032, .044, .040, .144, .145, .067],
-  mallardo: [.80, .037, .060, .058, .068, .060, .054, .124, .058],
-  zeno:     [.82, .024, .044, .021, .065, .054, .091, .102, .044],
-  donza:    [.83, .010, .009, .070, .059, .067, .076, .087, .052],
-  volta:    [.79, .008, .025, .049, .072, .068, .038, .098, .045],
-  dune:     [1.2, .064, .080, .022, .012, .022, .078, .067, .012],
-  rally:    [1.0, .077, .100, .045, .044, .044, .112, .108, .022],
-  scorpion: [1.2, .090, .106, .038, .026, .031, .086, .118, .018],
-  buck:     [.92, .060, .097, .024, .073, .052, .142, .078, .059],
-  gt:       [.95, .011, .038, .042, .070, .052, .139, .094, .060],
-  eagle:    [.84, .008, .029, .029, .039, .063, .101, .067, .012],
-  rocket:   [.76, .002, .010, .050, .053, .069, .082, .099, .018],
+  mallardo: [.80, .014, .030, .044, .046, .050, .054, .124, .058],
+  zeno:     [.82, .008, .016, .016, .046, .044, .091, .102, .044],
+  donza:    [.83, .000, .006, .060, .046, .055, .076, .125, .052],
+  volta:    [.79, .006, .020, .040, .052, .056, .038, .098, .045],
+  dune:     [1.2, .026, .032, .018, .012, .016, .078, .067, .012],
+  rally:    [1.0, .026, .036, .034, .034, .034, .112, .108, .022],
+  scorpion: [1.2, .032, .038, .028, .020, .022, .086, .076, .018],
+  buck:     [.92, .020, .030, .020, .050, .042, .142, .078, .059],
+  gt:       [.95, .006, .018, .032, .050, .042, .139, .094, .060],
+  eagle:    [.84, .004, .014, .022, .032, .050, .101, .067, .012],
+  rocket:   [.76, .000, .006, .040, .042, .056, .082, .099, .018],
   dyna:     [1.0, .084, .083, .042, .016, .045, .125, .101, .042],
   watta:    [.94, .026, .034, .026, .018, .030, .161, .125, .028],
   ampera:   [.89, .022, .040, .042, .040, .046, .175, .140, .066],
@@ -496,11 +496,15 @@ function coachwork(P, id, ease) {
   // a tall windscreen (Joshua 12-31): these fenders only rise ahead of its foot, from this far forward
   const foot = { ampera: .85, rocket: .85, watta: .85, volta: 1.05, kuruma: .75, raijin: .85 }[id], cowl = z => foot ? ease((z - foot) / .35) : 1;
   // full sides (Joshua 01-02): this much wider, and level, from the front door edge to the rear bumper, so they never look caved in
-  const full = { watta: .036, ampera: .036, minos: .034, kuruma: .034, raijin: .036 }[id] || 0;
+  const full = { watta: .036, ampera: .036, minos: .034, kuruma: .034, raijin: .036, mallardo: .032, zeno: .014, donza: .008, volta: .024,
+    buck: .036, gt: .024, eagle: .024, rocket: .018, dune: .034, rally: .038, scorpion: .038 }[id] || 0;
   // softly swelling sides (Joshua 01-02, no hourglass, very subtle): one smooth curve down the whole side, from the shoulder
   // to the sill, that ends this much wider; the nose and tail corners wrap inwards less on the same curve
   // [extra width, less wrap, height of the curve, how early it swells]
-  const swell = { watta: [.026, .62, .66, 1.4], ampera: [.04, .8, .8, 1], minos: [.022, .6, .66, 1.4], kuruma: [.055, .8, .8, 1], raijin: [.03, .35, .7, 1.2] }[id];
+  const swell = { watta: [.026, .62, .66, 1.4], ampera: [.04, .8, .8, 1], minos: [.022, .6, .66, 1.4], kuruma: [.055, .8, .8, 1], raijin: [.03, .35, .7, 1.2],
+    mallardo: [.06, .7, .8, 1], zeno: [.035, .5, .8, 1], donza: [.02, .1, .8, 1], volta: [.065, .6, .8, 1],
+    buck: [.04, .7, .8, 1], gt: [.035, .6, .8, 1], eagle: [.045, .5, .8, 1], rocket: [.04, .4, .8, 1],
+    dune: [.022, .5, .8, 1], rally: [.035, .6, .8, 1], scorpion: [.026, .5, .8, 2] }[id];
   return (x, y, z) => {
     const u = Math.abs(x), l = Math.abs(z), side = Math.sign(x);
     const low = swell ? 1 - (1 - clamp((belt - y) / swell[2], 0, 1)) ** swell[3] : 0;
@@ -532,6 +536,35 @@ function coachwork(P, id, ease) {
     const Z = z - Math.sign(z) * wrap - rake * cabin * ease((z + .23) / .62);
     return [X, Y, Z];
   };
+}
+
+// The lamps and exhausts at both ends of a car, each as { geos, pipe }: a lamp with the bezel, rings and pop-up housing round it.
+function lampGroups(P, parts) {
+  const tips = new Set(P.tips.map(t => t.geo)), lights = new Set(P.light.map(l => l[0])), group = new Map();
+  const size = g => g.boundingBox.getSize(new THREE.Vector3());
+  const small = parts.filter(g => {
+    const { min, max } = g.boundingBox, d = size(g);
+    return min.x * max.x > 0 && Math.min(Math.abs(min.z), Math.abs(max.z)) > 1.25 && min.z * max.z > 0 && d.x < .75 && d.y < .6 && d.z < .6;
+  });
+  // how much of a's front view b covers, where the two also meet lengthwise
+  const cover = (a, b) => {
+    const p = a.boundingBox, q = b.boundingBox, side = (k, gap) => Math.min(p.max[k], q.max[k]) - Math.max(p.min[k], q.min[k]) + gap;
+    return side('z', .03) < 0 || side('x', .004) < 0 || side('y', .004) < 0 ? 0 : Math.max(.001, side('x', 0) * side('y', 0) / (size(a).x * size(a).y));
+  };
+  const join = (a, b) => {
+    const from = group.get(b), to = group.get(a);
+    if (from !== to) for (const g of from.geos) { to.geos.push(g); group.set(g, to); }
+  };
+  const seeds = small.filter(g => lights.has(g) || tips.has(g));
+  for (const g of small) group.set(g, { geos: [g] });
+  for (const a of seeds) for (const b of small)
+    if (a !== b && (lights.has(a) && lights.has(b) ? cover(a, b) : cover(a, b) > .5)) join(a, b);
+  // and the small trim lying on any of those
+  const inside = small.filter(g => !seeds.includes(g) && group.get(g).geos.length === 1);
+  for (const a of inside) for (const b of small) if (a !== b && !inside.includes(b) && cover(a, b) > .6) { join(b, a); break; }
+  const out = [...new Set(seeds.map(g => group.get(g)))];
+  for (const g of out) g.pipe = g.geos.some(geo => tips.has(geo) && !lights.has(geo));         // an electric car's slot sits in its lamp
+  return out;
 }
 
 // Shape the finished panels together so the glass, seals and trim follow the paint.
@@ -577,7 +610,7 @@ function sculptBody(P, id) {
     const corner = .225 * Math.max(0, u + length - end - body.max.x + radius) ** 2 / radius;
     const roof = clamp(y - (sport ? .75 : .95), 0, .56) * unit(1.95 + z);
     const arch = Math.exp(-((length - 1.35) ** 2) / .24);
-    const shoulder = (.046 + (id === 'kuruma' ? .008 : .048) * arch) * Math.max(0, 1 - ((y - .66) / .55) ** 2);
+    const shoulder = (.046 + (['kuruma', 'mallardo', 'zeno', 'donza', 'volta', 'gt', 'eagle', 'rocket', 'dune', 'rally', 'scorpion'].includes(id) ? .008 : .048) * arch) * Math.max(0, 1 - ((y - .66) / .55) ** 2);
     const width = shoulder - (sport ? .33 : .19) * roof * roof - .023 * Math.max(0, length - 1.38) ** 2;
     let X = x + weight * (x * bow * width - Math.sign(x) * corner);
     let Y = y - weight * bow * .078 * x * x * unit((y - .39) * 2.2);
@@ -627,7 +660,7 @@ function sculptBody(P, id) {
   }
   // The Scorpion's windows are cut into its body: that is even from just under the glass up, and eases into the curves below.
   const upper = (x, y, z) => {
-    const t = ease((y - low + .15) / .13), p = bend(x, y, z);
+    const t = ease((y - low + .32) / .3), p = bend(x, y, z);
     return t ? flat(x, y, z).map((v, i) => p[i] + (v - p[i]) * t) : p;
   };
   const whole = id === 'scorpion' ? upper : bend;
@@ -690,7 +723,133 @@ function sculptBody(P, id) {
     geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     geo.computeBoundingBox();
   }
-  for (const part of [...P.paint, ...P.glass, ...P.detail, ...P.light]) {
-    if (form || !P.own.has(part)) reshape(Array.isArray(part) ? part[0] : part);
+  // Headlights, tail lights and exhausts keep the exact shape they were drawn in (Joshua 01-02): round stays round and
+  // square stays square. Each lamp moves as one piece with its bezel, to where the curves put it, and only turns to face
+  // the way the bodywork does there. Exhausts don't turn. Light bars across the middle of the car still follow its curves.
+  const parts = [...P.paint, ...P.glass, ...P.detail, ...P.light].filter(part => form || !P.own.has(part)).map(part => Array.isArray(part) ? part[0] : part);
+  const placed = new Set(lampGroups(P, parts).flatMap(({ geos, pipe }) => {
+    const box = bounds(geos), mid = box.getCenter(new THREE.Vector3()), half = box.getSize(new THREE.Vector3()).multiplyScalar(.5);
+    const at = (i, j) => whole(mid.x + i * half.x, mid.y + j * half.y, mid.z), sum = new THREE.Vector3();
+    const [left, right, down, up] = [at(-.8, 0), at(.8, 0), at(0, -.8), at(0, .8)];
+    for (const q of [left, right, down, up]) sum.add(new THREE.Vector3(...q));
+    const wide = right[0] - left[0], scale = pipe ? 1 : clamp(wide / (1.6 * half.x), .85, 1);
+    const yaw = pipe ? 0 : clamp(Math.atan2(left[2] - right[2], wide), -.18, .18), pitch = pipe ? 0 : Math.atan2(up[2] - down[2], up[1] - down[1]);
+    // no further out than the curves would have put its outer edge
+    const x = sum.x / 4, edge = Math.abs(at(Math.sign(mid.x), 0)[0]), over = pipe ? 0 : Math.max(0, Math.abs(x) + scale * half.x - edge);
+    const turn = new THREE.Matrix4().makeRotationY(yaw).multiply(new THREE.Matrix4().makeRotationX(pitch));
+    for (const geo of geos) {
+      if (geo.index) geo.copy(geo.toNonIndexed());
+      geo.deleteAttribute('uv');
+      geo.translate(-mid.x, -mid.y, -mid.z).scale(scale, scale, scale).applyMatrix4(turn).translate(x - Math.sign(x) * over, sum.y / 4, sum.z / 4);
+      geo.computeBoundingBox();
+    }
+    return geos;
+  }));
+  for (const geo of parts) if (!placed.has(geo)) reshape(geo);
+}
+
+// Lights and logos are drawings on the bodywork, not blocks standing on it (Joshua 01-02). Once the body has its final
+// shape, each light (with its bezel and rings) and each logo is pressed along the surface behind it: seen head on it
+// keeps its outline, and every layer lies 5 mm above the one under it. Exhausts, pop-up housings and the
+// separate spotlights (geo.pod) stay solid, and so does a deep housing (geo.solid) that carries a light.
+const FLAT_LIFT = .005;
+function flattenDrawings(P) {
+  const parts = [...P.paint, ...P.detail.map(d => d[0]), ...P.light.map(l => l[0])], paint = new Set(P.paint), tips = new Set(P.tips.map(t => t.geo));
+  parts.forEach(g => g.computeBoundingBox());
+  const lights = new Set(P.light.map(l => l[0])), taken = new Set(), groups = [], pipes = new Set();
+  const add = geos => { geos = geos.filter(g => !paint.has(g) && !taken.has(g) && !g.solid); geos.forEach(g => taken.add(g)); if (geos.length) groups.push(geos); };
+  for (let { geos, pipe } of lampGroups(P, parts)) {
+    geos = geos.filter(g => !g.logo);
+    if (pipe) geos.forEach(g => pipes.add(g)); else if (!geos.some(g => g.pod)) add(geos); else geos.forEach(g => taken.add(g));
+  }
+  for (const g of lights) if (!g.pod && !g.logo) add([g]);
+  for (const s of [-1, 1]) for (const kind of ['logo', 'plate']) add(parts.filter(g => g.logo === kind && g.boundingBox.max.z * s > 0));
+  const v = () => new THREE.Vector3(), flat = new Set(groups.flat());
+  const backing = parts.filter(g => !flat.has(g) && !pipes.has(g) && !taken.has(g));
+  for (const geos of groups) {
+    const box = geos.reduce((b, g) => b.union(g.boundingBox), new THREE.Box3()), mid = box.getCenter(v()), near = box.clone().expandByScalar(.16), tris = [];
+    for (const g of backing) {
+      if (!near.intersectsBox(g.boundingBox)) continue;
+      const q = (g.index ? g.toNonIndexed() : g).attributes.position.array, { min, max } = near;
+      const apart = (i, lo, hi) => Math.max(q[i], q[i + 3], q[i + 6]) < lo || Math.min(q[i], q[i + 3], q[i + 6]) > hi;
+      for (let i = 0; i < q.length; i += 9) {
+        if (apart(i, min.x, max.x) || apart(i + 1, min.y, max.y) || apart(i + 2, min.z, max.z)) continue;
+        tris.push([0, 3, 6].map(k => v().fromArray(q, i + k)));
+      }
+    }
+    // the surface under a point, looking along -n from just above the drawing: each triangle as seen from there
+    let seen, across = v(), up = v();
+    const look = n => {
+      across.set(n.z, 0, -n.x).normalize(); up.crossVectors(n, across);
+      seen = [];
+      for (const t of tris) {
+        const [a, b, c] = t.map(p => [p.dot(across), p.dot(up), p.dot(n)]), area = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
+        if (Math.abs(area) > 1e-9) seen.push({ t, a, b, c, area, x0: Math.min(a[0], b[0], c[0]), x1: Math.max(a[0], b[0], c[0]), y0: Math.min(a[1], b[1], c[1]), y1: Math.max(a[1], b[1], c[1]) });
+      }
+    };
+    const under = (p, top) => {
+      const x = p.dot(across), y = p.dot(up);
+      let best = null, h = top - .3;
+      for (const s of seen) {
+        if (x < s.x0 || x > s.x1 || y < s.y0 || y > s.y1) continue;
+        const { a, b, c, area } = s;
+        const k = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y - a[1])) / area, l = ((b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1])) / area;
+        if (k < -1e-6 || l < -1e-6 || k + l > 1.000001) continue;
+        const d = a[2] + k * (b[2] - a[2]) + l * (c[2] - a[2]);
+        if (d > h && d <= top) { h = d; best = s.t; }
+      }
+      return best && { h, t: best };
+    };
+    const points = geos.flatMap(g => { const q = g.attributes.position, l = []; for (let i = 0; i < q.count; i++) l.push(v().fromBufferAttribute(q, i)); return l; });
+    const topOf = n => points.reduce((m, p) => Math.max(m, p.dot(n)), -9) + .012;
+    // which way the bodywork faces here
+    const n = v().set(0, .25, Math.sign(mid.z)).normalize(), half = box.getSize(v()).multiplyScalar(.3);
+    for (let k = 0; k < 3; k++) {
+      const sum = v(), top = topOf(n);
+      look(n);
+      for (const [i, j] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const s = under(v().set(mid.x + i * half.x, mid.y + j * half.y, mid.z), top);
+        if (s) { const f = v().subVectors(s.t[1], s.t[0]).cross(v().subVectors(s.t[2], s.t[0])).normalize(); sum.addScaledVector(f, Math.sign(f.dot(n))); }
+      }
+      if (sum.normalize().z * Math.sign(mid.z) > .2) n.copy(sum).setX(clamp(sum.x, -.18, .18)).normalize();        // round lights stay round from behind
+    }
+    const over = (a, b) => ['x', 'y'].every(k => Math.min(a.max[k], b.max[k]) - Math.max(a.min[k], b.min[k]) > .004);
+    look(n);
+    const top = topOf(n), all = geos.map(g => {
+      const q = (g.index ? g.toNonIndexed() : g).attributes.position;
+      const s = g.boundingBox.getSize(v());
+      return { g, q, size: s.x * s.y, layer: 1 };
+    }).sort((a, b) => b.size - a.size);
+    all.forEach((a, i) => { for (const b of all.slice(0, i)) if (over(a.g.boundingBox, b.g.boundingBox)) a.layer = Math.max(a.layer, b.layer + 1); });
+    const memo = new Map(), at = p => {
+      const key = Math.round(p.x * 4e4) * 4e10 + Math.round(p.y * 4e4) * 4e5 + Math.round(p.z * 4e4);
+      if (!memo.has(key)) { const s = under(p, top); memo.set(key, s ? s.h : null); }
+      return memo.get(key);
+    };
+    for (const { g, q, layer } of all) {
+      const pos = [], lift = FLAT_LIFT * layer;
+      const put = p => { const h = at(p); return p.clone().addScaledVector(n, (h === null ? at0 : h) + lift - p.dot(n)); };
+      let at0 = at(g.boundingBox.getCenter(v())); if (at0 === null) at0 = top - .03;
+      const split = (a, b, c, depth) => {
+        if (depth < 12 && a.distanceToSquared(b) > .0009) {
+          const m = a.clone().add(b).multiplyScalar(.5), e = put(a).add(put(b)).multiplyScalar(.5);
+          if (a.distanceToSquared(b) > .0144 || e.distanceTo(put(m)) > .0015) { tri(a, m, c, depth + 1); tri(m, b, c, depth + 1); return true; }
+        }
+      };
+      const tri = (a, b, c, depth = 0) => {
+        const ab = a.distanceToSquared(b), bc = b.distanceToSquared(c), ca = c.distanceToSquared(a);
+        if (bc > ab && bc >= ca) [a, b, c] = [b, c, a]; else if (ca > ab) [a, b, c] = [c, a, b];
+        if (split(a, b, c, depth) || split(b, c, a, depth) || split(c, a, b, depth)) return;
+        for (const p of [a, b, c]) pos.push(...put(p).toArray());
+      };
+      for (let i = 0; i < q.count; i += 3) {
+        const [a, b, c] = [0, 1, 2].map(k => v().fromBufferAttribute(q, i + k));
+        if (v().subVectors(b, a).cross(v().subVectors(c, a)).normalize().dot(n) > .08) tri(a, b, c);      // only what faces out
+      }
+      g.setIndex(null); g.deleteAttribute('uv');
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => n.getComponent(i % 3)), 3));
+      g.computeBoundingBox();
+    }
   }
 }

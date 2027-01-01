@@ -1,7 +1,19 @@
 // Bow the corners in plan view, including the lamps and lower lip. Slice only
 // triangles crossing the curved region. This runs once when building each model.
 function roundBumpers(P, corner, radius) {
-  for (const geo of [...P.paint, ...P.detail.map(d => d[0]), ...P.light.map(d => d[0])]) {
+  const parts = [...P.paint, ...P.detail.map(d => d[0]), ...P.light.map(d => d[0])], inward = far => {
+    const d = Math.max(0, far - corner), t = Math.min(0.41, 0.34 * d / radius);
+    return t * (d - radius * t / 0.68);
+  };
+  // Lamps and exhausts slide in with the corner, keeping their shape.
+  parts.forEach(geo => geo.computeBoundingBox());
+  const lamps = new Set(lampGroups(P, parts).flatMap(({ geos }) => {
+    const mid = geos.reduce((b, g) => b.union(g.boundingBox), new THREE.Box3()).getCenter(new THREE.Vector3()), inset = inward(Math.abs(mid.x) + Math.abs(mid.z));
+    geos.forEach(geo => geo.translate(-Math.sign(mid.x) * inset, 0, -Math.sign(mid.z) * inset));
+    return geos;
+  }));
+  for (const geo of parts) {
+    if (lamps.has(geo)) { geo.computeBoundingBox(); continue; }
     // Cut 10 cm off the lower tail, tapering the underside back to the rear arch.
     if (geo.skin) {
       const pos = geo.attributes.position, floor = P.wells.floor;
@@ -128,12 +140,13 @@ function bodyParts(P) {
   const lamp = (geo, colour) => P.light.push([geo, colour]);
   const trim = (colour, ...args) => detail(panel(...args), colour);
   const bar = (colour, ...args) => detail(boxGeo(...args), colour);
+  const logo = (geo, colour, to = P.detail, kind = 'logo') => { geo.logo = kind; to.push([geo, colour]); };                   // lies flat on the bodywork (flattenDrawings)
   const shape = (pts, width, x, bevel = 0.008) =>
     soften(profileGeo(roundCorners(pts, 0.035), width, bevel, x));
   function badge(y, z) {
     for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
       const len = 0.15 - 0.04 * i;
-      bar(0xe4ae50, len, 0.016, 0.015, s * (len / 2 + 0.008), y + 0.025 * (1 - i), z);
+      logo(boxGeo(len, 0.016, 0.015, s * (len / 2 + 0.008), y + 0.025 * (1 - i), z), 0xe4ae50);
     }
   }
   function pipe(x, y, z, r) {                        // an exhaust: the nitro flame finds its mouth by itself (P.tips)
@@ -153,7 +166,7 @@ function bodyParts(P) {
   const inlay = (colour, front, back, width, x = 0, lift = 0.007) => detail(deckPanel(P, front, back, width, x, lift), colour);
   const slat = (colour, w, h, l, x, z, lift, tilt = 0) =>
     bar(colour, w, h, l, x, P.deck(z) + lift, z, tilt - Math.atan2(P.deck(z + 0.02) - P.deck(z - 0.02), 0.04));
-  return { soften, roundCorners, panel, detail, lamp, trim, bar, shape, badge, pipe, mirror, inlay, slat };
+  return { soften, roundCorners, panel, detail, lamp, trim, bar, logo, shape, badge, pipe, mirror, inlay, slat };
 }
 
 // Side pipes end just ahead of the back wheel, so their flames turn outwards (radians) to clear it.
@@ -161,14 +174,14 @@ const SIDE_FLAME = 0.7;
 // Patriot coupes share a bevelled roof, inset brightwork and a three-bar crest.
 function patriotParts(P) {
   const parts = bodyParts(P);
-  const { soften, shape, bar, detail, lamp, trim } = parts;
+  const { soften, shape, bar, logo, detail, lamp, trim } = parts;
   function cabin(width, roof, windows, ...over) {
     P.paint.forEach(g => soften(g, true));
     glazedCabin(P, roof, width, 0.046, 0.035, windows, over, soften);
   }
   function crest(y, z) {
     for (const [x, colour] of [[-0.053, 0xca3635], [0, 0xf3eee0], [0.053, 0x426994]])
-      detail(new THREE.BoxGeometry(0.041, 0.074, 0.016).rotateZ(-0.28).translate(x, y, z), colour);
+      logo(new THREE.BoxGeometry(0.041, 0.074, 0.016).rotateZ(-0.28).translate(x, y, z), colour);
   }
   function projector(x, y, z, r) {
     detail(cylGeo(r, 0.066, x, y, z, 'z', 20), COL.chrome);
@@ -211,10 +224,12 @@ function sandParts(P) {
     bar(COL.carbon, 0.59, 0.029, 0.022, 0.244, y, z, tilt);
     bar(COL.carbon, 0.046, 0.102, 0.034, 0, y - 0.03 * Math.cos(tilt), z - 0.03 * Math.sin(tilt), tilt);
   }
-  function spot(x, y, z, r) {
-    detail(cylGeo(r, 0.114, x, y, z, 'z', 16), COL.carbon);
-    detail(cylGeo(r * 0.87, 0.024, x, y, z + 0.054, 'z', 16), steel);
-    lamp(cylGeo(r * 0.716, 0.027, x, y, z + 0.061, 'z', 16), COL.lamp);
+  // pod: a spotlight of its own, which stays solid
+  function spot(x, y, z, r, pod) {
+    const part = (to, colour, ...args) => { const geo = cylGeo(...args, 'z', 16); geo.pod = pod; to(geo, colour); };
+    part(detail, COL.carbon, r, 0.114, x, y, z);
+    part(detail, steel, r * 0.87, 0.024, x, y, z + 0.054);
+    part(lamp, COL.lamp, r * 0.716, 0.027, x, y, z + 0.061);
   }
   function skid(width, y, z) {
     trim(steel, width, 0.133, 0.155, 0, y, z, -0.31);
@@ -238,9 +253,9 @@ function sandParts(P) {
 }
 
 // Small enamel tricolour inset on the tail of each Tempo.
-function tempoBadge(bar, y, z) {
+function tempoBadge(logo, y, z) {
   for (const [x, colour] of [[-0.052, 0x168354], [0, 0xf6f2de], [0.052, 0xe53731]])
-    bar(colour, 0.049, 0.046, 0.016, x, y, z);
+    logo(boxGeo(0.049, 0.046, 0.016, x, y, z), colour);
 }
 
 // Volta (EV make) accents: cyan glow parts and cool white lamps
@@ -248,13 +263,13 @@ const EV_CYAN = 0x3ff2ff, EV_LAMP = 0xe6f7ff;
 // Volta's lit V and inset number plate sit on the same planes as the lamps.
 function voltaParts(P) {
   const parts = bodyParts(P);
-  const { lamp, trim, panel, soften, shape } = parts;
+  const { lamp, logo, trim, panel, soften, shape } = parts;
   function led(colour, ...args) { lamp(panel(...args), colour); }
   // the cyan slot nitro fires from, one flame at its middle
   function thruster(...args) { led(EV_CYAN, ...args); P.tips.push({ geo: P.light[P.light.length - 1][0] }); }
   function mark(y, z, tilt = 0) {
     for (const s of [-1, 1])
-      lamp(new THREE.BoxGeometry(0.026, 0.09, 0.018).rotateZ(-s * 0.57).translate(s * 0.024, 0, 0).rotateX(tilt).translate(0, y, z), EV_CYAN);
+      logo(new THREE.BoxGeometry(0.026, 0.09, 0.018).rotateZ(-s * 0.57).translate(s * 0.024, 0, 0).rotateX(tilt).translate(0, y, z), EV_CYAN, P.light);
   }
   function plate(y, z) {
     trim(COL.carbon, 0.55, 0.164, 0.064, 0, y, z);
@@ -317,7 +332,7 @@ const DESIGNS = {
     for (const s of [-1, 1]) for (const z of [-WZ, WZ])
       P.detail.push([archFlare(P, s, z, .057, .933), COL.carbon]);
     trim(COL.carbon, 1.83, 0.19, 0.155, 0, 0.413, 1.887);
-    trim(COL.trim, 1.06, 0.16, 0.066, 0, 0.68, 1.899);
+    trim(COL.trim, 0.85, 0.16, 0.066, 0, 0.68, 1.899);
     mark(0.68, 1.943);
   },
   // Volta Watta (T2): a cute, retro-modern electric city hatch. Short and upright,
@@ -404,8 +419,8 @@ const DESIGNS = {
       detail(shape([[0.726, 0.287], [0.48, 0.338], [-0.708, 0.413], [-0.664, 0.277]],
         0.049, s * 0.905), COL.carbon);
       const x = s * 0.612;
-      trim(COL.grille, .119, .128, .097, s * .729, .439, 1.987, -.26);
-      led(EV_LAMP, .032, .089, .023, s * .736, .453, 2.039, -.26);
+      trim(COL.grille, .119, .128, .097, s * .729, .439, 2.022, -.26);
+      led(EV_LAMP, .032, .089, .023, s * .736, .453, 2.074, -.26);
       trim(0x142034, 0.463, 0.181, 0.119, x, 0.675, 1.974, -0.519);
       lamp(panel(0.355, 0.043, 0.023, x, 0.739, 2.023, -0.519), EV_LAMP);
       for (const dx of [0.03, 0.133])
@@ -452,6 +467,7 @@ const DESIGNS = {
       bar(COL.carbon, 0.092, 0.09, 1.737, s * 0.956, 0.284, 0);
       bar(EV_CYAN, 0.012, 0.024, 1.555, s * 1.003, 0.294, 0);
       trim(COL.carbon, 0.441, 0.478, 0.139, x, 0.683, -2.279);
+      P.detail[P.detail.length - 1][0].solid = true;
       trim(COL.grille, 0.298, 0.303, 0.038, x, 0.683, -2.353);
       for (const d of [-1, 1]) {
         led(COL.red, 0.34, 0.033, 0.018, x, 0.683 + d * 0.185, -2.363);
@@ -480,7 +496,7 @@ const DESIGNS = {
     P.smooth = 3;
     P.wheel = wheelSpec({ r: R, w: 0.36, x: 0.872, z: WZ, rim: 0xb08d57, spokes: 6 });
     const top = [[2.15, 0.38], [2.13, 0.58], [1.95, 0.67], [1.05, 0.765], [0.78, 0.782], [0.35, 0.852], [-1.3, 0.9], [-1.95, 0.95], [-2.15, 0.9], [-2.17, 0.5], [-2.1, 0.36]];
-    const { soften, roundCorners, detail, lamp, trim, bar, shape, badge, pipe, mirror, inlay, slat } = bodyParts(P);
+    const { soften, roundCorners, panel, detail, lamp, trim, bar, shape, badge, pipe, mirror, inlay, slat } = bodyParts(P);
     P.archSkin = 0.085;
     bodyShell(P, top, 0.3, WZ, R + 0.07, R, W - 0.1, 0.05);
     P.paint.forEach(geo => soften(geo, true));
@@ -511,8 +527,7 @@ const DESIGNS = {
         detail(cylGeo(0.022, 0.062, s, 1.41, z, 'x', 8), COL.chrome); });
       // Blade lights and twin corner flicks.
       trim(COL.carbon, 0.518, 0.177, 0.066, s * 0.59, 0.681, 2.053, -1.19);
-      for (const y of [-0.03, 0.03]) for (const x of [0.428, 0.59, 0.752])
-        lamp(boxGeo(0.141, 0.036, 0.032, s * x, 0.698 + y * 0.93, 2.094 - y * 0.37, 0.38), COL.lamp);
+      for (const x of [0.433, 0.59, 0.747]) lamp(panel(0.137, 0.088, 0.03, s * x, 0.698, 2.094, -1.19), COL.lamp);
       trim(COL.carbon, 0.268, 0.182, 0.128, s * 0.744, 0.427, 2.151);
       for (const y of [0.388, 0.453]) bar(COL.lens, 0.238, 0.019, 0.035, s * 0.744, y, 2.217);
       for (const y of [0.49, 0.584]) bar(COL.carbon, 0.19, 0.027, 0.35, s * 0.845, y, 2.021, 0.28);
@@ -555,8 +570,8 @@ const DESIGNS = {
   volta(P) {
     const W = 1.98, R = 0.415 * WHEEL_SIZE, WZ = 1.4;
     P.smooth = 3;
-    P.wheel = wheelSpec({ r: R, w: 0.36, x: 0.913, z: WZ, rim: 0x26232c, spokes: 10 });
-    const { soften, detail, lamp, trim, bar, shape, pipe, mirror, slat } = bodyParts(P);
+    P.wheel = wheelSpec({ r: R, w: 0.36, x: 0.885, z: WZ, rim: 0x26232c, spokes: 10 });
+    const { soften, detail, lamp, trim, bar, logo, shape, pipe, mirror, slat } = bodyParts(P);
     // Forward cockpit with a long glass spine, paired fins and one continuous wing.
     const top = [[2.2, 0.32], [2.18, 0.493], [1.8, 0.607], [1.0, 0.767], [0.5, 0.747],
       [-0.53, 0.719], [-1.71, 0.884], [-2.15, 0.818], [-2.2, 0.58], [-2.15, 0.32]];
@@ -571,12 +586,12 @@ const DESIGNS = {
     chin(P, .981, .216, 2.274, 1.956, .038);
     trim(COL.grille, 0.719, 0.141, 0.166, 0, 0.411, 2.168);
     trim(COL.carbon, 1.82, 0.368, 0.147, 0, 0.609, -2.201);
-    tempoBadge(bar, 0.747, -2.279);
+    tempoBadge(logo, 0.747, -2.279);
     trim(COL.grille, 1.689, 0.138, 0.29, 0, 0.312, -2.129);
     P.spoiler(() => { detail(shape([[-1.713, 1.162], [-1.852, 1.208], [-2.207, 1.242],
         [-2.183, 1.18], [-1.853, 1.15]], 1.919, 0), COL.carbon); });
-    trim(COL.carbon, 0.46, 0.15, 0.1, 0, 0.376, -2.226);
-    bar(COL.plate, 0.376, 0.092, 0.024, 0, 0.376, -2.276);
+    trim(COL.carbon, 0.46, 0.15, 0.1, 0, 0.376, -2.252);
+    bar(COL.plate, 0.376, 0.092, 0.024, 0, 0.376, -2.302);
     for (const s of [-1, 1]) {
       P.paint.push(shape([[0.062, 1.146], [-0.921, 1.068], [-1.97, 0.888],
         [-1.631, 0.852], [-0.377, 0.804]], 0.087, s * 0.541, 0.013));
@@ -597,7 +612,7 @@ const DESIGNS = {
       trim(COL.grille, 0.41, 0.155, 0.149, s * 0.637, 0.408, 2.188);
       bar(0x514e60, 0.317, 0.018, 0.025, s * 0.637, 0.404, 2.261);
       for (const [y, len] of [[0.731, 0.625], [0.647, 0.445]])
-        lamp(boxGeo(len, 0.037, 0.026, s * (0.848 - len / 2), y, -2.276), COL.red);
+        lamp(boxGeo(len, 0.037, 0.026, s * (0.848 - len / 2), y, -2.288), COL.red);
       for (const x of [0.423, 0.559, 0.694, 0.829])
         bar(COL.trim, 0.025, 0.126, 0.034, s * x, 0.529, -2.274);
       pipe(s * 0.12, 0.62, -2.317, 0.083);
@@ -617,7 +632,7 @@ const DESIGNS = {
     const R = 0.492 * WHEEL_SIZE, WZ = 1.421;
     const { shape, soften, panel, lamp, detail, trim, bar, pipe, skid, arches, mirror, tube, steel, wiper } = sandParts(P);
     P.smooth = 3;
-    P.wheel = wheelSpec({ r: R, w: 0.41, x: 0.977, z: WZ, rim: 0x797e89, spokes: 6, trail: true });
+    P.wheel = wheelSpec({ r: R, w: 0.41, x: 0.882, z: WZ, rim: 0x797e89, spokes: 6, trail: true });
     // One continuous roof-to-tailgate profile keeps the rear pillars flush.
     P.panes = {
       side: [[[0.762, 1.278], [0.411, 1.728], [-0.387, 1.747], [-0.387, 1.287]], [[-0.476, 1.293], [-0.476, 1.749], [-1.241, 1.755], [-1.241, 1.301]],
@@ -644,10 +659,10 @@ const DESIGNS = {
       for (let i = 0; i < pos.count; i++) if (Math.abs(nor.getX(i)) > 0.9999) nor.setX(i, Math.sign(pos.getX(i)));     // a sliver of the flat side may have turned over
       if (P.paint.includes(geo)) soften(geo, true);
     }
-    arches(0.996, 0.082, 0.069);
+    arches(0.945, 0.082, 0.069);
     // Armoured sill and bright tread blocks along the running boards.
     for (const s of [-1, 1]) {
-      for (const z of [WZ, -WZ]) flareBolts(P, s, z, .069, .984, steel);
+      for (const z of [WZ, -WZ]) flareBolts(P, s, z, .069, .933, steel);
       for (let i = -3; i <= 3; i++) bar(COL.carbon, .062, .029, .051, s * 1.03, .493, i * .206);
     }
     P.spoiler(() => { detail(shape([[-1.61, 1.878], [-1.754, 1.902], [-1.975, 1.889], [-2.108, 1.852],
@@ -663,12 +678,12 @@ const DESIGNS = {
     P.detail[P.detail.length - 1][0].mate = snorkel;
     trim(COL.grille, 1.005, 0.381, 0.147, 0, 0.914, 2.156);
     for (const y of [0.806, 0.913, 1.02]) bar(steel, 0.922, 0.033, 0.031, 0, y, 2.23);
-    trim(COL.carbon, 1.947, 0.211, 0.234, 0, 0.627, 2.152);
+    trim(COL.carbon, 1.86, 0.211, 0.234, 0, 0.627, 2.152);
     skid(1.129, 0.496, 2.24);
     wiper(-2.148, 1.345, 0.416);
     P.spoiler(() => { bar(0x9e2431, 0.612, 0.036, 0.022, 0, 1.842, -2.117); });
-    trim(COL.carbon, 1.935, 0.195, 0.218, 0, 0.552, -2.148);
-    trim(steel, 1.096, 0.114, 0.078, 0, 0.532, -2.225);
+    trim(COL.carbon, 1.84, 0.195, 0.218, 0, 0.552, -2.148);
+    trim(steel, 1.096, 0.114, 0.078, 0, 0.532, -2.243);
     trim(COL.grille, 0.579, 0.176, 0.134, 0, 0.886, -2.163);
     bar(COL.plate, 0.459, 0.112, 0.02, 0, 0.888, -2.235);
     pipe(0.685, 0.474, -2.277, 0.077);
@@ -695,7 +710,7 @@ const DESIGNS = {
     P.doors = [[[.707,.696], [.717,.488], [.616,.338], [-.244,.346], [-.306,.424], [-.306,.75]]];
     const R = 0.385 * WHEEL_SIZE, WZ = 1.345;
     P.smooth = 3;
-    P.wheel = wheelSpec({ r: R, w: 0.385, x: 0.928, z: WZ, rim: 0x94939e, spokes: 8 });
+    P.wheel = wheelSpec({ r: R, w: 0.385, x: 0.89, z: WZ, rim: 0x94939e, spokes: 8 });
     const { cabin, shape, panel, detail, bar, trim, lamp, crest, plate, pipe, mirror, inlay, slat, projector } = patriotParts(P);
     P.wingX = 0.59;
     P.wings = [[[2.102, 0.392], [1.736, 0.756], [1.385, 0.832], [0.981, 0.7], [0.229, 0.589]],
@@ -708,7 +723,7 @@ const DESIGNS = {
     ], [1.02, 0.748, 0.365, 1.11, 1.356], [-0.506, 1.088, -0.84, 0.845, 1.022]);
     trim(COL.grille, 1.161, 0.201, 0.186, 0, 0.383, 2.085);
     chin(P, .973, .178, 2.21, 1.895, .029);
-    trim(COL.grille, 1.803, 0.287, 0.153, 0, 0.638, -2.112);
+    trim(COL.grille, 1.803, 0.322, 0.153, 0, 0.656, -2.112);
     trim(COL.carbon, 1.735, 0.153, 0.224, 0, 0.321, -2.095);
     plate(0.629, -2.207);
     crest(0.827, -2.177);
@@ -717,14 +732,14 @@ const DESIGNS = {
       P.paint.push(shape([[-0.383, 1.097], [-0.544, 1.122], [-1.698, 0.934], [-1.315, 0.791], [-0.422, 0.724]], 0.128, s * 0.661));
       inlay(COL.grille, -0.962, -1.886, 0.356, s * 0.352);
       for (let k = 0; k < 7; k++) slat(COL.trim, 0.367, 0.028, 0.067, s * 0.352, -1.03 - k * 0.13, 0.027, 0.19);
-      inlay(COL.grille, 1.826, 1.254, 0.268, s * 0.364);
-      trim(COL.lens, 0.334, 0.383, 0.088, s * 0.737, 0.601, 1.918, -0.89);
-      for (const x of [0.672, 0.803]) lamp(panel(0.083, 0.209, 0.023, s * x, 0.646, 1.954, -0.89), COL.lamp);
+      inlay(COL.grille, 1.826, 1.254, 0.268, s * 0.364, 0.016);
+      trim(COL.lens, 0.28, 0.383, 0.088, s * 0.75, 0.601, 1.918, -0.89);
+      for (const x of [0.69, 0.81]) lamp(panel(0.08, 0.209, 0.023, s * x, 0.646, 1.954, -0.89), COL.lamp);
       for (let k = 0; k < 3; k++) bar(COL.lens, .031, .021, .273, s * .985, .51 + k * .087, -.578);
       projector(s * 0.748, 0.36, 2.15, 0.077);
-      detail(cylGeo(0.153, 0.103, s * 0.689, 0.67, -2.166, 'z', 24), COL.chrome);
-      lamp(cylGeo(0.133, 0.027, s * 0.689, 0.67, -2.222, 'z', 24), COL.red);
-      detail(cylGeo(0.059, 0.02, s * 0.689, 0.67, -2.232, 'z', 16), COL.lens);
+      detail(cylGeo(0.138, 0.103, s * 0.689, 0.67, -2.166, 'z', 24), COL.chrome);
+      lamp(cylGeo(0.12, 0.027, s * 0.689, 0.67, -2.222, 'z', 24), COL.red);
+      detail(cylGeo(0.053, 0.02, s * 0.689, 0.67, -2.232, 'z', 16), COL.lens);
       pipe(s * 0.119, 0.371, -2.229, 0.092);
       for (const x of [0.326, 0.608]) bar(COL.trim, 0.032, 0.148, 0.288, s * x, 0.259, -2.102);
       detail(shape([[-0.355, 0.724], [-0.831, 0.861], [-0.758, 0.417], [-0.396, 0.393]], 0.035, s * 0.978), COL.grille);
@@ -854,7 +869,9 @@ const DESIGNS = {
       // Pop-up headlamp buckets, two warm projectors under one painted brow.
       const x=s*.501;
       const bucket = shape([[2.124,.464],[2.025,.685],[1.755,.594],[1.743,.514]],.393,x);
-      detail(clearWells(bucket),COL.grille);
+      const housing = clearWells(bucket);
+      housing.solid = true;
+      detail(housing,COL.grille);
       P.paint.push(clearWells(shape([[2.061,.669],[2.036,.716],[1.739,.628],[1.718,.583]],.408,x)));
       for (const dx of [-.084,.084]) lamp(panel(.128,.107,.023,x+dx,.577,2.081,-.42),COL.lamp);
       trim(COL.grille,.207,.089,.032,s*.665,.406,2.146);
@@ -957,7 +974,7 @@ const DESIGNS = {
     const R = 0.394 * WHEEL_SIZE, WZ = 1.28;
     P.smooth = 4;
     P.wheel = wheelSpec({ r: R, w: 0.33, x: 0.846, z: WZ, rim: 0xaeb6c8, spokes: 5 });
-    const { soften, panel, detail, lamp, trim, bar, shape, badge, pipe, mirror } = bodyParts(P);
+    const { soften, panel, detail, lamp, trim, bar, logo, shape, badge, pipe, mirror } = bodyParts(P);
     P.wingX = 0.516;
     P.wings = [[[2.01, 0.475], [1.7, 0.761], [1.33, 0.895], [0.94, 0.75], [0.36, 0.66]],
       [[-0.39, 0.684], [-0.9, 0.916], [-1.32, 0.989], [-1.84, 0.943], [-2.047, 0.695]]];
@@ -979,8 +996,8 @@ const DESIGNS = {
     trim(COL.carbon, 1.53, .09, .167, 0, .322, -2.015);
     trim(COL.lens, 1.66, 0.25, 0.161, 0, 0.709, -2.072);
     badge(0.72, -2.16);
-    trim(COL.trim, 0.547, 0.159, 0.118, 0, 0.475, -2.066);
-    bar(COL.plate, 0.445, 0.109, 0.019, 0, 0.475, -2.131);
+    logo(panel(0.547, 0.159, 0.118, 0, 0.475, -2.066), COL.trim, P.detail, 'plate');
+    logo(boxGeo(0.445, 0.109, 0.019, 0, 0.467, -2.131), COL.plate, P.detail, 'plate');
     pipe(0.547, 0.392, -2.178, 0.105);
     P.spoiler(() => P.paint.push(shape([[-1.791, 0.918], [-2.038, 1.015],
       [-2.085, 0.954], [-1.993, 0.875]], 1.516, 0, 0.019)));
@@ -1006,8 +1023,8 @@ const DESIGNS = {
     P.doors = [[[.62,.776], [.63,.496], [.557,.377], [-.215,.39], [-.378,.535]]];
     const W = 1.96, R = 0.394 * WHEEL_SIZE, WZ = 1.32;
     P.smooth = 3;
-    P.wheel = wheelSpec({ r: R, w: 0.34, x: 0.897, z: WZ, rim: 0x9a9ca6, spokes: 5 });
-    const { soften, detail, lamp, trim, bar, shape, pipe, mirror } = bodyParts(P);
+    P.wheel = wheelSpec({ r: R, w: 0.34, x: 0.862, z: WZ, rim: 0x9a9ca6, spokes: 5 });
+    const { soften, detail, lamp, trim, bar, logo, shape, pipe, mirror } = bodyParts(P);
     // Broad flat roof, short backlight and three exposed engine slats.
     const top = [[2.15, 0.36], [2.13, 0.49], [1.82, 0.58], [0.84, 0.765],
       [-0.6, 0.845], [-1.89, 0.914], [-2.18, 0.91], [-2.2, 0.5], [-2.15, 0.32]];
@@ -1023,7 +1040,7 @@ const DESIGNS = {
     trim(COL.grille, 0.523, 0.113, 0.103, 0, 0.398, 2.139);
     chin(P, .964, .235, 2.236, 1.898, .031);
     trim(COL.carbon, 1.786, 0.2, 0.136, 0, 0.751, -2.191);
-    tempoBadge(bar, 0.751, -2.262);
+    tempoBadge(logo, 0.751, -2.262);
     trim(COL.grille, 1.445, 0.134, 0.148, 0, 0.54, -2.168);
     bar(COL.carbon, 1.67, 0.085, 0.249, 0, 0.305, -2.121);
     for (const s of [-1, 1]) {
@@ -1051,8 +1068,8 @@ const DESIGNS = {
   zeno(P) {
     const W = 2.0, R = 0.397 * WHEEL_SIZE, WZ = 1.42;
     P.smooth = 3;
-    P.wheel = wheelSpec({ r: R, w: 0.36, x: 0.9, z: WZ, rim: 0x3a3742, spokes: 5 });
-    const { soften, detail, lamp, trim, bar, shape, pipe, mirror, inlay } = bodyParts(P);
+    P.wheel = wheelSpec({ r: R, w: 0.36, x: 0.86, z: WZ, rim: 0x3a3742, spokes: 5 });
+    const { soften, detail, lamp, trim, bar, logo, shape, pipe, mirror, inlay } = bodyParts(P);
     // Two-seat cockpit between pronounced wheel pods and a high ducktail.
     const top = [[2.3, 0.34], [2.28, 0.473], [1.847, 0.569], [0.912, 0.721],
       [0.046, 0.686], [-0.773, 0.729], [-1.616, 0.879], [-2.314, 0.993], [-2.36, 0.55], [-2.3, 0.32]];
@@ -1071,7 +1088,7 @@ const DESIGNS = {
     trim(COL.carbon, 1.827, 0.386, 0.166, 0, 0.664, -2.345);
     for (const s of [-1, 1]) for (const x of [0.39, 0.51, 0.63, 0.75])
       bar(COL.trim, 0.025, 0.082, 0.021, s * x, 0.534, -2.428);
-    tempoBadge(bar, 0.746, -2.433);
+    tempoBadge(logo, 0.746, -2.433);
     trim(COL.grille, 1.507, 0.144, 0.31, 0, 0.304, -2.22);
     P.spoiler(() => { P.paint.push(shape([[-1.924, 0.941], [-2.335, 1.09], [-2.338, 0.908]], 1.859, 0)); });
     for (const s of [-1, 1]) {
@@ -1103,8 +1120,8 @@ const DESIGNS = {
   donza(P) {
     const W = 1.98, R = 0.4 * WHEEL_SIZE, WZ = 1.45;
     P.smooth = 3;
-    P.wheel = wheelSpec({ r: R, w: 0.36, x: 0.909, z: WZ, rim: 0xc9ccd6, spokes: 7 });
-    const { soften, detail, lamp, trim, bar, shape, pipe, mirror, inlay, slat } = bodyParts(P);
+    P.wheel = wheelSpec({ r: R, w: 0.36, x: 0.872, z: WZ, rim: 0xc9ccd6, spokes: 7 });
+    const { soften, detail, lamp, trim, bar, logo, shape, pipe, mirror, inlay, slat } = bodyParts(P);
     // Low, wide bubble cabin and a long flat deck beneath the bridge wing.
     const top = [[2.25, 0.36], [2.24, 0.556], [2.0, 0.662], [1.3, 0.812],
       [0.542, 0.744], [-0.574, 0.74], [-1.338, 0.898], [-2.2, 0.886],
@@ -1127,7 +1144,7 @@ const DESIGNS = {
     trim(COL.carbon, 1.832, 0.376, 0.126, 0, 0.614, -2.441);
     for (const s of [-1, 1]) for (const x of [0.37, 0.505, 0.64, 0.775])
       bar(COL.trim, 0.025, 0.062, 0.021, s * x, 0.482, -2.504);
-    tempoBadge(bar, 0.762, -2.509);
+    tempoBadge(logo, 0.762, -2.509);
     for (const s of [-1, 1]) pipe(s * 0.119, 0.539, -2.537, 0.072);
     trim(COL.carbon, 1.73, 0.114, 0.28, 0, 0.308, -2.323);
     for (const s of [-1, 1]) {
@@ -1210,15 +1227,18 @@ const DESIGNS = {
         tube([s * 0.426, 0.493, z], [s * 0.86, R, z], 0.065, steel);
         tube([s * (z > 0 ? 0.46 : 0.545), z > 0 ? 0.852 : 0.802, z], [s * 0.77, R, z], 0.038, amber);
       }
-      spot(s * 0.446, 0.737, 1.881, 0.126);
+      spot(s * 0.446, 0.737, 1.881, 0.126, true);
       tube([s * 0.457, 0.55, 1.765], [s * 0.457, 0.55, 2.009]);
       tube([s * 0.452, 0.54, -1.679], [s * 0.452, 0.54, -1.923]);
-      detail(cylGeo(0.107, 0.144, s * 0.454, 0.734, -1.788, 'z', 16), COL.carbon);
-      lamp(cylGeo(0.079, 0.025, s * 0.454, 0.734, -1.867, 'z', 16), COL.red);
+      const housing = cylGeo(0.107, 0.144, s * 0.454, 0.734, -1.788, 'z', 16);
+      const lens = cylGeo(0.079, 0.025, s * 0.454, 0.734, -1.867, 'z', 16);
+      housing.pod = lens.pod = true;
+      detail(housing, COL.carbon);
+      lamp(lens, COL.red);
     }
     for (const [y, z] of [[1.721, 0.266], [1.767, -0.611], [0.55, 2.009], [0.54, -1.923]])
       tube([-0.649, y, z], [0.649, y, z], 0.045);
-    for (const x of [-0.328, 0, 0.328]) spot(x, 1.833, 0.264, 0.108);
+    for (const x of [-0.328, 0, 0.328]) spot(x, 1.833, 0.264, 0.108, true);
     skid(0.638, 0.452, 1.987);
     trim(COL.grille, 0.531, 0.137, 0.13, 0, 0.709, 1.863);
     for (const s of [-1, 1]) {
@@ -1240,11 +1260,11 @@ const DESIGNS = {
     const R = 0.488 * WHEEL_SIZE, WZ = 1.201;
     const { shape, soften, panel, spot, lamp, detail, trim, bar, pipe, skid, arches, steel, mirror } = sandParts(P);
     P.smooth = 2;
-    P.wheel = wheelSpec({ r: R, w: 0.42, x: 0.931, z: WZ, rim: 0xd2c3a2, spokes: 5, trail: true });
+    P.wheel = wheelSpec({ r: R, w: 0.42, x: 0.868, z: WZ, rim: 0xd2c3a2, spokes: 5, trail: true });
     bodyShell(P, [[1.944, 0.547], [1.94, 1.06], [1.866, 1.139], [0.74, 1.166],
       [-1.877, 1.18], [-1.908, 1.08], [-1.908, 0.518]], 0.433, WZ, R + 0.078, R, 1.806, 0.047);
     P.paint.forEach(geo => soften(geo, true));
-    arches(0.949, 0.074, 0.081);
+    arches(0.935, 0.074, 0.081);
     glazedCabin(P, [[0.784, 1.133], [0.489, 1.847], [-1.76, 1.852], [-1.879, 1.213], [-1.857, 1.107]], 1.731, 0.032, 0.035,
       [[[0.68, 1.236], [0.469, 1.788], [-0.483, 1.79], [-0.483, 1.236]], [[-0.677, 1.236], [-0.677, 1.782], [-1.593, 1.782], [-1.689, 1.236]]],
       [[0.722, 1.285, 0.506, 1.807, 1.541], [-1.779, 1.758, -1.868, 1.277, 1.497]], soften);
@@ -1262,8 +1282,8 @@ const DESIGNS = {
     // Round headlamps flanking four horizontal grille ribs.
     trim(COL.grille, 0.914, 0.367, 0.091, 0, 0.909, 1.971);
     for (let i = 0; i < 4; i++) bar(steel, 0.856, 0.026, 0.022, 0, 0.783 + i * 0.082, 2.017);
-    trim(COL.carbon, 1.948, 0.212, 0.253, 0, 0.617, 1.964);
-    trim(COL.carbon, 1.932, 0.186, 0.231, 0, 0.554, -1.941);
+    trim(COL.carbon, 1.88, 0.212, 0.253, 0, 0.617, 1.964);
+    trim(COL.carbon, 1.83, 0.186, 0.231, 0, 0.554, -1.941);
     skid(0.962, 0.496, 2.042);
     for (const s of [-1, 1]) {
       spot(s * 0.699, 0.927, 1.986, 0.157);
@@ -1295,7 +1315,7 @@ const DESIGNS = {
     P.doors = [[[.466,.898], [.466,.554], [.391,.399], [-.59,.399], [-.639,.473], [-.639,.92]]];
     const W = 1.84, R = 0.4 * WHEEL_SIZE, WZ = 1.32;
     P.smooth = 3;
-    P.wheel = wheelSpec({ r: R, w: 0.3, x: 0.889, z: WZ, rim: 0xd5d8de, spokes: 12 });
+    P.wheel = wheelSpec({ r: R, w: 0.3, x: 0.838, z: WZ, rim: 0xd5d8de, spokes: 12 });
     const { cabin, shape, panel, detail, bar, trim, lamp, crest, projector, plate, sidePipe } = patriotParts(P);
     const top = [[2.146, 0.428], [2.114, 0.774], [1.873, 0.854], [0.592, 0.886],
       [-0.511, 0.861], [-1.36, 0.994], [-2.107, 0.945], [-2.158, 0.445]];
@@ -1306,7 +1326,7 @@ const DESIGNS = {
       [[-0.642, 0.979], [-0.585, 1.296], [-1.17, 1.072], [-1.149, 1.048]]
     ], [0.469, 0.945, 0.098, 1.334, 1.372], [-0.61, 1.351, -1.537, 1.043, 1.246]);
     // Recessed lower mouth beneath the chrome bumper.
-    trim(COL.grille, .991, .087, .104, 0, .346, 2.153);
+    trim(COL.grille, .991, .087, .104, 0, .346, 2.18);
     for (const s of [-1, 1]) {
       for (let i = 0; i < 3; i++) {
         const z = .627 + .062 * i;
@@ -1321,7 +1341,7 @@ const DESIGNS = {
     trim(COL.grille, 1.054, 0.239, 0.055, 0, 0.682, 2.203);
     for (const y of [0.618, 0.681, 0.744]) bar(0x66636c, 1.002, 0.018, 0.018, 0, y, 2.232);
     crest(0.684, 2.247);
-    for (const z of [-2.194, 2.187]) trim(COL.chrome, 1.85, 0.096, 0.19, 0, 0.448, z);
+    for (const z of [-2.194, 2.187]) trim(COL.chrome, 1.77, 0.096, 0.19, 0, 0.448, z);
     plate(0.611, -2.239);
     detail(cylGeo(0.093, 0.047, 0, 0.834, -2.194, 'z', 20), COL.chrome);
     detail(cylGeo(0.079, 0.032, 0, 0.834, -2.213, 'z', 20), COL.carbon);
@@ -1347,7 +1367,7 @@ const DESIGNS = {
     P.doors = [[[.183,.446], [-.564,.449], [-.667,.513], [-.706,.828]]];
     const R = 0.397 * WHEEL_SIZE, WZ = 1.403;
     P.smooth = 4;
-    P.wheel = wheelSpec({ r: R, w: 0.38, x: 0.926, z: WZ, rim: 0xb1b4bf, spokes: 5 });
+    P.wheel = wheelSpec({ r: R, w: 0.38, x: 0.864, z: WZ, rim: 0xb1b4bf, spokes: 5 });
     const { cabin, shape, panel, detail, bar, trim, lamp, crest, plate, sidePipe, mirror, inlay, slat } = patriotParts(P);
     P.wingX = 0.567;
     P.wings = [[[2.146, 0.485], [1.785, 0.83], [1.374, 0.925], [0.91, 0.83], [0.353, 0.672]],
@@ -1389,11 +1409,11 @@ const DESIGNS = {
     const R = 0.431 * WHEEL_SIZE, WZ = 1.298;
     const { shape, soften, panel, spot, lamp, detail, trim, bar, pipe, skid, arches, mirror, wiper } = sandParts(P);
     P.smooth = 3;
-    P.wheel = wheelSpec({ r: R, w: 0.39, x: 0.956, z: WZ, rim: 0xf2efe6, spokes: 6, trail: true });
+    P.wheel = wheelSpec({ r: R, w: 0.39, x: 0.89, z: WZ, rim: 0xf2efe6, spokes: 6, trail: true });
     bodyShell(P, [[2.027, 0.411], [2.007, 0.742], [1.862, 0.87], [0.747, 0.984],
       [-1.674, 1.041], [-1.947, 1.011], [-1.987, 0.453]], 0.326, WZ, R + 0.073, R, 1.825, 0.05);
     P.paint.forEach(geo => soften(geo, true));
-    arches(0.959, 0.069, 0.051);
+    arches(0.935, 0.069, 0.051);
     // Paired heat extractors behind the lamp pod.
     const { inlay, slat } = bodyParts(P);
     for (const s of [-1, 1]) {
@@ -1409,9 +1429,9 @@ const DESIGNS = {
     P.spoiler(() => { detail(shape([[-1.435, 1.657], [-1.587, 1.699], [-1.95, 1.743],
       [-1.943, 1.687], [-1.603, 1.643]], 1.693, 0), COL.carbon); });
     trim(COL.carbon, 1.172, 0.183, 0.227, 0, 0.961, 1.789);
-    for (const x of [-0.432, -0.144, 0.144, 0.432]) spot(x, 1.01, 1.919, 0.126);
-    trim(COL.grille, 0.974, 0.299, 0.121, 0, 0.608, 2.018);
-    for (const y of [0.529, 0.604, 0.679]) bar(COL.lens, 0.877, 0.019, 0.015, 0, y, 2.081);
+    for (const x of [-0.432, -0.144, 0.144, 0.432]) spot(x, 1.01, 1.919, 0.126, true);
+    trim(COL.grille, 0.974, 0.299, 0.121, 0, 0.608, 2.034);
+    for (const y of [0.529, 0.604, 0.679]) bar(COL.lens, 0.877, 0.019, 0.015, 0, y, 2.097);
     skid(0.916, 0.382, 2.025);
     trim(COL.carbon, 1.794, 0.143, 0.218, 0, 0.387, -1.949);
     trim(COL.grille, 0.568, 0.177, 0.115, 0, 0.69, -2.004);
@@ -1429,7 +1449,7 @@ const DESIGNS = {
       lamp(panel(0.123, 0.063, 0.028, s * 0.768, 0.851, -2.063), COL.red);
       bar(COL.chrome, 0.143, 0.038, 0.026, s * 0.598, 0.851, -2.063);
       for (const z of [WZ - 0.536, -WZ - 0.536])
-        bar(0xab2732, 0.329, 0.334, 0.037, s * 0.806, 0.31, z);
+        bar(0xab2732, 0.329, 0.334, 0.037, s * (z > 0 ? 0.806 : 0.772), 0.31, z);
       bar(COL.carbon, 0.087, 0.099, 1.624, s * 0.945, 0.335, 0);
       bar(COL.chrome, 0.02, 0.032, 0.151, s * 0.968, 0.904, -0.478);
       mirror(s, 0.9, 1.117, 0.518);
@@ -1440,7 +1460,7 @@ const DESIGNS = {
     P.doors = [[[.475,.911], [.51,.617], [.451,.354], [-.457,.354], [-.564,.43], [-.564,.935]]];
     const R = 0.433 * WHEEL_SIZE, WZ = 1.405;
     P.smooth = 2;
-    P.wheel = wheelSpec({ r: R, w: 0.392, x: 0.92, z: WZ, rim: 0x33313b, spokes: 5 });
+    P.wheel = wheelSpec({ r: R, w: 0.392, x: 0.872, z: WZ, rim: 0x33313b, spokes: 5 });
     const { cabin, panel, shape, trim, bar, lamp, crest, mirror, plate, pipe, soften, detail } = patriotParts(P);
     bodyShell(P, [[2.098, 0.359], [2.127, 0.783], [2.09, 0.877], [0.64, 0.918],
       [-0.53, 0.902], [-1.25, 0.981], [-2.047, 0.991], [-2.136, 0.784], [-2.095, 0.36]],
@@ -1467,7 +1487,7 @@ const DESIGNS = {
     trim(COL.trim, 1.835, 0.172, 0.17, 0, 0.365, -2.128);
     P.spoiler(() => detail(shape([[-1.906, 0.977], [-2.179, 1.056], [-2.173, 0.954]], 1.774, 0), COL.carbon));
     for (const s of [-1, 1]) {
-      for (const z of [WZ, -WZ]) P.paint.push(soften(archFlare(P, s, z, 0.084, 1.0), true));
+      for (const z of [WZ, -WZ]) P.paint.push(soften(archFlare(P, s, z, 0.05, 0.965), true));
       lamp(boxGeo(0.096, 0.033, 0.023, s * 0.782, 0.437, 2.166), COL.amber);
       for (const x of [0.516, 0.755]) {
         detail(cylGeo(0.109, 0.034, s * x, 0.684, 2.22, 'z', 20), COL.lens);
