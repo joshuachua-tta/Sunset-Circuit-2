@@ -512,6 +512,8 @@ function coachwork(P, id, ease) {
   // the Dyna's rear is 80% of the way back to the straight, boxy one it was drawn with (Joshua 01-02), from behind the doors on
   const plain = id === 'dyna' ? z => .8 * ease((-.25 - z) / .45) : null;
   const even = id === 'omega';      // straight fender tops and a flat face behind the headlights (Joshua 01-02)
+  // the Minos's boot, above its tail lights, is straight across and up to its full width (Joshua 01-02)
+  const boot = id === 'minos' ? (y, z) => .6 * ease((-1.5 - z) / .4) * ease((y - .785) / .03) * ease((1 - y) / .05) : null;
   return (x, y, z) => {
     const u = Math.abs(x), l = Math.abs(z), side = Math.sign(x);
     const low = swell ? 1 - (1 - clamp((belt - y) / swell[2], 0, 1)) ** swell[3] : 0;
@@ -542,8 +544,8 @@ function coachwork(P, id, ease) {
     const Y = y + (crest * archTop - (even ? 0 : .022) * flank * flank * ease((y - .54) / .24)) * (1 - roof)
       - drop * ease((.55 - y) / .315);
     const Z = z - Math.sign(z) * wrap - rake * cabin * ease((z + .23) / .62);
-    const back = plain ? plain(z) : 0;
-    return back ? [lerp(X, x, back), lerp(Y, y, back), lerp(Z, z, back)] : [X, Y, Z];
+    const back = plain ? plain(z) : boot ? boot(y, z) : 0;
+    return back ? [boot ? X : lerp(X, x, back), lerp(Y, y, boot ? back / .6 : back), lerp(Z, z, back)] : [X, Y, Z];
   };
 }
 

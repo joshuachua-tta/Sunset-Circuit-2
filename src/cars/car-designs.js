@@ -936,7 +936,7 @@ const DESIGNS = {
     const W = 1.72, R = 0.368 * WHEEL_SIZE, WZ = 1.2;
     P.smooth = 3;
     P.wheel = wheelSpec({ r: R, w: 0.3, x: 0.775, z: WZ, rim: 0xd5d8de, spokes: 8 });
-    const top = [[2.0, 0.4], [2.0, 0.62], [1.9, 0.7], [0.75, 0.8], [0.55, 0.81], [-1.55, 0.86], [-1.93, 0.875], [-2.0, 0.87], [-2.02, 0.84], [-2.0, 0.76], [-2.0, 0.38]];
+    const top = [[2.0, 0.4], [2.0, 0.62], [1.9, 0.7], [0.75, 0.8], [0.55, 0.81], [-1.55, 0.86], [-1.9, 0.8745], [-1.96, 0.877], [-1.99, 0.8785], [-2.01, 0.879], [-2.01, 0.859], [-2.0105, 0.83], [-2.01, 0.77], [-2.0, 0.76], [-2.0, 0.38]];
     const { soften, roundCorners, panel, detail, lamp, trim, bar, shape, badge, pipe, mirror } = bodyParts(P);
     bodyShell(P, top, 0.3, WZ, R + 0.06, R, W - 0.1, 0.04);
     P.paint.forEach(geo => soften(geo, true));
@@ -947,9 +947,6 @@ const DESIGNS = {
       [[0.58, 0.83, -0.02, 1.32, 1.4], [-0.87, 1.325, -1.86, 0.91, 1.47]], soften);
     // Raised pop-ups with sloped backs and black lamp surrounds.
     chin(P, .875, .284, 2.14, 1.739);
-    for (const s of [-1, 1]) {
-      detail(shape([[.82,.27],[.72,.331],[-.65,.33],[-.818,.39],[-.797,.26]],.069,s*.826),COL.carbon);
-    }
     trim(COL.grille, 0.94, 0.09, 0.08, 0, 0.58, 2.028);
     trim(COL.carbon, 1.69, 0.18, 0.14, 0, 0.42, 2.05);
     trim(COL.grille, 0.84, 0.12, 0.032, 0, 0.42, 2.118);
@@ -974,8 +971,10 @@ const DESIGNS = {
       lamp(panel(0.53, 0.078, 0.026, s * 0.54, 0.744, -2.062), COL.red);
       trim(0x4a1520, 0.35, 0.104, 0.022, s * 0.63, 0.633, -2.062);
       trim(0x5c3218, 0.15, 0.104, 0.022, s * 0.36, 0.633, -2.062);
-      bar(COL.carbon, 0.025, 0.146, 2 * (WZ - R) - 0.16, s * 0.857, 0.42, 0);
-      bar(COL.lens, 0.022, 0.015, 1.56, s * 0.86, 0.48, 0);
+      // the skirt: one flat panel down to the floor
+      for (const [colour, ...at] of [[COL.carbon, 0.025, 0.215, 2 * (WZ - R) - 0.16, s * 0.853, 0.3855, 0], [COL.lens, 0.022, 0.015, 1.56, s * 0.856, 0.48, 0]]) {
+        const g = boxGeo(...at); g.seated = true; detail(g, colour);
+      }
       mirror(s, 0.83, 0.923, 0.39);
       bar(COL.chrome, 0.015, 0.03, 0.12, s * 0.858, 0.76, -0.36);
     }
