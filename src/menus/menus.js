@@ -420,7 +420,7 @@ function showMenu(step, back) {
         '<b>' + base.name + '</b><span>' + base.biome + ' &nbsp; / &nbsp; ' + (base.data.len / 1000).toFixed(1) + ' km' + ' &nbsp; / &nbsp; ' + (reverseOn ? 'Reverse' : 'Forward') + '</span>' +
         '<button type="button" class="mbtn mplay" id="play">PLAY' + mi('next') + '</button></div>' +
         '<button type="button" class="mtile" id="garage">' + mi('wrench') + 'Garage' + mi('next') + '</button></div>' +
-      '<span class="mver">v' + SC2_VERSION.num + ' ' + SC2_VERSION.name + '</span>';
+      '<span class="mver">v' + (SC2_VERSION.num + ' ' + SC2_VERSION.name).trim() + '</span>';
   } else if (step === 'setup') {
     const openF = folderOf(TRACK), courses = test ? coursesIn(openF) : shownIn(openF), base = TRACK.base || TRACK;
     const tabs = FOLDERS.map(([id, name, icon]) => {
