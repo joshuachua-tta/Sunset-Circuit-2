@@ -60,6 +60,7 @@ function lessonTo(at) { profile.lesson = at; saveProfile(); }
 
 function guideNow() {                            // the step for what is on the screen, or ''
   if (menuWiping) return '';
+  if (tour) return 'tour';                       // a page tour (menus/tours.js)
   if (lessonOn()) return lessonNow();
   if (!guideOn()) return '';
   if (state === 'loading') return 'ready';
@@ -70,7 +71,7 @@ const guideNext = () => guideBox.hidden ? null : guideSay.querySelector('#guideN
 // gamepad: a direction stays on the glowing button, moves between two of them, or slides the colour
 function guideHold(dir) {
   if (!guideSpot || !guideNow() || state !== 'menu') return false;
-  const bar = guideNext() && guideSpot.querySelector('input');
+  const bar = !tour && guideNext() && guideSpot.querySelector('input');
   if (bar && (dir === 'left' || dir === 'right')) {
     bar.value = clamp(+bar.value + (dir === 'right' ? 5 : -5), +bar.min, +bar.max);
     bar.dispatchEvent(new Event('input'));
@@ -96,23 +97,27 @@ function stopGuide() {
   updateGuide(); focusSel('#play, #go, #done');
 }
 function updateGuide() {                         // every frame: follows the button through animations, scrolling and resizes
-  const step = guideNow(), [sel, title, text, name, next] = GUIDE_STEPS[step] || [];
+  tourNow();
+  const step = guideNow(), stop = step === 'tour' ? tourStop() : null;
+  const [sel, title, text, name, next] = stop ? [...stop.slice(0, 3), '', tour.i < tour.stops.length - 1 ? 'NEXT' : 'GOT IT'] : GUIDE_STEPS[step] || [];
   guideSpots = step ? [...(step === 'ready' ? $('loading') : $('panel')).querySelectorAll(typeof sel === 'function' ? sel() : sel)] : [];
   if (step === 'colour') guideSpots.length = Math.min(1, guideSpots.length);
+  if (stop) guideSpots = guideSpots.filter(e => e.offsetParent);
   guideSpot = guideSpots[0] || null;
+  if (stop && !guideSpot) { tourNext(); return; }
   if (!guideSpot) { if (!guideBox.hidden) { guideBox.hidden = true; guideStep = guideAt = ''; } return; }
-  const how = (pad.on ? 'pad' : touch.on ? 'touch' : 'mouse') + step;
+  const how = (pad.on ? 'pad' : touch.on ? 'touch' : 'mouse') + step + (stop ? tour.page + tour.i : '');
   if (how !== guideStep) {
     guideStep = how; guideAt = '';
     const press = pad.on ? 'Press A' : (touch.on ? 'Tap ' : 'Click ') + name;
-    if (title) guideSay.innerHTML = '<b>' + (typeof title === 'function' ? title() : title) + '</b><p>' + (typeof text === 'function' ? text() : text) + '</p>' + (next ? '<button type="button" id="guideNext" class="mbtn small">' + next + '</button>' : '<em>' + press + '</em>') + (profile.replay ? '<button type="button" id="guideStop">Stop the guide</button>' : '');
+    if (title) guideSay.innerHTML = '<b>' + (typeof title === 'function' ? title() : title) + '</b><p>' + (typeof text === 'function' ? text() : text) + '</p>' + (next ? '<button type="button" id="guideNext" class="mbtn small">' + next + '</button>' : '<em>' + press + '</em>') + (stop ? (tour.stops.length > 1 ? '<small>' + (tour.i + 1) + ' / ' + tour.stops.length + '</small>' : '') + (tour.i < tour.stops.length - 1 ? '<button type="button" id="tourEnd">Close the tour</button>' : '') : profile.replay ? '<button type="button" id="guideStop">Stop the guide</button>' : '');
     guideBox.dataset.step = step;
     guideBox.hidden = false;
     guideSpot.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     (guideNext() || guideSpot).focus({ preventScroll: true });
   }
   else if (pad.on && state === 'menu' && !guideNext() && !guideSpots.includes(document.activeElement)) guideSpot.focus({ preventScroll: true });      // the page was drawn again
-  const all = guideSpots.map(b => b.getBoundingClientRect()), edge = (k, pick) => pick(...all.map(b => b[k]));
+  const seen = stop ? guideSpots.map(tourRect).filter(Boolean) : [], all = seen.length ? seen : guideSpots.map(b => b.getBoundingClientRect()), edge = (k, pick) => pick(...all.map(b => b[k]));
   const r = { left: edge('left', Math.min), top: edge('top', Math.min), right: edge('right', Math.max), bottom: edge('bottom', Math.max) };
   r.width = r.right - r.left; r.height = r.bottom - r.top;
   const W = innerWidth, H = innerHeight, at = [r.left, r.top, r.width, r.height, W, H, uiS].map(Math.round).join();
@@ -138,15 +143,17 @@ document.addEventListener('input', e => {
 // Keyboard, gamepad and screen readers press buttons too: only the glowing one answers.
 document.addEventListener('click', e => {
   if (e.target.closest?.('#guideStop')) { e.stopPropagation(); stopGuide(); return; }
+  if (e.target.closest?.('#tourEnd')) { e.stopPropagation(); menuTap('pick'); endTour(); return; }
   const step = guideNow();
+  if (tour && e.target.closest?.('#guideNext')) { e.stopPropagation(); menuTap('pick'); tourNext(); return; }
   if (e.target.closest?.('#guideNext')) { e.stopPropagation(); menuTap('pick'); lessonTo(step === 'colour' ? 'cv' : 'perf'); return; }
   if (['', 'ready'].includes(step)) return;
-  if (guideSpots.some(b => b.contains(e.target))) {      // the button does its own work after this
+  if (step !== 'tour' && guideSpots.some(b => b.contains(e.target))) {      // the button does its own work after this
     if (step === 'pick') lessonTo('colour');
     if (step === 'spend') lessonTo('end');
     if (step === 'end') guideDone();
     return;
   }
   e.preventDefault(); e.stopPropagation();
-  guideSpot?.focus({ preventScroll: true });
+  (guideNext() || guideSpot)?.focus({ preventScroll: true });
 }, true);

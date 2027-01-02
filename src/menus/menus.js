@@ -166,6 +166,7 @@ function topBar(step, title, crumb) {
     (step === 'title' || step === 'garage' ? '<button type="button" id="studioChoice" class="mround"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><circle cx="16" cy="6" r="3" fill="#ffbc58" stroke="none"/><path d="M2 19 9 6l5 9 3-5 5 9Z"/><path d="m6 12 3-1 3 1"/></svg><span class="mtip"></span></button>' : '') +
     '<span id="radioSlot"></span>' +
     (step === 'title' && touch.on && canFull() ? '<button type="button" class="mround" id="fullbtn" aria-label="' + (isFull() ? 'Leave full screen' : 'Full screen') + '">' + mi(isFull() ? 'unfull' : 'full') + '<span class="mtip">' + (isFull() ? 'EXIT FULL' : 'FULL SCREEN') + '</span></button>' : '') +
+    (TOURS[step] || ['setup', 'garage'].includes(step) ? '<button type="button" class="mround" id="tourbtn" aria-label="Show this page’s tour"><b>?</b><span class="mtip">HELP</span></button>' : '') +
     (step === 'settings' ? '' : '<button type="button" class="mround" id="settings" aria-label="Settings">' + mi('gear') + '<span class="mtip">SETTINGS</span></button>') + '</div>';
 }
 function crumbs(step) {
@@ -189,6 +190,7 @@ function setDriverName(n) {             // same rules as the leaderboard's own n
 }
 // back one screen (Esc, gamepad B, the back arrow)
 function menuBack() {
+  if (tour) { endTour(); return; }         // Esc and gamepad B close a page tour
   if (guideNow()) return;                  // Esc and gamepad B: the guide only goes forward
   if (menuStep === 'garage' && !garageView && !(garageTab === 'look' && garageSub) && cartReady().length) { openCart(); return; }   // never lose a cart without asking
   const place = wipeBack();
@@ -583,6 +585,7 @@ function showMenu(step, back) {
   on('#play', () => { startAudio(); showModes(true); });
   on('#modesClose', () => showModes(false));
   if (step === 'title') bindMissions(on);
+  on('#tourbtn', () => { const page = tourPage(); if (page) startTour(page, true); });
   if (win) win.addEventListener('click', e => { if (e.target === win) menuBack(); });   // a tap outside closes it
   function selectCourse(def, selector) {
     if (def !== TRACK.base) {

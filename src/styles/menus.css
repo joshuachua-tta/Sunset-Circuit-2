@@ -208,5 +208,10 @@ button.gpeek { text-align: left; pointer-events: auto; cursor: pointer; }
 #guide .gsay p b { display: inline; font: inherit; font-weight: 800; }
 #guide .gsay #guideNext { margin: 10px 0 4px; }
 #guide .gsay button:not(#guideNext) { display: block; margin: 8px 0 0; padding: 6px 0; border: 0; background: none; color: #5b4a70; font: 600 14px var(--body); text-decoration: underline; cursor: pointer; }
+#guide[data-step="tour"] .gdark { background: rgba(8, 5, 20, 0.6); }
+#guide[data-step="tour"] .gring { pointer-events: auto; }          /* only a look: nothing is pressed during a tour */
+#guide .gsay small { float: right; margin: 18px 0 0 16px; font: 700 14px var(--body); color: #5b4a70; }
+@media (max-height: 480px) { #guide[data-step="tour"] .gsay { max-width: 262px; } }
+#tourbtn b { font: 900 20px/1 var(--display); }
 @media (max-height: 480px) { #guide .gsay { padding: 8px 14px; font-size: 15px; } #guide .gsay b { font-size: 15px; } #guide .gsay p { margin: 2px 0; } }
 @media (prefers-reduced-motion: reduce) { #guide .gring { animation: none; } }
