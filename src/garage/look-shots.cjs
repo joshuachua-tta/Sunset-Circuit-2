@@ -1,13 +1,15 @@
 // Node-only. Takes the still pictures of every Garage look (Joshua 12-24): matte black cars, so only the look
 // stands out. Run it after adding or changing a look, then node build.js:
 //   node src/garage/look-shots.cjs       opens a page in your browser; it saves the pictures and stops by itself
+//   add --cars to retake only the car pictures of the Cars tab
 // It uses the built index.html, so build first. Writes assets/looks/<kind>.webp (all looks of a kind on one sheet)
 // and garage/look-sheets.js, which says where each look is on its sheet. Never edit those by hand.
 const fs = require('node:fs'), path = require('node:path'), http = require('node:http');
 const ROOT = path.join(__dirname, '..', '..'), OUT = path.join(ROOT, 'assets', 'looks'), COLS = 5, PORT = 47832;
 
+// The Cars tab uses a separate transparent sheet in BUILT_CARS order, four tiers per row.
 // runs inside the game's own script, so it can use everything in it
-function shots(COLS) {
+function shots(COLS, CARS_ONLY) {
   const DAY = ['#9fabc6', '#eef1f6'], NIGHT = ['#3d4470', '#1a1e36'], ORANGE = 0xffa02e, W = 1280, H = 800;
   const stage = new THREE.Scene(), cam = new THREE.PerspectiveCamera(29, W / H, 0.05, 40);
   showroom.children.filter(o => o.isLight).forEach(l => stage.add(l.clone()));
@@ -63,8 +65,44 @@ function shots(COLS) {
   }
   const looks = { part: BODY_PARTS.map(p => p[0]), finish: Object.keys(FINISHES), vinyl: Object.keys(VINYL_NAMES), stripes: Object.keys(STRIPES).filter(k => k !== 'none'), rim: Object.keys(RIM_STYLES), spoiler: Object.keys(SPOILERS),
     antenna: Object.keys(ANTENNAS), decal: Object.keys(DECALS), nitro: Object.keys(NITRO_COLOURS), glow: Object.keys(UNDERGLOW), speedo: Object.keys(SPEEDOS) };
+  async function carSprites() {
+    const sheet = canvasOf(4 * 320, Math.ceil(BUILT_CARS.length / 4) * 160);
+    const camera = new THREE.PerspectiveCamera(26, 2, .05, 50);
+    const view = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+    view.setSize(640, 320);
+    const colours = [0xf05234, 0xffb01a, 0x4387f5, 0xefefef, 0x39ccb4];
+    BUILT_CARS.forEach((c, i) => {
+      const row = Math.floor(i / 4), body = colours[(i + row * 2) % colours.length];
+      const m = makeCarModel(body, c.id);
+      applyCustom(m, { ...DEFAULT_CUSTOM, body });
+      stage.add(m.group);
+      const h = designGeo[c.id].body.max.y * .54;
+      camera.position.set(5.4, h + 1.75, 3.55);
+      camera.lookAt(0, h, 0);
+      // tall cars (Dune, Scorpion, Mesa, Dyna) touched the edge: move the frame, then widen it, until the whole car shows with a margin
+      const probe = canvasOf(640, 320), edge = 14;
+      const room = () => {                 // free rows above and below the solid parts of the car
+        camera.updateProjectionMatrix(); view.render(stage, camera);
+        probe.clearRect(0, 0, 640, 320); probe.drawImage(view.domElement, 0, 0);
+        const px = probe.getImageData(0, 0, 640, 320).data, solid = y => { for (let x = 0; x < 640; x++) if (px[(y * 640 + x) * 4 + 3] > 240) return true; return false; };
+        let top = 0, low = 0; while (top < 320 && !solid(top)) top++; while (low < 320 && !solid(319 - low)) low++;
+        return [top, low];
+      };
+      camera.fov = 26; camera.clearViewOffset();
+      for (let n = 0, down = 0, [top, low] = room(); n < 80 && (low < 6 || n && Math.min(top, low) < edge); n++, [top, low] = room()) {
+        if (low < edge && top > edge + 2) camera.setViewOffset(640, 320, 0, down += 2, 640, 320); else camera.fov += 0.5;
+      }
+      sheet.drawImage(view.domElement, i % 4 * 320, row * 160, 320, 160);
+      stage.remove(m.group);
+    });
+    view.dispose();
+    const blob = await new Promise(resolve => sheet.canvas.toBlob(resolve, 'image/webp', .93));
+    if (blob.type !== 'image/webp') throw Error('Use Edge or Chrome to save Garage sprites.');
+    await fetch('/cars', { method: 'POST', body: blob });
+  }
   (async () => {
-    for (const kind in looks) {
+    await carSprites();
+    for (const kind in CARS_ONLY ? {} : looks) {
       const ids = looks[kind], speedo = kind === 'speedo', w = speedo ? SPEEDO_W : 320, h = speedo ? SPEEDO_H : 200, sheet = canvasOf(w * COLS, h * Math.ceil(ids.length / COLS));
       ids.forEach((id, i) => {
         let pic;
@@ -80,7 +118,7 @@ function shots(COLS) {
   })();
 }
 
-const page = () => fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').replace('window.SunsetCircuit = {', () => 'setTimeout(() => (' + shots + ')(' + COLS + '), 3000);\nwindow.SunsetCircuit = {');
+const page = () => fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').replace('window.SunsetCircuit = {', () => 'setTimeout(() => (' + shots + ')(' + COLS + ', ' + process.argv.includes('--cars') + '), 3000);\nwindow.SunsetCircuit = {');
 const server = http.createServer((req, res) => {
   if (req.method !== 'POST') { res.setHeader('content-type', 'text/html; charset=utf-8'); res.end(req.url === '/' ? page() : ''); return; }
   const parts = [];

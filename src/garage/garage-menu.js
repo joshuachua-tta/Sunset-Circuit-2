@@ -14,7 +14,7 @@ function partColour(k) {
   return { stripe: COL.white, vinylc: 0xf2efe6, trim: COL.trim, chrome: COL.chrome, rims: designGeo[carType.id].wheel.rim, glass: 0x8899aa }[k] || custom.body;
 }
 // Preview before buying (Joshua 12-12): tapping a look you don't have puts it on the car and in the cart (cart.js),
-// never saved. Tapping it again, or its label over the car, buys it on its own, if you have the level and the credits.
+// never saved. Tapping it again, or its label over the car, buys it on its own, if you have the level and the vouchers.
 let garagePeek = null;                 // 'kind:id' of the look tapped last on this page: the label is about this one
 // Stripes are choices on the Vinyl page, and a car wears a vinyl or stripes, never both (Joshua 12-24). They are still
 // saved as two looks (custom.stripes, custom.vinyl); in saves and rival cars that hold both, the vinyl shows.
@@ -32,21 +32,21 @@ function peekBuy(kind, id) {
   if (pr) return { ok: false, why: 'Prestige look: reach prestige ' + pr.need };
   if (profile.level < lv) return { ok: false, why: 'Unlocks at driver level ' + lv };
   const price = lookPrice(kind, id);
-  if (profile.credits < price) return { ok: false, poor: true, price, why: 'Need ' + money(price - profile.credits) + ' more' };
+  if (profile.cv < price) return { ok: false, poor: true, price, why: 'Need ' + cvText(price - profile.cv) + ' more' };
   return { ok: true, price };
 }
 // Purchase confirm (Joshua 12-12, like a mobile game): the second tap on something you can afford opens
-// this card in front of a blurred screen, with your credits now and after. Cancel, Esc, gamepad B or a
-// tap outside the card closes it and nothing is bought. Only shown when you have the credits.
+// this card in front of a blurred screen, with the balance now and after. Cancel, Esc, gamepad B or a
+// tap outside the card closes it and nothing is bought. Only shown when you can afford it.
 let buyAsk = null;                     // { yes, back } while the card is open
-function askBuy(name, kind, price, yes, back) {
+function askBuy(name, kind, price, yes, back, cosmetic = false) {
   closeBuy();
-  const c = '<i class="mcoin" aria-hidden="true">c</i>', n = v => v.toLocaleString('en-US');
+  const balance = cosmetic ? profile.cv : profile.credits, c = cosmetic ? cvNote : coin, n = v => v.toLocaleString('en-US');
   document.body.insertAdjacentHTML('beforeend', '<div id="buyask" class="buyask"><div class="bacard" role="dialog" aria-modal="true" aria-labelledby="baname">' +
     '<div class="bahead">CONFIRM PURCHASE</div><h2 id="baname">' + name + '</h2><p class="basub">' + kind + '</p>' +
-    '<div class="barows"><div><span>Your credits</span><b>' + c + n(profile.credits) + '</b></div>' +
+    '<div class="barows"><div><span>Your ' + (cosmetic ? 'vouchers' : 'credits') + '</span><b>' + c + n(balance) + '</b></div>' +
       '<div><span>Price</span><b class="neg">&minus; ' + n(price) + '</b></div>' +
-      '<div class="bal"><span>After purchase</span><b>' + c + n(profile.credits - price) + '</b></div></div>' +
+      '<div class="bal"><span>After purchase</span><b>' + c + n(balance - price) + '</b></div></div>' +
     '<div class="babtns"><button type="button" class="mbtn small ghostb" id="bano">CANCEL</button><button type="button" class="mbtn small hot" id="bayes">BUY</button></div></div></div>');
   buyAsk = { yes, back };
   $('bano').addEventListener('click', () => closeBuy(true));
@@ -79,24 +79,24 @@ function peekBanner() {
   if (!garagePeek) return '';
   const p = keyParts(garagePeek), b = peekBuy(p[0], p[1]), tag = b.ok ? 'button' : 'div';
   return '<' + tag + (b.ok ? ' type="button"' : '') + ' class="gpeek' + (b.ok ? ' buy' : ' no') + '"><b>PREVIEW</b><span>' + itemName(p[0], p[1]) + ' ' + KIND_NAMES[p[0]] + '</span><em>' +
-    (b.ok ? mi('cart') + 'TAP TO BUY · ' + money(b.price) : b.why + (b.poor ? ' · costs ' + money(b.price) : '')) + '</em></' + tag + '>';
+    (b.ok ? mi('cart') + 'TAP TO BUY · ' + cvText(b.price) : b.why + (b.poor ? ' · costs ' + cvText(b.price) : '')) + '</em></' + tag + '>';
 }
 function lockedChip(kind, id, attr, label) {
   const lv = unlockLevel(kind, id), held = cart.includes(kind + ':' + id), on = held || (wears(kind, id) && !inCart(kind)), have = hasCos(kind, id), a = achFor(kind, id), peek = !have && garagePeek === kind + ':' + id;
   let cls = '', tip = '', tag = '';
   if (peek) {
     const b = peekBuy(kind, id);
-    cls = ' peek' + (b.ok ? '' : ' poor'); tip = b.ok ? 'Tap again to buy for ' + money(b.price) : b.why;
-    tag = ' <small>' + (b.ok ? 'Tap again: ' + b.price.toLocaleString('en-US') + ' cr' : b.poor ? 'Need ' + (b.price - profile.credits).toLocaleString('en-US') + ' more' : 'Preview') + '</small>';
+    cls = ' peek' + (b.ok ? '' : ' poor'); tip = b.ok ? 'Tap again to buy for ' + cvText(b.price) : b.why;
+    tag = ' <small>' + (b.ok ? 'Tap again: ' + b.price.toLocaleString('en-US') + ' CV' : b.poor ? 'Need ' + (b.price - profile.cv).toLocaleString('en-US') + ' more' : 'Preview') + '</small>';
   } else if (!have) {
     if (a) { const [d, t] = achProgress(a); cls = ' lockedchip achchip'; tip = a.name + ': ' + a.desc + ' (' + d + '/' + t + ')'; tag = ' <small>&#9733; ' + d + '/' + t + '</small>'; }
     else if (presFor(kind, id)) { const pr = presFor(kind, id); cls = ' lockedchip achchip'; tip = 'Prestige ' + pr.need + ' look'; tag = ' <small>&#9733;' + pr.need + '</small>'; }
     else if (profile.level < lv) { cls = ' lockedchip'; tip = 'Unlocks at driver level ' + lv; tag = ' <small>' + mi('lock') + 'Lv ' + lv + '</small>'; }
     else {
       const price = lookPrice(kind, id);
-      cls = ' buychip' + (profile.credits < price ? ' poor' : '');
-      tip = 'Tap to preview, ' + money(price);
-      tag = ' <small>' + price.toLocaleString('en-US') + ' cr</small>';
+      cls = ' buychip' + (profile.cv < price ? ' poor' : '');
+      tip = 'Tap to preview, ' + cvText(price);
+      tag = ' <small>' + price.toLocaleString('en-US') + ' CV</small>';
     }
     if (held) { cls = ' peek' + (cartLocked(kind + ':' + id) ? ' poor' : ''); if (!cartLocked(kind + ':' + id)) tag = ' <small>In cart</small>'; }
   } else if (a || presFor(kind, id)) tag = ' <small>&#9733;</small>';
@@ -158,7 +158,7 @@ function perfHTML() {
     '<div class="pbuy">' + (price ? '<button type="button" class="mbtn small' + (profile.credits < price ? ' poor' : '') + '" id="buysp">BUY SKILL POINT · ' + (price < spFull(c) ? '<s>' + spFull(c).toLocaleString('en-US') + '</s> ' : '') + price.toLocaleString('en-US') + ' cr</button>' +
         (price < spFull(c) ? '<span class="lineinfo phalf">Half price: another Tier ' + c.tier + ' car already bought point ' + (upOf(c).sp + 1) + '.</span>' : '')
       : '<span class="lineinfo">All ' + r.max + ' skill points bought for this car.</span>') +
-    '</div></div>';
+    '</div>' + garageProgress(c) + '</div>';
 }
 // chips in level order (free first), achievement looks last (Joshua 12-11)
 // prestige looks come after those, and stay hidden until your first prestige
@@ -235,6 +235,23 @@ function garageTabTo(id) {
 // Cars tab (Joshua 12-13: pick your car in the Garage; the home screen's CHANGE button is gone). Make logos,
 // the shown car's stats, and that make's cars: tap one you own to drive it, tap a locked one to preview it
 // in 3D, tap again (or BUY) to buy. Its own data-g* names: showMenu's data-car/data-make handlers open the car screen.
+function carSprite(c) {
+  const i = BUILT_CARS.indexOf(c);
+  return '<span aria-hidden="true" class="carSprite" style="background-position:' + (i % 4 * 100 / 3) + '% ' + (Math.floor(i / 4) * 25) + '%"></span>';
+}
+// One spent skill point adds one PI, including stats that cost multiple points.
+function garageProgress(c) {
+  const next = BUILT_CARS.find(t => t.make === c.make && t.tier === c.tier + 1);
+  const target = c === carType ? next : c;
+  const row = t => {
+    const now = piOf(t.stats), max = piOf(t.base) + SKILL_PRICE[t.tier].max;
+    return '<div class="piLine"><span>T' + t.tier + ' · ' + t.name + '</span><i><u style="width:' + max + '%"></u><b style="width:' + now + '%"></b></i><strong>' + now + ' / ' + max + '</strong></div>';
+  };
+  return '<section class="tierPlan"><header>Performance index <small>Current / Max</small></header>' +
+    row(carType) + (target ? row(target) : '') +
+    (target && !owns(target) && c === carType ? '<p>' + target.name + ' · ' + money(carPrice(target)) + ' · ' + (canBuy(target).why || 'Ready to buy') + '</p>' : '') +
+    '</section>';
+}
 function carsHTML() {
   const list = CAR_TYPES.filter(c => c.make === menuMake);
   const show = carPeek && carPeek.make === menuMake ? carPeek : carType.make === menuMake ? carType : list.find(owns) || list[0];
@@ -251,10 +268,10 @@ function carsHTML() {
       const own = owns(c), on = c === show;
       if (c.soon) return '<button type="button" class="mcc soon" disabled>' + c.name + '<small>coming soon</small></button>';
       return '<button type="button" class="mcc' + (on ? ' on' : '') + (own ? '' : ' lock') + '" ' + (own ? 'data-gcar="' : 'data-gpeek="') + c.id + '" aria-pressed="' + (c === carType) + '">' +
-        (own ? '' : mi('lock', 'lk')) + (c === carType ? mi('check', 'lk ok') : '') + c.name + peekHint(c, own) +
+        (own ? '' : mi('lock', 'lk')) + (c === carType ? mi('check', 'lk ok') : '') + carSprite(c) + c.name + peekHint(c, own) +
         (own ? '' : '<span class="mprice' + (carDiscounted(c) ? ' disc' : '') + '">' + coin + carPrice(c).toLocaleString('en-US') + '</span>') + '</button>';
     }).join('') + '</div>' +
-    '<div class="gstats"><h3>' + show.name + '<span class="mtier">TIER ' + show.tier + '</span><span class="mtier mpi">PI ' + piOf(show.stats) + '</span>' +
+    garageProgress(show) + '<div class="gstats"><h3>' + show.name + '<span class="mtier">TIER ' + show.tier + '</span><span class="mtier mpi">PI ' + piOf(show.stats) + '</span>' +
       (show === carPeek ? '<span class="mtier mprev">PREVIEW</span>' : show === carType ? '<span class="mtier gdrive">DRIVING</span>' : '') + '</h3>' +
       '<p class="msub">' + (show.blurb || mk.blurb) + '</p>' +
       STAT_KEYS.map(([key, label]) => statRow(show, key, label)).join('') + buy + '</div></div>';
@@ -360,7 +377,7 @@ function achGo(key) {
 }
 function lookHTML() {
   if (!garageSub) return '<div class="ggrid">' + COS_PAGES.map(([id, label, icon, now]) => '<button type="button" class="gtile" data-gpage="' + id + '">' + mi(icon) + '<b>' + label + '</b><small>' + pageNow(id, now) + '</small></button>').join('') + '</div>' +
-    '<p class="lineinfo ghint">Tap any look to try it on: it goes in your cart, so you can put a whole style together and pay once. Tap it again to buy just that one. Race to earn XP: driver levels open new looks to buy with credits. &#9733; looks are earned through achievements. Looks are saved per car.</p>';
+    '<p class="lineinfo ghint">Tap any look to try it on: it goes in your cart, so you can put a whole style together and pay once. Tap it again to buy just that one. Race to earn XP: driver levels open new looks. Every 10 credits earned also gives you 1 cosmetic voucher (CV). &#9733; looks are earned through achievements. Looks are saved per car.</p>';
   const [id, label, icon, now] = COS_PAGES.find(x => x[0] === garageSub);
   return '<div class="gpagehead">' + mi(icon) + '<b>' + label + '</b><small>' + pageNow(id, now) + '</small></div>' + pageHTML(id);
 }
@@ -378,10 +395,10 @@ function buyLook(kind, id, after) {
   const sel = '[data-' + kind + '="' + id + '"]', b = peekBuy(kind, id), redo = () => { showMenu('garage'); focusSel(sel); };
   if (!b.ok) { toast = b.why; toastTime = 2.5; menuTap('no'); redo(); return; }
   askBuy(itemName(kind, id), KIND_NAMES[kind].replace(/^./, ch => ch.toUpperCase()), b.price, () => {
-    if (hasCos(kind, id) || profile.credits < b.price) return;
-    profile.credits -= b.price; profile.cos.push(kind + ':' + id); saveProfile();
+    if (hasCos(kind, id) || profile.cv < b.price) return;
+    profile.cv -= b.price; profile.cos.push(kind + ':' + id); saveProfile();
     garagePeek = null; cartDrop(kind); setCustom(wearing(kind, id)); if (after) after(); redo();
-  }, () => focusSel(sel));
+  }, () => focusSel(sel), true);
 }
 function setupGarage() {
   bindTabs(); bindCars(); mountSpeedo();
@@ -414,7 +431,7 @@ function setupGarage() {
   on('#gvback', garageViewOff);
   on('#factory', () => { setCustom({ [garagePart]: null }); redo('[data-part="' + garagePart + '"]'); });
   // a look you have: wear it. A look you don't have: the first tap puts it on the car and in the cart,
-  // the second buys and wears it (only with the level and the credits; locked looks stay a preview).
+  // the second buys and wears it (only with the level and the vouchers; locked looks stay a preview).
   const pick = (kind, id, after) => {
     const sel = '[data-' + kind + '="' + id + '"]', key = kind + ':' + id;
     if (!hasCos(kind, id)) {
@@ -518,7 +535,7 @@ function startRace(keepGrid = false) {
   applyLighter(); resetPace();
   LAPS = rolling() ? Infinity : raceLaps(TRACK);
   checkSingleDay(true);
-  player.trialCr = 0; player.trialLaps = 0; player.trialUp = { before: { level: profile.level, xp: profile.xp, credits: profile.credits }, unlocked: [], ach: [], miles: [] }; player.bestGhost = null; player.medalBefore = trialMedal(); player.openBefore = openLayouts(); ghostRec = null;
+  player.trialCr = 0; player.trialLaps = 0; player.trialUp = { before: { level: profile.level, xp: profile.xp, credits: profile.credits, cv: profile.cv }, unlocked: [], ach: [], miles: [] }; player.bestGhost = null; player.medalBefore = trialMedal(); player.openBefore = openLayouts(); ghostRec = null;
   $('laps').textContent = LAPS === Infinity ? '' : ' / ' + LAPS;
   if (cupOn) cupGrid(); else if (!keepGrid) shuffleField();
   chooseField();
@@ -590,7 +607,7 @@ function finishRace(timedOut = false) {
     const place = order.indexOf(player) + 1;
     const opened = openLayouts();
     const unlockCandidate = difficulty === 'Hard' && place === 1 && !apexUnlocked(TRACK);
-    const before = { level: profile.level, xp: profile.xp, credits: profile.credits };
+    const before = { level: profile.level, xp: profile.xp, credits: profile.credits, cv: profile.cv };
     const bk = TRACK.id + '|' + difficulty; if (!(profile.stats.best[bk] <= place)) profile.stats.best[bk] = place;   // track medals (championship races count too)
     const won = newLayouts(opened);
     const first = payFirstClears([TRACK]), daily = payDaily(place);             // first clears pay credits only, no XP

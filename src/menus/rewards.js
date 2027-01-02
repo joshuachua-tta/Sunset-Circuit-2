@@ -33,7 +33,7 @@ function rewardCard(i) {
     (card.type === 'titles' ? titlesCard(card) : up ? '<div class="rwBadge"><b id="rwNum">' + levelNo(card.from) + '</b></div><p>' + levelText(card.to) + (card.to >= LEVEL_MAX ? ' · the top level' : '') + '</p>'
         : '<h2>' + card.a.name + '</h2><p>' + card.a.desc + '</p>') +
     (card.looks.length ? '<div class="rwLooks"><em>' + (up && card.looks.some(l => l.price) ? 'New in the Garage shop' : 'Yours to use in the Garage') + '</em>' + card.looks.map((l, k) =>
-      '<button type="button" class="rwLook" data-k="' + k + '">' + lookSlot(l.kind + ':' + l.id) + '<b>' + itemName(l.kind, l.id) + '</b><span>' + kind(l.kind) + (up ? '<br>' + (l.price ? money(l.price) : 'Free') : '') + '</span></button>').join('') + '</div>' : '') +
+      '<button type="button" class="rwLook" data-k="' + k + '">' + lookSlot(l.kind + ':' + l.id) + '<b>' + itemName(l.kind, l.id) + '</b><span>' + kind(l.kind) + (up ? '<br>' + (l.price ? cvText(l.price) : 'Free') : '') + '</span></button>').join('') + '</div>' : '') +
     continueButton(r.cards.length > 1 ? ' <b>' + (i + 1) + ' / ' + r.cards.length + '</b>' : '') + '</div>' + RW_PARTS.map(k => '<div class="rwDot off" data-part="' + k + '" aria-hidden="true"></div>').join('');
   rewardEl.querySelector('.rewardContinue').onclick = rewardNext;
   rewardEl.querySelectorAll('.rwLook').forEach((b, k) => { b.onfocus = b.onpointerenter = () => rwPick(k); b.onclick = () => { rwPick(k); b.blur(); }; });      // blur: the next Space, Enter or A moves on

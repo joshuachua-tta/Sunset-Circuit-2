@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------- garage cart
 // Joshua 12-24: every look you preview goes into the cart and stays on the car, so you can put a whole style
 // together and pay for it once. One look of each kind (a second vinyl takes the first one's place; vinyl and
-// stripes share a place). While there is something in it, DONE reads CART (X): X counts the looks credits can
+// stripes share a place). While there is something in it, DONE reads CART (X): X counts the looks vouchers can
 // buy now, not the ones held back by a level, an achievement or a prestige. Never saved: it empties on
 // leaving the Garage. The cart belongs to the player, not the car: change car and the looks move to that one.
 let cart = [];                         // 'kind:id', in the order they were tapped
@@ -10,7 +10,7 @@ const cartPlace = kind => kind === 'stripes' ? 'vinyl' : kind;
 const inCart = kind => cart.find(k => cartPlace(keyParts(k)[0]) === cartPlace(kind));       // the look in that kind's place
 function cartDrop(kind) { cart = cart.filter(k => cartPlace(keyParts(k)[0]) !== cartPlace(kind)); }
 function cartAdd(key) { if (cart.includes(key)) return; cartDrop(keyParts(key)[0]); cart.push(key); }
-// held back by a level, an achievement or a prestige (having too few credits is not a lock)
+// held back by a level, an achievement or a prestige (having too few vouchers is not a lock)
 const cartLocked = key => { const b = peekBuy(...keyParts(key)); return !b.ok && !b.poor; };
 const cartReady = () => cart.filter(k => !cartLocked(k));
 const cartTotal = () => cartReady().reduce((t, k) => t + lookPrice(...keyParts(k)), 0);
@@ -26,15 +26,15 @@ function emptyCart() { if (!cart.length) return; cart = []; wearLooks(); }
 let cartOpen = false, cartBusy = false;
 const cartName = key => { const [kind, id] = keyParts(key); return '<b>' + itemName(kind, id) + '</b><small>' + KIND_NAMES[kind].replace(/^./, c => c.toUpperCase()) + '</small>'; };
 function cartHTML() {
-  const locked = cart.filter(cartLocked), ready = cartReady(), total = cartTotal(), left = profile.credits - total, n = v => coin + Math.round(v).toLocaleString('en-US');
+  const locked = cart.filter(cartLocked), ready = cartReady(), total = cartTotal(), left = profile.cv - total, n = v => cvNote + Math.round(v).toLocaleString('en-US');
   const cross = key => '<button type="button" class="cartx" data-uncart="' + key + '" aria-label="Remove ' + itemName(...keyParts(key)) + ' from the cart">' + mi('close') + '</button>';
   return '<div class="bacard cartcard" role="dialog" aria-modal="true" aria-labelledby="carthead"><div class="bahead" id="carthead">YOUR CART</div><div class="cartlist">' +
       (locked.length ? '<h3>LOCKED</h3>' + locked.map(k => '<div class="cartrow lock">' + mi('lock') + '<span>' + cartName(k) + '<em>' + peekBuy(...keyParts(k)).why + '</em></span>' + cross(k) + '</div>').join('') : '') +
       (ready.length ? '<h3>READY TO BUY</h3>' + ready.map(k => '<div class="cartrow"><span>' + cartName(k) + '</span><strong>' + n(lookPrice(...keyParts(k))) + '</strong>' + cross(k) + '</div>').join('') : '') + '</div>' +
-    '<div class="barows cartsum"><div><span>Your credits</span><b>' + n(profile.credits) + '</b></div><div><span>Total</span><b>' + n(total) + '</b></div>' +
+    '<div class="barows cartsum"><div><span>Your vouchers</span><b>' + n(profile.cv) + '</b></div><div><span>Total</span><b>' + n(total) + '</b></div>' +
       (left < 0 ? '<div class="short"><span>You need</span><b>' + n(-left) + ' more</b></div>' : '<div class="bal"><span>After purchase</span><b>' + n(left) + '</b></div>') + '</div>' +
     '<div class="babtns cartbtns"><button type="button" class="mbtn small hot" id="cartpay"' + (locked.length ? ' aria-disabled="true"' : left < 0 ? ' disabled' : '') + '>' +
-        (locked.length ? 'REMOVE LOCKED LOOKS TO PAY' : 'PAY ' + total.toLocaleString('en-US') + ' cr') + '</button>' +
+        (locked.length ? 'REMOVE LOCKED LOOKS TO PAY' : 'PAY ' + total.toLocaleString('en-US') + ' CV') + '</button>' +
       '<button type="button" class="mbtn small" id="cartmore">BACK TO COSMETICS</button><button type="button" class="mbtn small ghostb" id="cartleave">LEAVE WITHOUT BUYING</button></div></div>';
 }
 function openCart() {
@@ -91,12 +91,12 @@ function cartRemove(key, i) {
 // pays for everything in the cart and saves it on the car you are driving
 function payCart() {
   const buys = cartReady(), total = cartTotal();
-  if (cartBusy || !buys.length || cart.some(cartLocked) || profile.credits < total) return;
+  if (cartBusy || !buys.length || cart.some(cartLocked) || profile.cv < total) return;
   cartBusy = true;
   $('cartwin').innerHTML = '<div class="bacard"><div class="baspin" aria-hidden="true"></div><div class="bawait">Processing purchase...</div></div>';
   setTimeout(() => {
     cartBusy = false; closeCart();
-    profile.credits -= total; profile.cos.push(...buys); saveProfile();
+    profile.cv -= total; profile.cos.push(...buys); saveProfile();
     cart = []; garagePeek = null;
     setCustom(Object.assign({}, ...buys.map(k => wearing(...keyParts(k)))));
     showMenu('garage'); focusSel('#done');

@@ -114,6 +114,8 @@ const MI = {                           // menu icons (24x24 line drawings)
 };
 const mi = (n, cls) => '<svg class="mi' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + MI[n] + '</svg>';
 const BIOME_ART = { forest: '#2d6a3e,#163824', jungle: '#2f7a4b,#0f3a2a', mountain: '#7fa7d6,#2b4c7a', island: '#2bb3c8,#145b80', desert: '#d98a4a,#7a3a22', city: '#3a2f7a,#120d33' };
+const cvNote = '<i class="cvnote" aria-hidden="true">CV</i>';
+const cvChip = () => cvNote + Math.round(profile.cv).toLocaleString('en-US');       // the voucher balance beside the credits (Joshua 01-02)
 const coin = '<i class="mcoin" aria-hidden="true">c</i>';
 const nightOf = (def, rev) => (def.base || def).id === 'docks' ? !rev : rev;    // reverse flips the time of day
 // full screen button on phones (Joshua 12-11): the first tap already goes full screen; this brings it back after leaving it
@@ -159,7 +161,8 @@ function topBar(step, title, crumb) {
     '<span class="mxp"><span><b>' + lbEsc(lbName() || 'Driver') + '</b>' + (here ? '' : ' <em>VIEW &#8250;</em>') + '</span><small>' + profile.xp.toLocaleString('en-US') + ' / ' + need.toLocaleString('en-US') + ' XP</small></span></' + tag + '>';
   const left = step === 'title' ? ''
     : '<button type="button" class="mround" id="back" aria-label="Back">' + mi('back') + '</button><div class="mttl"><h1>' + title + '</h1>' + (crumb || '') + '</div>';
-  return '<div class="mtop' + (step === 'title' ? '' : ' titled') + '">' + left + me + '<span class="mchip mcred">' + coin + Math.round(profile.credits).toLocaleString('en-US') + '</span><span class="msp"></span>' +
+  return '<div class="mtop' + (step === 'title' ? '' : ' titled') + '">' + left + me + '<div class="mbank"><span class="mchip mcred">' + coin + Math.round(profile.credits).toLocaleString('en-US') + '</span>' +
+    (step === 'settings' ? '' : '<span class="mchip mcred mcv" title="Cosmetic vouchers">' + cvChip() + '</span>') + '</div><span class="msp"></span>' +
     (step === 'title' || step === 'garage' ? '<button type="button" id="studioChoice" class="mround"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><circle cx="16" cy="6" r="3" fill="#ffbc58" stroke="none"/><path d="M2 19 9 6l5 9 3-5 5 9Z"/><path d="m6 12 3-1 3 1"/></svg><span class="mtip"></span></button>' : '') +
     '<span id="radioSlot"></span>' +
     (step === 'title' && touch.on && canFull() ? '<button type="button" class="mround" id="fullbtn" aria-label="' + (isFull() ? 'Leave full screen' : 'Full screen') + '">' + mi(isFull() ? 'unfull' : 'full') + '<span class="mtip">' + (isFull() ? 'EXIT FULL' : 'FULL SCREEN') + '</span></button>' : '') +
@@ -443,7 +446,7 @@ function showMenu(step, back) {
     const cards = '<div class="courseDots">' + dots + '</div>' +
       (courses.length > 2 ? adjacent(-1) : '<span></span>') +
       '<div class="mtc on' + (goal ? ' locked' : '') + '" aria-live="polite"><span class="art" style="background:linear-gradient(160deg,' + BIOME_ART[openF] + ')">' +
-        '<span class="mlv ' + base.level + '">' + levelName(base).toUpperCase() + '</span>' +
+        '<span class="mlv ' + base.level + '">' + levelName(base).toUpperCase() + (test ? '' : ' · Suggested T' + CUP_LEVELS[base.level][0]) + '</span>' +
         (best > 0 ? '<span class="mbest">' + mi('watch') + fmt(best) + '</span>' : '') +
         '<img src="' + MINI[i] + '" alt="">' + (goal ? '<span class="lockgoal">' + mi('lock') + '<b>' + goal + '</b></span>' : mode === 'race' ? medalBoard(base) : trial ? trialMedalBoard(base) : '') + '</span>' +
         '<span class="meta"><b>' + base.name + '</b><small>' + (base.data.len / 1000).toFixed(1) + ' km · ' + laps(base) +
@@ -664,6 +667,24 @@ function showMenu(step, back) {
 
 // Before the race: the world blurs behind cards showing the controls, and
 // the race starts when the player presses Space.
+// Read the last drive only at the next loading screen. No prompts while racing.
+let tipIndex = 0, lastTip = '';
+function loadingTip() {
+  const notes = raceNotes;
+  const brake = 'Brake before turning. Ease off the brake as you steer into the corner.';
+  const limits = 'Leave a little room at the edge of the road. A wider entry gives you a straighter exit.';
+  const slide = 'Sliding too far? Release the handbrake and steer gently towards the road ahead.';
+  const boost = 'Use nitro as you straighten up out of a corner to carry more speed down the straight.';
+  const tips = [brake, limits, slide, 'Look past the first bend. Set up your exit for the next one.'];
+  if (mode !== 'test') tips.push(boost, 'Every 10 credits you earn also gives you 1 CV for Garage cosmetics.');
+  if (mode === 'race') tips.push('Follow closely behind a rival for a slipstream, then pull out to pass.');
+  const hint = notes.hits >= 3 ? brake : notes.excursions >= 3 ? limits :
+    notes.sliding > 8 && (notes.wall || notes.off) ? slide : notes.elapsed > 30 && !notes.nitro && mode !== 'test' ? boost : '';
+  let tip = hint;
+  while (!tip || tip === lastTip) tip = tips[tipIndex++ % tips.length];
+  lastTip = tip;
+  return '<div class="driveTip"><b>TIP</b> ' + tip + '</div>';
+}
 function showLoading() {
   releaseFlight();
   applyLighter();
@@ -695,6 +716,7 @@ function showLoading() {
         mini('C', 'Change camera') + mini('R', mode === 'test' ? 'Restart Track Test' : 'Back to the track') +
         mini('P', 'Pause') + mini('Esc', 'Pause menu') + mini('M', 'Mute') + '</div></div>' +
     '</div>') +
+    loadingTip() +
     (pad.on ? '<p class="padhelp"><b>Gamepad:</b> left stick steer · RT throttle · LT brake · A drift · X or RB nitro · Y camera · LB back to track · Start pause</p>' : '') +
     (touch.on ? '<button type="button" class="ready" id="ready">Tap here to start racing</button>' :
     '<button type="button" class="ready" id="ready">Press <span class="key wide hot">Space</span>' + (pad.on ? ' or <span class="key hot">A</span>' : '') + ' to start racing</button>');

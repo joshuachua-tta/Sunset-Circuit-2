@@ -143,6 +143,11 @@ let raceNotes = {};                             // this race: touched a wall, le
 function noteDriving(dt) {
   if (state !== 'race' || sunsetDuel || mode === 'test') return;
   const p = player, st = profile.stats, i = p.idx, off = !dirtAt(i) && !onPlanks(i) && Math.abs(p.d) > RW[i] + KERB, back = -(p.vx * TX[i] + p.vz * TZ[i]);
+  raceNotes.elapsed = raceTime;
+  if (p.inWall && !raceNotes.touching) raceNotes.hits = (raceNotes.hits || 0) + 1;
+  if (off && !raceNotes.outside) raceNotes.excursions = (raceNotes.excursions || 0) + 1;
+  raceNotes.touching = p.inWall; raceNotes.outside = off;
+  if (p.drifting) raceNotes.sliding = (raceNotes.sliding || 0) + dt;
   if (p.inWall) raceNotes.wall = 1;
   if (p.nitroOn) raceNotes.nitro = 1;
   if (off) { raceNotes.off = 1; st.grass += Math.abs(p.speed || 0) * dt; }

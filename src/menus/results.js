@@ -61,7 +61,8 @@ function showRewards(title, rows, before, up, newAch, cup, titles) {
   const num = n => Math.round(n).toLocaleString('en-US');
   $('panel').className = 'endscreen pay';
   $('panel').innerHTML = '<p class="kicker">' + title + '</p>' +
-    '<div class="payTop"><div><small id="lvlName">' + lvlName(before.level) + '</small><b id="lvlNum">' + levelNo(before.level) + '</b></div><div class="payBank"><small>Credits</small><b>' + coin + '<span id="payBank">' + num(before.credits) + '</span></b></div></div>' +
+    '<div class="payTop"><div><small id="lvlName">' + lvlName(before.level) + '</small><b id="lvlNum">' + levelNo(before.level) + '</b></div><div class="payBanks"><div class="payBank"><small>Credits</small><b>' + coin + '<span id="payBank">' + num(before.credits) + '</span></b></div>' +
+      '<div class="payBank"><small>Vouchers <em>+' + num(profile.cv - before.cv) + '</em></small><b>' + cvNote + '<span id="payCv">' + num(before.cv) + '</span></b></div></div></div>' +
     '<div class="xpbar"><u id="xpFill"></u></div>' +
     '<p class="xpline"><span id="xpText"></span><span id="xpGain"></span></p>' +
     (titles && titles.ups.length ? '<p class="upline">Title rank up: ' + titles.ups.map(t => titleHTML(t.id + ':' + profile.titles[t.id])).join(' ') + '</p>' : '') +
@@ -69,7 +70,7 @@ function showRewards(title, rows, before, up, newAch, cup, titles) {
     '<div class="payEnd">' + continueButton() + endButtons(cup) + '</div>';
   bindEndButtons(cup);
   $('panel').querySelector('.rewardContinue').onclick = () => payOn?.skip();
-  const fill = $('xpFill'), lvlEl = $('lvlNum'), text = $('xpText'), gain = $('xpGain'), bank = $('payBank'), items = [...$('panel').querySelectorAll('.payList li')];
+  const fill = $('xpFill'), lvlEl = $('lvlNum'), text = $('xpText'), gain = $('xpGain'), bank = $('payBank'), cvBank = $('payCv'), items = [...$('panel').querySelectorAll('.payList li')];
   const cards = rewardCards(before.level, up.unlocked, newAch, titles);
   let shownLvl = before.level, lastTick = 0, lastDraw = '';
   const draw = (cr, g) => {              // the balance after cr of the credits, the gauge after g of the XP
@@ -80,6 +81,7 @@ function showRewards(title, rows, before, up, newAch, cup, titles) {
     if (key === lastDraw) return frac;
     lastDraw = key;
     bank.textContent = num(before.credits + cr);
+    cvBank.textContent = num(before.cv + (profile.cv - before.cv) * (total[0] ? cr / total[0] : 1));
     fill.style.transform = 'scaleX(' + clamp(frac, 0, 1).toFixed(4) + ')';
     text.textContent = lvl >= LEVEL_MAX ? 'Top level' : num(Math.floor(xp)) + ' / ' + num(xpToNext(lvl)) + ' XP';
     gain.textContent = '+' + num(Math.floor(g)) + ' XP';
@@ -141,7 +143,21 @@ function bindEndButtons(cup) {
   if ($('menu')) $('menu').addEventListener('click', () => resultsMenu(cup || (cupOn && profile.cup)));
 }
 // back to the mode you were playing, with that mode's own transition (Joshua 12-24)
+// Only announce a newly affordable tier when leaving a completed run.
+function nextTierOffer() {
+  const tier = 1 + Math.max(...BUILT_CARS.filter(owns).map(c => c.tier));
+  return BUILT_CARS.filter(c => c.tier === tier).sort((a, b) => carPrice(a) - carPrice(b))[0];
+}
+function notifyTier() {
+  const offer = nextTierOffer();
+  if (!offer || profile.tierNotice >= offer.tier || !canBuy(offer).ok || testMode) return;
+  profile.tierNotice = offer.tier;
+  saveProfile();
+  toast = 'Tier ' + offer.tier + ' is within reach! Find the ' + offer.name + ' in Garage · Cars for ' + money(carPrice(offer)) + '.';
+  toastTime = 6;
+}
 function resultsMenu(cup) {
+  if (resultStep === 2 && !sunsetDuel && mode !== 'test') notifyTier();
   if (sunsetDuel) { showMenu('title'); return; }
   if (mode === 'test') { showMenu('setup'); return; }
   if (dailyOn) { menuWipe(() => { showMenu('daily'); focusSel('#go'); }, 'daily'); return; }

@@ -76,7 +76,7 @@ function payFirstClears(layouts) {
     if (profile.firsts[id] || !MEDAL_DIFFS.some(d => profile.stats.best[id + '|' + d] <= 3)) continue;
     profile.firsts[id] = 1; cr += FIRST_CLEAR;
   }
-  if (cr) { profile.credits += cr; saveProfile(); }
+  if (cr) { creditReward(cr); saveProfile(); }
   return cr;
 }
 if (!profile.firsts || typeof profile.firsts !== 'object') profile.firsts = {};
@@ -92,9 +92,9 @@ function startTestMode() {
     if (!owns(c)) profile.owned.push(c.id);
     profile.up[c.id] = { sp: SKILL_PRICE[c.tier].max, s: upOf(c).s };
   }
-  const credits = profile.credits;
+  const { credits, cv, cvCarry } = profile;
   checkAch(); checkMiles(); checkTitles();     // what the new cars earn is settled here, not after the first race
-  profile.credits = credits; saveProfile();
+  Object.assign(profile, { credits, cv, cvCarry }); saveProfile();
   toast = 'Test mode: everything is open, nothing is saved'; toastTime = 3; levelChime();
 }
 // Never leave the menus on a layout that is still locked.

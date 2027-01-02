@@ -39,7 +39,7 @@ const CREDIT_LOOKS = {
   'speedo:dials': 7500, 'speedo:pixel': 9000, 'speedo:digital': 11000, 'speedo:doodle': 12000, 'speedo:tape': 15000, 'speedo:jet': 15000,
   'speedo:pit': 18000, 'speedo:comic': 18000, 'speedo:street': 22500, 'speedo:fizz': 22500, 'speedo:neon': 30000
 };
-const lookPrice = (kind, id) => CREDIT_LOOKS[kind + ':' + id] || cosPrice(UNLOCK_ORDER.findIndex(u => u[0] === kind && u[1] === id));
+const lookPrice = (kind, id) => (CREDIT_LOOKS[kind + ':' + id] || cosPrice(UNLOCK_ORDER.findIndex(u => u[0] === kind && u[1] === id))) / 10;
 // Joshua 12-24: every look for sale opens over driver levels 2-50, two or three a level: [level, kind, id].
 // Both lists are shuffled together evenly, so antennas, spoilers and speedometers turn up all the way.
 const LEVELS_PER_STAR = 50, LEVEL_MAX = 1000;
@@ -121,6 +121,16 @@ let profile = null;
 try { profile = JSON.parse(store.get('profile')); } catch (err) {}
 // a save without this era's mark is from before the fresh start (an old version still open in another tab can write one)
 if (!profile || profile.era !== SAVE_ERA || typeof profile.credits !== 'number') profile = { era: SAVE_ERA, credits: 0, xp: 0, level: 1, owned: [] };
+// Cosmetic vouchers accrue only on new earnings. Keep sub-voucher credits across races.
+profile.cv ??= 0;
+profile.cvCarry ??= 0;
+function creditReward(cr) {
+  profile.credits += cr;
+  const earned = profile.cvCarry + cr;
+  profile.cv += Math.floor(earned / 10);
+  profile.cvCarry = earned % 10;
+}
+function cvText(n) { return n.toLocaleString('en-US') + ' CV'; }
 if (freshStart) setTimeout(() => { toast = 'Fresh start! Everyone begins again at level 1, with new leaderboards.'; toastTime = 8; }, 2500);
 for (const c of CAR_TYPES) if (c.tier === 1 && !profile.owned.includes(c.id)) profile.owned.push(c.id);
 // 12-11: stats (for achievements and the profile screen), achievements, bought looks
@@ -230,11 +240,15 @@ function milePay(m, i) {
 }
 const mileStep = m => m.goals.filter(g => (m.count() || 0) >= g).length;
 // pay every newly reached goal; returns [{ m, goal, cr }]
-function checkMiles() {
+function checkMiles(awardCV = true) {
   const got = [];
   for (const m of MILESTONES) {
     const done = mileStep(m), paid = profile.miles[m.id] || 0;
-    for (let i = paid; i < done; i++) { const cr = milePay(m, i); profile.credits += cr; got.push({ m, goal: m.goals[i], cr }); }
+    for (let i = paid; i < done; i++) {
+      const cr = milePay(m, i);
+      if (awardCV) creditReward(cr); else profile.credits += cr; // starter cars and old milestones give no opening CV
+      got.push({ m, goal: m.goals[i], cr });
+    }
     if (done > paid) profile.miles[m.id] = done;
   }
   if (got.length) saveProfile();
@@ -244,15 +258,15 @@ const milesCr = got => got.reduce((a, g) => a + g.cr, 0);
 const milesText = got => got.length === 1 ? got[0].m.name + ' ' + got[0].goal.toLocaleString('en-US') : got.length + ' milestones';
 if (profile.stats.laps == null) profile.stats.laps = (profile.stats.trialLaps || 0) + 3 * (profile.stats.races || 0);   // 12-11: new stat; old saves get an estimate
 let milesBoot = null;
-if (!profile.miles) { profile.miles = {}; const got = checkMiles(); if (got.length) milesBoot = got; }   // first run: pay what this driver already did
-else checkMiles();
+if (!profile.miles) { profile.miles = {}; const got = checkMiles(false); if (got.length) milesBoot = got; }   // first run: pay what this driver already did
+else checkMiles(false);
 setTimeout(() => { if (milesBoot) { toast = 'Milestones for what you have already done: +' + money(milesCr(milesBoot)) + '!'; toastTime = 5; } }, 1500);
 // the stars on the level badge
 const starsHTML = () => { const p = starsAt(profile.level); return p ? '<i class="mstars" title="Prestige ' + p + '">' + (p <= 5 ? '&#9733;'.repeat(p) : '&#9733;' + p) + '</i>' : ''; };
 function money(n) { return Math.round(n).toLocaleString('en-US') + ' cr'; }
 // add credits (and credits / 5 XP); returns the looks opened on the way up, a new star's looks too: [level, kind, id]
 function earn(credits) {
-  profile.credits += credits;
+  creditReward(credits);
   profile.xp += Math.round(credits / 5);
   const from = profile.level;
   levelUp();
