@@ -877,6 +877,7 @@ function pausePage(page, focus, scroll = 0) {
         player.laps.map((l, i) => '<div><small>Lap ' + (i + 1) + '</small><b>' + fmt(l.t) + '</b></div>').join('') + '</div>' : '') +
       action('tmResume', 'play', 'Continue') +
       (mode === 'race' && !cupOn ? action('tmRestart', 'restart', 'Restart race') : '') +
+      (mode === 'test' ? '' : '<button type="button" id="tmLine" role="switch" aria-checked="' + raceLineShow + '">' + mi('road') + '<span>Racing line</span><i class="msw' + (raceLineShow ? ' on' : '') + '" aria-hidden="true"></i></button>') +
       action('tmSettings', 'gear', 'Settings') +
       action('tmQuit', 'back', ending ? 'Finish time trial' : 'Return to menu') +
       '<footer>' + action('tmCam', 'eye', CAMS[camMode].name) +
@@ -886,6 +887,7 @@ function pausePage(page, focus, scroll = 0) {
         '<br><b>P / Esc</b> pause &nbsp; <b>M</b> mute all</div>');
     on('#tmResume', continueRace);
     on('#tmRestart', () => pausePage('restart'));
+    on('#tmLine', () => { setRaceLine(!raceLineShow); updateRaceLine(); pausePage('main', '#tmLine'); });
     on('#tmSettings', () => pausePage('settings'));
     on('#tmQuit', () => pausePage('exit'));
     on('#tmCam', () => {

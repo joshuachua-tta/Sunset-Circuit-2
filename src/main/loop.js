@@ -70,6 +70,7 @@ function frame(now) {
   updateTrails();
   updateCamera(dt);
   showJets();
+  updateRaceLine();
   updateBackdrop();
   updateSkyLife();
   // rivals far down the road are only a few pixels in the fog: skip drawing them

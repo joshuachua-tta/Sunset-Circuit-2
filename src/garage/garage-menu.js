@@ -547,6 +547,7 @@ function startRace(keepGrid = false) {
   player.newLine = false;
   player.aiLaps = [];
   $('panel').onclick = null;
+  raceLineShow = raceLineOn();
   state = 'countdown'; countdown = 3.2; raceTime = 0; paused = false; lastBeep = 0;
   // Rolling starts keep the driver's view. Preserve the music cue at GO.
   startShow();
