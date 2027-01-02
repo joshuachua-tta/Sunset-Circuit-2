@@ -335,7 +335,7 @@ function settingsSheet(moved) {
     (uiRoom() > 1 ? '<div class="mlab">Screen</div>' +
     '<div class="mrow">' + mi('eye') + '<div class="mgrow"><b>Menu size</b><small>Bigger menus and HUD for TVs and big screens. Now ' + Math.round(uiS * 100) + '%.</small></div>' +
       seg(UI_SCALES.map(v => [v, v === 'auto' ? 'AUTO' : v + '%']), uiPick, 'uiscale') + '</div>' : '') +
-    (state === 'menu' && !testMode ? '<div class="mrow">' + mi('flag') + '<div class="mgrow"><b>New player guide</b><small>Shows a new driver the way to a first race. Your credits, cars and looks stay.</small></div><button type="button" class="mbtn small" id="replayGuide">REPLAY</button></div>' : '') +
+    (state === 'menu' && !testMode ? '<div class="mrow">' + mi('flag') + '<div class="mgrow"><b>New player guide</b><small>Shows a new driver the way to a first race and round the Garage. Your credits, cars and looks stay.</small></div><button type="button" class="mbtn small" id="replayGuide">REPLAY</button></div>' : '') +
     '<div class="mlab">Tracks</div>' +
     '<div class="mrow">' + mi(testMode ? 'check' : 'lock') + '<div class="mgrow"><b>' + (testMode ? 'Test mode is on' : 'Teacher code') + '</b><small>' +
       (testMode ? 'Nothing is saved, and Time Trial laps don\'t count. Ending it reloads the game with your own save.' : state === 'menu' ? 'Test mode: every track, car and upgrade.' : 'Enter it from the main menu.') + '</small></div>' +
@@ -384,7 +384,7 @@ function bindSettings(on, refresh) {
 
 function showMenu(step, back) {
   step = step || 'title';
-  if (guideOn() && !GUIDE_MENUS.includes(step)) step = 'title';
+  if (guideShut(step)) step = 'title';
   applyLighter();
   leaveCup(); leaveDaily();
   if (step !== 'title') modesOpen = false;

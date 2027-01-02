@@ -18,6 +18,7 @@ function padContainer() {
   if (rewardOn) return $('rewards');
   if (state === 'loading') return $('loading');
   if (!$('lbview').classList.contains('hidden')) return $('lbview');
+  if (guideNext()) return guideSay;        // new player guide: a message with its own button
   if (state === 'menu' || state === 'finished') return $('panel');
   return null;
 }
@@ -25,7 +26,7 @@ function padContainer() {
 function padMove(dir) {
   const box = padContainer();
   if (!box) return;
-  if (guideHold()) return;                 // new player guide: stay on the glowing button
+  if (guideHold(dir)) return;                 // new player guide: stay on the glowing button
   const items = [...box.querySelectorAll('button, input, #wheel')].filter(el => el.offsetParent !== null && !el.disabled && !el.closest('[inert]'));
   if (!items.length) return;
   const cur = document.activeElement;

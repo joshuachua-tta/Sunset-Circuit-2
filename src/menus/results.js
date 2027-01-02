@@ -136,9 +136,10 @@ function showRewards(title, rows, before, up, newAch, cup, titles) {
 }
 
 // ---- Restart race and Menu, on the podium. A cup race counts once, so cups go on to the next race instead.
-const endButtons = (cup, shown) => '<div class="endbtns' + (shown ? ' shown' : '') + '" id="endBtns">' + (cup && cup.done ? '<button id="go" type="button">Menu</button>' :
+const endButtons = (cup, shown) => '<div class="endbtns' + (shown ? ' shown' : '') + '" id="endBtns">' + (lessonOn() ? '<button id="go" type="button">Go to Garage</button>' : cup && cup.done ? '<button id="go" type="button">Menu</button>' :
   '<button id="go" type="button">' + (cup ? 'Next race' : mode === 'trial' ? 'Restart run' : 'Restart race') + '</button>' + (cup ? '' : ' <button id="menu" class="ghost" type="button">Menu</button>')) + '</div>';
 function bindEndButtons(cup) {
+  if (lessonOn()) { $('go').addEventListener('click', () => menuWipe(() => openGarage('title', 'cars'), 'garage')); return; }     // new player guide
   $('go').addEventListener('click', () => { if (cup) resultsMenu(cup); else { startRace(); canvas.focus(); } });
   if ($('menu')) $('menu').addEventListener('click', () => resultsMenu(cup || (cupOn && profile.cup)));
 }

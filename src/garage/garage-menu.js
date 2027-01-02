@@ -615,7 +615,8 @@ function finishRace(timedOut = false) {
     const first = payFirstClears([TRACK]), daily = payDaily(place);             // first clears pay credits only, no XP
     const r = raceReward(place, player.startSlot, difficulty, LAPS * TRACK_LEN), cup = cupOn ? cupScore(order) : null;
     if (cup) { r.cup = cup.bonus; r.total += cup.bonus; }
-    r.total += daily;
+    const welcome = guideOn() && !profile.replay ? FIRST_RACE_BONUS : 0;       // new player guide (menus/guide.js)
+    r.total += daily + welcome;
     const up = earn(r.total);
     const st = profile.stats, tid = TRACK.id;
     st.races++; st.overtakes += Math.max(0, player.startSlot - place);
@@ -629,7 +630,7 @@ function finishRace(timedOut = false) {
     saveProfile();
     const newAch = checkAch(), newMiles = checkMiles(), newTitles = checkTitles();
     const passed = Math.max(0, player.startSlot - place), rows = payRows([['Race distance', r.km.toFixed(1) + ' km', r.finish, true], ['Finished ' + ordinal(place), difficulty, r.bonus, true],
-      [passed + (passed === 1 ? ' place gained' : ' places gained'), '', r.overtakes, true], ['Championship podium', cup ? cup.cup.name : '', r.cup, true], ['First clear bonus', TRACK.name, first, false], ['Daily race podium', ordinal(place) + ' place', daily, true]], newMiles);
+      [passed + (passed === 1 ? ' place gained' : ' places gained'), '', r.overtakes, true], ['Championship podium', cup ? cup.cup.name : '', r.cup, true], ['First race bonus', 'Welcome!', welcome, true], ['First clear bonus', TRACK.name, first, false], ['Daily race podium', ordinal(place) + ' place', daily, true]], newMiles);
     const pay = () => showRewards('Race rewards', rows, before, up, newAch, cup, newTitles);
     if (cup) { showPlacement(order, place, () => cupStandings(cup, pay), unlockCandidate && apexUnlocked(TRACK),
       '<p class="lineinfo"><b>+' + cup.me.gain + ' point' + (cup.me.gain > 1 ? 's' : '') + '</b></p>' + recordNote() + newLayoutsHTML(won)); startFinishShow(order, place); return; }
