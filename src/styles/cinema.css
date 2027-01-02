@@ -102,6 +102,8 @@ body.rewarding :is(#panel,#glow,#fxblur,#flare,#vignette,#rush) { visibility:hid
 #podFade { position:fixed; inset:0; z-index:24; cursor:default; background:linear-gradient(#071b4d,#1a5fb4 55%,#0c2f73); }
 #podFade[hidden] { display:none; }
 body.podwait #panel { visibility:hidden; }
+/* the championship result waits for its camera (podiumCup) */
+body.podium.podpan #panel { visibility:hidden; animation:none; }
 body.podwait :is(#panel.endscreen,#panel *) { animation:none !important; }
 body.podium :is(#glow,#fxblur,#flare,#vignette,#rush) { visibility:hidden; }
 @media (min-aspect-ratio:105/100) {

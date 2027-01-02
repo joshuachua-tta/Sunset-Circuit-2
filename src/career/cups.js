@@ -111,11 +111,7 @@ function cupScore(order) {
   saveProfile();
   return out;
 }
-function cupPodium(host, top) {
-  lbPodium(host, top.map(e => e.uid == null ? { cid: carType.id, car: carType.name, look: lbLookOut(custom) }
-    : (car => ({ cid: BUILT_CARS.find(t => t.design === car.model.design).id, look: JSON.stringify({ body: car.colour }) }))(allRivals.find(r => r.uid === e.uid))));
-}
-// the standings after a cup race, and the podium after the last one
+// the standings after a cup race. After the last one: your place in the championship, on its own podium (podiumCup), before the rewards
 function cupStandings(res, next) {
   resultStep = 1;
   const { table, me, rank } = res, name = e => e === me ? 'You' : e.name;
@@ -125,20 +121,19 @@ function cupStandings(res, next) {
   const p = $('panel');
   p.className = 'endscreen cupend' + (res.done ? ' final' : '');
   p.innerHTML = '<p class="kicker">' + res.cup.name + '</p>' +
-    (res.done ? '<div class="cupcols"><div><div class="placed"><span>You finished</span><b' + (rank <= 3 ? ' class="podium"' : '') + '>' + ordinal(rank) + '</b></div>' +
-      '<div class="lbpod"><div class="pn">' + [1, 0, 2].map(i => '<div class="p' + (i + 1) + '"><b>' + name(table[i]) + '</b><span>' + table[i].pts + ' pts</span></div>').join('') + '</div></div></div><div>' +
+    (res.done ? '<div class="placed"><span>Championship result</span><b class="cup' + Math.min(rank, 4) + '">' + ordinal(rank) + '</b></div>' +
       (res.bonus ? '<p class="lineinfo">Podium bonus <b>+' + money(res.bonus) + '</b></p>' : '') + newLayoutsHTML(res.opened) +
       (res.cups.length ? '<p class="lineinfo">New cups: <b>' + res.cups.map(k => k.name).join('</b>, <b>').replace(/, (?=[^,]*$)/, ' and ') + '</b></p>' : '') +
       (res.passed || profile.allTracks ? '' : '<p class="lineinfo">Finish in the top 3 overall to beat this cup.</p>')
       : '<h2 class="cuprace">Standings after race ' + res.race + ' of ' + CUP_RACES + '</h2>') +
-    '<table class="standings cuptab">' + rows + '</table>' + (res.done ? '</div></div>' : '') +
+    '<table class="standings cuptab">' + rows + '</table>' +
     (res.done ? '' : '<p class="lineinfo">Next: <b>' + legName(res.cup.legs[res.race]) + '</b>. You start <b>' + ordinal(res.start) + '</b>.</p>') +
     '<button id="cont" type="button">Click to continue</button>';
-  if (res.done) cupPodium(p.querySelector('.lbpod'), table.slice(0, 3));
   let done = false;
-  const go = () => { if (done) return; done = true; resultNext = p.onclick = null; next(); };
+  const go = () => { if (done || podiumShow()) return; done = true; resultNext = p.onclick = null; next(); };      // while the camera still moves, the first press brings the result in
   resultNext = p.onclick = go;
   $('cont').focus();
+  if (res.done) podiumCup(rank, res.cup.name);
 }
 
 // ---- the championships screen: the cups you can enter and the next ones, or the cup you are driving

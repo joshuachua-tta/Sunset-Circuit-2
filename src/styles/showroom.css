@@ -408,7 +408,18 @@ body.inmenu #rush { display:none; }
 #panel table.cuptab td:nth-child(3) { color:var(--cool); text-align:right; }
 #panel table.standings td:last-child:not(:nth-child(2)) { text-align:right; }
 #panel .cuprace { font:800 17px var(--display); margin:8px 0; }
-#panel.cupend.final .placed b { font-size:58px; }
+/* the championship result fits a phone without scrolling; the podium itself carries the cup's name */
+@media(max-height:500px),(max-width:650px) and (orientation:portrait) {
+  #panel.cupend.final { padding-top:8px; padding-bottom:10px; }
+  #panel.cupend.final .kicker { display:none; }
+  #panel.cupend.final .opened { font-size:13px; line-height:1.3; }
+  #panel.cupend.final .opened * { font-size:inherit; line-height:inherit; }
+  #panel.cupend.final .opened .mlv { font-size:9px; }
+  #panel.cupend.final .opened b { margin-top:1px; }
+  #panel.cupend.final #cont { margin-top:6px; padding:9px 26px; }
+}
+@media(max-width:650px) and (orientation:portrait) { #panel.cupend.final .placed b { font-size:60px; } }
+#panel.cupend .cup1 { color:#ffd36b; } #panel.cupend .cup2 { color:#d9e2ea; } #panel.cupend .cup3 { color:#e09a62; } #panel.cupend .cup4 { color:#aeb4bd; }
 @media(max-height:610px),(max-width:970px) {
   .cupnow { top:66px; bottom:80px; gap:9px; }
   .cuplist { top:86px; bottom:8px; gap:9px; }
@@ -460,7 +471,6 @@ body.inmenu #rush { display:none; }
   #panel.endscreen table.standings { margin:4px 0; }
   #panel.endscreen table.standings td { padding:3px 4px; font-size:13px; }
   #panel.cupend .placed b { font-size:40px; }
-  #panel.cupend .lbpod canvas { max-height:88px; }
   #panel.cupend table.standings td { padding:1px 4px; font-size:12px; }
   .s-title .mdock { gap:5px; }
   .s-title .mtile { padding:5px 14px; font-size:15px; }
@@ -473,10 +483,6 @@ body.inmenu #rush { display:none; }
   .cupnow .cupwins.withplace { grid-template:130px 192px / 1fr 1fr; }
   .cupnow>section { overflow:visible; }
   .s-cups .mbar { flex-wrap:wrap; }
-}
-@media(min-width:760px) {
-  #panel.cupend.final { width:min(820px, calc(100% - 32px)); }
-  .cupcols { display:grid; grid-template-columns:1fr 1fr; gap:22px; align-items:center; }
 }
 .mrow .mname { width:auto; flex:none; }
 .mrow .mname input { flex:none; width:130px; }

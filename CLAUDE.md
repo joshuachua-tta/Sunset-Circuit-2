@@ -146,6 +146,9 @@ Gameplay and scope
   as the player likes, so nobody feels pressured to keep going. The cup screen shows a small window with the top 3, the player and their next grid place, not the full table.
   Race 1 starts from last place. After that the grid place is the last race's finish reversed (cupStart), not the cup standings.
   After a cup race there is only "Next race", no Menu button.
+- Championship result (Joshua 01-02): after race 3's own result and before the rewards, one screen shows the place in the whole championship. The car already stands on
+  the podium, which is gold, silver or bronze for 1st to 3rd and dark gray for any other place, and stays so for the rewards. The camera starts right above the car and
+  moves out on a sine to the podium's usual view; the result comes in near the end, or at once on Enter (podiumCup and the CUP_ numbers in menus/podium.js).
 - Track lengths: Easy 1.6-2.2 km, Medium 2.0-2.8 km, Hard up to 3.5 km.
 - Time Trial boards are Medium and Hard only.
 - Time Trial medals (Joshua 12-23) are separate from race medals. Their times are

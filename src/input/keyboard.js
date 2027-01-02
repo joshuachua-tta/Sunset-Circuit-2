@@ -46,7 +46,10 @@ window.addEventListener('keydown', e => {
   // Preserve even a brief handbrake tap between physics updates.
   if (e.code === 'Space' && state === 'race' && mode === 'test' && player.timing) player.rec.tap = true;
   keys[e.code] = true;
-  if (e.code === 'Enter' && !onButton && state === 'finished') finishedEnter();
+  if (e.code === 'Enter' && !onButton && state === 'finished') {
+    if (e.target?.tagName !== 'INPUT') e.preventDefault();      // or the same press also clicks Continue on the screen it just opened
+    finishedEnter();
+  }
   // keys on the radio work the radio
   if ((e.code === 'Space' || e.code === 'Enter') && state === 'loading' && !e.target.matches?.('#radio :focus-visible')) { e.preventDefault(); beginRace(); }
   // the results: arrow keys move between the buttons, as in the pause menu
