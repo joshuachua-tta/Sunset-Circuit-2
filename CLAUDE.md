@@ -83,9 +83,12 @@ Gameplay and scope
 - Nitro flames start at the middle of each exhaust mouth by themselves (Joshua 12-26): `pipe` and `sidePipe` in car-designs.js add the pipe to `P.tips`,
   `thruster` does it for an electric car's cyan slot. An exhaust drawn any other way must add its own part to `P.tips`. Never type flame positions by hand.
 - Levels (Joshua 12-24): the 142 looks for sale open over levels 2-50, two or three a level (UNLOCKS in career/career.js spreads them
-  by itself), and still have to be bought. XP a level rises evenly from 1,320 to 2,640, about 97,000 in all to level 50, then stays there.
+  by itself), and still have to be bought, with vouchers. XP a level rises evenly from 1,320 to 2,640, about 97,000 in all to level 50, then stays there.
   A star (prestige) comes by itself every 50 levels, up to level 1,000; profile.level keeps counting and levelText() / levelNo() show it.
-- Antennas, spoilers and speedometers have their price in CREDIT_LOOKS (career/career.js).
+- Cosmetic Vouchers, CV (Joshua 01-02): Garage looks cost vouchers, never credits. Every 10 credits earned, from any source, also give 1 CV (creditReward in career/career.js:
+  pay every credit reward through it). Everyone starts from 0 CV, existing saves too. Credits only buy cars and skill points.
+- Look prices: antennas, spoilers and speedometers have theirs in CREDIT_LOOKS, the other looks in cosPrice (career/career.js). Both are still written in credits,
+  and lookPrice charges a tenth of them in CV: 4,500 there is 450 CV in the Garage.
 - Titles and banners (Joshua 12-24/25): both only come from saved stats, so what a player already did counts. A ladder title has nine ranks and always
   shows the highest one earned; the player can't pick a lower rank. Level titles have their own names, so any earned one can be worn. Secret titles read
   '???' until earned. What is earned is never taken away. New ones: a line in TITLES or BANNERS (career/titles.js), and a drawing in banner-art.js.
@@ -96,7 +99,7 @@ Gameplay and scope
   the day's track get one of theirs from the second list. Any difficulty and car. The first podium of the day pays DAILY_PAY once, with XP (6,000).
   The day changes at midnight in Singapore. A Single Race on the player's daily layout counts too, while the day is unpaid (Joshua 12-26, checkSingleDay). A new track goes into both lists in career/daily.js.
 - Credits (Joshua 12-24): milestones start at 1,000 cr and rise evenly; the first podium on a layout pays 7,500 once, on any difficulty;
-  prestige pays nothing; upgrade prices are SKILL_PRICE; after the first car of a tier the others cost 40% less (CAR_OFF). Tier 3 and 4 cars need one car of the tier below. Car, skill point and look prices stay multiples of 500.
+  prestige pays nothing; upgrade prices are SKILL_PRICE; after the first car of a tier the others cost 40% less (CAR_OFF). Tier 3 and 4 cars need one car of the tier below. Car and skill point prices stay multiples of 500 cr, look prices multiples of 50 CV.
 - Difficulty scales car speed (Easy 0.8x / Medium 1x / Hard 1.2x), not the
   game clock; handling is the same on every difficulty. Easy must stay
   followable for young students. Race laps 2/3/4 by difficulty.
@@ -169,9 +172,9 @@ Gameplay and scope
 Look and feel
 - Fonts: Orbitron for titles/HUD, Titillium Web for small text. Position shows
   "16th" only (no "/16"). Plain UI, few buttons, mobile-friendly.
-- Top bar (Joshua 12-24): the player profile, with level, XP and a big credit balance, shows on every menu but Settings. Back in Settings returns to the menu it was opened from (settingsFrom, Joshua 12-26). No leaderboard button; its page (ranksOpen) stays for a later revamp.
+- Top bar (Joshua 12-24): the player profile, with level, XP and a big credit balance, shows on every menu but Settings. The voucher balance sits beside the credits, under them on phones (Joshua 01-02). Back in Settings returns to the menu it was opened from (settingsFrom, Joshua 12-26). No leaderboard button; its page (ranksOpen) stays for a later revamp.
 - Garage (Joshua 12-24): DONE and the top left arrow leave the Garage from any page. Previewed looks go into a cart, and DONE becomes CART (X), X = looks for sale in it (not level, achievement or prestige locked ones).
-  The cart window lists locked looks first with what they need, then the ones for sale, then Pay, Back to cosmetics (the page you were on, at the look tapped last) and Leave without buying (empties the cart). Nothing can be paid for while a locked look is in the cart: Pay is grey and shakes the locked rows. In a cosmetics page, BACK TO COSMETICS or the COSMETICS tab returns to the main cosmetics menu, and the tab always opens on that menu. The car's name, tier and PI sit over the car.
+  The cart window lists locked looks first with what they need, then the ones for sale, then Pay (in vouchers), Back to cosmetics (the page you were on, at the look tapped last) and Leave without buying (empties the cart). Nothing can be paid for while a locked look is in the cart: Pay is grey and shakes the locked rows. In a cosmetics page, BACK TO COSMETICS or the COSMETICS tab returns to the main cosmetics menu, and the tab always opens on that menu. The car's name, tier and PI sit over the car.
 - Garage look pictures (Joshua 12-24) are still images of a matte black car, zoomed in on small looks, so the Garage stays light: never render them live.
   After adding or changing a look: `node build.js`, `node src/garage/look-shots.cjs` (opens a browser page that saves the pictures), then `node build.js` again.
 - Track maps (Joshua 12-24): white is road, brown is offroad, on the flat outlines, the race map and the 3D models (MAP_ROAD, MAP_DIRT, mapDirt in menus.js).
