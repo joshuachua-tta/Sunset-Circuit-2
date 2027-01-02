@@ -932,7 +932,7 @@ const DESIGNS = {
   // front bumper, 8-spoke rims. The rear follows the 80s Trueno hatch (Joshua 12-31): long quarter
   // windows on slim rear pillars, a wide hatch glass, a tail lip, and tall smoked lamps with a red top band
   minos(P) {
-    P.doors = [[[.5,.828], [.51,.672], [.48,.508]], [[-.48,.844], [-.48,.51]]];
+    P.doors = [[[.5,.828], [.51,.672], [.461,.402]], [[-.48,.844], [-.48,.402]]];
     const W = 1.72, R = 0.368 * WHEEL_SIZE, WZ = 1.2;
     P.smooth = 3;
     P.wheel = wheelSpec({ r: R, w: 0.3, x: 0.775, z: WZ, rim: 0xd5d8de, spokes: 8 });
@@ -972,7 +972,7 @@ const DESIGNS = {
       trim(0x4a1520, 0.35, 0.104, 0.022, s * 0.63, 0.633, -2.062);
       trim(0x5c3218, 0.15, 0.104, 0.022, s * 0.36, 0.633, -2.062);
       // the skirt: one flat panel down to the floor
-      for (const [colour, ...at] of [[COL.carbon, 0.025, 0.215, 2 * (WZ - R) - 0.16, s * 0.853, 0.3855, 0], [COL.lens, 0.022, 0.015, 1.56, s * 0.856, 0.48, 0]]) {
+      for (const [colour, ...at] of [[COL.carbon, 0.025, 0.1075, 2 * (WZ - R) - 0.16, s * 0.853, 0.33175, 0], [COL.lens, 0.022, 0.015, 1.56, s * 0.856, 0.3725, 0]]) {
         const g = boxGeo(...at); g.seated = true; detail(g, colour);
       }
       mirror(s, 0.83, 0.923, 0.39);

@@ -42,7 +42,8 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
-- 2027-01-02 Claude: smooth reflections on every car, by Joshua: bending the bodies had left the light uneven (`tidyCorners` and `polish` in cars/car-shell.js, called in garage/vinyls.js). Shapes and triangle counts are unchanged, about half a second more loading. Garage car pictures not retaken. Pushed 01-02.
+- 2027-01-02 Claude: Minos side skirt is half as tall, by Joshua, same bottom edge and length, and the door lines run down to it (minos in cars/car-designs.js). Garage car pictures retaken, with the smooth reflections too. Looks only. Pushed 01-02.
+- 2027-01-02 Claude: smooth reflections on every car, by Joshua: bending the bodies had left the light uneven (`tidyCorners` and `polish` in cars/car-shell.js, called in garage/vinyls.js). Shapes and triangle counts are unchanged, about half a second more loading. Pushed 01-02.
 - 2027-01-02 Claude: version is v0.23 with no name after it, by Joshua (core/version.js, menus.js). Pushed 01-02.
 - 2027-01-02 Claude: championship result screen, by Joshua: gold, silver, bronze or dark gray podium with the car on it, camera from right above out to the usual view (menus/podium.js, career/cups.js, showroom.css, cinema.css). It replaces the old final standings with the three small cars. Also, one press of Enter no longer clicks through two result screens (input/keyboard.js). Pushed 01-02.
 - 2027-01-02 Claude: Minos, by Joshua: the strip that stuck out under the side skirts is gone and the skirt is one flat panel, and the boot above the tail lights is straight and level with a crisp edge (`boot` in coachwork, cars/car-shell.js; `top` in minos, car-designs.js). Tail lights unchanged. Looks only. Pushed 01-02.
