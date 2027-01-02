@@ -12,7 +12,7 @@ const FOLDER_OF = { sunset: 'forest', lakeside: 'forest', hillzone: 'forest', ra
   canyon: 'desert', docks: 'city',
   nightshift: 'city', mirage: 'desert', cloudbreak: 'mountain', rainbird: 'jungle', kiln: 'forest', breakwater: 'island' };
 const folderOf = def => FOLDER_OF[(def.base || def).id] || 'forest';
-const courseOrder = ['Easy', 'Medium', 'Hard', 'Rally', 'Hybrid'];
+const courseOrder = ['Easy', 'Medium', 'Rally', 'Hard', 'Hybrid'];   // the unlock order too: Rally before Expert (Joshua 01-02)
 // What players see (Joshua 12-23). The code and saves keep the old words, which are also the race difficulties.
 const levelName = def => ({ Easy: 'Beginner', Medium: 'Advanced', Hard: 'Expert' }[def.level] || def.level);
 const dirTag = rev => rev ? ' (R)' : ' (F)';             // short form of Forward / Reverse (Joshua 12-23)

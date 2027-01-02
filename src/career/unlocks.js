@@ -18,6 +18,21 @@ function keepPartnerUnlocks() {
   }
   saveProfile();
 }
+// Rally and Expert swapped places on 01-02. Once per save, keep open what the old order had opened: tracks and cups.
+function keepOldOrder() {
+  if (Array.isArray(profile.legacyCups)) return;
+  const old = ['Easy', 'Medium', 'Hard', 'Rally', 'Hybrid'];
+  profile.legacyCups = [];
+  for (const def of TRACKS) {
+    const before = old[old.indexOf(def.level) - 1];
+    if (before && !trackOwned(def) && trackCleared(levelIn(folderOf(def), before))) profile.legacyForwards.push(def.id);
+  }
+  for (const cup of CUPS) {
+    const before = old[old.indexOf(cup.level) - 1];
+    if (before && !cup.reverse && !cupOpen(cup) && cupWon(CUPS.find(c => c.level === before && c.group === cup.group && !c.reverse))) profile.legacyCups.push(cup.id);
+  }
+  saveProfile();
+}
 const trackOpen = (def, rev) => mode === 'test' || trackOwned(def, rev);      // Track Test drives everything
 function trackOwned(def, rev) {
   def = def.base || def;

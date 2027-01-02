@@ -148,6 +148,8 @@ Gameplay and scope
 - Reverse tracks = flipped time of day (night, except Midnight Docks reverse
   = day). New tracks get checkpoints, reverse, night lighting and leaderboard
   boards automatically: keep it that way.
+- Levels open in the order Beginner, Advanced, Rally, Expert, Hybrid (Joshua 01-02, Rally used to come after Expert): `courseOrder` in game/race-setup.js, for tracks,
+  cups and menus alike. Saves from before keep everything the old order had opened (keepOldOrder in career/unlocks.js).
 - Championships (Joshua 12-31): leaving or stalling in a cup race never counts as last place. The cup waits and the race can be driven again as often
   as the player likes, so nobody feels pressured to keep going. The cup screen shows a small window with the top 3, the player and their next grid place, not the full table.
   Race 1 starts from last place. After that the grid place is the last race's finish reversed (cupStart), not the cup standings.

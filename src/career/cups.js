@@ -30,7 +30,7 @@ const cupOf = id => CUPS.find(c => c.id === id);
 const cupWon = cup => MEDAL_DIFFS.some(d => profile.cups[cup.id + '|' + d] <= 3);
 // the cup to beat first: the forward cup for a reverse cup, none for Sunrise and Breeze, else the level before in the same biomes
 const cupBefore = cup => CUPS[CUPS.indexOf(cup) - (cup.reverse ? 1 : 4)];
-const cupOpen = cup => profile.allTracks || !cupBefore(cup) || cupWon(cupBefore(cup));
+const cupOpen = cup => profile.allTracks || !cupBefore(cup) || cupWon(cupBefore(cup)) || !!profile.legacyCups?.includes(cup.id);
 const legName = leg => leg.base.name + dirTag(leg.reversed);
 const legMap = leg => '<img src="' + MINI[TRACKS.indexOf(leg.base)] + '" alt="">';
 let cupOn = false, cupSlot = null, cupBack = null;         // driving a cup race; the player's grid slot; what to restore after

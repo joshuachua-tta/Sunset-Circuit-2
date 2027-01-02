@@ -42,6 +42,7 @@ finish a session, add one dated line at the top of this list: who you are
 uncommitted. Keep it short; delete entries once Joshua has committed the work.
 Rules don't go here: they go in `CLAUDE.md`.
 
+- 2027-01-02 Claude: Rally opens before Expert, by Joshua, for tracks and cups (rule in CLAUDE.md; courseOrder in game/race-setup.js, keepOldOrder in career/unlocks.js). Pushed 01-02.
 - 2027-01-02 Claude: Minos side skirt is half as tall, by Joshua, same bottom edge and length, and the door lines run down to it (minos in cars/car-designs.js). Garage car pictures retaken, with the smooth reflections too. Looks only. Pushed 01-02.
 - 2027-01-02 Claude: smooth reflections on every car, by Joshua: bending the bodies had left the light uneven (`tidyCorners` and `polish` in cars/car-shell.js, called in garage/vinyls.js). Shapes and triangle counts are unchanged, about half a second more loading. Pushed 01-02.
 - 2027-01-02 Claude: version is v0.23 with no name after it, by Joshua (core/version.js, menus.js). Pushed 01-02.
