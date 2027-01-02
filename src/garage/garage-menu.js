@@ -627,6 +627,7 @@ function finishRace(timedOut = false) {
     else if (difficulty === 'Hard') st.streak = 0;
     noteRace(place, order);
     guideRaced();
+    if (cup) missionCup();
     saveProfile();
     const newAch = checkAch(), newMiles = checkMiles(), newTitles = checkTitles();
     const passed = Math.max(0, player.startSlot - place), rows = payRows([['Race distance', r.km.toFixed(1) + ' km', r.finish, true], ['Finished ' + ordinal(place), difficulty, r.bonus, true],

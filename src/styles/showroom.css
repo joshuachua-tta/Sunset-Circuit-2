@@ -324,6 +324,52 @@ body.inmenu #rush { display:none; }
   .modeCards { grid-template-columns:1fr; }
 }
 
+/* New player missions (01-02): the bar above the Daily Race, and its window */
+.missionBar { position:relative; }
+.missionBar.canclaim::after { content:''; position:absolute; top:-5px; right:-5px; width:16px; height:16px; border-radius:50%; background:#ff3b4e; box-shadow:0 0 0 2px #fff; animation:mdot 1.2s ease-in-out infinite alternate; }
+@keyframes mdot { to { transform:scale(1.25); } }
+.missions header h2 { flex:1; }
+.mgrand { display:flex; align-items:center; gap:18px; margin-bottom:14px; padding:12px 18px; border:1px solid #ffd36b8c; border-radius:18px; background:linear-gradient(100deg,#7a3c10f2,#5a1f4ff2 60%,#3b1c63f2); color:#fff; }
+.mgrand > div:first-child { flex:none; }
+.mgrand small { display:block; margin-bottom:4px; color:#ffcf80; font:900 12px var(--display); letter-spacing:.12em; }
+.mgrand b { display:flex; align-items:center; gap:8px; font:900 24px var(--display); }
+.mgrand em { font:900 18px var(--display); white-space:nowrap; }
+.mfill { flex:1; min-width:0; }
+.mfill span { display:block; height:12px; border-radius:9px; background:#0007; overflow:hidden; }
+.mfill i { display:block; height:100%; border-radius:9px; background:linear-gradient(90deg,#ffb03b,#ffe27a); }
+.mfill p { margin:7px 0 0; font:600 15px/1.25 var(--body); }
+.mlist { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:0; padding:0; list-style:none; }
+.mlist li { display:flex; align-items:center; gap:12px; min-width:0; padding:9px 12px; border:1px solid #ffffff26; border-radius:14px; background:#ffffff0d; color:#fff; text-align:left; }
+.mlist li.canclaim { border-color:#ffd36b; background:#ffd36b26; }
+.mlist li.claimed { opacity:.6; }
+.mlist svg.mi { flex:none; font-size:26px; color:#ffce86; }
+.mlist li > span { flex:1; min-width:0; }
+.mlist b { display:block; font:700 17px/1.15 var(--body); }
+.mlist small { display:flex; align-items:center; gap:6px; margin-top:3px; font:700 14px var(--body); color:#ffe0a3; }
+.mlist .mcoin { width:16px; height:16px; font-size:9px; }
+.mlist em { display:flex; align-items:center; gap:5px; color:#8dffa8; font:900 13px var(--display); }
+.mlist em svg.mi { font-size:18px; color:#8dffa8; }
+#panel .missions .mbtn { flex:none; min-width:92px; justify-content:center; margin:0; }
+#panel .missions .mbtn.ghost { background:#ffffff1f; color:#fff; box-shadow:inset 0 0 0 1px #ffffff60; }
+.flycoin { position:fixed; z-index:400; width:26px; height:26px; pointer-events:none; }
+@media(max-height:610px),(max-width:970px) {
+  .mgrand { gap:12px; margin-bottom:8px; padding:7px 12px; }
+  .mgrand b { font-size:17px; } .mgrand small { font-size:9px; margin-bottom:2px; } .mfill span { height:8px; } .mfill p { margin-top:4px; font-size:12px; }
+  .mlist { gap:6px; } .mlist li { padding:5px 9px; gap:8px; } .mlist b { font-size:14px; } .mlist small { margin-top:1px; font-size:12px; } .mlist svg.mi { font-size:20px; }
+  #panel .missions .mbtn { min-width:70px; padding:7px 10px; font-size:12px; }
+}
+@media(max-width:650px) and (orientation:portrait) {
+  .mlist { grid-template-columns:1fr; }
+  .mgrand { flex-wrap:wrap; } .mfill { order:3; flex-basis:100%; }
+}
+@media(max-height:500px) {          /* a phone: no room above the Daily Race, so the bar sits beside the car's name */
+  .s-title .missionBar { position:absolute; right:calc(100% + 10px); bottom:0; width:min(206px,28vw); box-sizing:border-box; }
+  .s-title .missionBar b { white-space:normal; font-size:12px; line-height:1.2; }
+  .modeWin:has(.missions) { padding:6px; }
+  .modeBox.missions { padding:8px 14px 10px; } .missions header { margin-bottom:6px; } .missions .mround { width:34px; height:34px; }
+  .mgrand { margin-bottom:6px; } .mlist { gap:5px; }
+}
+
 /* Track unlocks (12-23) */
 .mtc.locked .art img, .courseSide:has(.lk) img { opacity:.35; }
 .courseSide .lk { color:var(--accent); font-size:22px; }

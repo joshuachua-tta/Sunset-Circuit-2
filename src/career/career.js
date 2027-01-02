@@ -215,6 +215,7 @@ const carPrice = c => carDiscounted(c) ? nice(CAR_PRICES[c.id] * (1 - CAR_OFF)) 
 const priceHTML = c => (carDiscounted(c) ? '<s>' + CAR_PRICES[c.id].toLocaleString('en-US') + '</s> ' : '') + carPrice(c).toLocaleString('en-US');
 function canBuy(c) {
   if (owns(c)) return { ok: false, why: '' };
+  if (c.tier === 4 && tier4Shut()) return { ok: false, why: 'Finish New Player missions (' + missionsDone() + ' / ' + MISSIONS.length + ')' };   // new players only (missions.js)
   if (c.tier > 2 && !CAR_TYPES.some(t => t.tier === c.tier - 1 && owns(t))) return { ok: false, why: 'Needs a Tier ' + (c.tier - 1) + ' car' };   // one car of the tier below (Joshua 12-24, was two)
   if (profile.credits < carPrice(c)) return { ok: false, why: 'Need ' + money(carPrice(c) - profile.credits) + ' more' };
   return { ok: true, why: '' };
@@ -270,6 +271,7 @@ if (profile.guide == null && !profile.stats.races && !profile.stats.trialLaps &&
   if (freshStart) profile.drift = profile.dirt = 'done';   // the drift and dirt lessons too (game/coach.js)
   saveProfile();
 }
+if (['race', 'garage'].includes(profile.guide) && !profile.replay && !profile.missions) { profile.missions = {}; saveProfile(); }      // the New Player missions (missions.js)
 setTimeout(() => { if (milesBoot) { toast = 'Milestones for what you have already done: +' + money(milesCr(milesBoot)) + '!'; toastTime = 5; } }, 1500);
 // the stars on the level badge
 const starsHTML = () => { const p = starsAt(profile.level); return p ? '<i class="mstars" title="Prestige ' + p + '">' + (p <= 5 ? '&#9733;'.repeat(p) : '&#9733;' + p) + '</i>' : ''; };

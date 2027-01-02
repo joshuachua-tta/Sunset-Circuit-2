@@ -38,7 +38,7 @@ function savedLine(def) {
 // a trophy for the leaderboard, your level (tap it for your profile) and credits along the top.
 // Steps: title (home) -> setup (track) -> car -> loading. Also garage, settings (a sheet) and profile.
 // Every screen is drawn into #panel; class "scr" makes #panel a full-screen layer.
-let menuStep = 'title', modesOpen = false;   // modesOpen: the mode window over the home screen
+let menuStep = 'title', modesOpen = false;   // modesOpen: the mode window over the home screen ('missions': the New Player missions instead)
 let carFrom = 'setup';                 // the car screen opened from the home screen's CHANGE returns home
 let carPeek = null;                    // a locked car you tapped on the car screen (shown, not chosen)
 // Preview before buying (Joshua 12-12): a locked car you tap is shown in 3D (its own model swaps in for
@@ -223,9 +223,10 @@ function modesHTML() {
     '</div></div></div>';
 }
 function showModes(open) {
+  const was = modesOpen;
   modesOpen = open;
   showMenu('title');
-  focusSel(!open ? '#play' : profile.cup ? '#cupsbtn' : '[data-mode="race"]');
+  focusSel(open === 'missions' ? '.missions [data-claim], .missions [data-goto]' : !open ? was === 'missions' ? '#missionbtn, #play' : '#play' : profile.cup ? '#cupsbtn' : '[data-mode="race"]');
   if (open) popWindow();
 }
 function popWindow() {
@@ -417,11 +418,11 @@ function showMenu(step, back) {
   let html = '', cls = 'scr s-' + step;
   if (step === 'title') {
     const base = TRACK.base || TRACK;
-    html = (modesOpen ? modesHTML() : '') + topBar('title') +
+    html = (modesOpen === 'missions' ? missionsHTML() : modesOpen ? modesHTML() : '') + topBar('title') +
       '<svg class="mlogo" viewBox="0 0 640 300" role="img" aria-label="Sunset Circuit 2"><use href="#sc2-logo"/></svg>' +
       '<div class="driverCard"><section><small>' + carType.makeName + ' &nbsp; / &nbsp; TIER ' + carType.tier + '</small><b>' + carType.name + '</b></section>' +
         '<div>' + STAT_KEYS.slice(0, 4).map(([key, label]) => statRow(carType, key, label)).join('') + '</div></div>' +
-      '<div class="mdock">' + dailyBar() + '<div class="raceCard">' +
+      '<div class="mdock">' + missionBar() + dailyBar() + '<div class="raceCard">' +
         '<img src="' + MINI[TRACKS.indexOf(base)] + '" alt=""><small>' + mi('flag') + ' YOUR TRACK</small>' +
         '<b>' + base.name + '</b><span>' + base.biome + ' &nbsp; / &nbsp; ' + (base.data.len / 1000).toFixed(1) + ' km' + ' &nbsp; / &nbsp; ' + (reverseOn ? 'Reverse' : 'Forward') + '</span>' +
         '<button type="button" class="mbtn mplay" id="play">PLAY' + mi('next') + '</button></div>' +
@@ -581,6 +582,7 @@ function showMenu(step, back) {
   on('[data-mode]', b => { startAudio(); menuWipe(() => { setMode(b.dataset.mode); if (guideOn()) guideRace(); showMenu('setup'); focusSel('#go'); }, b.dataset.mode); });
   on('#play', () => { startAudio(); showModes(true); });
   on('#modesClose', () => showModes(false));
+  if (step === 'title') bindMissions(on);
   if (win) win.addEventListener('click', e => { if (e.target === win) menuBack(); });   // a tap outside closes it
   function selectCourse(def, selector) {
     if (def !== TRACK.base) {
