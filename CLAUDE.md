@@ -142,6 +142,8 @@ Gameplay and scope
   itself and moves each lamp with its bezel as one piece. Sides never pinch in like an hourglass: from the windows down they stay level or widen a little.
 - Lights, logos and the Kuruma's plate look painted on, never like blocks standing on the body (Joshua 01-02): `flattenDrawings` in car-shell.js presses them onto
   the surface behind them. New logos go through `logo(...)` in car-designs.js. Exhausts, pop-up housings and separate spotlights (`geo.pod`, `geo.solid`) stay solid.
+- Reflections on the paint run smoothly, never jagged (Joshua 01-02): `polish` in car-shell.js evens out the light on every body by itself, last of all,
+  without touching the shape. Change a body's shape before that step, never after it.
 - Reverse tracks = flipped time of day (night, except Midnight Docks reverse
   = day). New tracks get checkpoints, reverse, night lighting and leaderboard
   boards automatically: keep it that way.

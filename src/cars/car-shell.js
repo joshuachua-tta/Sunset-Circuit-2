@@ -865,3 +865,96 @@ function flattenDrawings(P) {
     }
   }
 }
+
+// Bending a body leaves its light direction uneven from one triangle to the next, and reflections came out jagged (Joshua 01-02).
+// polish() evens out the light of every body skin once, as the cars are built. The shape is not touched.
+// tidyCorners: a corner that took its light from a hair-thin triangle, which can face anywhere, gets a proper neighbour's.
+function tidyCorners(pos, nor) {
+  const at = new Map(), id = i => (Math.round(pos[i] * 1e4) * 4e4 + Math.round(pos[i + 1] * 1e4)) * 1e5 + Math.round(pos[i + 2] * 1e4), thin = [];
+  const along = (i, f) => nor[i] * f[0] + nor[i + 1] * f[1] + nor[i + 2] * f[2], take = (i, f) => { nor[i] = f[0]; nor[i + 1] = f[1]; nor[i + 2] = f[2]; };
+  const between = (i, f, g) => { const x = f[0] + g[0], y = f[1] + g[1], z = f[2] + g[2]; return nor[i] * x + nor[i + 1] * y + nor[i + 2] * z > f[0] * x + f[1] * y + f[2] * z - .03; };
+  for (let i = 0; i < pos.length; i += 9) {
+    const ux = pos[i + 3] - pos[i], uy = pos[i + 4] - pos[i + 1], uz = pos[i + 5] - pos[i + 2], vx = pos[i + 6] - pos[i], vy = pos[i + 7] - pos[i + 1], vz = pos[i + 8] - pos[i + 2];
+    const cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx, size = Math.sqrt(cx * cx + cy * cy + cz * cz) || 1e-12;
+    const long = Math.sqrt(Math.max(ux * ux + uy * uy + uz * uz, vx * vx + vy * vy + vz * vz, (ux - vx) ** 2 + (uy - vy) ** 2 + (uz - vz) ** 2));
+    const f = [cx / size, cy / size, cz / size, size], narrow = size <= long * .02, hair = size <= long * .004;
+    for (let k = i; k < i + 9; k += 3) {
+      if (narrow) { thin.push([k, i, f, hair]); continue; }
+      const key = id(k), list = at.get(key);
+      if (list) list.push(f); else at.set(key, [f]);
+      if (along(k, f) < .8) take(k, f);
+    }
+  }
+  for (const [k, i, own, hair] of thin) {
+    const list = at.get(id(k)) || [i, i + 3, i + 6].flatMap(q => at.get(id(q)) || []);
+    // a narrow rounded edge is fine: its light turns from one neighbour to the other
+    if (list.some((f, n) => list.some((g, m) => m > n && f[0] * g[0] + f[1] * g[1] + f[2] * g[2] < .9 && between(k, f, g)))) continue;
+    const fits = !hair && along(k, own) > .8;
+    if (list.length ? !list.some(f => along(k, f) > (fits ? .5 : .8)) : !fits && !hair) take(k, list.length ? list.reduce((a, b) => b[3] > a[3] ? b : a) : own);
+  }
+}
+const POLISH = { reach: .22, grain: .065, keep: .035, sheet: .05 };
+function polish(P) {
+  const { reach, grain, keep, sheet } = POLISH;
+  const key = (x, y, z) => ((x + 64) * 128 + y + 64) * 128 + z + 64;
+  for (const geo of P.shell || []) {
+    const pos = geo.attributes.position.array, nor = geo.attributes.normal.array;
+    tidyCorners(pos, nor);
+    // the skin as small patches: where each one is, how large it is and the way it faces
+    const patches = new Map();
+    for (let i = 0; i < pos.length; i += 9) {
+      const ux = pos[i + 3] - pos[i], uy = pos[i + 4] - pos[i + 1], uz = pos[i + 5] - pos[i + 2], vx = pos[i + 6] - pos[i], vy = pos[i + 7] - pos[i + 1], vz = pos[i + 8] - pos[i + 2];
+      const cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx, area = Math.sqrt(cx * cx + cy * cy + cz * cz) / 2;
+      if (area < 1e-9) continue;
+      const long = Math.max(ux * ux + uy * uy + uz * uz, vx * vx + vy * vy + vz * vz, (ux - vx) ** 2 + (uy - vy) ** 2 + (uz - vz) ** 2);
+      const n = Math.max(1, Math.ceil(Math.sqrt(long) / grain)), share = area / (n * n);
+      for (let j = 0; j < n; j++) for (let k = 0; k < 2 * (n - j) - 1; k++) {
+        const b = (j + (k % 2 ? 2 : 1) / 3) / n, c = ((k >> 1) + (k % 2 ? 2 : 1) / 3) / n, a = 1 - b - c;
+        const x = pos[i] * a + pos[i + 3] * b + pos[i + 6] * c, y = pos[i + 1] * a + pos[i + 4] * b + pos[i + 7] * c, z = pos[i + 2] * a + pos[i + 5] * b + pos[i + 8] * c;
+        const nx = nor[i] * a + nor[i + 3] * b + nor[i + 6] * c, ny = nor[i + 1] * a + nor[i + 4] * b + nor[i + 7] * c, nz = nor[i + 2] * a + nor[i + 5] * b + nor[i + 8] * c;
+        const ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz), side = ax >= ay && ax >= az ? nx > 0 ? 0 : 1 : ay >= az ? ny > 0 ? 2 : 3 : nz > 0 ? 4 : 5;
+        const id = key(Math.floor(x / grain), Math.floor(y / grain), Math.floor(z / grain)) * 6 + side;
+        let t = patches.get(id);
+        if (!t) patches.set(id, t = [0, 0, 0, 0, 0, 0, 0]);
+        t[0] += x * share; t[1] += y * share; t[2] += z * share; t[3] += nx * share; t[4] += ny * share; t[5] += nz * share; t[6] += share;
+      }
+    }
+    const cells = new Map(), cell = v => Math.floor(v / reach);
+    for (const t of patches.values()) {
+      const l = Math.sqrt(t[3] * t[3] + t[4] * t[4] + t[5] * t[5]) || 1;
+      for (let k = 0; k < 3; k++) { t[k] /= t[6]; t[k + 3] /= l; }
+      const id = key(cell(t[0]), cell(t[1]), cell(t[2])), list = cells.get(id);
+      if (list) list.push(...t); else cells.set(id, t);
+    }
+    // the light at a point that faces about (nx, ny, nz); both halves of a car are alike, so only the left one is worked out
+    const done = new Map(), r = v => Math.round(v * 1e4);
+    const light = (px, y, z, mx, ny, nz) => {
+      const s = px < -1e-4 || (px < 1e-4 && mx < 0) ? -1 : 1, x = px * s, nx = mx * s;
+      const id = `${r(x)},${r(y)},${r(z)},${r(nx)},${r(ny)},${r(nz)}`;
+      let out = done.get(id);
+      if (!out) {
+        let sx = nx * 1e-6, sy = ny * 1e-6, sz = nz * 1e-6;
+        const ci = cell(x), cj = cell(y), ck = cell(z);
+        for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) for (let k = ck - 1; k <= ck + 1; k++) {
+          const t = cells.get(key(i, j, k));
+          if (t) for (let q = 0; q < t.length; q += 7) {
+            const dx = t[q] - x, dy = t[q + 1] - y, dz = t[q + 2] - z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) / reach;
+            if (d >= 1) continue;
+            const turn = 1 - (t[q + 3] * nx + t[q + 4] * ny + t[q + 5] * nz);
+            if (turn > keep * 8) continue;
+            const off = (dx * nx + dy * ny + dz * nz) / sheet, w = t[q + 6] * (1 - d) * (1 - d) * Math.exp(-turn / keep - off * off);
+            sx += t[q + 3] * w; sy += t[q + 4] * w; sz += t[q + 5] * w;
+          }
+        }
+        const l = Math.sqrt(sx * sx + sy * sy + sz * sz) || 1;
+        done.set(id, out = [sx / l, sy / l, sz / l]);
+      }
+      return [out[0] * s, out[1], out[2]];
+    };
+    for (let i = 0; i < pos.length; i += 3) {
+      const l = light(pos[i], pos[i + 1], pos[i + 2], nor[i], nor[i + 1], nor[i + 2]);
+      nor[i] = l[0]; nor[i + 1] = l[1]; nor[i + 2] = l[2];
+    }
+    geo.attributes.normal.needsUpdate = true;
+  }
+}

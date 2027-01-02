@@ -354,6 +354,7 @@ for (const [id, build] of Object.entries(DESIGNS)) {
   }
   sculptBody(P, id);
   flattenDrawings(P);
+  polish(P);
   // Blend shallow glass seams after bending. Seals and paint stay independent.
   const { soften } = bodyParts(P);
   for (const pane of P.glass) soften(pane);
