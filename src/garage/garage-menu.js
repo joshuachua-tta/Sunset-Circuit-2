@@ -548,6 +548,7 @@ function startRace(keepGrid = false) {
   player.aiLaps = [];
   $('panel').onclick = null;
   raceLineShow = raceLineOn();
+  startCoach();
   state = 'countdown'; countdown = 3.2; raceTime = 0; paused = false; lastBeep = 0;
   // Rolling starts keep the driver's view. Preserve the music cue at GO.
   startShow();
@@ -624,6 +625,7 @@ function finishRace(timedOut = false) {
     if (difficulty === 'Hard' && place === 1) { st.hardWins[tid] = (st.hardWins[tid] || 0) + 1; st.streak++; st.bestStreak = Math.max(st.bestStreak, st.streak); }
     else if (difficulty === 'Hard') st.streak = 0;
     noteRace(place, order);
+    guideRaced();
     saveProfile();
     const newAch = checkAch(), newMiles = checkMiles(), newTitles = checkTitles();
     const passed = Math.max(0, player.startSlot - place), rows = payRows([['Race distance', r.km.toFixed(1) + ' km', r.finish, true], ['Finished ' + ordinal(place), difficulty, r.bonus, true],

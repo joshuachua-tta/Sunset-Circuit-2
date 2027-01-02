@@ -43,7 +43,7 @@ function dailyLeg(day = today()) {
 // or a midnight during it changes nothing. begin = the race is starting: keep this layout as the day's race
 function checkSingleDay(begin) {
   const day = today();
-  singleDay = mode === 'race' && !cupOn && !dailyOn && !sunsetDuel && !profile.dailies[day] && TRACK.id === dailyLeg(day).id ? day : 0;
+  singleDay = mode === 'race' && !cupOn && !dailyOn && !sunsetDuel && !guideOn() && !profile.dailies[day] && TRACK.id === dailyLeg(day).id ? day : 0;
   if (begin && singleDay) { profile.daily = { day, id: TRACK.id }; saveProfile(); }
 }
 const singleName = () => dailyOn || singleDay ? 'Daily Race' : 'Single Race';

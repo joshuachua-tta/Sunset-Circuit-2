@@ -93,5 +93,5 @@ body.touch.racing.paused #tpause { display: none; }
   border: 2px solid rgba(255, 246, 233, 0.45); font-family: var(--display); font-weight: 700; font-size: 13px; }
 .ttile .ticon span.hot { border-color: var(--hot); color: var(--hot); }
 .ttile .ticon span.cool { border-color: var(--cool); color: var(--cool); }
-#tmenu #tmLine .msw { margin:-4px 0 -4px auto; zoom:.75; }
-#tmenu #tmLine .msw::after { box-sizing:border-box; }
+#tmenu :is(#tmLine, #tmHelp) .msw { margin:-4px 0 -4px auto; zoom:.75; }
+#tmenu :is(#tmLine, #tmHelp) .msw::after { box-sizing:border-box; }

@@ -22,7 +22,8 @@ function frame(now) {
   // The first animation timestamp can predate startup work on slower devices.
   const dt = clamp((now - last) / 1000, 0, 0.05);
   last = now;
-  const pace = finishPace();                    // slow motion after the finish line (finish-show.js)
+  updateCoach(dt);
+  const pace = finishPace() * coachPace();                    // slow motion after the finish line (finish-show.js)
   if (resuming) updateResume(now);
   if (!paused) {
     clock += dt * pace;
@@ -71,6 +72,7 @@ function frame(now) {
   updateCamera(dt);
   showJets();
   updateRaceLine();
+  updateGuide();
   updateBackdrop();
   updateSkyLife();
   // rivals far down the road are only a few pixels in the fog: skip drawing them

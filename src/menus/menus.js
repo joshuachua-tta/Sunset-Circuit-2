@@ -189,6 +189,7 @@ function setDriverName(n) {             // same rules as the leaderboard's own n
 }
 // back one screen (Esc, gamepad B, the back arrow)
 function menuBack() {
+  if (guideNow()) return;                  // Esc and gamepad B: the guide only goes forward
   if (menuStep === 'garage' && !garageView && !(garageTab === 'look' && garageSub) && cartReady().length) { openCart(); return; }   // never lose a cart without asking
   const place = wipeBack();
   if (place) return menuWipe(returnToMenu, place, { back: true });
@@ -330,9 +331,11 @@ function settingsSheet(moved) {
     '<div class="mrow">' + mi('tree') + '<div class="mgrow"><b>Ambience</b><small>Birds, waves, rain and waterfalls</small></div><input type="range" class="vol" id="ambvol" min="0" max="100" step="5" value="' + Math.round(ambVolume * 100) + '" aria-label="Ambience volume"></div>' +
     (songsOnline ? '<div class="mrow">' + mi('music') + '<div class="mgrow"><b>Downloaded music</b><small id="songsKept">Songs are saved after their first play.</small></div><button type="button" class="mbtn small" id="songsClear" disabled>CLEAR</button></div>' : '') +
     '<div class="mlab">Race</div>' +
+    '<div class="mrow">' + mi('car') + '<div class="mgrow"><b>Driving help</b><small>Helps you steer on Easy and Medium, and brake on Easy.</small></div>' + sw(driveHelp, 'drivehelp', '1', 'Driving help') + '</div>' +
     (uiRoom() > 1 ? '<div class="mlab">Screen</div>' +
     '<div class="mrow">' + mi('eye') + '<div class="mgrow"><b>Menu size</b><small>Bigger menus and HUD for TVs and big screens. Now ' + Math.round(uiS * 100) + '%.</small></div>' +
       seg(UI_SCALES.map(v => [v, v === 'auto' ? 'AUTO' : v + '%']), uiPick, 'uiscale') + '</div>' : '') +
+    (state === 'menu' && !testMode ? '<div class="mrow">' + mi('flag') + '<div class="mgrow"><b>New player guide</b><small>Shows a new driver the way to a first race. Your credits, cars and looks stay.</small></div><button type="button" class="mbtn small" id="replayGuide">REPLAY</button></div>' : '') +
     '<div class="mlab">Tracks</div>' +
     '<div class="mrow">' + mi(testMode ? 'check' : 'lock') + '<div class="mgrow"><b>' + (testMode ? 'Test mode is on' : 'Teacher code') + '</b><small>' +
       (testMode ? 'Nothing is saved, and Time Trial laps don\'t count. Ending it reloads the game with your own save.' : state === 'menu' ? 'Test mode: every track, car and upgrade.' : 'Enter it from the main menu.') + '</small></div>' +
@@ -357,6 +360,8 @@ function bindSettings(on, refresh) {
   on('#export', exportLines);
   on('#import', importLines);
   on('#testend', () => location.reload());
+  on('#replayGuide', replayGuide);
+  on('[data-drivehelp]', () => { setDriveHelp(!driveHelp); refresh('[data-drivehelp]'); });
   on('#songsClear', async () => { await clearSongs(); paintSongsKept(); });
   if (songsOnline) paintSongsKept();
   on('#tcodego', () => {
@@ -379,6 +384,7 @@ function bindSettings(on, refresh) {
 
 function showMenu(step, back) {
   step = step || 'title';
+  if (guideOn() && !GUIDE_MENUS.includes(step)) step = 'title';
   applyLighter();
   leaveCup(); leaveDaily();
   if (step !== 'title') modesOpen = false;
@@ -572,7 +578,7 @@ function showMenu(step, back) {
     mountTrackModel($('modelSlot'), flightOf);
     on('#flightToggle', () => { flyPaused = !flyPaused; syncFlight(); });
   }
-  on('[data-mode]', b => { startAudio(); menuWipe(() => { setMode(b.dataset.mode); showMenu('setup'); focusSel('#go'); }, b.dataset.mode); });
+  on('[data-mode]', b => { startAudio(); menuWipe(() => { setMode(b.dataset.mode); if (guideOn()) guideRace(); showMenu('setup'); focusSel('#go'); }, b.dataset.mode); });
   on('#play', () => { startAudio(); showModes(true); });
   on('#modesClose', () => showModes(false));
   if (win) win.addEventListener('click', e => { if (e.target === win) menuBack(); });   // a tap outside closes it
@@ -697,6 +703,7 @@ function showLoading() {
   const key = (k, cls) => '<span class="key' + (cls ? ' ' + cls : '') + '">' + k + '</span>';
   const mini = (k, label) => key(k, 'sm') + '<span>' + label + '</span>';
   const el = $('loading');
+  el.classList.toggle('guided', guideOn());
   el.innerHTML = '<span id="radioSlot"></span>' +
     '<h2>' + TRACK.name + '</h2>' +
     '<div class="sub">' + (sunsetDuel ? 'Duel vs Apex · ' + lapText(TRACK) + ' · 50% starting nitro' : mode === 'test' ? 'Track Test · Hard and Apex ghosts · No nitro' : mode === 'trial' ? 'Time Trial · endless laps · ' + difficulty : (cup ? cup.name + ' · Race ' + (profile.cup.race + 1) + ' of ' + CUP_RACES + ' · Start ' + ordinal(cupStart(profile.cup)) : singleName()) + ' · ' + lapText(TRACK) + ' · ' + fieldSize + ' drivers · ' + difficulty) +
@@ -878,6 +885,7 @@ function pausePage(page, focus, scroll = 0) {
       action('tmResume', 'play', 'Continue') +
       (mode === 'race' && !cupOn ? action('tmRestart', 'restart', 'Restart race') : '') +
       (mode === 'test' ? '' : '<button type="button" id="tmLine" role="switch" aria-checked="' + raceLineShow + '">' + mi('road') + '<span>Racing line</span><i class="msw' + (raceLineShow ? ' on' : '') + '" aria-hidden="true"></i></button>') +
+      (mode === 'race' && HELP[difficulty] && !sunsetDuel ? '<button type="button" id="tmHelp" role="switch" aria-checked="' + driveHelp + '">' + mi('car') + '<span>Driving help</span><i class="msw' + (driveHelp ? ' on' : '') + '" aria-hidden="true"></i></button>' : '') +
       action('tmSettings', 'gear', 'Settings') +
       action('tmQuit', 'back', ending ? 'Finish time trial' : 'Return to menu') +
       '<footer>' + action('tmCam', 'eye', CAMS[camMode].name) +
@@ -888,6 +896,7 @@ function pausePage(page, focus, scroll = 0) {
     on('#tmResume', continueRace);
     on('#tmRestart', () => pausePage('restart'));
     on('#tmLine', () => { setRaceLine(!raceLineShow); updateRaceLine(); pausePage('main', '#tmLine'); });
+    if ($('tmHelp')) on('#tmHelp', () => { setDriveHelp(!driveHelp); pausePage('main', '#tmHelp'); });
     on('#tmSettings', () => pausePage('settings'));
     on('#tmQuit', () => pausePage('exit'));
     on('#tmCam', () => {

@@ -120,7 +120,11 @@ const xpToNext = level => 1320 + 10 * Math.round(132 * (Math.min(level, LEVELS_P
 let profile = null;
 try { profile = JSON.parse(store.get('profile')); } catch (err) {}
 // a save without this era's mark is from before the fresh start (an old version still open in another tab can write one)
-if (!profile || profile.era !== SAVE_ERA || typeof profile.credits !== 'number') profile = { era: SAVE_ERA, credits: 0, xp: 0, level: 1, owned: [] };
+// Everyone starts with 10,000 credits and the new player guide (Joshua 01-02). A save that never drove gets both too.
+// A driver whose career was cleared by the fresh start knows the game: credits, but no guide.
+const START_CREDITS = 10000;
+let newDriver = false;
+if (!profile || profile.era !== SAVE_ERA || typeof profile.credits !== 'number') { newDriver = true; profile = { era: SAVE_ERA, credits: 0, xp: 0, level: 1, owned: [] }; }
 // Cosmetic vouchers accrue only on new earnings. Keep sub-voucher credits across races.
 profile.cv ??= 0;
 profile.cvCarry ??= 0;
@@ -258,8 +262,14 @@ const milesCr = got => got.reduce((a, g) => a + g.cr, 0);
 const milesText = got => got.length === 1 ? got[0].m.name + ' ' + got[0].goal.toLocaleString('en-US') : got.length + ' milestones';
 if (profile.stats.laps == null) profile.stats.laps = (profile.stats.trialLaps || 0) + 3 * (profile.stats.races || 0);   // 12-11: new stat; old saves get an estimate
 let milesBoot = null;
-if (!profile.miles) { profile.miles = {}; const got = checkMiles(false); if (got.length) milesBoot = got; }   // first run: pay what this driver already did
+if (!profile.miles) { profile.miles = {}; const got = checkMiles(false); if (got.length && !newDriver) milesBoot = got; }   // first run: pay what this driver already did
 else checkMiles(false);
+if (profile.guide == null && !profile.stats.races && !profile.stats.trialLaps && profile.level === 1 && !profile.cup) {
+  profile.credits = Math.max(profile.credits, START_CREDITS);      // the starter cars' milestone is part of it
+  profile.guide = freshStart ? 'done' : 'race';
+  if (freshStart) profile.drift = profile.dirt = 'done';   // the drift and dirt lessons too (game/coach.js)
+  saveProfile();
+}
 setTimeout(() => { if (milesBoot) { toast = 'Milestones for what you have already done: +' + money(milesCr(milesBoot)) + '!'; toastTime = 5; } }, 1500);
 // the stars on the level badge
 const starsHTML = () => { const p = starsAt(profile.level); return p ? '<i class="mstars" title="Prestige ' + p + '">' + (p <= 5 ? '&#9733;'.repeat(p) : '&#9733;' + p) + '</i>' : ''; };

@@ -25,6 +25,7 @@ function padContainer() {
 function padMove(dir) {
   const box = padContainer();
   if (!box) return;
+  if (guideHold()) return;                 // new player guide: stay on the glowing button
   const items = [...box.querySelectorAll('button, input, #wheel')].filter(el => el.offsetParent !== null && !el.disabled && !el.closest('[inert]'));
   if (!items.length) return;
   const cur = document.activeElement;

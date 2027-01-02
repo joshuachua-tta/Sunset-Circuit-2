@@ -51,14 +51,16 @@ function updatePlayer(dt) {
   const gas = auto ? auto.gas : racing ? Math.max((keys.KeyW || keys.ArrowUp) ? 1 : 0, pad.gas, touch.gas) : 0;
   const brake = auto ? auto.brake : racing ? Math.max((keys.KeyS || keys.ArrowDown) ? 1 : 0, pad.brake, touch.brake) : 0;
   const turn = auto ? auto.turn : racing ? clamp(((keys.KeyD || keys.ArrowRight) ? 1 : 0) - ((keys.KeyA || keys.ArrowLeft) ? 1 : 0) + pad.steer + touch.steer, -1, 1) : 0;
-  const hand = racing && (keys.Space || pad.hand || touch.hand || (mode === 'test' && p.rec.tap));
+  const hand = !!(racing && (keys.Space || pad.hand || touch.hand || (mode === 'test' && p.rec.tap)));
   if (mode === 'test' && p.rec) p.rec.tap = false;
   const nitroHeld = racing && (keys.ShiftLeft || keys.ShiftRight || pad.nitro || touch.nitro);
   locateVehicle(p);
   // Sample the current input when the cooldown ends. Short taps never queue a boost.
   p.nitroCooldown = Math.max(0, p.nitroCooldown - dt);
   const wasBoosting = p.nitroOn;
-  driveVehicle(p, carType, dt, gas, brake, turn, hand, nitroHeld && p.nitroCooldown < 1e-9);
+  driveInput = { gas, brake, turn, hand, nitro: !!nitroHeld };
+  const go = racing ? helpDriver(dt, driveInput) : driveInput;      // Easy races: driving-help.js
+  driveVehicle(p, carType, dt, go.gas, go.brake, go.turn, hand, nitroHeld && p.nitroCooldown < 1e-9);
   if (wasBoosting && !p.nitroOn) p.nitroCooldown = 0.2;
 }
 
